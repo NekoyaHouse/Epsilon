@@ -69,6 +69,7 @@ object ModuleManager : AlwaysListening {
         addModule(AutoTool)
         addModule(BedNuker)
         addModule(BreakCooldown)
+        addModule(SpeedMine)
         addModule(ChestAura)
         addModule(Disabler)
         addModule(ElytraSwap)

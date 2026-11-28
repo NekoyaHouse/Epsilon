@@ -3,6 +3,7 @@ package com.github.epsilon.mixins;
 import com.github.epsilon.events.impl.*;
 import com.github.epsilon.modules.impl.player.BreakCooldown;
 import com.github.epsilon.modules.impl.player.Disabler;
+import com.github.epsilon.modules.impl.player.SpeedMine;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -24,6 +26,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(MultiPlayerGameMode.class)
 public class MixinMultiPlayerGameMode {
+
+    @Shadow
+    private BlockPos destroyBlockPos;
 
     @Unique
     private float epsilon$oldYaw;
@@ -79,6 +84,20 @@ public class MixinMultiPlayerGameMode {
         }
     }
 
+    @Inject(method = "sameDestroyTarget", at = @At("HEAD"), cancellable = true)
+    private void keepDestroyProgress(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        if (SpeedMine.INSTANCE.shouldPreserveDestroyProgress(pos, destroyBlockPos)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "stopDestroyBlock", at = @At("HEAD"), cancellable = true)
+    private void keepDestroying(CallbackInfo ci) {
+        if (SpeedMine.INSTANCE.shouldSuppressAbort()) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "destroyBlock", at = @At("HEAD"), cancellable = true)
     private void onDestroyBlock(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         DestroyBlockEvent event = new DestroyBlockEvent(pos);
@@ -97,6 +116,7 @@ public class MixinMultiPlayerGameMode {
     private void survivalBreakDelayChange(MultiPlayerGameMode instance, int value, Operation<Void> original) {
         BreakCooldown breakCooldown = BreakCooldown.INSTANCE;
         int newValue = breakCooldown.isEnabled() ? breakCooldown.getCooldown() : value;
+        newValue = SpeedMine.INSTANCE.adjustDestroyDelay(newValue);
         original.call(instance, newValue);
     }
 
@@ -104,6 +124,7 @@ public class MixinMultiPlayerGameMode {
     private void creativeBreakDelayChangeOne(MultiPlayerGameMode instance, int value, Operation<Void> original) {
         BreakCooldown breakCooldown = BreakCooldown.INSTANCE;
         int newValue = breakCooldown.isEnabled() ? breakCooldown.getCooldown() : value;
+        newValue = SpeedMine.INSTANCE.adjustDestroyDelay(newValue);
         original.call(instance, newValue);
     }
 
@@ -111,6 +132,7 @@ public class MixinMultiPlayerGameMode {
     private void creativeBreakDelayChangeTwo(MultiPlayerGameMode instance, int value, Operation<Void> original) {
         BreakCooldown breakCooldown = BreakCooldown.INSTANCE;
         int newValue = breakCooldown.isEnabled() ? breakCooldown.getCooldown() : value;
+        newValue = SpeedMine.INSTANCE.adjustDestroyDelay(newValue);
         original.call(instance, newValue);
     }
 

@@ -3,6 +3,7 @@
   "package": "com.github.epsilon.mixins",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "accessors.IMultiPlayerGameMode",
     "MixinAbstractSignRenderer",
     "MixinAddressCheck",
     "MixinAvatar",

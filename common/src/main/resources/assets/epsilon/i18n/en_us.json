@@ -666,6 +666,22 @@
         "place swing hand": "Place Swing Hand",
         "attack swing hand": "Attack Swing Hand"
       },
+      "auto mend": {
+        "_value": "Auto Mend",
+        "switch mode": {
+          "_value": "Switch Mode",
+          "normal": "Normal",
+          "silent": "Silent"
+        },
+        "swing hand": "Swing Hand"
+      },
+      "auto totem": {
+        "_value": "Auto Totem",
+        "strict": "Strict",
+        "health": "Health",
+        "check gapple": "Check Gapple"
+      },
+      "criticals": "Criticals",
       "crystal aura": {
         "_value": "Crystal Aura",
         "place": "Place",
@@ -779,22 +795,6 @@
         "misc swap penalty": "Misc Swap Penalty",
         "misc multipoint": "Misc Multipoint"
       },
-      "auto mend": {
-        "_value": "Auto Mend",
-        "switch mode": {
-          "_value": "Switch Mode",
-          "normal": "Normal",
-          "silent": "Silent"
-        },
-        "swing hand": "Swing Hand"
-      },
-      "auto totem": {
-        "_value": "Auto Totem",
-        "strict": "Strict",
-        "health": "Health",
-        "check gapple": "Check Gapple"
-      },
-      "criticals": "Criticals",
       "kill aura": {
         "_value": "Kill Aura",
         "pause on eat": "Pause On Eat",
@@ -989,6 +989,107 @@
       "break cooldown": {
         "_value": "Break Cooldown",
         "cooldown": "Cooldown"
+      },
+      "speed mine": {
+        "_value": "Speed Mine",
+        "general": "General",
+        "packet": "Packet",
+        "pause": "Pause",
+        "render": "Render",
+        "mode": {
+          "_value": "Mode",
+          "packet": "Packet",
+          "damage": "Damage"
+        },
+        "speed": "Speed",
+        "range": "Range",
+        "priority": "Priority",
+        "selection": {
+          "_value": "Selection",
+          "all": "All",
+          "whitelist": "Whitelist",
+          "blacklist": "Blacklist"
+        },
+        "whitelist": "Whitelist",
+        "blacklist": "Blacklist",
+        "no delay": "No Delay",
+        "no reset": "No Reset",
+        "no abort": "No Abort",
+        "swap action": {
+          "_value": "Swap Action",
+          "hotbar": "Hotbar",
+          "none": "None"
+        },
+        "manual": "Manual",
+        "hold": "Hold Tool",
+        "hold ticks": "Hold Ticks",
+        "instant mine": "Instant Mine",
+        "retry ticks": "Retry Ticks",
+        "double break": "Double Break",
+        "mining ticks": "Mining Ticks",
+        "auto switch": "Auto Switch",
+        "start rotate": "Start Rotate",
+        "end rotate": "End Rotate",
+        "mine air": "Mine Air",
+        "swing": {
+          "_value": "Swing",
+          "both": "Client + Server",
+          "packet": "Server Only",
+          "client": "Client Only",
+          "none": "None"
+        },
+        "check ground": "Check Ground",
+        "check fly": "Check Fly",
+        "only on ground": "Only On Ground",
+        "pause on flying": "Pause On Flying",
+        "pause in fluid": "Pause In Fluid",
+        "no collision": "No Collision",
+        "pause key": "Pause Key",
+        "cancel key": "Cancel Key",
+        "box mode": {
+          "_value": "Box Mode",
+          "both": "Both",
+          "fill": "Fill",
+          "outline": "Outline"
+        },
+        "block outline": "Block Outline",
+        "box animation": "Box Animation",
+        "easing": {
+          "_value": "Easing",
+          "linear": "Linear",
+          "decelerate": "Decelerate",
+          "smooth_step": "Smooth Step",
+          "ease_in_quad": "Ease In Quad",
+          "ease_out_quad": "Ease Out Quad",
+          "ease_in_out_quad": "Ease In Out Quad",
+          "ease_in_cubic": "Ease In Cubic",
+          "ease_out_cubic": "Ease Out Cubic",
+          "ease_in_out_cubic": "Ease In Out Cubic",
+          "ease_in_quart": "Ease In Quart",
+          "ease_out_quart": "Ease Out Quart",
+          "ease_in_out_quart": "Ease In Out Quart",
+          "ease_in_quint": "Ease In Quint",
+          "ease_out_quint": "Ease Out Quint",
+          "ease_in_out_quint": "Ease In Out Quint",
+          "ease_in_sine": "Ease In Sine",
+          "ease_out_sine": "Ease Out Sine",
+          "ease_in_out_sine": "Ease In Out Sine",
+          "ease_in_expo": "Ease In Expo",
+          "ease_out_expo": "Ease Out Expo",
+          "ease_in_out_expo": "Ease In Out Expo",
+          "ease_in_circ": "Ease In Circ",
+          "ease_out_circ": "Ease Out Circ",
+          "ease_in_out_circ": "Ease In Out Circ",
+          "sigmoid": "Sigmoid",
+          "ease_out_elastic": "Ease Out Elastic",
+          "ease_in_back": "Ease In Back",
+          "ease_out_back": "Ease Out Back",
+          "dynamic_island": "Dynamic Island"
+        },
+        "start side": "Start Fill",
+        "end side": "End Fill",
+        "start line": "Start Outline",
+        "end line": "End Outline"
       },
       "chest aura": {
         "_value": "Chest Aura",
