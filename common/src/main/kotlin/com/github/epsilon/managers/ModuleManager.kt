@@ -49,6 +49,7 @@ object ModuleManager : AlwaysListening {
 
         // Combat
         addModule(AimBot)
+        addModule(AutoCrystal)
         addModule(SelfTrap)
         addModule(AutoMend)
         addModule(AutoTotem)

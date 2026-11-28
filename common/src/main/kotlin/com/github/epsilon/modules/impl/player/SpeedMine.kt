@@ -483,6 +483,15 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
     }
 
     fun isPacketMining(): Boolean = isEnabled && mode == Mode.Packet && primary != null
+
+    /** Client-thread snapshot for crystal damage/placement planning; never mutates the mined blocks. */
+    internal fun crystalMiningBlocks(extraTicks: Double, always: Boolean): Set<BlockPos> {
+        if (!isPacketMining() || paused) return emptySet()
+        return listOfNotNull(primary, secondary).filter { target ->
+            target.started && (always || target.stops > 0 ||
+                target.progress + maxOf(0f, target.progress - target.previousProgress) * extraTicks >= 1.0)
+        }.mapTo(hashSetOf()) { it.pos }
+    }
     fun preserveDamage(): Boolean = isEnabled && mode == Mode.Damage
     fun damageIncrement(progress: Float, increment: Float): Float =
         if (preserveDamage()) MiningProgress.damageIncrement(progress, increment, speed) else increment
