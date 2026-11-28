@@ -2161,6 +2161,7 @@
         "calculation": "Calculation",
         "force place": "Force Place",
         "place": "Place",
+        "base place": "Base Place",
         "break": "Break",
         "render": "Render",
         "players": "Players",
@@ -2251,6 +2252,15 @@
           "feet": "Feet",
           "eyes": "Eyes"
         },
+        "base place enabled": "Place Obsidian Bases",
+        "base place manual key": "Manual Base Place Key",
+        "base place min damage": "Min Target Damage",
+        "base place max self damage": "Max Self Damage",
+        "base place manual min damage gain": "Min Damage Gain While Holding Key",
+        "base place inactive min damage gain": "Min Damage Gain When Inactive",
+        "base place active min damage gain": "Min Damage Gain When Active",
+        "base place range": "Base Place Range",
+        "base place delay": "Base Place Delay (ticks)",
         "break mode": {
           "_value": "Break Mode",
           "off": "Off",

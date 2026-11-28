@@ -2161,6 +2161,7 @@
         "calculation": "伤害计算",
         "force place": "强制放置",
         "place": "放置",
+        "base place": "基座放置",
         "break": "引爆",
         "render": "渲染",
         "players": "玩家",
@@ -2251,6 +2252,15 @@
           "feet": "脚部",
           "eyes": "眼部"
         },
+        "base place enabled": "放置黑曜石基座",
+        "base place manual key": "手动放置基座按键",
+        "base place min damage": "最低目标伤害",
+        "base place max self damage": "最大自伤",
+        "base place manual min damage gain": "按住按键时的最低伤害增益",
+        "base place inactive min damage gain": "水晶操作不活跃时的最低伤害增益",
+        "base place active min damage gain": "水晶操作活跃时的最低伤害增益",
+        "base place range": "基座放置距离",
+        "base place delay": "基座放置延迟（刻）",
         "break mode": {
           "_value": "引爆模式",
           "off": "关闭",
