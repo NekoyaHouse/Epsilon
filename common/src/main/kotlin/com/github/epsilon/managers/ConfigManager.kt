@@ -10,6 +10,7 @@ import com.github.epsilon.kernel.state.mutableStateOf
 import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
+import com.github.epsilon.modules.impl.combat.ZealotCrystalPlus
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.*
 import com.google.gson.*
@@ -329,6 +330,7 @@ object ConfigManager {
 
         val settingsObj = getObject(moduleObj, "settings")
         if (settingsObj != null) {
+            if (module === ZealotCrystalPlus) ZealotCrystalPlus.migrateSettings(settingsObj)
             for (setting in module.settings) {
                 if (setting.isGlobalSetting) {
                     continue
