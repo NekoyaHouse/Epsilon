@@ -23,8 +23,8 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.gameplay.world.BlockInteraction.isSolidBlock
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.render.WorldToScreen
 import com.github.epsilon.kernel.render.WireframeEntityRenderer
+import com.github.epsilon.kernel.render.WorldToScreen
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.RotationManager
@@ -76,29 +76,14 @@ import java.util.Locale
 import kotlin.math.abs
 
 object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
-    private const val PERSISTENT_ROTATION_TICKS = 2
-    private const val PACKET_BREAK_RETRY_MS = 250L
-    private const val BASE_PLACE_ACTIVE_MS = 500L
-
-    private enum class RotationMode(val managed: Boolean = false) {
-        Off, Silent(true), PersistentSilent(true), C03Snap
-    }
-
-    private enum class DamagePriority { Efficient, Aggressive }
-    private enum class PlaceMode { Off, Single, Multi }
-    private enum class PacketPlace(val onRemove: Boolean, val onBreak: Boolean) {
-        Off(false, false), Weak(true, false), Strong(true, true)
-    }
-    private enum class BreakMode { Off, Target, Own, Smart, All }
-    private enum class SwitchMode { Off, Legit, Ghost }
-    private enum class SwitchMethod { Default, None, Move, Swap, Pick }
-    private enum class PlaceSide { Up, Down, Closest }
-    private enum class SwingHand { Auto, OffHand, MainHand }
-    private enum class RangeMode { Feet, Eyes }
-    private enum class RenderMode { Off, Single, Multi }
-    private enum class HudInfo { Off, Speed, Target, Damage, CalculationTime }
-
     private val general = settingGroup("General")
+    private val calculation = settingGroup("Calculation")
+    private val forcePlace = settingGroup("Force Place")
+    private val place = settingGroup("Place")
+    private val basePlace = settingGroup("Base Place")
+    private val breaking = settingGroup("Break")
+    private val render = settingGroup("Render")
+
     private val players by boolSetting("Players", true).group(general)
     private val mobs by boolSetting("Mobs", false).group(general)
     private val animals by boolSetting("Animals", false).group(general)
@@ -107,13 +92,30 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private val eatingPause by boolSetting("Eating Pause", false).group(general)
     private val rotationMode by enumSetting("Rotation Mode", RotationMode.Silent).group(general)
     private val yawSpeed by doubleSetting("Yaw Speed", 45.0, 5.0..180.0, 5.0, { rotationMode.managed }).group(general)
-    private val placeRotationRange by doubleSetting("Place Rotation Range", 0.0, 0.0..180.0, 5.0, { rotationMode.managed }).group(general)
-    private val breakRotationRange by doubleSetting("Break Rotation Range", 90.0, 0.0..180.0, 5.0, { rotationMode.managed }).group(general)
-    private val placeRotationBoxGrow by doubleSetting("Place Rotation Bounding Box Grow", 0.1, 0.0..1.0, 0.01, { rotationMode.managed }).group(general)
+    private val placeRotationRange by doubleSetting(
+        "Place Rotation Range",
+        0.0,
+        0.0..180.0,
+        5.0,
+        { rotationMode.managed }
+    ).group(general)
+    private val breakRotationRange by doubleSetting(
+        "Break Rotation Range",
+        90.0,
+        0.0..180.0,
+        5.0,
+        { rotationMode.managed }
+    ).group(general)
+    private val placeRotationBoxGrow by doubleSetting(
+        "Place Rotation Bounding Box Grow",
+        0.1,
+        0.0..1.0,
+        0.01,
+        { rotationMode.managed }
+    ).group(general)
     private val updateDelay by intSetting("Update Delay", 5, 0..250, 1).group(general)
     private val globalDelay by intSetting("Global Delay", 1_000_000, 1_000..10_000_000, 1_000).group(general)
 
-    private val calculation = settingGroup("Calculation")
     private val assumeInstantMine by boolSetting("Assume Instant Mine", true).group(calculation)
     private val noSuicide by doubleSetting("No Suicide", 2.0, 0.0..20.0, 0.25).group(calculation)
     private val wallRange by doubleSetting("Wall Range", 3.0, 0.0..8.0, 0.1).group(calculation)
@@ -121,13 +123,39 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private val predictTicks by intSetting("Predict Ticks", 8, 0..20, 1, { motionPredict }).group(calculation)
     private val damagePriority by enumSetting("Damage Priority", DamagePriority.Efficient).group(calculation)
     private val lethalOverride by boolSetting("Lethal Override", true).group(calculation)
-    private val lethalThreshold by doubleSetting("Lethal Threshold Addition", 0.5, -5.0..5.0, 0.1, { lethalOverride }).group(calculation)
-    private val lethalMaxSelfDamage by doubleSetting("Lethal Max Self Damage", 16.0, 0.0..20.0, 0.25, { lethalOverride }).group(calculation)
-    private val safeTargetLoss by doubleSetting("Safe Max Target Damage Reduction", 1.0, 0.0..10.0, 0.1).group(calculation)
-    private val safeSelfGain by doubleSetting("Safe Min Self Damage Reduction", 2.0, 0.0..10.0, 0.1).group(calculation)
-    private val collidingCrystalThreshold by doubleSetting("Colliding Crystal Extra Self Damage Threshold", 4.0, 0.0..10.0, 0.1).group(calculation)
+    private val lethalThreshold by doubleSetting(
+        "Lethal Threshold Addition",
+        0.5,
+        -5.0..5.0,
+        0.1,
+        { lethalOverride }
+    ).group(calculation)
+    private val lethalMaxSelfDamage by doubleSetting(
+        "Lethal Max Self Damage",
+        16.0,
+        0.0..20.0,
+        0.25,
+        { lethalOverride }
+    ).group(calculation)
+    private val safeTargetLoss by doubleSetting(
+        "Safe Max Target Damage Reduction",
+        1.0,
+        0.0..10.0,
+        0.1
+    ).group(calculation)
+    private val safeSelfGain by doubleSetting(
+        "Safe Min Self Damage Reduction",
+        2.0,
+        0.0..10.0,
+        0.1
+    ).group(calculation)
+    private val collidingCrystalThreshold by doubleSetting(
+        "Colliding Crystal Extra Self Damage Threshold",
+        4.0,
+        0.0..10.0,
+        0.1
+    ).group(calculation)
 
-    private val forcePlace = settingGroup("Force Place")
     private val forcePlaceHealth by doubleSetting("Force Place Health", 8.0, 0.0..20.0, 0.5).group(forcePlace)
     private val forcePlaceArmor by intSetting("Force Place Armor Rate", 3, 0..25, 1).group(forcePlace)
     private val forcePlaceMotion by doubleSetting("Force Place Motion", 4.0, 0.0..10.0, 0.25).group(forcePlace)
@@ -135,13 +163,16 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private val forcePlaceBalance by doubleSetting("Force Place Balance", -1.0, -10.0..10.0, 0.25).group(forcePlace)
     private val forcePlaceWhileSwording by boolSetting("Force Place While Swording", false).group(forcePlace)
 
-    private val place = settingGroup("Place")
     private val placeMode by enumSetting("Place Mode", PlaceMode.Single).group(place)
     private val legacyPlace by boolSetting("1.12 Place", false).group(place)
     private val packetPlace by enumSetting("Packet Place", PacketPlace.Weak).group(place)
     private val spamPlace by boolSetting("Spam Place", false).group(place)
     private val placeSwitch by enumSetting("Place Switch Mode", SwitchMode.Off).group(place)
-    private val placeSwitchMethod by enumSetting("Place Switch Bypass", SwitchMethod.Pick, { placeSwitch == SwitchMode.Ghost }).group(place)
+    private val placeSwitchMethod by enumSetting(
+        "Place Switch Bypass",
+        SwitchMethod.Pick,
+        { placeSwitch == SwitchMode.Ghost }
+    ).group(place)
     private val placeSwing by boolSetting("Place Swing", false).group(place)
     private val placeSide by enumSetting("Place Side Bypass", PlaceSide.Up).group(place)
     private val placeMinDamage by doubleSetting("Place Min Damage", 5.0, 0.0..20.0, 0.25).group(place)
@@ -151,25 +182,67 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private val placeRange by doubleSetting("Place Range", 5.0, 0.0..8.0, 0.1).group(place)
     private val placeRangeMode by enumSetting("Place Range Mode", RangeMode.Feet).group(place)
 
-    private val basePlace = settingGroup("Base Place")
     private val basePlaceEnabled by boolSetting("Base Place Enabled", false).group(basePlace)
-    private val basePlaceKey by keybindSetting("Base Place Manual Key", KeybindUtils.NONE, { basePlaceEnabled }).group(basePlace)
-    private val basePlaceMinDamage by doubleSetting("Base Place Min Damage", 8.0, 0.0..20.0, 0.5, { basePlaceEnabled }).group(basePlace)
-    private val basePlaceMaxSelfDamage by doubleSetting("Base Place Max Self Damage", 8.0, 0.0..20.0, 0.5, { basePlaceEnabled }).group(basePlace)
-    private val basePlaceManualGain by doubleSetting("Base Place Manual Min Damage Gain", 2.0, 0.0..20.0, 0.25, { basePlaceEnabled }).group(basePlace)
-    private val basePlaceInactiveGain by doubleSetting("Base Place Inactive Min Damage Gain", 4.0, 0.0..20.0, 0.25, { basePlaceEnabled }).group(basePlace)
-    private val basePlaceActiveGain by doubleSetting("Base Place Active Min Damage Gain", 8.0, 0.0..20.0, 0.25, { basePlaceEnabled }).group(basePlace)
-    private val basePlaceRange by doubleSetting("Base Place Range", 4.0, 0.0..8.0, 0.5, { basePlaceEnabled }).group(basePlace)
+    private val basePlaceKey by keybindSetting(
+        "Base Place Manual Key",
+        KeybindUtils.NONE,
+        { basePlaceEnabled }
+    ).group(basePlace)
+    private val basePlaceMinDamage by doubleSetting(
+        "Base Place Min Damage",
+        8.0,
+        0.0..20.0,
+        0.5,
+        { basePlaceEnabled }
+    ).group(basePlace)
+    private val basePlaceMaxSelfDamage by doubleSetting(
+        "Base Place Max Self Damage",
+        8.0,
+        0.0..20.0,
+        0.5,
+        { basePlaceEnabled }
+    ).group(basePlace)
+    private val basePlaceManualGain by doubleSetting(
+        "Base Place Manual Min Damage Gain",
+        2.0,
+        0.0..20.0,
+        0.25,
+        { basePlaceEnabled }
+    ).group(basePlace)
+    private val basePlaceInactiveGain by doubleSetting(
+        "Base Place Inactive Min Damage Gain",
+        4.0,
+        0.0..20.0,
+        0.25,
+        { basePlaceEnabled }
+    ).group(basePlace)
+    private val basePlaceActiveGain by doubleSetting(
+        "Base Place Active Min Damage Gain",
+        8.0,
+        0.0..20.0,
+        0.25,
+        { basePlaceEnabled }
+    ).group(basePlace)
+    private val basePlaceRange by doubleSetting(
+        "Base Place Range",
+        4.0,
+        0.0..8.0,
+        0.5,
+        { basePlaceEnabled }
+    ).group(basePlace)
     private val basePlaceDelay by intSetting("Base Place Delay", 20, 0..50, 1, { basePlaceEnabled }).group(basePlace)
 
-    private val breaking = settingGroup("Break")
     private val breakMode by enumSetting("Break Mode", BreakMode.Smart).group(breaking)
     private val bbtt by boolSetting("2B2T", false).group(breaking)
     private val bbttFactor by intSetting("2B2T Factor", 200, 0..1000, 25, { bbtt }).group(breaking)
     private val packetBreak by enumSetting("Packet Break", BreakMode.Target, { !bbtt }).group(breaking)
     private val ownTimeout by intSetting("Own Timeout", 100, 0..2000, 25).group(breaking)
     private val antiWeakness by enumSetting("Anti Weakness", SwitchMode.Off).group(breaking)
-    private val weaknessSwitchMethod by enumSetting("Anti Weakness Bypass", SwitchMethod.Default, { antiWeakness == SwitchMode.Ghost }).group(breaking)
+    private val weaknessSwitchMethod by enumSetting(
+        "Anti Weakness Bypass",
+        SwitchMethod.Default,
+        { antiWeakness == SwitchMode.Ghost }
+    ).group(breaking)
     private val swapDelay by intSetting("Swap Delay", 0, 0..20, 1).group(breaking)
     private val breakMinDamage by doubleSetting("Break Min Damage", 4.0, 0.0..20.0, 0.25).group(breaking)
     private val breakMaxSelfDamage by doubleSetting("Break Max Self Damage", 8.0, 0.0..20.0, 0.25).group(breaking)
@@ -178,7 +251,6 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private val breakRange by doubleSetting("Break Range", 5.0, 0.0..8.0, 0.1).group(breaking)
     private val breakRangeMode by enumSetting("Break Range Mode", RangeMode.Feet).group(breaking)
 
-    private val render = settingGroup("Render")
     private val swingMode by enumSetting("Swing Mode", SwingMode.Client).group(render)
     private val swingHand by enumSetting("Swing Hand", SwingHand.Auto).group(render)
     private val filledAlpha by intSetting("Filled Alpha", 63, 0..255, 1).group(render)
@@ -186,11 +258,98 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private val targetDamage by boolSetting("Target Damage", true).group(render)
     private val selfDamage by boolSetting("Self Damage", true).group(render)
     private val targetChams by enumSetting("Target Chams", RenderMode.Single).group(render)
-    private val chamsAlpha by intSetting("Chams Alpha", 64, 0..255, 1, { targetChams != RenderMode.Off }).group(render)
+    private val chamsAlpha by intSetting(
+        "Chams Alpha",
+        64,
+        0..255,
+        1,
+        { targetChams != RenderMode.Off }
+    ).group(render)
     private val renderPredict by enumSetting("Render Predict", RenderMode.Single).group(render)
     private val hudInfo by enumSetting("HUD Info", HudInfo.Speed).group(render)
     private val movingLength by intSetting("Moving Length", 400, 0..1000, 50).group(render)
     private val fadeLength by intSetting("Fade Length", 200, 0..1000, 50).group(render)
+
+    private enum class RotationMode(val managed: Boolean = false) {
+        Off,
+        Silent(true),
+        PersistentSilent(true),
+        C03Snap
+    }
+
+    private enum class DamagePriority {
+        Efficient,
+        Aggressive
+    }
+
+    private enum class PlaceMode {
+        Off,
+        Single,
+        Multi
+    }
+
+    private enum class PacketPlace(val onRemove: Boolean, val onBreak: Boolean) {
+        Off(false, false),
+        Weak(true, false),
+        Strong(true, true)
+    }
+
+    private enum class BreakMode {
+        Off,
+        Target,
+        Own,
+        Smart,
+        All
+    }
+
+    private enum class SwitchMode {
+        Off,
+        Legit,
+        Ghost
+    }
+
+    private enum class SwitchMethod {
+        Default,
+        None,
+        Move,
+        Swap,
+        Pick
+    }
+
+    private enum class PlaceSide {
+        Up,
+        Down,
+        Closest
+    }
+
+    private enum class SwingHand {
+        Auto,
+        OffHand,
+        MainHand
+    }
+
+    private enum class RangeMode {
+        Feet,
+        Eyes
+    }
+
+    private enum class RenderMode {
+        Off,
+        Single,
+        Multi
+    }
+
+    private enum class HudInfo {
+        Off,
+        Speed,
+        Target,
+        Damage,
+        CalculationTime
+    }
+
+    private const val PERSISTENT_ROTATION_TICKS = 2
+    private const val PACKET_BREAK_RETRY_MS = 250L
+    private const val BASE_PLACE_ACTIVE_MS = 500L
 
     private val pendingPlacements = HashMap<BlockPos, Long>()
     private val ownedCrystals = HashMap<Int, EndCrystal>()
@@ -199,18 +358,22 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private val attackedCrystals = HashMap<Int, CrystalAttack>()
     private val explosions = ArrayDeque<Long>()
     private val calculationTimes = ArrayDeque<Long>()
+
     private val placementRenderer = PlacementRenderer()
+
     private var lastPlace = now() - 1_000L
     private var lastBreak = lastPlace
     private var lastSwap = lastPlace
     private var lastCrystalAction = lastPlace
     private var lastBasePlaceTick: Int? = null
     private var selectedSlot = -1
+
     private var lastLoop = System.nanoTime() - 10_000_000L
     private var lastCalculation = lastPlace
     private var calculatedTick = Int.MIN_VALUE
     private var needsCalculation = true
     private var replaceUntil = lastPlace
+
     private var plan: Plan? = null
     private var pendingAttack: PendingAttack? = null
     private var pendingBase: PendingBase? = null
@@ -225,10 +388,12 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         safeEventHandler<ClientEntityEvent.Added> { event ->
             if (event.level !== level) return@safeEventHandler
             needsCalculation = true
+
             val crystal = event.entity as? EndCrystal ?: return@safeEventHandler
             val time = now()
             attackedCrystals.remove(crystal.id)
             spawnedAt[crystal.id] = time
+
             val sentAt = pendingPlacements.remove(crystal.blockPosition().below())
             if (sentAt != null && time - sentAt <= ownTimeout) ownedCrystals[crystal.id] = crystal
             if (!bbtt && packetBreak != BreakMode.Off) packetCrystals[crystal] = time
@@ -253,6 +418,7 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
                         needsCalculation = true
                     }
                 }
+
                 is ClientboundExplodePacket -> observeExplosion(packet.center())
                 is ClientboundBlockUpdatePacket -> rememberBlockUpdate(packet.pos)
                 is ClientboundSectionBlocksUpdatePacket -> packet.runUpdates { pos, _ -> rememberBlockUpdate(pos) }
@@ -280,17 +446,25 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
                 persistentRotation = null
                 return@safeEventHandler
             }
+
             val time = now()
             if (pendingPlacements.values.removeIf { time - it > maxOf(ownTimeout, 100) }) needsCalculation = true
             if (attackedCrystals.values.removeIf { time - it.time >= 1_000 }) needsCalculation = true
             explosions.removeAll { time - it >= 2_000 }
+
             val pending = pendingAttack
-            if (pending != null && (time >= pending.expires || !pending.crystal.isAlive ||
-                    level.getEntity(pending.crystal.id) !== pending.crystal ||
-                    pending.slot != player.inventory.selectedSlot || !pending.choice.target.entity.isAlive ||
-                    antiWeakness == SwitchMode.Off || breakMode == BreakMode.Off && (bbtt || packetBreak == BreakMode.Off))) {
+            if (pending != null
+                && (time >= pending.expires
+                    || !pending.crystal.isAlive
+                    || level.getEntity(pending.crystal.id) !== pending.crystal
+                    || pending.slot != player.inventory.selectedSlot
+                    || !pending.choice.target.entity.isAlive
+                    || antiWeakness == SwitchMode.Off
+                    || breakMode == BreakMode.Off && (bbtt || packetBreak == BreakMode.Off))
+            ) {
                 releasePendingAttack()
             }
+
             if (!canAct()) {
                 releasePendingAttack()
                 packetCrystals.clear()
@@ -299,6 +473,7 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
                 needsCalculation = true
                 return@safeEventHandler
             }
+
             refreshPlan(time)
             val choice = nextAction(time)
             if (choice == null || rotationMode != RotationMode.PersistentSilent) persistentRotation = null
@@ -317,6 +492,7 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
             val targets = current?.targets.orEmpty()
             val placement = current?.basePlacement ?: current?.placement
             val chosen = placement?.target ?: current?.attack?.target ?: targets.firstOrNull()
+
             val predicted = renderTargets(renderPredict, targets, chosen)
             for (target in predicted) {
                 if (!motionPredict || !target.entity.isAlive) continue
@@ -325,18 +501,27 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
                 Render3DScheduler.addLine(start, end, Color.GREEN, 2f)
                 Render3DScheduler.addLine(end, end.add(0.0, target.entity.eyeHeight.toDouble(), 0.0), Color.GREEN, 2f)
             }
+
             val highlighted = renderTargets(targetChams, targets, chosen).filter { it.entity.isAlive }
             if (chamsAlpha > 0 && highlighted.isNotEmpty()) {
                 val tint = withAlpha(color, chamsAlpha)
                 WireframeEntityRenderer.beginBatch(event.poseStack, throughWalls = true)
                 try {
                     for (target in highlighted) {
-                        WireframeEntityRenderer.render(event.poseStack, target.entity, 1.0, tint, withAlpha(tint, 0), 1f)
+                        WireframeEntityRenderer.render(
+                            event.poseStack,
+                            target.entity,
+                            1.0,
+                            tint,
+                            withAlpha(tint, 0),
+                            1f
+                        )
                     }
                 } finally {
                     WireframeEntityRenderer.endBatch()
                 }
             }
+
             placementRenderer.update(placement)
             val position = placementRenderer.position ?: return@safeEventHandler
             val scale = placementRenderer.scale
@@ -353,6 +538,7 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
             if (scale <= 0f || !targetDamage && !selfDamage) return@handler
             val text = damageText(choice, targetDamage, selfDamage)
             val point = WorldToScreen.calcWorld2Screen(position) ?: return@handler
+
             val width = event.textMetrics.getWidth(text, 1f)
             event.canvas.addText(text, point.x - width / 2, point.y, 1f, withAlpha(Color.WHITE, (255 * scale).toInt()))
         }
@@ -362,8 +548,14 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         HudInfo.Off -> null
         HudInfo.Speed -> String.format(Locale.ROOT, "%.1f", explosions.size / 2.0)
         HudInfo.Target -> (plan?.basePlacement ?: plan?.placement ?: plan?.attack)?.target?.entity?.name?.string
-        HudInfo.Damage -> (plan?.basePlacement ?: plan?.placement)?.let { damageText(it, target = true, self = true) } ?: "0.0 / 0.0"
-        HudInfo.CalculationTime -> String.format(Locale.ROOT, "%.2f ms", if (calculationTimes.isEmpty()) 0.0 else calculationTimes.average() / 1_000_000.0)
+        HudInfo.Damage -> (plan?.basePlacement ?: plan?.placement)?.let {
+            damageText(it, target = true, self = true)
+        } ?: "0.0 / 0.0"
+        HudInfo.CalculationTime -> String.format(
+            Locale.ROOT,
+            "%.2f ms",
+            if (calculationTimes.isEmpty()) 0.0 else calculationTimes.average() / 1_000_000.0
+        )
     }
 
     private fun resetState() {
@@ -393,8 +585,12 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     }
 
     private fun NonNullContext.canAct(): Boolean =
-        player.isAlive && !player.isSpectator && !player.isPassenger && !mc.isPaused && mc.gui.screen() == null &&
-            (!eatingPause || !isEating())
+        player.isAlive
+            && !player.isSpectator
+            && !player.isPassenger
+            && !mc.isPaused
+            && mc.gui.screen() == null
+            && (!eatingPause || !isEating())
 
     private fun NonNullContext.rememberBlockUpdate(pos: BlockPos) {
         val range = (if (basePlaceEnabled) maxOf(placeRange, basePlaceRange) else placeRange) + 2
@@ -423,10 +619,14 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         calculatedTick = player.tickCount
         needsCalculation = false
         lastCalculation = time
+
         val started = System.nanoTime()
         val targets = findTargets()
         plan = if (targets.isEmpty()) null else {
-            val damage = DamageContext(predictBounds(player), if (assumeInstantMine) SpeedMine.predictedAirPositions() else emptySet())
+            val damage = DamageContext(
+                predictBounds(player),
+                if (assumeInstantMine) SpeedMine.predictedAirPositions() else emptySet()
+            )
             val placements = findPlacements(targets, damage)
             val placement = best(placements)
             val basePlacement = if (canPlaceBase()) {
@@ -447,11 +647,13 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         val current = plan ?: return null
         val packetAttack = findPacketAttack(current, time)
         val attack = current.attack?.takeIf {
-            breakMode != BreakMode.Off && time - lastBreak >= breakDelay &&
-                (it.action as Action.Break).crystal.id !in attackedCrystals
+            breakMode != BreakMode.Off
+                && time - lastBreak >= breakDelay
+                && (it.action as Action.Break).crystal.id !in attackedCrystals
         }
         val place = current.placement?.takeIf {
-            placeMode != PlaceMode.Off && (time - lastPlace >= placeDelay || time < replaceUntil && packetPlace.onRemove)
+            placeMode != PlaceMode.Off
+                && (time - lastPlace >= placeDelay || time < replaceUntil && packetPlace.onRemove)
         }
         val base = current.basePlacement?.takeIf { canPlaceBase() }
         val continuing = persistentRotation?.action
@@ -466,7 +668,13 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private fun NonNullContext.findPacketAttack(current: Plan, time: Long): Choice? {
         for (entry in packetCrystals.entries) {
             val crystal = entry.key
-            val choice = findCrystalAttack(crystal, packetBreak, current.placement, current.targets, current.damage) ?: continue
+            val choice = findCrystalAttack(
+                crystal,
+                packetBreak,
+                current.placement,
+                current.targets,
+                current.damage
+            ) ?: continue
             // Keep an eligible spawn-triggered attack queued while its rotation or slot is being prepared.
             entry.setValue(time)
             return choice
@@ -477,7 +685,9 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private fun NonNullContext.prepareRotation(choice: Choice): Boolean {
         if (!rotationMode.managed) return true
         RotationManager.setRotations(
-            RotationUtils.calculate(player.eyePosition, choice.aimPoint), yawSpeed, RotationPriority.High
+            RotationUtils.calculate(player.eyePosition, choice.aimPoint),
+            yawSpeed,
+            RotationPriority.High
         )
         // The regular movement packet for this tick is sent after PlayerTickEvent.Pre.
         if (rotationMode == RotationMode.PersistentSilent) {
@@ -497,9 +707,15 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private fun NonNullContext.findTargets(): List<Target> {
         val rangeSquared = targetRange * targetRange
         return level.getEntitiesOfClass(LivingEntity::class.java, player.boundingBox.inflate(targetRange)) { entity ->
-            entity !== player && entity !== cameraEntity && entity.isAlive &&
-                player.distanceToSqr(entity) <= rangeSquared && when (entity) {
-                    is Player -> players && !entity.isCreative && !entity.isSpectator && !FriendManager.isFriend(entity)
+            entity !== player
+                && entity !== cameraEntity
+                && entity.isAlive
+                && player.distanceToSqr(entity) <= rangeSquared
+                && when (entity) {
+                    is Player -> players
+                        && !entity.isCreative
+                        && !entity.isSpectator
+                        && !FriendManager.isFriend(entity)
                     is Mob -> if (entity.type.category.isFriendly) animals else mobs
                     else -> false
                 }
@@ -508,10 +724,11 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
             val speed = entity.position().distanceTo(Vec3(entity.xo, entity.yo, entity.zo)) * 20
             val lowArmor = DamageUtils.armorSlots.any { slot ->
                 val stack = entity.getItemBySlot(slot)
-                stack.isDamageableItem && (stack.maxDamage - stack.damageValue) * 100.0 / stack.maxDamage <= forcePlaceArmor
+                stack.isDamageableItem
+                    && (stack.maxDamage - stack.damageValue) * 100.0 / stack.maxDamage <= forcePlaceArmor
             }
-            val force = (forcePlaceWhileSwording || !player.mainHandItem.`is`(ItemTags.SWORDS)) &&
-                (health <= forcePlaceHealth || speed >= forcePlaceMotion || lowArmor)
+            val force = (forcePlaceWhileSwording || !player.mainHandItem.`is`(ItemTags.SWORDS))
+                && (health <= forcePlaceHealth || speed >= forcePlaceMotion || lowArmor)
             Target(entity, predictBounds(entity), health, force)
         }
     }
@@ -531,7 +748,12 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     }
 
     private fun NonNullContext.findPlacements(targets: List<Target>, damage: DamageContext): List<Choice> {
-        if (placeMode == PlaceMode.Off && breakMode == BreakMode.Off && (bbtt || packetBreak == BreakMode.Off)) return emptyList()
+        if (placeMode == PlaceMode.Off
+            && breakMode == BreakMode.Off
+            && (bbtt || packetBreak == BreakMode.Off)
+        ) {
+            return emptyList()
+        }
         val radius = minOf(placeRange, player.blockInteractionRange() + 2)
         val origin = if (placeRangeMode == RangeMode.Eyes) player.eyePosition else player.position()
         val blocks = BlockPos.betweenClosed(
@@ -548,20 +770,32 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
             if (candidates.isEmpty()) continue
             val blockers = level.getEntities(null as Entity?, box)
             if (blockers.any {
-                    it !is EndCrystal || !spamPlace && (placeMode == PlaceMode.Multi || weapon == null ||
-                        !canBreak(it, weapon) || breakAim(it) == null)
+                    it !is EndCrystal
+                        || !spamPlace && (placeMode == PlaceMode.Multi || weapon == null
+                            || !canBreak(it, weapon) || breakAim(it) == null)
                 }) continue
             val hit = placementHit(pos) ?: continue
             val collidingDamage = blockers.maxOfOrNull { selfDamage(it.position(), damage) } ?: 0.0
-            score(Action.Place(pos.immutable(), center), hit.location, candidates, damage, choices, collidingDamage = collidingDamage)
+            score(
+                Action.Place(pos.immutable(), center),
+                hit.location,
+                candidates,
+                damage,
+                choices,
+                collidingDamage = collidingDamage
+            )
         }
         return choices
     }
 
     private fun NonNullContext.canPlaceBase(): Boolean =
-        basePlaceEnabled && placeMode != PlaceMode.Off && pendingBase == null && !player.isUsingItem &&
-            (lastBasePlaceTick?.let { player.tickCount - it >= basePlaceDelay } ?: true) &&
-            (crystalHand() != null || crystalSlot() != null) && (obsidianHand() != null || obsidianSlot() != null)
+        basePlaceEnabled
+            && placeMode != PlaceMode.Off
+            && pendingBase == null
+            && !player.isUsingItem
+            && (lastBasePlaceTick?.let { player.tickCount - it >= basePlaceDelay } ?: true)
+            && (crystalHand() != null || crystalSlot() != null)
+            && (obsidianHand() != null || obsidianSlot() != null)
 
     private fun baseDamageGain(time: Long): Double = when {
         KeybindUtils.isPressed(basePlaceKey) -> basePlaceManualGain
@@ -569,7 +803,11 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         else -> basePlaceInactiveGain
     }
 
-    private fun NonNullContext.findBasePlacement(targets: List<Target>, damage: DamageContext, damageToBeat: Double): Choice? {
+    private fun NonNullContext.findBasePlacement(
+        targets: List<Target>,
+        damage: DamageContext,
+        damageToBeat: Double
+    ): Choice? {
         val eye = player.eyePosition
         val radius = minOf(basePlaceRange, player.blockInteractionRange() + 1)
         val blocks = BlockPos.betweenClosed(
@@ -585,7 +823,9 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
             val blockBox = AABB(pos)
             if (crystalBox.intersects(damage.predictedSelf) || blockBox.intersects(damage.predictedSelf)) continue
             val candidates = targets.filter {
-                it.bounds.distanceToSqr(center) < 144 && !crystalBox.intersects(it.bounds) && !blockBox.intersects(it.bounds)
+                it.bounds.distanceToSqr(center) < 144
+                    && !crystalBox.intersects(it.bounds)
+                    && !blockBox.intersects(it.bounds)
             }
             if (candidates.isEmpty()) continue
             val hit = baseHit(pos) ?: continue
@@ -597,11 +837,12 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     }
 
     private fun NonNullContext.canBuildBaseAt(pos: BlockPos, center: Vec3): Boolean =
-        withinRange(Vec3.atCenterOf(pos), basePlaceRange, RangeMode.Eyes) &&
-            withinRange(center, placeRange, placeRangeMode) && hasCrystalSpace(pos) &&
-            level.getBlockState(pos).canBeReplaced() &&
-            level.isUnobstructed(Blocks.OBSIDIAN.defaultBlockState(), pos, CollisionContext.placementContext(player)) &&
-            level.getEntities(null as Entity?, placingBox(pos, center)).isEmpty()
+        withinRange(Vec3.atCenterOf(pos), basePlaceRange, RangeMode.Eyes)
+            && withinRange(center, placeRange, placeRangeMode)
+            && hasCrystalSpace(pos)
+            && level.getBlockState(pos).canBeReplaced()
+            && level.isUnobstructed(Blocks.OBSIDIAN.defaultBlockState(), pos, CollisionContext.placementContext(player))
+            && level.getEntities(null as Entity?, placingBox(pos, center)).isEmpty()
 
     private fun NonNullContext.baseHit(pos: BlockPos): BlockHitResult? {
         val eye = player.eyePosition
@@ -609,8 +850,13 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         val collision = CollisionContext.of(player)
         return Direction.entries.mapNotNull { side ->
             val support = pos.relative(side)
-            if (!level.isInWorldBounds(support) || !level.worldBorder.isWithinBounds(support) ||
-                !level.isLoaded(support) || !isSolidBlock(support)) return@mapNotNull null
+            if (!level.isInWorldBounds(support)
+                || !level.worldBorder.isWithinBounds(support)
+                || !level.isLoaded(support)
+                || !isSolidBlock(support)
+            ) {
+                return@mapNotNull null
+            }
             val face = side.opposite
             val shape = level.getBlockState(support).getShape(level, support, collision)
             if (shape.isEmpty) return@mapNotNull null
@@ -618,8 +864,8 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
                 val offset = face.unitVec3.multiply(bounds.xsize, bounds.ysize, bounds.zsize).scale(0.499)
                 val hit = clip(bounds.move(support).center.add(offset))
                 hit.takeIf {
-                    it.type == HitResult.Type.BLOCK && it.blockPos == support && it.direction == face &&
-                        eye.distanceToSqr(it.location) <= range * range
+                    it.type == HitResult.Type.BLOCK && it.blockPos == support && it.direction == face
+                        && eye.distanceToSqr(it.location) <= range * range
                 }
             }.minByOrNull { eye.distanceToSqr(it.location) }
         }.minByOrNull { eye.distanceToSqr(it.location) }
@@ -676,7 +922,8 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         val standing = DamageUtils.damage(level, center, player, current, ignored = context.ignored, solid = solid)
         if (context.predictedSelf == current) return standing
         return maxOf(
-            standing, DamageUtils.damage(level, center, player, context.predictedSelf, ignored = context.ignored, solid = solid)
+            standing,
+            DamageUtils.damage(level, center, player, context.predictedSelf, ignored = context.ignored, solid = solid)
         )
     }
 
@@ -702,10 +949,19 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
 
         for (target in targets) {
             if (!target.entity.isAlive) continue
-            val damage = DamageUtils.damage(level, center, target.entity, target.bounds, ignored = context.ignored, solid = solid)
+            val damage = DamageUtils.damage(
+                level,
+                center,
+                target.entity,
+                target.bounds,
+                ignored = context.ignored,
+                solid = solid
+            )
             if (damage < minimumBaseDamage) continue
-            val lethal = lethalOverride && target.entity.hurtTime == 0 &&
-                damage > target.health + lethalThreshold && self <= lethalMaxSelfDamage
+            val lethal = lethalOverride
+                && target.entity.hurtTime == 0
+                && damage > target.health + lethalThreshold
+                && self <= lethalMaxSelfDamage
             val minimum = when {
                 target.force -> forcePlaceMinDamage
                 placing -> placeMinDamage
@@ -726,12 +982,14 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         val order = compareBy<Choice> {
             if (damagePriority == DamagePriority.Efficient) it.targetDamage - it.selfDamage else it.targetDamage
         }.thenBy { it.targetDamage }.thenBy { -it.selfDamage }
-        val lethal = choices.filter { it.lethal }.minWithOrNull(compareBy<Choice> { it.selfDamage }.thenByDescending { it.targetDamage })
+        val lethal = choices.filter { it.lethal }
+            .minWithOrNull(compareBy<Choice> { it.selfDamage }.thenByDescending { it.targetDamage })
         if (lethal != null) return lethal
         val best = choices.maxWithOrNull(order) ?: return null
         return choices.asSequence().filter {
-            best.targetDamage - it.targetDamage <= safeTargetLoss &&
-                best.selfDamage - it.selfDamage >= safeSelfGain && it.selfDamage < best.selfDamage
+            best.targetDamage - it.targetDamage <= safeTargetLoss
+                && best.selfDamage - it.selfDamage >= safeSelfGain
+                && it.selfDamage < best.selfDamage
         }.minWithOrNull(compareBy<Choice> { it.selfDamage }.thenByDescending { it.targetDamage }) ?: best
     }
 
@@ -742,9 +1000,15 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     }
 
     private fun NonNullContext.hasCrystalSpace(pos: BlockPos): Boolean {
-        if (!level.isInWorldBounds(pos) || !level.isInWorldBounds(pos.above()) || !level.isLoaded(pos) ||
-            !level.worldBorder.isWithinBounds(pos) || !player.isWithinBlockInteractionRange(pos, 0.0) ||
-            !level.isEmptyBlock(pos.above())) return false
+        if (!level.isInWorldBounds(pos)
+            || !level.isInWorldBounds(pos.above())
+            || !level.isLoaded(pos)
+            || !level.worldBorder.isWithinBounds(pos)
+            || !player.isWithinBlockInteractionRange(pos, 0.0)
+            || !level.isEmptyBlock(pos.above())
+        ) {
+            return false
+        }
         if (!legacyPlace) return true
         val upper = level.getBlockState(pos.above(2))
         return upper.canBeReplaced() && upper.fluidState.isEmpty
@@ -776,12 +1040,14 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     }
 
     private fun NonNullContext.canBreak(crystal: EndCrystal, weapon: ItemStack): Boolean =
-        crystal.isAlive && (!crystal.isInvulnerable || player.isCreative) &&
-            (!bbtt || crystalAge(crystal) >= bbttFactor) &&
-            level.getEntity(crystal.id) === crystal &&
-            level.worldBorder.isWithinBounds(crystal.blockPosition()) &&
-            withinRange(crystal.position(), breakRange, breakRangeMode) &&
-            player.isWithinAttackRange(weapon, crystal.boundingBox, 0.0) && !player.cannotAttackWithItem(weapon, 0)
+        crystal.isAlive
+            && (!crystal.isInvulnerable || player.isCreative)
+            && (!bbtt || crystalAge(crystal) >= bbttFactor)
+            && level.getEntity(crystal.id) === crystal
+            && level.worldBorder.isWithinBounds(crystal.blockPosition())
+            && withinRange(crystal.position(), breakRange, breakRangeMode)
+            && player.isWithinAttackRange(weapon, crystal.boundingBox, 0.0)
+            && !player.cannotAttackWithItem(weapon, 0)
 
     private fun crystalAge(crystal: EndCrystal): Long {
         val time = now()
@@ -796,7 +1062,11 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
             eye.y.coerceIn(box.minY + 0.01, box.maxY - 0.01),
             eye.z.coerceIn(box.minZ + 0.01, box.maxZ - 0.01)
         )
-        if (wallRange > 0 && box.distanceToSqr(eye) <= wallRange * wallRange || clip(nearest).type == HitResult.Type.MISS) return nearest
+        if (wallRange > 0 && box.distanceToSqr(eye) <= wallRange * wallRange
+            || clip(nearest).type == HitResult.Type.MISS
+        ) {
+            return nearest
+        }
         val center = box.center
         return center.takeIf { clip(it).type == HitResult.Type.MISS }
     }
@@ -822,10 +1092,16 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         val rotation = RotationManager.getLastRotation()
         val wanted = RotationUtils.calculate(player.eyePosition, choice.aimPoint)
         val tolerance = if (choice.action is Action.Break) breakRotationRange else placeRotationRange
-        if (tolerance > 0 && abs(Mth.wrapDegrees(rotation.yaw - wanted.yaw)) <= tolerance &&
-            abs(rotation.pitch - wanted.pitch) <= tolerance) return true
+        if (tolerance > 0
+            && abs(Mth.wrapDegrees(rotation.yaw - wanted.yaw)) <= tolerance
+            && abs(rotation.pitch - wanted.pitch) <= tolerance
+        ) {
+            return true
+        }
         val eye = player.eyePosition
-        val ray = eye.add(Entity.calculateViewVector(rotation.pitch, rotation.yaw).scale(eye.distanceTo(choice.aimPoint) + 1))
+        val ray = eye.add(
+            Entity.calculateViewVector(rotation.pitch, rotation.yaw).scale(eye.distanceTo(choice.aimPoint) + 1)
+        )
         val box = when (val action = choice.action) {
             is Action.Place -> AABB(action.pos).inflate(placeRotationBoxGrow)
             is Action.PlaceBase -> AABB(action.support).inflate(placeRotationBoxGrow)
@@ -861,8 +1137,12 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
 
     private fun NonNullContext.placeCrystal(action: Action.Place): Boolean {
         val pos = action.pos
-        if ((!spamPlace && pos in pendingPlacements) || !withinRange(action.center, placeRange, placeRangeMode) ||
-            !isPlaceableBase(pos)) return false
+        if ((!spamPlace && pos in pendingPlacements)
+            || !withinRange(action.center, placeRange, placeRangeMode)
+            || !isPlaceableBase(pos)
+        ) {
+            return false
+        }
         val blockers = level.getEntities(null as Entity?, placingBox(pos, action.center))
         if (blockers.any { it !is EndCrystal || !spamPlace && it.id !in attackedCrystals }) return false
         val hit = placementHit(pos) ?: return false
@@ -877,7 +1157,12 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private fun NonNullContext.placeBase(action: Action.PlaceBase): Boolean {
         if (!canPlaceBase() || !canBuildBaseAt(action.pos, action.center)) return false
         val hit = baseHit(action.pos) ?: return false
-        if (hit.blockPos != action.support || hit.direction != action.face || placementHit(action.pos, plannedBase = true) == null) return false
+        if (hit.blockPos != action.support
+            || hit.direction != action.face
+            || placementHit(action.pos, plannedBase = true) == null
+        ) {
+            return false
+        }
         val hand = obsidianHand()
         if (hand != null) return useObsidian(hand, hit, action.pos)
         val slot = obsidianSlot() ?: return false
@@ -895,7 +1180,15 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         // Secondary use lets the obsidian reach the item interaction even when its support has a GUI.
         val input = player.input.keyPresses
         val sentInput = player.lastSentInput
-        val sneaking = Input(input.forward(), input.backward(), input.left(), input.right(), input.jump(), true, input.sprint())
+        val sneaking = Input(
+            input.forward(),
+            input.backward(),
+            input.left(),
+            input.right(),
+            input.jump(),
+            true,
+            input.sprint()
+        )
         val result = try {
             player.input.keyPresses = sneaking
             if (!sentInput.shift()) connection.send(ServerboundPlayerInputPacket(sneaking))
@@ -913,7 +1206,11 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         return true
     }
 
-    private fun NonNullContext.useCrystal(hand: InteractionHand, hit: BlockHitResult, waitingForCrystalRemoval: Boolean): Boolean {
+    private fun NonNullContext.useCrystal(
+        hand: InteractionHand,
+        hit: BlockHitResult,
+        waitingForCrystalRemoval: Boolean
+    ): Boolean {
         val stack = player.getItemInHand(hand)
         if (!stack.`is`(Items.END_CRYSTAL) || player.getCooldowns().isOnCooldown(stack)) return false
         val result = withSnapRotation(hit.location) { gameMode.useItemOn(player, hand, hit) }
@@ -936,8 +1233,12 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
             if (crystal !== pending.crystal || now() < pending.readyAt) return false
             try {
                 val stack = player.mainHandItem
-                if (player.inventory.selectedSlot != pending.slot || !canBreak(crystal, stack) ||
-                    attackSlot() != pending.slot) return false
+                if (player.inventory.selectedSlot != pending.slot
+                    || !canBreak(crystal, stack)
+                    || attackSlot() != pending.slot
+                ) {
+                    return false
+                }
                 val aimPoint = breakAim(crystal) ?: return false
                 val ignored = if (assumeInstantMine) SpeedMine.predictedAirPositions() else emptySet()
                 val damage = selfDamage(crystal.position(), DamageContext(predictBounds(player), ignored))
@@ -962,7 +1263,14 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
             val equipmentDelay = (level.tickRateManager().millisecondsPerTick() * 2).toLong()
             val time = now()
             val readyAt = time + maxOf(equipmentDelay, delay)
-            pendingAttack = PendingAttack(choice, crystal, player.inventory.selectedSlot, readyAt, readyAt + 350, restore)
+            pendingAttack = PendingAttack(
+                choice,
+                crystal,
+                player.inventory.selectedSlot,
+                readyAt,
+                readyAt + 350,
+                restore
+            )
             return false
         }
         sendAttack(crystal, aimPoint)
@@ -1026,7 +1334,12 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private fun NonNullContext.obsidianSlot(): Int? =
         (0..8).firstOrNull { player.inventory.getItem(it).`is`(Items.OBSIDIAN) }
 
-    private inline fun NonNullContext.withSlot(slot: Int, mode: SwitchMode, method: SwitchMethod, action: () -> Boolean): Boolean {
+    private inline fun NonNullContext.withSlot(
+        slot: Int,
+        mode: SwitchMode,
+        method: SwitchMethod,
+        action: () -> Boolean
+    ): Boolean {
         val restore = selectSlot(slot, mode, method) ?: return false
         try {
             return action()
@@ -1051,12 +1364,14 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
 
         if (player.containerMenu !== player.inventoryMenu || !player.inventoryMenu.carried.isEmpty) return null
         val destination = if (method == SwitchMethod.Pick) inventory.suitableHotbarSlot else original
-        val move = method == SwitchMethod.Move &&
-            !ItemStack.isSameItemSameComponents(inventory.getItem(slot), inventory.getItem(destination))
+        val move = method == SwitchMethod.Move
+            && !ItemStack.isSameItemSameComponents(inventory.getItem(slot), inventory.getItem(destination))
         if (destination != slot) swapHotbarItems(slot, destination, move)
         inventory.selectedSlot = destination
         return {
-            if (destination != slot && mc.player === player && mc.level === level) swapHotbarItems(slot, destination, move)
+            if (destination != slot && mc.player === player && mc.level === level) {
+                swapHotbarItems(slot, destination, move)
+            }
             restoreSelectedSlot(original, destination)
         }
     }
@@ -1084,8 +1399,12 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private fun NonNullContext.attackSlot(): Int? {
         val inventory = player.inventory
         val attribute = player.getAttribute(Attributes.ATTACK_DAMAGE) ?: return null
-        if (!player.hasEffect(MobEffects.WEAKNESS) && attribute.value > 0 &&
-            !player.mainHandItem.has(DataComponents.PIERCING_WEAPON)) return inventory.selectedSlot
+        if (!player.hasEffect(MobEffects.WEAKNESS)
+            && attribute.value > 0
+            && !player.mainHandItem.has(DataComponents.PIERCING_WEAPON)
+        ) {
+            return inventory.selectedSlot
+        }
 
         // Attack damage isn't synced to the client. Apply the active effects and held item to a copy.
         val unarmed = AttributeInstance(Attributes.ATTACK_DAMAGE) {}.apply { replaceFrom(attribute) }
@@ -1135,13 +1454,75 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
 
     private fun totalHealth(entity: LivingEntity): Double = (entity.health + entity.absorptionAmount).toDouble()
 
+    private data class Plan(
+        val targets: List<Target>,
+        val damage: DamageContext,
+        val placement: Choice?,
+        val basePlacement: Choice?,
+        val attack: Choice?
+    )
+
+    private class DamageContext(val predictedSelf: AABB, val ignored: Set<BlockPos>) {
+        val selfDamage = HashMap<Vec3, Double>()
+    }
+
+    private class CrystalAttack(val position: Vec3, val time: Long, var confirmed: Boolean = false)
+
+    private data class PersistentRotation(val action: Action, val firstTick: Int, val lastTick: Int)
+
+    private data class PendingBase(val pos: BlockPos, val sequence: Int)
+
+    private data class PendingAttack(
+        val choice: Choice,
+        val crystal: EndCrystal,
+        val slot: Int,
+        val readyAt: Long,
+        val expires: Long,
+        val restore: () -> Unit
+    )
+
+    private data class Target(
+        val entity: LivingEntity,
+        val bounds: AABB,
+        val health: Double,
+        val force: Boolean
+    )
+
+    private data class Choice(
+        val action: Action,
+        val aimPoint: Vec3,
+        val target: Target,
+        val targetDamage: Double,
+        val selfDamage: Double,
+        val lethal: Boolean
+    )
+
+    private sealed interface Action {
+        val center: Vec3
+
+        data class Place(val pos: BlockPos, override val center: Vec3) : Action
+        data class PlaceBase(
+            val pos: BlockPos,
+            val support: BlockPos,
+            val face: Direction,
+            override val center: Vec3
+        ) : Action
+
+        data class Break(val crystal: EndCrystal) : Action {
+            override val center: Vec3 get() = crystal.position()
+        }
+    }
+
     private class PlacementRenderer {
         var choice: Choice? = null
             private set
+
         var position: Vec3? = null
             private set
+
         var scale = 0f
             private set
+
         private var block: BlockPos? = null
         private var from: Vec3? = null
         private var to: Vec3? = null
@@ -1196,40 +1577,5 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
 
         private fun progress(elapsed: Long, duration: Int): Float =
             if (duration == 0) 1f else (elapsed.toFloat() / duration).coerceIn(0f, 1f)
-    }
-
-    private data class Plan(
-        val targets: List<Target>, val damage: DamageContext, val placement: Choice?, val basePlacement: Choice?, val attack: Choice?
-    )
-
-    private class DamageContext(val predictedSelf: AABB, val ignored: Set<BlockPos>) {
-        val selfDamage = HashMap<Vec3, Double>()
-    }
-
-    private class CrystalAttack(val position: Vec3, val time: Long, var confirmed: Boolean = false)
-
-    private data class PersistentRotation(val action: Action, val firstTick: Int, val lastTick: Int)
-    private data class PendingBase(val pos: BlockPos, val sequence: Int)
-
-    private data class PendingAttack(
-        val choice: Choice, val crystal: EndCrystal, val slot: Int, val readyAt: Long, val expires: Long, val restore: () -> Unit
-    )
-
-    private data class Target(val entity: LivingEntity, val bounds: AABB, val health: Double, val force: Boolean)
-
-    private data class Choice(
-        val action: Action, val aimPoint: Vec3, val target: Target,
-        val targetDamage: Double, val selfDamage: Double, val lethal: Boolean
-    )
-
-    private sealed interface Action {
-        val center: Vec3
-
-        data class Place(val pos: BlockPos, override val center: Vec3) : Action
-        data class PlaceBase(val pos: BlockPos, val support: BlockPos, val face: Direction, override val center: Vec3) : Action
-
-        data class Break(val crystal: EndCrystal) : Action {
-            override val center: Vec3 get() = crystal.position()
-        }
     }
 }
