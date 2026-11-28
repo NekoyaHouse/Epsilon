@@ -1040,6 +1040,20 @@
         },
         "check ground": "检查地面",
         "check fly": "检查飞行",
+        "bypass": {
+          "_value": "绕过",
+          "disabler": "干扰",
+          "newdisabler": "新干扰",
+          "strict": "严格",
+          "time": "时序",
+          "none": "无"
+        },
+        "desync": {
+          "_value": "不同步",
+          "none": "无",
+          "normal": "普通",
+          "setair": "设为空气"
+        },
         "only on ground": "仅限地面",
         "pause on flying": "飞行时暂停",
         "pause in fluid": "液体中暂停",

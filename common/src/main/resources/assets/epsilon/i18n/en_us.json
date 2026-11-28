@@ -1040,6 +1040,20 @@
         },
         "check ground": "Check Ground",
         "check fly": "Check Fly",
+        "bypass": {
+          "_value": "Bypass",
+          "disabler": "Disabler",
+          "newdisabler": "New Disabler",
+          "strict": "Strict",
+          "time": "Time",
+          "none": "None"
+        },
+        "desync": {
+          "_value": "Desync",
+          "none": "None",
+          "normal": "Normal",
+          "setair": "Set Air"
+        },
         "only on ground": "Only On Ground",
         "pause on flying": "Pause On Flying",
         "pause in fluid": "Pause In Fluid",

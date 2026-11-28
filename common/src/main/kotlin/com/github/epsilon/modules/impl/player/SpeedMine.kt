@@ -7,6 +7,7 @@ import com.github.epsilon.events.impl.BlockCollisionEvent
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.KeyPressEvent
 import com.github.epsilon.events.impl.MousePressEvent
+import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.events.impl.StartDestroyBlockEvent
@@ -43,7 +44,7 @@ import java.util.LinkedHashMap
  *
  * 发包模式在本地按原版破坏公式累计进度，并通过与原版相同的预测序列直接发送
  * START/STOP/ABORT 方块动作；伤害模式只加速原版 [net.minecraft.client.multiplayer.MultiPlayerGameMode]
- * 的破坏流程。Hachimi 专属的 Disabler 与末影箱副流程没有耦合进公共模块。
+ * 的破坏流程。Bypass 时序、Double Break 与 Desync 使用共享实现，末影箱副流程仍未耦合进公共模块。
  */
 object SpeedMine : Module("Speed Mine", Category.PLAYER) {
 
@@ -67,6 +68,20 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
         Both,
         Fill,
         Outline,
+    }
+
+    private enum class BypassMode {
+        Disabler,
+        NewDisabler,
+        Strict,
+        Time,
+        None,
+    }
+
+    private enum class DesyncMode {
+        None,
+        Normal,
+        SetAir,
     }
 
     private val generalGroup = settingGroup("General")
@@ -131,6 +146,8 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
     ).group(packetGroup)
     private val checkGround by boolSetting("Check Ground", false, { mode == Mode.Packet }).group(packetGroup)
     private val checkFly by boolSetting("Check Fly", true, { mode == Mode.Packet }).group(packetGroup)
+    private val bypass by enumSetting("Bypass", BypassMode.None, { mode == Mode.Packet }).group(packetGroup)
+    private val desync by enumSetting("Desync", DesyncMode.None, { mode == Mode.Packet }).group(packetGroup)
 
     private val onlyOnGround by boolSetting("Only On Ground", false, { mode == Mode.Packet }).group(pauseGroup)
     private val pauseOnFlying by boolSetting("Pause On Flying", false, { mode == Mode.Packet }).group(pauseGroup)
@@ -166,18 +183,28 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
     ).group(renderGroup)
 
     private var task: MineTask? = null
+    private var doubleBreakTask: MineTask? = null
     private var paused = false
     private var forceAbort = false
     private var savedHotbarSlot = -1
     private var restoreAtTick = -1
+    private var lastStopAt = 0L
+    private var lastBypassReferenceAt = 0L
     private val recentBlocks = LinkedHashMap<BlockPos, Long>()
+
+    private const val FAKE_START_Y = -999
+    private const val BYPASS_COOLDOWN_MILLIS = 280L
+    private const val BYPASS_STOP_MARGIN_MILLIS = 25.0
 
     init {
         onEnable {
             paused = false
             task = null
+            doubleBreakTask = null
             savedHotbarSlot = -1
             restoreAtTick = -1
+            lastStopAt = 0L
+            lastBypassReferenceAt = 0L
             recentBlocks.clear()
         }
 
@@ -193,6 +220,7 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
                     forceAbort = false
                 }
                 task = null
+                doubleBreakTask = null
                 paused = false
                 restoreHotbarSlot()
                 recentBlocks.clear()
@@ -225,16 +253,16 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
             purgeRecentBlocks()
             restoreHotbarSlotIfDue()
 
-            val active = task ?: return@safeEventHandler
             if (mode == Mode.Damage) {
-                tickDamage(active)
+                task?.let { tickDamage(it) }
             } else {
-                tickPacket(active)
+                task?.let { tickPacket(it) }
+                doubleBreakTask?.let { tickDoubleBreak(it) }
             }
         }
 
         safeEventHandler<BlockCollisionEvent> { event ->
-            val active = task
+            val active = task ?: doubleBreakTask
             if (
                 mode == Mode.Packet &&
                 noCollision &&
@@ -253,11 +281,41 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
 
         safeEventHandler<GameLeftEvent> {
             task = null
+            doubleBreakTask = null
             paused = false
             forceAbort = false
             savedHotbarSlot = -1
             restoreAtTick = -1
+            lastStopAt = 0L
+            lastBypassReferenceAt = 0L
             recentBlocks.clear()
+        }
+
+        safeEventHandler<PacketEvent.Send> { event ->
+            if (mode != Mode.Damage) return@safeEventHandler
+            val packet = event.packet as? ServerboundPlayerActionPacket ?: return@safeEventHandler
+
+            when (packet.action) {
+                ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK -> {
+                    recordBypassAction(packet.action)
+                    if (packet.pos.y == FAKE_START_Y) return@safeEventHandler
+
+                    if (bypass == BypassMode.Disabler) {
+                        sendPacketAction(
+                            ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK,
+                            packet.pos,
+                            packet.direction,
+                            applyDesync = false,
+                        )
+                    }
+                    if (bypass == BypassMode.NewDisabler) {
+                        sendFakeStart()
+                    }
+                }
+
+                ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK -> recordBypassAction(packet.action)
+                else -> Unit
+            }
         }
     }
 
@@ -268,10 +326,13 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
 
     override fun resetCustomState() {
         task = null
+        doubleBreakTask = null
         paused = false
         forceAbort = false
         savedHotbarSlot = -1
         restoreAtTick = -1
+        lastStopAt = 0L
+        lastBypassReferenceAt = 0L
         recentBlocks.clear()
     }
 
@@ -309,6 +370,11 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
     }
 
     private fun NonNullContext.onPacketStart(event: StartDestroyBlockEvent) {
+        if (isBypassCooldownActive()) {
+            event.cancel()
+            return
+        }
+
         if (recentBlocks.containsKey(event.blockPos)) {
             event.cancel()
             return
@@ -349,10 +415,13 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
     }
 
     private fun NonNullContext.startTask(pos: BlockPos, direction: Direction) {
+        if (isBypassCooldownActive()) return
+
         val old = task
         if (old != null && mode == Mode.Packet && old.startSent && !old.stopSent) {
             sendAction(ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK, old)
         }
+        doubleBreakTask = null
 
         val state = level.getBlockState(pos)
         task = MineTask(
@@ -371,8 +440,41 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
         }
 
         ensureBestTool(state)
-        sendAction(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, task!!)
-        task!!.startSent = true
+
+        val active = task!!
+        if (bypass == BypassMode.Disabler) {
+            sendPacketAction(
+                ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK,
+                active.pos,
+                active.direction,
+                applyDesync = false,
+            )
+        }
+
+        sendAction(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, active)
+        active.startSent = true
+
+        if (bypass == BypassMode.NewDisabler) {
+            sendFakeStart()
+        }
+
+        if (doubleBreak) {
+            // 上游依赖 START 后立刻追加的 STOP，再维持第二个独立进度实例。
+            sendPacketAction(
+                ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK,
+                active.pos,
+                active.direction,
+                applyDesync = false,
+            )
+            doubleBreakTask = MineTask(
+                pos = active.pos,
+                direction = active.direction,
+                priority = active.priority,
+                shape = active.shape,
+                speedMultiplier = 1.0f,
+            ).also { it.startSent = true }
+        }
+
         swing.attackSwing(InteractionHand.MAIN_HAND)
     }
 
@@ -398,11 +500,6 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
 
             if (active.stopSent) {
                 active.postStopTicks++
-                if (active.doubleStopPending) {
-                    sendStop(active)
-                    active.doubleStopPending = false
-                }
-
                 if (
                     active.postStopTicks > miningTicks ||
                     active.airTicks > retryTicks.coerceAtLeast(1)
@@ -424,25 +521,50 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
         ensureBestTool(state)
 
         if (!active.stopSent) {
-            val gain = calculateProgress(state, active.pos)
+            val gain = calculateProgress(state, active.pos, active.speedMultiplier ?: speed.toFloat())
+            val oldMaxProgress = active.maxProgressPerTick
+            active.maxProgressPerTick = maxOf(active.maxProgressPerTick, gain)
+            if (
+                active.maxProgressPerTick > oldMaxProgress &&
+                (bypass == BypassMode.Strict || bypass == BypassMode.Time)
+            ) {
+                swing.attackSwing(InteractionHand.MAIN_HAND)
+            }
             active.progress = (active.progress + gain).coerceIn(0.0f, 1.0f)
 
-            if (active.progress >= 1.0f) {
+            if (active.progress >= 1.0f && !shouldDelayBypassStop(active)) {
                 completePacket(active)
             }
             return
         }
 
         active.postStopTicks++
-        if (active.doubleStopPending) {
-            sendStop(active)
-            active.doubleStopPending = false
-        } else if (retryTicks > 0 && active.postStopTicks % retryTicks == 0) {
+        if (retryTicks > 0 && active.postStopTicks % retryTicks == 0) {
             sendStop(active)
         }
 
         if (active.postStopTicks > miningTicks) {
             finishTask()
+        }
+    }
+
+    private fun NonNullContext.tickDoubleBreak(active: MineTask) {
+        if (paused || shouldPause()) return
+
+        val state = level.getBlockState(active.pos)
+        if (state.isAir || !isAllowed(state, active.pos)) {
+            doubleBreakTask = null
+            return
+        }
+
+        val gain = calculateProgress(state, active.pos, active.speedMultiplier ?: 1.0f)
+        active.maxProgressPerTick = maxOf(active.maxProgressPerTick, gain)
+        active.progress = (active.progress + gain).coerceIn(0.0f, 1.0f)
+
+        if (active.progress >= 1.0f && !shouldDelayBypassStop(active)) {
+            sendStop(active)
+            doubleBreakTask = null
+            scheduleToolRestore()
         }
     }
 
@@ -480,7 +602,6 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
 
         sendStop(active)
         active.stopSent = true
-        active.doubleStopPending = doubleBreak
         active.progress = 1.0f
         recentBlocks[active.pos] = System.currentTimeMillis()
         scheduleToolRestore()
@@ -503,9 +624,82 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
         action: ServerboundPlayerActionPacket.Action,
         active: MineTask,
     ) {
-        gameMode.startPrediction(level) { sequence ->
-            ServerboundPlayerActionPacket(action, active.pos, active.direction, sequence)
+        sendPacketAction(action, active.pos, active.direction)
+    }
+
+    private fun NonNullContext.sendPacketAction(
+        action: ServerboundPlayerActionPacket.Action,
+        pos: BlockPos,
+        direction: Direction,
+        applyDesync: Boolean = true,
+    ) {
+        if (applyDesync && action == ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK) {
+            applyDesync(pos)
         }
+
+        gameMode.startPrediction(level) { sequence ->
+            ServerboundPlayerActionPacket(action, pos, direction, sequence)
+        }
+        recordBypassAction(action)
+    }
+
+    private fun NonNullContext.applyDesync(pos: BlockPos) {
+        when (desync) {
+            DesyncMode.None -> Unit
+            DesyncMode.Normal -> gameMode.destroyBlock(pos)
+            DesyncMode.SetAir -> level.removeBlock(pos, false)
+        }
+    }
+
+    private fun sendFakeStart() {
+        runSafe {
+            sendPacketAction(
+                ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
+                BlockPos(0, FAKE_START_Y, 0),
+                Direction.UP,
+                applyDesync = false,
+            )
+        }
+    }
+
+    private fun recordBypassAction(action: ServerboundPlayerActionPacket.Action) {
+        val now = System.currentTimeMillis()
+        when (action) {
+            ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK -> lastBypassReferenceAt = now
+            ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK -> {
+                lastStopAt = now
+                if (bypass != BypassMode.Time) {
+                    lastBypassReferenceAt = now
+                }
+            }
+
+            else -> Unit
+        }
+    }
+
+    private fun isBypassCooldownActive(): Boolean {
+        if (
+            bypass != BypassMode.NewDisabler &&
+            bypass != BypassMode.Strict &&
+            bypass != BypassMode.Time
+        ) {
+            return false
+        }
+        return System.currentTimeMillis() - lastStopAt <= BYPASS_COOLDOWN_MILLIS
+    }
+
+    private fun shouldDelayBypassStop(active: MineTask): Boolean {
+        if (
+            bypass != BypassMode.Strict &&
+            bypass != BypassMode.Time ||
+            active.maxProgressPerTick <= 0.0f
+        ) {
+            return false
+        }
+
+        val expectedMillis = kotlin.math.ceil(1.0 / active.maxProgressPerTick) * 50.0
+        val elapsedMillis = System.currentTimeMillis() - lastBypassReferenceAt
+        return expectedMillis - elapsedMillis >= BYPASS_STOP_MARGIN_MILLIS
     }
 
     private fun NonNullContext.cancelTask() {
@@ -518,6 +712,7 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
             forceAbort = false
         }
         task = null
+        doubleBreakTask = null
         scheduleToolRestore()
     }
 
@@ -562,7 +757,11 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
         }
     }
 
-    private fun NonNullContext.calculateProgress(state: BlockState, pos: BlockPos): Float {
+    private fun NonNullContext.calculateProgress(
+        state: BlockState,
+        pos: BlockPos,
+        speedMultiplier: Float,
+    ): Float {
         val hardness = state.getDestroySpeed(level, pos)
         if (hardness < 0.0f) return 0.0f
         if (hardness == 0.0f) return 1.0f
@@ -577,7 +776,7 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
         }
 
         val modifier = if (player.hasCorrectToolForDrops(state)) 30.0f else 100.0f
-        return (destroySpeed / hardness / modifier / speed.toFloat().coerceAtLeast(0.01f))
+        return (destroySpeed / hardness / modifier / speedMultiplier.coerceAtLeast(0.01f))
             .coerceAtLeast(0.0f)
     }
 
@@ -620,7 +819,7 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
     }
 
     private fun NonNullContext.restoreHotbarSlotIfDue() {
-        if (savedHotbarSlot == -1 || task != null) return
+        if (savedHotbarSlot == -1 || task != null || doubleBreakTask != null) return
         if (restoreAtTick >= 0 && player.tickCount < restoreAtTick) return
         restoreHotbarSlot()
     }
@@ -640,7 +839,7 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
     }
 
     private fun NonNullContext.renderTask() {
-        val active = task ?: return
+        val active = task ?: doubleBreakTask ?: return
         val state = level.getBlockState(active.pos)
         val shape = if (state.isAir) active.shape else state.getShape(level, active.pos)
         val baseBox = if (blockOutline) boxForShape(active.pos, shape) else AABB(active.pos)
@@ -705,12 +904,13 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
         val direction: Direction,
         val priority: Int,
         val shape: VoxelShape?,
+        val speedMultiplier: Float? = null,
     ) {
         var progress = 0.0f
+        var maxProgressPerTick = 0.0f
         var airTicks = 0
         var postStopTicks = 0
         var startSent = false
         var stopSent = false
-        var doubleStopPending = false
     }
 }
