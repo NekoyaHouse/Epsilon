@@ -2154,6 +2154,199 @@
         },
         "block outline": "使用方块轮廓",
         "box animation": "方框动画"
+      },
+      "zealot crystal++": {
+        "_value": "狂暴水晶++",
+        "general": "常规",
+        "calculation": "伤害计算",
+        "force place": "强制放置",
+        "place": "放置",
+        "base place": "基座放置",
+        "break": "引爆",
+        "render": "渲染",
+        "players": "玩家",
+        "mobs": "敌对生物",
+        "animals": "被动生物",
+        "max targets": "最大目标数",
+        "target range": "目标范围",
+        "eating pause": "进食时暂停",
+        "rotation mode": {
+          "_value": "转头模式",
+          "off": "关闭",
+          "silent": "静默转头",
+          "persistentsilent": "持续静默转头",
+          "c03snap": "发包转头（C03Snap）"
+        },
+        "yaw speed": "转向速度",
+        "place rotation range": "放置转向容差",
+        "break rotation range": "引爆转向容差",
+        "place rotation bounding box grow": "放置瞄准箱扩张",
+        "update delay": "计算延迟（毫秒）",
+        "global delay": "计算循环延迟（纳秒）",
+        "assume instant mine": "将预判挖除方块视为空气",
+        "no suicide": "最低保留生命值",
+        "wall range": "隔墙距离",
+        "motion predict": "移动预测",
+        "predict ticks": "预测刻数",
+        "damage priority": {
+          "_value": "伤害优先级",
+          "efficient": "伤害收益",
+          "aggressive": "最高目标伤害"
+        },
+        "lethal override": "优先致命伤害",
+        "lethal threshold addition": "致命伤害余量",
+        "lethal max self damage": "致命时最大自伤",
+        "safe max target damage reduction": "安全方案最大伤害损失",
+        "safe min self damage reduction": "安全方案最少自伤减免",
+        "colliding crystal extra self damage threshold": "重叠水晶额外自伤阈值",
+        "force place health": "低生命值阈值",
+        "force place armor rate": "低护甲耐久（%）",
+        "force place motion": "目标速度阈值",
+        "force place min damage": "强制放置最低伤害",
+        "force place balance": "强制放置伤害差",
+        "force place while swording": "持剑时强制放置",
+        "place mode": {
+          "_value": "放置模式",
+          "off": "关闭",
+          "single": "单水晶",
+          "multi": "多水晶"
+        },
+        "1": {
+          "12 place": "1.12 放置"
+        },
+        "packet place": {
+          "_value": "事件触发放置",
+          "off": "关闭",
+          "weak": "移除后放置",
+          "strong": "攻击和移除时放置"
+        },
+        "spam place": "连续尝试放置",
+        "place switch mode": {
+          "_value": "放置切换模式",
+          "off": "关闭",
+          "legit": "保留选中槽位",
+          "ghost": "恢复选中槽位"
+        },
+        "place switch bypass": {
+          "_value": "水晶临时切换方式",
+          "default": "默认",
+          "none": "选择快捷栏槽位",
+          "move": "移动物品",
+          "swap": "交换物品",
+          "pick": "选择可用快捷栏槽位"
+        },
+        "place swing": "放置时挥手",
+        "place side bypass": {
+          "_value": "放置面",
+          "up": "上",
+          "down": "下",
+          "closest": "最近"
+        },
+        "place min damage": "放置最低伤害",
+        "place max self damage": "放置最大自伤",
+        "place balance": "放置伤害差",
+        "place delay": "放置延迟（毫秒）",
+        "place range": "放置距离",
+        "place range mode": {
+          "_value": "放置距离起点",
+          "feet": "脚部",
+          "eyes": "眼部"
+        },
+        "base place enabled": "放置黑曜石基座",
+        "base place manual key": "手动放置基座按键",
+        "base place min damage": "最低目标伤害",
+        "base place max self damage": "最大自伤",
+        "base place manual min damage gain": "按住按键时的最低伤害增益",
+        "base place inactive min damage gain": "水晶操作不活跃时的最低伤害增益",
+        "base place active min damage gain": "水晶操作活跃时的最低伤害增益",
+        "base place range": "基座放置距离",
+        "base place delay": "基座放置延迟（刻）",
+        "break mode": {
+          "_value": "引爆模式",
+          "off": "关闭",
+          "target": "当前目标",
+          "own": "自己的水晶",
+          "smart": "智能",
+          "all": "全部水晶"
+        },
+        "2b2t": "2B2T",
+        "2b2t factor": "2B2T 水晶最短存在时间（毫秒）",
+        "packet break": {
+          "_value": "生成时引爆",
+          "off": "关闭",
+          "target": "阻挡目标放置的水晶",
+          "own": "自己的水晶",
+          "smart": "智能",
+          "all": "全部水晶"
+        },
+        "id predict": "实体 ID 预测",
+        "own timeout": "生成确认超时（毫秒）",
+        "anti weakness": {
+          "_value": "反虚弱",
+          "off": "关闭",
+          "legit": "保留选中槽位",
+          "ghost": "恢复选中槽位"
+        },
+        "anti weakness bypass": {
+          "_value": "武器临时切换方式",
+          "default": "默认",
+          "none": "选择快捷栏槽位",
+          "move": "移动物品",
+          "swap": "交换物品",
+          "pick": "选择可用快捷栏槽位"
+        },
+        "swap delay": "换槽延迟（刻）",
+        "break min damage": "引爆最低伤害",
+        "break max self damage": "引爆最大自伤",
+        "break balance": "引爆伤害差",
+        "break delay": "引爆延迟（毫秒）",
+        "break range": "引爆距离",
+        "break range mode": {
+          "_value": "引爆距离起点",
+          "feet": "脚部",
+          "eyes": "眼部"
+        },
+        "swing mode": {
+          "_value": "挥手模式",
+          "both": "客户端与服务端",
+          "packet": "服务端",
+          "client": "客户端",
+          "none": "无"
+        },
+        "swing hand": {
+          "_value": "挥手手位",
+          "auto": "自动",
+          "offhand": "副手",
+          "mainhand": "主手"
+        },
+        "crystal render color": "水晶渲染颜色",
+        "filled alpha": "填充透明度",
+        "outline alpha": "轮廓透明度",
+        "target damage": "显示目标伤害",
+        "self damage": "显示自身伤害",
+        "target chams": {
+          "_value": "目标模型高亮",
+          "off": "关闭",
+          "single": "当前目标",
+          "multi": "全部目标"
+        },
+        "chams alpha": "模型高亮透明度",
+        "render predict": {
+          "_value": "显示移动预测",
+          "off": "关闭",
+          "single": "当前目标",
+          "multi": "全部目标"
+        },
+        "hud info": {
+          "_value": "HUD 信息",
+          "off": "关闭",
+          "speed": "每秒引爆水晶数",
+          "target": "目标",
+          "damage": "伤害",
+          "calculationtime": "计算耗时"
+        },
+        "moving length": "移动动画时长（毫秒）",
+        "fade length": "淡入淡出时长（毫秒）"
       }
     },
     "elements": {

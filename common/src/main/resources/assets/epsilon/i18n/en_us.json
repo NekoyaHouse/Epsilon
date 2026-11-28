@@ -2154,6 +2154,199 @@
         },
         "block outline": "Block Outline",
         "box animation": "Box Animation"
+      },
+      "zealot crystal++": {
+        "_value": "Zealot Crystal++",
+        "general": "General",
+        "calculation": "Calculation",
+        "force place": "Force Place",
+        "place": "Place",
+        "base place": "Base Place",
+        "break": "Break",
+        "render": "Render",
+        "players": "Players",
+        "mobs": "Hostile Mobs",
+        "animals": "Passive Mobs",
+        "max targets": "Max Targets",
+        "target range": "Target Range",
+        "eating pause": "Pause While Eating",
+        "rotation mode": {
+          "_value": "Rotation Mode",
+          "off": "Off",
+          "silent": "Silent",
+          "persistentsilent": "PersistentSilent",
+          "c03snap": "C03Snap"
+        },
+        "yaw speed": "Yaw Speed",
+        "place rotation range": "Place Rotation Tolerance",
+        "break rotation range": "Break Rotation Tolerance",
+        "place rotation bounding box grow": "Place Aim Box Expansion",
+        "update delay": "Calculation Delay (ms)",
+        "global delay": "Calculation Loop Delay (ns)",
+        "assume instant mine": "Assume Instant Mine",
+        "no suicide": "Minimum Remaining Health",
+        "wall range": "Through-Wall Range",
+        "motion predict": "Motion Prediction",
+        "predict ticks": "Prediction Ticks",
+        "damage priority": {
+          "_value": "Damage Priority",
+          "efficient": "Efficient",
+          "aggressive": "Aggressive"
+        },
+        "lethal override": "Prioritize Lethal Damage",
+        "lethal threshold addition": "Lethal Damage Margin",
+        "lethal max self damage": "Max Self Damage for Lethal Hits",
+        "safe max target damage reduction": "Max Target Damage Loss for Safer Hits",
+        "safe min self damage reduction": "Min Self Damage Saved for Safer Hits",
+        "colliding crystal extra self damage threshold": "Colliding Crystal Extra Self Damage Threshold",
+        "force place health": "Low Health Threshold",
+        "force place armor rate": "Low Armor Durability (%)",
+        "force place motion": "Target Speed Threshold",
+        "force place min damage": "Force Place Min Damage",
+        "force place balance": "Force Place Damage Balance",
+        "force place while swording": "Force Place While Holding a Sword",
+        "place mode": {
+          "_value": "Place Mode",
+          "off": "Off",
+          "single": "Single",
+          "multi": "Multi"
+        },
+        "1": {
+          "12 place": "1.12 Place"
+        },
+        "packet place": {
+          "_value": "Packet Place",
+          "off": "Off",
+          "weak": "On Removal",
+          "strong": "On Attack and Removal"
+        },
+        "spam place": "Spam Place",
+        "place switch mode": {
+          "_value": "Place Switch Mode",
+          "off": "Off",
+          "legit": "Keep Selected Slot",
+          "ghost": "Restore Selected Slot"
+        },
+        "place switch bypass": {
+          "_value": "Temporary Crystal Switch Method",
+          "default": "Default",
+          "none": "Select Hotbar Slot",
+          "move": "Move Items",
+          "swap": "Swap Items",
+          "pick": "Pick Hotbar Slot"
+        },
+        "place swing": "Swing on Place",
+        "place side bypass": {
+          "_value": "Placement Face",
+          "up": "Up",
+          "down": "Down",
+          "closest": "Closest"
+        },
+        "place min damage": "Min Place Damage",
+        "place max self damage": "Max Place Self Damage",
+        "place balance": "Place Damage Balance",
+        "place delay": "Place Delay (ms)",
+        "place range": "Place Range",
+        "place range mode": {
+          "_value": "Place Range Origin",
+          "feet": "Feet",
+          "eyes": "Eyes"
+        },
+        "base place enabled": "Place Obsidian Bases",
+        "base place manual key": "Manual Base Place Key",
+        "base place min damage": "Min Target Damage",
+        "base place max self damage": "Max Self Damage",
+        "base place manual min damage gain": "Min Damage Gain While Holding Key",
+        "base place inactive min damage gain": "Min Damage Gain When Inactive",
+        "base place active min damage gain": "Min Damage Gain When Active",
+        "base place range": "Base Place Range",
+        "base place delay": "Base Place Delay (ticks)",
+        "break mode": {
+          "_value": "Break Mode",
+          "off": "Off",
+          "target": "Current Target",
+          "own": "Own Crystals",
+          "smart": "Smart",
+          "all": "All Crystals"
+        },
+        "2b2t": "2B2T",
+        "2b2t factor": "2B2T Minimum Crystal Age (ms)",
+        "packet break": {
+          "_value": "Packet Break",
+          "off": "Off",
+          "target": "Blocking Target Placement",
+          "own": "Own Crystals",
+          "smart": "Smart",
+          "all": "All Crystals"
+        },
+        "id predict": "Entity ID Prediction",
+        "own timeout": "Spawn Confirmation Timeout (ms)",
+        "anti weakness": {
+          "_value": "Anti Weakness",
+          "off": "Off",
+          "legit": "Keep Selected Slot",
+          "ghost": "Restore Selected Slot"
+        },
+        "anti weakness bypass": {
+          "_value": "Temporary Weapon Switch Method",
+          "default": "Default",
+          "none": "Select Hotbar Slot",
+          "move": "Move Items",
+          "swap": "Swap Items",
+          "pick": "Pick Hotbar Slot"
+        },
+        "swap delay": "Swap Delay (ticks)",
+        "break min damage": "Min Break Damage",
+        "break max self damage": "Max Break Self Damage",
+        "break balance": "Break Damage Balance",
+        "break delay": "Break Delay (ms)",
+        "break range": "Break Range",
+        "break range mode": {
+          "_value": "Break Range Origin",
+          "feet": "Feet",
+          "eyes": "Eyes"
+        },
+        "swing mode": {
+          "_value": "Swing Mode",
+          "both": "Both",
+          "packet": "Server",
+          "client": "Client",
+          "none": "None"
+        },
+        "swing hand": {
+          "_value": "Swing Hand",
+          "auto": "Automatic",
+          "offhand": "Off Hand",
+          "mainhand": "Main Hand"
+        },
+        "crystal render color": "Crystal Render Color",
+        "filled alpha": "Fill Alpha",
+        "outline alpha": "Outline Alpha",
+        "target damage": "Show Target Damage",
+        "self damage": "Show Self Damage",
+        "target chams": {
+          "_value": "Target Chams",
+          "off": "Off",
+          "single": "Selected Target",
+          "multi": "All Targets"
+        },
+        "chams alpha": "Chams Alpha",
+        "render predict": {
+          "_value": "Show Motion Prediction",
+          "off": "Off",
+          "single": "Selected Target",
+          "multi": "All Targets"
+        },
+        "hud info": {
+          "_value": "HUD Info",
+          "off": "Off",
+          "speed": "Crystals per Second",
+          "target": "Target",
+          "damage": "Damage",
+          "calculationtime": "Calculation Time"
+        },
+        "moving length": "Move Duration (ms)",
+        "fade length": "Fade Duration (ms)"
       }
     },
     "elements": {
