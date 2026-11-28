@@ -37,6 +37,7 @@ object AutoTool : Module("Auto Tool", Category.PLAYER) {
         }
 
         safeEventHandler<StartDestroyBlockEvent>(EventPriority.LOWEST) { event ->
+            if (event.isCancelled) return@safeEventHandler
             lastDestroyTick = player.tickCount
             val bestTool = getBestTool(event.blockPos)
             val selectedSlot = player.inventory.selectedSlot

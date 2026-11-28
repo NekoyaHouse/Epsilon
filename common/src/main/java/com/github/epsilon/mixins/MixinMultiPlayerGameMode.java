@@ -3,9 +3,11 @@ package com.github.epsilon.mixins;
 import com.github.epsilon.events.impl.*;
 import com.github.epsilon.modules.impl.player.BreakCooldown;
 import com.github.epsilon.modules.impl.player.Disabler;
+import com.github.epsilon.modules.impl.player.SpeedMine;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,8 +16,11 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -24,6 +29,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(MultiPlayerGameMode.class)
 public class MixinMultiPlayerGameMode {
+
+    @Shadow
+    private BlockPos destroyBlockPos;
+
+    @Shadow
+    private float destroyProgress;
+
+    @Inject(method = "sameDestroyTarget", at = @At("RETURN"), cancellable = true)
+    private void epsilon$preserveMiningTarget(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        if (SpeedMine.INSTANCE.preserveDamage() && SpeedMine.INSTANCE.getNoReset() && pos.equals(destroyBlockPos)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "stopDestroyBlock", at = @At("HEAD"), cancellable = true)
+    private void epsilon$preserveMiningProgress(CallbackInfo ci) {
+        if (SpeedMine.INSTANCE.preserveDamage() && SpeedMine.INSTANCE.getNoAbort()
+                && !Minecraft.getInstance().options.keyUse.isDown()) ci.cancel();
+    }
+
+    @WrapOperation(method = "continueDestroyBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getDestroyProgress(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)F"))
+    private float epsilon$speedMineDamage(BlockState state, Player player, BlockGetter level, BlockPos pos, Operation<Float> original) {
+        return SpeedMine.INSTANCE.damageIncrement(destroyProgress, original.call(state, player, level, pos));
+    }
 
     @Unique
     private float epsilon$oldYaw;
@@ -96,7 +125,7 @@ public class MixinMultiPlayerGameMode {
     @WrapOperation(method = "continueDestroyBlock", at = @At(value = "FIELD", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;destroyDelay:I", opcode = Opcodes.PUTFIELD, ordinal = 2))
     private void survivalBreakDelayChange(MultiPlayerGameMode instance, int value, Operation<Void> original) {
         BreakCooldown breakCooldown = BreakCooldown.INSTANCE;
-        int newValue = breakCooldown.isEnabled() ? breakCooldown.getCooldown() : value;
+        int newValue = SpeedMine.INSTANCE.preserveDamage() && SpeedMine.INSTANCE.getNoDelay() ? 0 : breakCooldown.isEnabled() ? breakCooldown.getCooldown() : value;
         original.call(instance, newValue);
     }
 

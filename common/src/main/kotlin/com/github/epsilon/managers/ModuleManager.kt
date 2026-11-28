@@ -81,6 +81,7 @@ object ModuleManager : AlwaysListening {
         addModule(PacketEat)
         addModule(PlayerAlarms)
         addModule(SoundFX)
+        addModule(SpeedMine)
         addModule(Stealer)
         addModule(Timer)
         addModule(UseCooldown)
