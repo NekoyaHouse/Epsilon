@@ -10,6 +10,7 @@ import com.github.epsilon.kernel.gameplay.inventory.EnchantmentLookup
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
+import com.github.epsilon.kernel.gameplay.world.MiningProgress
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
