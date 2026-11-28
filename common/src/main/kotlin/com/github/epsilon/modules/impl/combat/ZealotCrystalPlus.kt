@@ -31,7 +31,6 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.GuiSetting
 import com.github.epsilon.modules.impl.player.SpeedMine
 import com.github.epsilon.settings.group
-import com.google.gson.JsonObject
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.core.component.DataComponents
@@ -94,8 +93,7 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
     private val maxTargets by intSetting("Max Targets", 4, 1..10, 1).group(general)
     private val targetRange by doubleSetting("Target Range", 16.0, 0.0..32.0, 0.5).group(general)
     private val eatingPause by boolSetting("Eating Pause", false).group(general)
-    private val rotationModeSetting = enumSetting("Rotation Mode", RotationMode.Silent).group(general)
-    private val rotationMode by rotationModeSetting
+    private val rotationMode by enumSetting("Rotation Mode", RotationMode.Silent).group(general)
     private val yawSpeed by doubleSetting("Yaw Speed", 45.0, 5.0..180.0, 5.0, { rotationMode.managed }).group(general)
     private val placeRotationRange by doubleSetting("Place Rotation Range", 0.0, 0.0..180.0, 5.0, { rotationMode.managed }).group(general)
     private val breakRotationRange by doubleSetting("Break Rotation Range", 90.0, 0.0..180.0, 5.0, { rotationMode.managed }).group(general)
@@ -332,16 +330,6 @@ object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
         HudInfo.Target -> (plan?.placement ?: plan?.attack)?.target?.entity?.name?.string
         HudInfo.Damage -> plan?.placement?.let { damageText(it, target = true, self = true) } ?: "0.0 / 0.0"
         HudInfo.CalculationTime -> String.format(Locale.ROOT, "%.2f ms", if (calculationTimes.isEmpty()) 0.0 else calculationTimes.average() / 1_000_000.0)
-    }
-
-    internal fun migrateSettings(settings: JsonObject) {
-        // A saved enum value takes precedence over the old Rotate toggle.
-        if (settings.has(rotationModeSetting.name)) return
-        val rotate = settings.get("Rotate")?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive ?: return
-        if (rotate.isBoolean) {
-            val mode = if (rotate.asBoolean) RotationMode.Silent else RotationMode.Off
-            settings.addProperty(rotationModeSetting.name, mode.name)
-        }
     }
 
     private fun resetState() {
