@@ -39,13 +39,6 @@ import net.minecraft.world.phys.shapes.VoxelShape
 import java.awt.Color
 import java.util.LinkedHashMap
 
-/**
- * 移植自 OpenHachimi 的 BlockPosBoxMultitask（SpeedMine）。
- *
- * 发包模式在本地按原版破坏公式累计进度，并通过与原版相同的预测序列直接发送
- * START/STOP/ABORT 方块动作；伤害模式只加速原版 [net.minecraft.client.multiplayer.MultiPlayerGameMode]
- * 的破坏流程。Bypass 时序、Double Break 与 Desync 使用共享实现，末影箱副流程仍未耦合进公共模块。
- */
 object SpeedMine : Module("Speed Mine", Category.PLAYER) {
 
     private enum class Mode {
