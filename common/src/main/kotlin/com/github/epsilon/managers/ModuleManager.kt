@@ -13,7 +13,6 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.GuiSetting
 import com.github.epsilon.modules.impl.combat.*
-import com.github.epsilon.modules.impl.combat.crystalaura.CrystalAura
 import com.github.epsilon.modules.impl.movement.*
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import com.github.epsilon.modules.impl.player.*
@@ -54,7 +53,6 @@ object ModuleManager : AlwaysListening {
         addModule(AutoMend)
         addModule(AutoTotem)
         addModule(Criticals)
-        addModule(CrystalAura)
         addModule(FeetTrap)
         addModule(KillAura)
         addModule(KeyPearl)
