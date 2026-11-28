@@ -8,6 +8,7 @@ import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.kernel.gameplay.player.DamageUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
+import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -185,6 +186,7 @@ object AutoCrystal : Module("Auto Crystal", Category.COMBAT) {
     private var followedUp = false
     private var actionWindow = false
     private var rotationBlocked = false
+    private var rotationRequested = false
     private var scanOrigin: BlockPos? = null
     private var scanRadius = -1
     private var scanPositions = emptyList<BlockPos>()
@@ -207,6 +209,7 @@ object AutoCrystal : Module("Auto Crystal", Category.COMBAT) {
             actions = 0
             followedUp = false
             rotationBlocked = false
+            rotationRequested = false
             confirmations.expire(now(), confirmationTimeout())
             refreshTargets()
             validateSlotOwnership()
@@ -226,6 +229,7 @@ object AutoCrystal : Module("Auto Crystal", Category.COMBAT) {
                     instantAttack(crystal, spawn.own)
                 }
                 cycle()
+                maintainRotation()
             } finally { actionWindow = false }
         }
 
@@ -264,14 +268,6 @@ object AutoCrystal : Module("Auto Crystal", Category.COMBAT) {
             // A user/module slot change supersedes our normal-swap restoration lease.
             restoreSlot = -1
             ownedSlot = -1
-        }
-
-        safeEventHandler<SendPositionEvent>(EventPriority.LOWEST - 1) { event ->
-            if (!rotate || rotationMode != RotationMode.Grim || paused()) return@safeEventHandler
-            val pending = rotationGate.pending(now()) ?: return@safeEventHandler
-            event.yaw = pending.yaw
-            event.pitch = pending.pitch
-            event.forceRotation = true
         }
 
         safeEventHandler<Render3DEvent> { drawBoxes() }
@@ -319,6 +315,7 @@ object AutoCrystal : Module("Auto Crystal", Category.COMBAT) {
         followedUp = false
         actionWindow = false
         rotationBlocked = false
+        rotationRequested = false
         scanOrigin = null
         scanRadius = -1
         scanPositions = emptyList()
@@ -680,6 +677,7 @@ object AutoCrystal : Module("Auto Crystal", Category.COMBAT) {
         if (!rotate || !enabled) { action(); return }
         val rotation = RotationUtils.calculate(player.eyePosition, point)
         if (rotationMode == RotationMode.Grim) {
+            rotationRequested = true
             RotationManager.setRotations(rotation, 180.0, RotationPriority.High)
             if (!rotationGate.request(rotation.yaw, rotation.pitch, now())) {
                 rotationBlocked = true
@@ -690,6 +688,16 @@ object AutoCrystal : Module("Auto Crystal", Category.COMBAT) {
         }
         sendRotation(rotation.yaw, rotation.pitch)
         try { action() } finally { sendRotation(player.yRot, player.xRot) }
+    }
+
+    private fun NonNullContext.maintainRotation() {
+        if (!rotate || rotationMode != RotationMode.Grim || rotationRequested) return
+        val pending = rotationGate.pending(now()) ?: return
+        // Re-submit idle aim before LocalPlayer movement, using the same sensitivity-adjusted
+        // RotationManager rotation as input/strafe/jump and the vanilla movement packet.
+        // Overriding SendPositionEvent with raw aim after travel desynchronizes simulation,
+        // and forcing rotation on unchanged angles emits duplicate Look packets through Via.
+        RotationManager.setRotations(Rotation(pending.yaw, pending.pitch), 180.0, RotationPriority.High)
     }
 
     private fun NonNullContext.sendRotation(yaw: Float, pitch: Float) {
