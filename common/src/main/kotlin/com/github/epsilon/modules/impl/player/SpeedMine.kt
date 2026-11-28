@@ -483,6 +483,16 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
     }
 
     fun isPacketMining(): Boolean = isEnabled && mode == Mode.Packet && primary != null
+
+    /** Blocks awaiting a server response to a mining finish, or still eligible for an instant re-mine. */
+    internal fun predictedAirPositions(): Set<BlockPos> {
+        if (!isEnabled || mode != Mode.Packet) return emptySet()
+        val recent = predictedBroken.keys.toMutableSet()
+        val target = primary
+        if (instantMine && target != null && target.broken) recent.add(target.pos)
+        return recent
+    }
+
     fun preserveDamage(): Boolean = isEnabled && mode == Mode.Damage
     fun damageIncrement(progress: Float, increment: Float): Float =
         if (preserveDamage()) MiningProgress.damageIncrement(progress, increment, speed) else increment
