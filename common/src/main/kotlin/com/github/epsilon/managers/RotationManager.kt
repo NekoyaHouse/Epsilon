@@ -260,36 +260,6 @@ object RotationManager : AlwaysListening {
         smooth()
     }
 
-    /** 采用调用方已经完成步进的角度，不再叠加随机平滑；仍参与统一优先级和移动修正。 */
-    fun setRotationsExact(request: Rotation, priority: RotationPriority): Boolean {
-        if (active && priority.priority < this.priority) return false
-        rotationRequest = request
-        targetRotations = request
-        rotations = request
-        rotationSpeed = 180.0
-        this.priority = priority.priority
-        active = true
-        smoothed = true
-        raytrace = null
-        updateHitResult()
-        return true
-    }
-
-    fun ownsRotation(request: Rotation): Boolean = active && rotationRequest === request
-
-    fun clearRotations(expectedRequest: Rotation) {
-        if (rotationRequest !== expectedRequest) return
-        rotationRequest = null
-        active = false
-        priority = 0
-        targetRotations = null
-        raytrace = null
-        smoothed = false
-        rotationHitResult = null
-        calculatingHitResult = false
-        useItemRotation = null
-    }
-
     context(nn: NonNullContext)
     private fun smooth() {
         if (!smoothed) {
