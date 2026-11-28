@@ -20,7 +20,6 @@ import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.RotationManager
-import com.github.epsilon.mixins.accessors.IMultiPlayerGameMode
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.group
@@ -504,13 +503,8 @@ object SpeedMine : Module("Speed Mine", Category.PLAYER) {
         action: ServerboundPlayerActionPacket.Action,
         active: MineTask,
     ) {
-        val predictor = gameMode as? IMultiPlayerGameMode
-        if (predictor != null) {
-            predictor.epsilonStartPrediction(level) { sequence ->
-                ServerboundPlayerActionPacket(action, active.pos, active.direction, sequence)
-            }
-        } else {
-            connection.send(ServerboundPlayerActionPacket(action, active.pos, active.direction))
+        gameMode.startPrediction(level) { sequence ->
+            ServerboundPlayerActionPacket(action, active.pos, active.direction, sequence)
         }
     }
 

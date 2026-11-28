@@ -39,6 +39,7 @@ accessible field net/minecraft/network/protocol/game/ServerboundUseItemPacket yR
 accessible method net/minecraft/client/Minecraft pick (F)V
 accessible method net/minecraft/client/multiplayer/ClientLevel getBlockStatePredictionHandler ()Lnet/minecraft/client/multiplayer/prediction/BlockStatePredictionHandler;
 accessible method net/minecraft/client/multiplayer/MultiPlayerGameMode ensureHasSentCarriedItem ()V
+accessible method net/minecraft/client/multiplayer/MultiPlayerGameMode startPrediction (Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/client/multiplayer/prediction/PredictiveAction;)V
 accessible method net/minecraft/client/player/LocalPlayer isMoving ()Z
 accessible method net/minecraft/client/player/LocalPlayer sendPosition ()V
 accessible method net/minecraft/client/renderer/entity/player/AvatarRenderer setupRotations (Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V
