@@ -57,7 +57,7 @@ object ModuleManager : AlwaysListening {
         addModule(KillAura)
         addModule(KeyPearl)
         addModule(SilentAim)
-        addModule(ZealotCrystalPlus)
+        addModule(ZealotCrystal2)
 
         // Player
         addModule(AutoArmor)

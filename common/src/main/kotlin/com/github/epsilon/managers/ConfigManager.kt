@@ -2,7 +2,6 @@ package com.github.epsilon.managers
 
 import com.github.epsilon.Constants
 import com.github.epsilon.accounts.Account
-import com.github.epsilon.assets.config.LegacyConfigMigrator
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.kernel.state.StateTracking
 import com.github.epsilon.kernel.state.getValue
@@ -46,7 +45,6 @@ object ConfigManager {
     private val activeConfigFile: Path = configDir.resolve(ACTIVE_CONFIG_FILE_NAME)
     private val globalSettingsFile: Path = configDir.resolve(GLOBAL_SETTINGS_FILE_NAME)
     private val accountsFile: Path = configDir.resolve(ACCOUNTS_FILE_NAME)
-    private val legacyFriendFile: Path = configDir.resolve(FRIENDS_FILE_NAME)
 
     private val gson: Gson = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
     private const val CONFIG_LIST_CACHE_TTL_MS = 1000L
@@ -62,7 +60,6 @@ object ConfigManager {
     fun initConfig() {
         try {
             ensureRootDirectories()
-            migrateLegacyLayoutsIfNeeded(getConfigurableModules())
             activeConfigName = resolveStoredActiveConfigName()
             ensureConfigExists(activeConfigName)
             loadActiveConfigSnapshot()
@@ -713,26 +710,6 @@ object ConfigManager {
         return null
     }
 
-    private fun migrateLegacyLayoutsIfNeeded(modules: List<Module>) {
-        val defaultConfigDir = getConfigStorageDir(DEFAULT_CONFIG_NAME)
-        Files.createDirectories(defaultConfigDir)
-        LegacyConfigMigrator(configDir, defaultConfigDir, gson).migrateIfNeeded(modules)
-        migrateLegacyFriendsIfNeeded(defaultConfigDir)
-    }
-
-    private fun migrateLegacyFriendsIfNeeded(defaultConfigDir: Path) {
-        if (!Files.exists(legacyFriendFile)) {
-            return
-        }
-        val targetFriendFile = defaultConfigDir.resolve(FRIENDS_FILE_NAME)
-        if (!Files.exists(targetFriendFile)) {
-            Files.createDirectories(targetFriendFile.parent)
-            Files.copy(legacyFriendFile, targetFriendFile, StandardCopyOption.REPLACE_EXISTING)
-        }
-        val backupFile = getAvailableBackupPath(legacyFriendFile)
-        Files.move(legacyFriendFile, backupFile, StandardCopyOption.REPLACE_EXISTING)
-    }
-
     private fun resolveStoredActiveConfigName(): String {
         if (Files.exists(activeConfigFile)) {
             val stored = Files.readString(activeConfigFile, StandardCharsets.UTF_8).trim()
@@ -952,24 +929,6 @@ object ConfigManager {
                 return FileVisitResult.CONTINUE
             }
         })
-    }
-
-    private fun getAvailableBackupPath(originalFile: Path): Path {
-        val parent = originalFile.parent
-        val baseName = originalFile.fileName.toString() + ".bak"
-        val backupFile = parent.resolve(baseName)
-        if (!Files.exists(backupFile)) {
-            return backupFile
-        }
-
-        var index = 1
-        var candidate: Path
-        do {
-            candidate = parent.resolve("$baseName.$index")
-            index++
-        } while (Files.exists(candidate))
-
-        return candidate
     }
 
 }

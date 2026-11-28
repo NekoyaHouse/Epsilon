@@ -75,7 +75,7 @@ import java.awt.Color
 import java.util.Locale
 import kotlin.math.abs
 
-object ZealotCrystalPlus : Module("Zealot Crystal+", Category.COMBAT) {
+object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
     private val general = settingGroup("General")
     private val calculation = settingGroup("Calculation")
     private val forcePlace = settingGroup("Force Place")
