@@ -89,9 +89,9 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
     private val animals by boolSetting("Animals", false).group(general)
     private val maxTargets by intSetting("Max Targets", 4, 1..10, 1).group(general)
     private val targetRange by doubleSetting("Target Range", 16.0, 0.0..32.0, 0.5).group(general)
-    private val eatingPause by boolSetting("Eating Pause", false).group(general)
+    private val eatingPause by boolSetting("Eating Pause", true).group(general)
     private val rotationMode by enumSetting("Rotation Mode", RotationMode.Silent).group(general)
-    private val yawSpeed by doubleSetting("Yaw Speed", 45.0, 5.0..180.0, 5.0, { rotationMode.managed }).group(general)
+    private val yawSpeed by doubleSetting("Yaw Speed", 180.0, 5.0..180.0, 5.0, { rotationMode.managed }).group(general)
     private val placeRotationRange by doubleSetting(
         "Place Rotation Range",
         0.0,
@@ -167,7 +167,7 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
     private val legacyPlace by boolSetting("1.12 Place", false).group(place)
     private val packetPlace by enumSetting("Packet Place", PacketPlace.Weak).group(place)
     private val spamPlace by boolSetting("Spam Place", false).group(place)
-    private val placeSwitch by enumSetting("Place Switch Mode", SwitchMode.Off).group(place)
+    private val placeSwitch by enumSetting("Place Switch Mode", SwitchMode.Legit).group(place)
     private val placeSwitchMethod by enumSetting(
         "Place Switch Bypass",
         SwitchMethod.Pick,
@@ -179,7 +179,7 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
     private val placeMaxSelfDamage by doubleSetting("Place Max Self Damage", 6.0, 0.0..20.0, 0.25).group(place)
     private val placeBalance by doubleSetting("Place Balance", -3.0, -10.0..10.0, 0.25).group(place)
     private val placeDelay by intSetting("Place Delay", 50, 0..500, 1).group(place)
-    private val placeRange by doubleSetting("Place Range", 5.0, 0.0..8.0, 0.1).group(place)
+    private val placeRange by doubleSetting("Place Range", 3.5, 0.0..8.0, 0.1).group(place)
     private val placeRangeMode by enumSetting("Place Range Mode", RangeMode.Feet).group(place)
 
     private val basePlaceEnabled by boolSetting("Base Place Enabled", false).group(basePlace)
@@ -251,8 +251,8 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
     private val breakRange by doubleSetting("Break Range", 5.0, 0.0..8.0, 0.1).group(breaking)
     private val breakRangeMode by enumSetting("Break Range Mode", RangeMode.Feet).group(breaking)
 
-    private val swingMode by enumSetting("Swing Mode", SwingMode.Client).group(render)
-    private val swingHand by enumSetting("Swing Hand", SwingHand.Auto).group(render)
+    private val swingMode by enumSetting("Swing Mode", SwingMode.Both).group(render)
+    private val swingHand by enumSetting("Swing Hand", SwingHand.MainHand).group(render)
     private val filledAlpha by intSetting("Filled Alpha", 63, 0..255, 1).group(render)
     private val outlineAlpha by intSetting("Outline Alpha", 200, 0..255, 1).group(render)
     private val targetDamage by boolSetting("Target Damage", true).group(render)
