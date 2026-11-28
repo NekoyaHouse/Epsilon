@@ -2279,6 +2279,7 @@
           "smart": "智能",
           "all": "全部水晶"
         },
+        "id predict": "实体 ID 预测",
         "own timeout": "生成确认超时（毫秒）",
         "anti weakness": {
           "_value": "反虚弱",
@@ -2318,6 +2319,7 @@
           "offhand": "副手",
           "mainhand": "主手"
         },
+        "crystal render color": "水晶渲染颜色",
         "filled alpha": "填充透明度",
         "outline alpha": "轮廓透明度",
         "target damage": "显示目标伤害",

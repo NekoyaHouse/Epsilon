@@ -2279,6 +2279,7 @@
           "smart": "Smart",
           "all": "All Crystals"
         },
+        "id predict": "Entity ID Prediction",
         "own timeout": "Spawn Confirmation Timeout (ms)",
         "anti weakness": {
           "_value": "Anti Weakness",
@@ -2318,6 +2319,7 @@
           "offhand": "Off Hand",
           "mainhand": "Main Hand"
         },
+        "crystal render color": "Crystal Render Color",
         "filled alpha": "Fill Alpha",
         "outline alpha": "Outline Alpha",
         "target damage": "Show Target Damage",
