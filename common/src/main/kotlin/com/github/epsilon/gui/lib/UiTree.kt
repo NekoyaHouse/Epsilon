@@ -433,8 +433,12 @@ class UiTree private constructor(
             roundRectGradient(x, y, width, height, radius, left, left, right, right)
         }
 
-        fun rect(x: Float, y: Float, width: Float, height: Float, color: Color) {
-            nodes.add(RectNode(resolveX(x), resolveY(y), width, height, color))
+        fun rect(x: Float, y: Float, width: Float, height: Float, color: Color, antialias: Boolean = true) {
+            if (antialias) {
+                nodes.add(RectNode(resolveX(x), resolveY(y), width, height, color))
+            } else {
+                rectGradient(x, y, width, height, color, color, color, color, antialias = false)
+            }
         }
 
         fun rectOutline(x: Float, y: Float, width: Float, height: Float, outlineWidth: Float, color: Color) {
@@ -460,8 +464,10 @@ class UiTree private constructor(
             )
         }
 
-        fun rectVerticalGradient(x: Float, y: Float, width: Float, height: Float, top: Color, bottom: Color) {
-            rectGradient(x, y, width, height, top, bottom, bottom, top)
+        fun rectVerticalGradient(
+            x: Float, y: Float, width: Float, height: Float, top: Color, bottom: Color, antialias: Boolean = true,
+        ) {
+            rectGradient(x, y, width, height, top, bottom, bottom, top, antialias)
         }
 
         fun rectHorizontalGradient(

@@ -121,8 +121,8 @@ fun UiScope.Fill(color: Color) {
 // 直角矩形
 // ---------------------------------------------------------------------------
 
-fun UiScope.Rect(x: Float, y: Float, width: Float, height: Float, color: Color) {
-    tree.rect(x, y, width, height, color)
+fun UiScope.Rect(x: Float, y: Float, width: Float, height: Float, color: Color, antialias: Boolean = true) {
+    tree.rect(x, y, width, height, color, antialias)
 }
 
 fun UiScope.RectOutline(x: Float, y: Float, width: Float, height: Float, outlineWidth: Float, color: Color) {
@@ -136,8 +136,10 @@ fun UiScope.RectGradient(
     tree.rectGradient(x, y, width, height, topLeft, bottomLeft, bottomRight, topRight)
 }
 
-fun UiScope.RectVerticalGradient(x: Float, y: Float, width: Float, height: Float, top: Color, bottom: Color) {
-    tree.rectVerticalGradient(x, y, width, height, top, bottom)
+fun UiScope.RectVerticalGradient(
+    x: Float, y: Float, width: Float, height: Float, top: Color, bottom: Color, antialias: Boolean = true,
+) {
+    tree.rectVerticalGradient(x, y, width, height, top, bottom, antialias)
 }
 
 /** Use `antialias = false` for adjacent gradients that share an edge. */

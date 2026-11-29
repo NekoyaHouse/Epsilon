@@ -300,9 +300,10 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         for (row in rows) {
             val animation = row.entry.animation
             if (background) {
+                // 相邻背景共用边缘，不能逐行淡化边缘，否则会露出细缝。
                 Rect(
                     row.backgroundX, row.backgroundY, row.backgroundWidth, row.backgroundHeight,
-                    withAlpha(backgroundColor, animation)
+                    withAlpha(backgroundColor, animation), antialias = false
                 )
             }
 
@@ -324,7 +325,8 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
             val bottomAnimation = if (i + 1 < rows.size) rows[i + 1].entry.animation else row.entry.animation
             RectVerticalGradient(
                 lineX, row.backgroundY, lineWidth, maxOf(0.0f, lineBottom - row.backgroundY),
-                withAlpha(row.startColor, row.entry.animation), withAlpha(row.endColor, bottomAnimation)
+                withAlpha(row.startColor, row.entry.animation), withAlpha(row.endColor, bottomAnimation),
+                antialias = false
             )
         }
     }
