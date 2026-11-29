@@ -13,6 +13,7 @@ import com.github.epsilon.kernel.jvm.runSafeOrFalse
 import com.github.epsilon.modules.impl.combat.elytra_combat.flight.ElytraDebug
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.component.DataComponents
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
@@ -56,8 +57,10 @@ object CombatWeaponController {
     private var spearKeyHeld: Boolean = false
 
     fun isSpearItem(stack: ItemStack): Boolean {
-        return !stack.isEmpty && SPEARS.contains(stack.item)
+        return !stack.isEmpty && (stack.has(DataComponents.KINETIC_WEAPON) || SPEARS.contains(stack.item))
     }
+
+    fun isHoldingSpear(entity: LivingEntity): Boolean = isSpearItem(entity.mainHandItem) || isSpearItem(entity.offhandItem)
 
     fun isUsingSpear(entity: LivingEntity?): Boolean {
         return entity != null && entity.isUsingItem && isSpearItem(entity.useItem)
@@ -68,9 +71,13 @@ object CombatWeaponController {
         antiShield: Boolean,
         swingHand: Boolean,
         reachBuffer: Double,
+        minFallDistance: Double = 1.5,
+        extraAttack: Boolean = true,
+        attackThreshold: Float = 0.95f,
+        glideFix: Boolean = true,
     ): Boolean {
         return InteractionManager.executeInteractions {
-            attackMaceImpl(target, antiShield, swingHand, reachBuffer)
+            attackMaceImpl(target, antiShield, swingHand, reachBuffer, minFallDistance, extraAttack, attackThreshold, glideFix)
         } ?: false
     }
 
@@ -79,6 +86,10 @@ object CombatWeaponController {
         antiShield: Boolean,
         swingHand: Boolean,
         reachBuffer: Double,
+        minFallDistance: Double,
+        extraAttack: Boolean,
+        attackThreshold: Float,
+        glideFix: Boolean,
     ): Boolean {
         if (target == null || !target.isAlive) {
             return false
@@ -91,19 +102,37 @@ object CombatWeaponController {
                 target is Player &&
                 target.isBlocking &&
                 target.isUsingItem
-        val predicate = if (shieldSwap) {
-            Predicate<ItemStack> { stack -> NavenInvUtils.isAxe(stack) }
-        } else {
-            Predicate<ItemStack> { stack -> stack.`is`(Items.MACE) }
+        val smashing = player.fallDistance > 1.5 && player.fallDistance >= minFallDistance && (!player.isFallFlying || glideFix)
+        fun hit(slot: Int, resetGlide: Boolean): Boolean {
+            if (slot == -1) return false
+            return switch(slot, if (slot < 9) SwitchMode.Restore else SwitchMode.Swap) {
+                // 26.3: START_FALL_FLYING 在已滑翔时走 stopFallFlying 分支。
+                // 与上游 PACKET 修正一致，在攻击前结束服务器滑翔、攻击后恢复；本地飞控保持连续。
+                if (resetGlide) sendPacket(ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING))
+                try {
+                    attack(target)
+                    SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
+                    true
+                } finally {
+                    if (resetGlide) sendPacket(ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING))
+                }
+            } ?: false
         }
-        val slot = (if (predicate.test(player.mainHandItem)) player.inventory.selectedSlot else find(predicate, 0, 35).slot)
-        if (slot == -1) return false
-        val mode = if (slot < 9) SwitchMode.Restore else SwitchMode.Swap
-        return switch(slot, mode) {
-            attack(target)
-            SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
-            true
-        } ?: false
+        var attacked = false
+        if (shieldSwap) {
+            val axe = if (NavenInvUtils.isAxe(player.mainHandItem)) player.inventory.selectedSlot
+                else find(Predicate { NavenInvUtils.isAxe(it) }, 0, 35).slot
+            attacked = hit(axe, false)
+        }
+        if (smashing) {
+            val mace = if (player.mainHandItem.`is`(Items.MACE)) player.inventory.selectedSlot
+                else find(Predicate { it.`is`(Items.MACE) }, 0, 35).slot
+            if (hit(mace, player.isFallFlying && glideFix)) return true
+        }
+        if (!attacked && extraAttack && !isUsingSpear(player) && player.getAttackStrengthScale(0.5f) >= attackThreshold) {
+            attacked = hit(player.inventory.selectedSlot, false)
+        }
+        return attacked
     }
 
     fun ensureSpearUse(): Boolean = InteractionManager.executeInteractions { ensureSpearUseImpl() } ?: false
@@ -157,7 +186,7 @@ object CombatWeaponController {
      */
     private fun isSpearWindowExpired(player: LocalPlayer): Boolean {
         val weapon = player.useItem.get(DataComponents.KINETIC_WEAPON) ?: return false
-        return !weapon.damageConditions().isEmpty && player.ticksUsingItem >= weapon.computeDamageUseDuration()
+        return !weapon.damageConditions().isEmpty && player.ticksUsingItem > weapon.computeDamageUseDuration()
     }
 
     fun canUseSpearAttack(): Boolean = runSafeOrFalse {
@@ -174,7 +203,7 @@ object CombatWeaponController {
 
         val maxDuration = weapon.computeDamageUseDuration()
         // delayTicks 是最短蓄力；maxDuration 大于 0 时还要在超时前出手。
-        ticksUsed >= weapon.delayTicks() && (maxDuration <= 0 || ticksUsed < maxDuration)
+        ticksUsed >= weapon.delayTicks() && (weapon.damageConditions().isEmpty || ticksUsed <= maxDuration)
     }
 
     fun spearReadyTicks(): Int = runSafeOrElse(8) {

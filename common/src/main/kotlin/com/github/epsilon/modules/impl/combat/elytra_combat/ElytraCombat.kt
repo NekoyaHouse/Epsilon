@@ -1,6 +1,8 @@
 package com.github.epsilon.modules.impl.combat.elytra_combat
 
+import com.github.epsilon.modules.impl.movement.elytraflylite.ElytraFlyLite
 import com.github.epsilon.managers.CombatManager
+import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.Constants
 import com.github.epsilon.events.api.EventPriority
@@ -68,6 +70,8 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
     private val sgSpear: SettingGroup = settingGroup("Spear")
     private val sgFlight: SettingGroup = settingGroup("Flight")
     private val sgRender: SettingGroup = settingGroup("Render")
+    private val sgCeiling = settingGroup("Ceiling")
+    private val sgAntiSpear = settingGroup("Anti Spear")
 
     var mode by enumSetting("Mode", ElytraCombatMode.Follow, onChanged = { newMode ->
         onModeChanged(newMode)
@@ -112,7 +116,7 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
     var maceHeight by doubleSetting("Mace Height", 10.0, 2.0..32.0, 0.5).group(sgMace)
     var maceGroundHeight by doubleSetting("Mace Ground Height", 10.0, 2.0..32.0, 0.5).group(sgMace)
     var maceFollowMinHeight by doubleSetting("Mace Min Follow Height", 1.5, 0.0..12.0, 0.5).group(sgMace)
-    var maceYBias by doubleSetting("Mace Y Bias", 3.0, -10.0..10.0, 0.5).group(sgMace)
+    var maceYLevelWeight by doubleSetting("Mace Y Level Weight", 0.0, -5.0..5.0, 0.1).group(sgMace)
     var macePullUpTicks by intSetting("Mace Pull Up Max Ticks", 20, 1..100, 1).group(sgMace)
     var maceUsePredictor by boolSetting("Mace Use Predictor", true).group(sgMace)
     var maceAttackThreshold by doubleSetting("Mace Attack Threshold", 0.75, 0.1..1.0, 0.05).group(sgMace)
@@ -126,6 +130,45 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
         5.0..80.0,
         0.5, { maceAngleOptimize }).group(sgMace)
 
+    var maceMinFallDistance by doubleSetting("Mace Min Fall Distance", 1.5, 0.0..20.0, 0.1).group(sgMace)
+    var maceExtraAttack by boolSetting("Mace Extra Attack", true).group(sgMace)
+    var maceConsiderUse by boolSetting("Mace Consider Use", false).group(sgMace)
+    var macePostAttack by boolSetting("Mace Post Attack", false).group(sgMace)
+    var maceGlideFix by boolSetting("Mace Glide Fix", true).group(sgMace)
+    var maceTryFollowPredictor by boolSetting("Mace Follow Predicted Height", false).group(sgMace)
+    var maceChaseYBias by boolSetting("Mace Chase Height Bias", false).group(sgMace)
+    var maceChaseBiasRange by doubleSetting("Mace Chase Bias Range", 15.0, 0.0..100.0, 0.5).group(sgMace)
+    var maceChaseBiasPerBlock by doubleSetting("Mace Chase Bias Per Block", 0.6, 0.0..5.0, 0.1).group(sgMace)
+    var maceCircleExtraRange by doubleSetting("Mace Circle Extra Range", 1.0, 0.0..20.0, 0.5).group(sgMace)
+    var maceDynamicCircle by boolSetting("Mace Dynamic Circle", false).group(sgMace)
+    var maceCircleHeight by doubleSetting("Mace Circle Height", 10.0, 0.0..100.0, 0.5).group(sgMace)
+    var maceCircleGrowth by doubleSetting("Mace Circle Growth", 0.3, 0.0..5.0, 0.1).group(sgMace)
+    var maceCircleMaxHeight by doubleSetting("Mace Circle Max Height", 20.0, 0.0..100.0, 0.5).group(sgMace)
+    var maceOutPullRatio by doubleSetting("Mace Out Pull Ratio", 1.0, -5.0..5.0, 0.1).group(sgMace)
+    var maceOutPullRange by doubleSetting("Mace Out Pull Range", 16.0, 0.0..100.0, 0.5).group(sgMace)
+    var maceOutPullHorizontal by boolSetting("Mace Out Pull Horizontal", false).group(sgMace)
+    var macePullUpAttack by boolSetting("Mace Pull Up Attack", false).group(sgMace)
+    var macePullAttackHorizontal by doubleSetting("Mace Pull Attack Horizontal", 10.0, 0.0..50.0, 0.5).group(sgMace)
+    var macePullAttackMinY by doubleSetting("Mace Pull Attack Min Y", 0.0, -20.0..20.0, 0.5).group(sgMace)
+    var macePullAttackMaxY by doubleSetting("Mace Pull Attack Max Y", 10.0, -20.0..40.0, 0.5).group(sgMace)
+    var macePersistentDirection by doubleSetting("Mace Persistent Direction", 0.0, 0.0..50.0, 0.5).group(sgMace)
+    var maceChooseDownDistance by doubleSetting("Mace Choose Down Distance", 3.0, 0.0..36.0, 0.5).group(sgMace)
+    var maceFollowDownWhenLow by boolSetting("Mace Follow Down When Low", false).group(sgMace)
+    var maceMinDownPitch by doubleSetting("Mace Min Down Pitch", 15.0, 0.0..90.0, 0.5).group(sgMace)
+    var macePredictLine by boolSetting("Mace Predict Line", false).group(sgMace)
+    var macePredictStartDistance by doubleSetting("Mace Predict Start Distance", 10.0, 0.0..100.0, 0.5).group(sgMace)
+    var macePredictPerBlock by doubleSetting("Mace Predict Per Block", 0.5, 0.0..5.0, 0.1).group(sgMace)
+    var maceMaxPrediction by doubleSetting("Mace Max Prediction", 3.0, 0.0..20.0, 0.5).group(sgMace)
+    var maceContinuePullUp by boolSetting("Mace Continue Pull Up", false).group(sgMace)
+
+    var ceilingOptimize by boolSetting("Ceiling Optimize", true).group(sgCeiling)
+    var ceilingFallHeight by doubleSetting("Ceiling Fall Height", 3.0, 0.1..20.0, 0.1).group(sgCeiling)
+    var ceilingSkipSpear by boolSetting("Ceiling Skip Spear", true).group(sgCeiling)
+    var ceilingAttackAfterDescent by boolSetting("Ceiling Attack After Descent", false).group(sgCeiling)
+    var netherOptimize by boolSetting("Nether Optimize", true).group(sgCeiling)
+    var netherHeight by doubleSetting("Nether Height", 10.0, 0.0..100.0, 0.5).group(sgCeiling)
+    var netherPullUpTicks by intSetting("Nether Pull Up Ticks", 20, 0..100, 1).group(sgCeiling)
+
     var spearEngageRange by doubleSetting("Spear Range", 8.0, 2.0..24.0, 0.5).group(sgSpear)
     var spearMinRange by doubleSetting("Spear Min Range", 1.0, 0.0..8.0, 0.5).group(sgSpear)
     var spearLungeStrength by doubleSetting("Spear Lunge Strength", 3.7, 0.5..15.0, 0.1).group(sgSpear)
@@ -138,6 +181,24 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
         0.0..8.0,
         0.5, { spearAntiSpear }).group(sgSpear)
     private var logSpearHit by boolSetting("Log Spear Hit", false).group(sgSpear)
+    var spearCombatRange by doubleSetting("Spear Combat Range", 11.0, 1.0..32.0, 0.5).group(sgSpear)
+    var spearPassthrough by boolSetting("Spear Passthrough", true).group(sgSpear)
+    var spearChaseHorizontal by boolSetting("Spear Chase Horizontal", true).group(sgSpear)
+    var spearChaseVertical by boolSetting("Spear Chase Vertical", true).group(sgSpear)
+    var spearAngleOptimize by boolSetting("Spear Angle Optimize", false).group(sgSpear)
+    var spearOptimizeRange by doubleSetting("Spear Optimize Range", 10.0, 0.0..100.0, 0.5).group(sgSpear)
+
+    var antiSpearFollow by boolSetting("Anti Spear Follow", false).group(sgAntiSpear)
+    var antiSpearFollowSide by doubleSetting("Anti Spear Follow Side", 1.0, -5.0..5.0, 0.1).group(sgAntiSpear)
+    var antiSpearFollowRange by doubleSetting("Anti Spear Follow Range", 16.0, 0.0..100.0, 0.5).group(sgAntiSpear)
+    var antiSpearPullUp by boolSetting("Anti Spear Pull Up", false).group(sgAntiSpear)
+    var antiSpearPullUpSide by doubleSetting("Anti Spear Pull Up Side", 1.0, -5.0..5.0, 0.1).group(sgAntiSpear)
+    var antiSpearPullUpRange by doubleSetting("Anti Spear Pull Up Range", 16.0, 0.0..100.0, 0.5).group(sgAntiSpear)
+    var antiSpearDisableUsing by boolSetting("Anti Spear Disable Using", false).group(sgAntiSpear)
+    var antiSpearOnlyPredicted by boolSetting("Anti Spear Only Predicted", false).group(sgAntiSpear)
+    var antiSpearReverse by boolSetting("Anti Spear Reverse", false).group(sgAntiSpear)
+    var antiSpearRotate by boolSetting("Anti Spear Rotate", false).group(sgAntiSpear)
+    var antiSpearEvadeUp by boolSetting("Anti Spear Evade Up", false).group(sgAntiSpear)
 
     var controlMode by enumSetting("Control Mode", ControlMode.Input).group(sgFlight)
     var maxFlightSpeed by doubleSetting("Max Flight Speed", 2.0, 0.5..10.0, 0.1).group(sgFlight)
@@ -172,8 +233,10 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
 
     /** 记录模块启用前的 ElytraFly 状态，关闭时只恢复被本模块改动过的部分。 */
     private var capturedElytraEnabled: Boolean = false
+    private var capturedLiteEnabled: Boolean = false
     private var capturedElytraMode: ElytraFlightModes? = null
     private var changedElytraControl: Boolean = false
+    private var pendingFlightCapture = false
 
     var lastFallDistance: Double = 0.0
 
@@ -181,24 +244,16 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
         onEnable {
             // 自动接管时先保存原 ElytraFly 状态，避免关闭模块后把用户设置覆盖掉。
             this.currentBehavior = this.behaviors.getValue(this.mode)
-            this.capturedElytraEnabled = ElytraFly.isEnabled
-            this.capturedElytraMode = ElytraFly.mode
             this.changedElytraControl = false
-            if (this.autoControlElytra) {
-                if (!ElytraFly.isEnabled) {
-                    ElytraFly.isEnabled = true
-                    this.changedElytraControl = true
-                }
-                if (ElytraFly.mode != ElytraFlightModes.Control) {
-                    ElytraFly.mode = ElytraFlightModes.Control
-                    this.changedElytraControl = true
-                }
-            }
+            // 菜单中加载配置时 Lite 尚可能未恢复；进入世界后再捕获完整的飞控状态。
+            this.pendingFlightCapture = this.mc.player == null
+            if (!this.pendingFlightCapture) captureFlightControl()
             this.flightPlanner.setDataSize(this.dataSize)
             resetState()
         }
 
         onDisable {
+            this.pendingFlightCapture = false
             // 释放长矛蓄力、停止后台寻路线程，并恢复接管前的 ElytraFly 状态。
             CombatWeaponController.stopSpearUse()
             this.flightPlanner.stop()
@@ -213,6 +268,7 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
                 if (!this.capturedElytraEnabled && ElytraFly.isEnabled) {
                     ElytraFly.isEnabled = false
                 }
+                if (this.capturedLiteEnabled) ElytraFlyLite.isEnabled = true
             }
         }
 
@@ -225,11 +281,18 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
         // 行为规划出的输入覆盖真实键盘，DirectVelocity 模式仍保留同一套 WASD 反馈。
         handler<KeyboardInputEvent>(EventPriority.HIGH) { onKeyboardInput(it) }
 
-        // 事件发生在速度写入前，按托管旋转复算滑翔速度，使本地与服务端朝向一致。
-        safeEventHandler<FallFlyingMovementEvent>(EventPriority.HIGHEST) { onFallFlyingMovement(it) }
+        // 速度与物理旋转统一由 Slimefun ElytraFly 控制链消费。
 
         // 只记录本地玩家对当前目标发起的攻击，行为状态机据此进入等待/脱战阶段。
         safeEventHandler<AttackEntityEvent> { onAttackEntity(it) }
+        safeEventHandler<PlayerTickEvent.Post> {
+            if (mode == ElytraCombatMode.Mace && controlInput != null && macePostAttack) {
+                (currentBehavior as? MaceBehavior)?.postTick(this@ElytraCombat)
+            }
+        }
+        handler<GameLeftEvent> { clearControl() }
+        handler<LevelUpdateEvent> { clearControl() }
+        handler<RespawnEvent> { clearControl() }
 
         // 伤害包用于重锤确认，实体事件用于 kinetic 命中；传送包只清除旧轨迹。
         handler<PacketEvent.ReceiveMain> { onPacketReceive(it) }
@@ -246,12 +309,14 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
     }
 
     /** 本 tick 未截断的意图抬升量，用于飞控的头顶碰撞探测。 */
+    fun getCombatIntendedVelocity(): Vec3 = this.latestIntent.desiredVelocity
+
     fun getCombatIntendedClimb(): Double {
         return this.latestIntent.desiredVelocity.y
     }
 
     fun isControllingCombat(): Boolean {
-        return isEnabled && this.currentBehavior != null
+        return isDrivingFlight()
     }
 
     override fun isActive(): Boolean = isDrivingFlight()
@@ -275,10 +340,10 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
     }
 
     override fun getInfo(): String? {
-        val state = this.currentBehavior.stateName()
+        val state = EpsilonTranslations.ElytraCombat.state(this.currentBehavior.stateName())
         val target = this.target
         return if (target == null) {
-            this.mode.toString() + " " + state
+            (translateComponent?.createChild("mode")?.createChild(mode.name.lowercase())?.getTranslatedName() ?: mode.toString()) + " " + state
         } else {
             target.name.string + " " + state
         }
@@ -289,6 +354,7 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
             clearControl()
             return
         }
+        if (this.pendingFlightCapture) { captureFlightControl(); this.pendingFlightCapture = false }
         if (!canControlFlight()) {
             clearControl()
             return
@@ -298,7 +364,9 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
             return
         }
 
+        val previousTarget = this.target
         refreshTarget()
+        if (previousTarget !== this.target) resetState()
         val target = this.target ?: run {
             clearControl()
             return
@@ -352,47 +420,6 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
         event.jump = (input.jump)
         event.sneak = (input.sneak)
         event.sprint = (false)
-    }
-
-    private fun onFallFlyingMovement(event: FallFlyingMovementEvent) {
-        val input = this.controlInput ?: return
-        if (!isEnabled) {
-            return
-        }
-
-        if (input.hasDirectVelocity()) {
-            val directVelocity = input.directVelocity ?: return
-            val player = this.mc.player ?: return
-            if (!LocalFlightAvoidance.isSegmentClear(
-                    player,
-                    player.position(),
-                    player.position().add(directVelocity),
-                )
-            ) {
-                // 直接速度不安全时保留原版滑翔结果，由 solveSafe 选择的旋转接管本 tick。
-                return
-            }
-            event.movement = (directVelocity)
-            return
-        }
-
-        val player = this.mc.player ?: return
-        val movement = player.deltaMovement
-        val corrected = ElytraMotionPredictor.nextFallFlyingMovement(
-            movement,
-            input.yaw,
-            input.pitch,
-            ElytraDirectionSolver.effectiveGravity(player),
-        )
-        ElytraDebug.log(
-            ElytraDebug.SLOT_ROTATION,
-            "rotation.physics",
-            "real=(" + ElytraDebug.fmt(player.yRot.toDouble()) + "," + ElytraDebug.fmt(player.xRot.toDouble()) + ")" +
-                    " req=(" + ElytraDebug.fmt(input.yaw.toDouble()) + "," + ElytraDebug.fmt(input.pitch.toDouble()) + ")" +
-                    " vanillaVy=" + ElytraDebug.fmt(event.movement.y) +
-                    " fixedVy=" + ElytraDebug.fmt(corrected.y),
-        )
-        event.movement = (corrected)
     }
 
     private fun onAttackEntity(event: AttackEntityEvent) {
@@ -468,7 +495,7 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
                     this.water,
                     this.others,
                     this.invisible,
-                    this.followFriend,
+                    this.followFriend && this.mode == ElytraCombatMode.Follow,
                     { living -> living !== this.mc.player },
                     1,
                 )
@@ -553,19 +580,13 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
     }
 
     private fun toInput(player: LocalPlayer, intent: FlightIntent): ElytraCombatInput? {
-        // 输入模式先反解下一 tick 速度对齐的旋转，再按 yaw 偏差映射到 8 个 WASD 扇区。
+        // 使用 Slimefun 的轴限方向求解，再映射为兼容的输入快照。
         val velocity = intent.desiredVelocity
         if (velocity.lengthSqr() < 1.0E-8) {
             return null
         }
 
-        val pitchTolerance = if (this.mode == (ElytraCombatMode.Spear)) {
-            SPEAR_PITCH_DEVIATION_LIMIT
-        } else {
-            ElytraDirectionSolver.DEFAULT_PITCH_DEVIATION_LIMIT
-        }
-        val rotations: Rotation = ElytraDirectionSolver.solveSafe(player, velocity, pitchTolerance)
-        ElytraDirectionSolver.rememberPitch(rotations.pitch)
+        val rotations = ElytraFly.solveCombatDirection(velocity, this.mode == ElytraCombatMode.Spear)
         val yawDelta = Mth.wrapDegrees(rotations.yaw - player.yRot)
         val direction = directionInput(yawDelta)
         val direct = if (this.controlMode == (ControlMode.DirectVelocity)) velocity else null
@@ -618,8 +639,17 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
     }
 
     private fun canControlFlight(): Boolean {
-        // ElytraCombat 只接管 Control 模式；其他 ElytraFly 模式保持用户手动控制。
-        return ElytraFly.isEnabled && ElytraFly.mode == ElytraFlightModes.Control
+        // 新版 ElytraFly 的 Control/Rotation 都可消费战斗意图；Lite 独立工作。
+        return ElytraFly.isEnabled && ElytraFly.usesSlimefunControl
+    }
+
+    private fun captureFlightControl() {
+        this.capturedElytraEnabled = ElytraFly.isEnabled
+        this.capturedLiteEnabled = ElytraFlyLite.isEnabled
+        this.capturedElytraMode = ElytraFly.mode
+        if (!this.autoControlElytra) return
+        if (!ElytraFly.isEnabled) { ElytraFly.isEnabled = true; this.changedElytraControl = true }
+        if (ElytraFly.mode != ElytraFlightModes.Control) { ElytraFly.mode = ElytraFlightModes.Control; this.changedElytraControl = true }
     }
 
     private fun hasMovementControl(): Boolean {
@@ -640,28 +670,32 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
     }
 
     private fun onModeChanged(newMode: ElytraCombatMode) {
+        this.target = null
         this.currentBehavior = this.behaviors.getValue(newMode)
         resetState()
     }
 
     private fun resetState() {
         // 模式切换或状态重置时同时清空轨迹、命中队列、寻路结果和当前输入。
+        CombatWeaponController.stopSpearUse()
         this.motionTracker.reset()
         this.hitTracker.clear()
         this.flightPlanner.reset()
-        ElytraDirectionSolver.resetEscape()
         this.controlInput = null
         this.latestIntent = FlightIntent.idle(Vec3.ZERO)
         this.currentBehavior.reset()
+        this.lastFallDistance = 0.0
     }
 
     private fun clearControl() {
         // 失去目标或无法接管飞行时回到无输入状态，不保留过期路径。
+        CombatWeaponController.stopSpearUse()
+        this.motionTracker.reset()
+        this.hitTracker.clear()
         this.controlInput = null
         this.latestIntent = FlightIntent.idle(Vec3.ZERO)
         this.target = null
         this.flightPlanner.reset()
-        ElytraDirectionSolver.resetEscape()
         this.currentBehavior.reset()
     }
 
@@ -673,7 +707,6 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
     private data class DirectionInput(val forward: Boolean, val back: Boolean, val left: Boolean, val right: Boolean)
 
     private const val TURN_DEAD_ZONE_DEGREES = 3.0f
-    private const val SPEAR_PITCH_DEVIATION_LIMIT = 3.0f
 
     private fun fmt(value: Vec3?): String {
         return if (value == null) {

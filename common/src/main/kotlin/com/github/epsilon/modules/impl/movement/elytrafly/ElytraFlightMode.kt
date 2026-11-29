@@ -1,142 +1,30 @@
 package com.github.epsilon.modules.impl.movement.elytrafly
 
-import com.github.epsilon.managers.InteractionManager
-import com.github.epsilon.events.impl.FallFlyingEvent
-import com.github.epsilon.events.impl.FireworkRotationEvent
-import com.github.epsilon.events.impl.KeyboardInputEvent
-import com.github.epsilon.events.impl.TravelEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.MinecraftWrapper
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
-import com.github.epsilon.kernel.gameplay.player.SwingMode
-import com.github.epsilon.managers.InteractionManager.SwitchMode
-import com.github.epsilon.kernel.jvm.runSafeOrFalse
-import com.github.epsilon.kernel.time.TimerUtils
-import net.minecraft.client.Minecraft
+import com.github.epsilon.managers.InteractionManager
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket
-import net.minecraft.world.entity.EquipmentSlot
-import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.item.Items
 
+/** Slimefun 飞控在 Epsilon 客户端 tick、物理和网络阶段的接入边界。Lite 使用自己的旧接口。 */
 abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
-
-    protected val mc: Minecraft get() = MinecraftWrapper.mc
-    private val unbreakingTimer = TimerUtils()
-
-    open fun onEnable() {
-    }
-
-    open fun onDisable() {
-    }
-
-    open fun onPlayerTick() {
-    }
-
-    open fun onTravel(event: TravelEvent) {
-    }
-
-    open fun onKeyboardInput(event: KeyboardInputEvent) {
-    }
-
-    open fun onFallFlying(event: FallFlyingEvent) {
-    }
-
-    open fun onFireworkUpdate(event: FireworkRotationEvent) {
-    }
-
-    open fun shouldCancelRightClick(): Boolean {
-        return true
-    }
-
-    /**
-     * 原版处理右键（Minecraft#handleKeybinds）之前触发，用于在续吃判定之前调整右键状态。
-     */
-    open fun onRightClick() {
-    }
-
-    open fun armUnbreakingTimer() {
-        unbreakingTimer.setMs(917813L)
-    }
-
-    open fun handleUnbreaking() {
-        InteractionManager.executeInteractions {
-            if (!elytraFly.unbreaking) return@executeInteractions
-            if (mc.gui.screen() != null) return@executeInteractions
-            if (!player.isFallFlying || player.onGround()) return@executeInteractions
-            if (!unbreakingTimer.passedMillise(elytraFly.unbreakingDelay.toLong())) return@executeInteractions
-
-            val chestStack = player.getItemBySlot(EquipmentSlot.CHEST)
-            if (!LivingEntity.canGlideUsing(chestStack, EquipmentSlot.CHEST)) return@executeInteractions
-
-            val containerId = player.containerMenu.containerId
-            click(containerId, 6)
-            click(containerId, 6)
-
-            sendPacket(
-                ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)
-            )
-            player.startFallFlying()
-            unbreakingTimer.reset()
-        }
-    }
-
-    protected fun canStartFallFlying(): Boolean = runSafeOrFalse {
-        !player.isFallFlying && !player.isInWater
-    }
+    protected val mc get() = MinecraftWrapper.mc
+    open fun onEnable() {}
+    open fun onDisable() {}
+    open fun onWorldChanged() {}
+    open fun onPlayerTick() {}
+    open fun onPostTick() {}
+    open fun onTravel(event: TravelEvent) {}
+    open fun onMovement(event: FallFlyingMovementEvent) {}
+    open fun onKeyboardInput(event: KeyboardInputEvent) {}
+    open fun onFallFlying(event: FallFlyingEvent) {}
+    open fun onFireworkUpdate(event: FireworkRotationEvent) {}
+    open fun onSendPosition(event: SendPositionEvent) {}
+    open fun onPacket(event: PacketEvent.ReceiveMain) {}
+    open fun afterEntityData(entityId: Int) {}
 
     protected fun startFallFlying(): Boolean = InteractionManager.executeInteractions {
-        if (player.tryToStartFallFlying()) {
-            sendPacket(
-                ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)
-            )
-            true
-        } else {
-            false
-        }
+        if (!player.tryToStartFallFlying()) return@executeInteractions false
+        sendPacket(ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING))
+        true
     } ?: false
-
-    protected fun restartFallFlying() {
-        InteractionManager.executeInteractions {
-            sendPacket(
-                ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)
-            )
-            player.startFallFlying()
-        }
-    }
-
-    protected fun canGlide(hasElytraInInventory: Boolean): Boolean = runSafeOrFalse {
-        elytraFly.armored && hasElytraInInventory || EquipmentSlot.VALUES.any {
-            LivingEntity.canGlideUsing(
-                player.getItemBySlot(
-                    it
-                ), it
-            )
-        }
-    }
-
-    protected fun useFirework(): Boolean = InteractionManager.executeInteractions {
-        val silent = elytraFly.swapMode == ElytraFly.SwapMode.Silent
-        val rocket = if (silent) findInHotbar(Items.FIREWORK_ROCKET) else find(Items.FIREWORK_ROCKET)
-        if (!rocket.found()) return@executeInteractions false
-
-        val mode = if (silent) SwitchMode.Restore else SwitchMode.Swap
-        switch(rocket.slot, mode) {
-            val hand = rocket.getHand()
-            val used = use(hand).consumesAction()
-            if (used) SwingMode.Both.interactSwing(hand)
-            used
-        } ?: false
-    } ?: false
-
-    protected fun swapArmor(containerSlot: Int) {
-        InteractionManager.executeInteractions {
-            val containerId = player.containerMenu.containerId
-            click(containerId, containerSlot)
-            click(containerId, 6)
-            click(containerId, containerSlot)
-        }
-    }
-
-
 }

@@ -1,6 +1,5 @@
 package com.github.epsilon.modules.impl.combat.elytra_combat.path
 
-import com.github.epsilon.modules.impl.combat.elytra_combat.flight.ElytraMotionPredictor
 import net.minecraft.core.BlockPos
 import java.util.*
 import kotlin.math.ceil
@@ -15,7 +14,7 @@ import kotlin.math.sqrt
  */
 internal class AStarSearch(
     private val grid: VoxelCollisionCache,
-    private val profile: ElytraMotionPredictor.PlayerCollisionProfile,
+    private val profile: FlightCollisionProfile,
     private val start: BlockPos,
     private val goal: BlockPos,
     private val searchRadius: Int,

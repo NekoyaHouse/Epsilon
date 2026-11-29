@@ -17,6 +17,7 @@ import com.github.epsilon.modules.impl.combat.elytra_combat.ElytraCombat
 import com.github.epsilon.modules.impl.combat.zealot.ZealotCrystal2
 import com.github.epsilon.modules.impl.movement.*
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
+import com.github.epsilon.modules.impl.movement.elytraflylite.ElytraFlyLite
 import com.github.epsilon.modules.impl.player.*
 import com.github.epsilon.modules.impl.render.*
 import com.mojang.blaze3d.platform.InputConstants
@@ -97,6 +98,7 @@ object ModuleManager : AlwaysListening {
 
         // Movement
         addModule(ElytraFly)
+        addModule(ElytraFlyLite)
         addModule(ElytraGrimAccelerate)
         addModule(Dolphin)
         addModule(AutoSprint)
