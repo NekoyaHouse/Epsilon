@@ -7,7 +7,7 @@ import com.github.epsilon.modules.impl.combat.elytra_combat.flight.FlightPlanCon
 import com.github.epsilon.modules.impl.combat.elytra_combat.target.TargetSnapshot
 
 /**
- * 直接追击目标预测位置。
+ * 按上游 Follower 追击目标当前位置。
  *
  * 目标落地或被方块支撑时把瞄准点抬高 `Follow Ground Height`，避免贴地飞行；
  * 行为只生成期望速度，实际直飞、绕障或 A* 由 [FlightIntentPlanner] 决定。
@@ -27,7 +27,7 @@ class FollowBehavior : ElytraCombatBehavior {
             return FlightIntent.idle(bot.playerLook())
         }
 
-        var targetPoint = target.predictedPosition
+        var targetPoint = target.position
         if (target.onGround || target.supported) {
             // 地面目标保留高度差，防止贴地追击时撞到台阶或地形。
             targetPoint = targetPoint.add(0.0, bot.followGroundHeight, 0.0)
@@ -44,7 +44,7 @@ class FollowBehavior : ElytraCombatBehavior {
             true,
         )
         // 交给规划器决定直飞、基础 A* 或无路径时的局部避障。
-        return planner.plan(bot.player(), raw, target.predictedPosition, planConfig)
+        return planner.plan(bot.player(), raw, targetPoint, planConfig)
     }
 
 }

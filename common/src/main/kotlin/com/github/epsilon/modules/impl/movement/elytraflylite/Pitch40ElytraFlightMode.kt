@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.movement.elytrafly
+package com.github.epsilon.modules.impl.movement.elytraflylite
 
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.assets.i18n.TranslateComponent
@@ -17,7 +17,7 @@ import com.github.epsilon.managers.RotationManager
 import net.minecraft.world.item.Items
 import kotlin.random.Random
 
-class Pitch40ElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly) {
+class Pitch40ElytraFlightMode(elytraFly: ElytraFlyLite) : ElytraFlightMode(elytraFly) {
 
     private var pitchingDown = true
     private var pendingActivationCheck = false
@@ -58,7 +58,7 @@ class Pitch40ElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
         }
 
         if (player.y - 40.0 < elytraFly.pitch40lowerBounds) {
-            fail(EpsilonTranslations.ElytraFly.PITCH40_TOO_CLOSE_TO_LOWER_BOUNDS)
+            fail(EpsilonTranslations.ElytraFlyLite.PITCH40_TOO_CLOSE_TO_LOWER_BOUNDS)
         }
     }
 
@@ -139,7 +139,7 @@ class Pitch40ElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
 
             val elytra = find(Items.ELYTRA)
             if (!canGlide(elytra.found())) {
-                fail(EpsilonTranslations.ElytraFly.PITCH40_NO_USABLE_ELYTRA)
+                fail(EpsilonTranslations.ElytraFlyLite.PITCH40_NO_USABLE_ELYTRA)
                 return@runSafe
             }
 
@@ -198,7 +198,7 @@ class Pitch40ElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
         maintainFallFlying()
         NotificationManager.success(
             elytraFly.translatedName,
-            EpsilonTranslations.ElytraFly.PITCH40_TAKEOFF_COMPLETE.getTranslatedName()
+            EpsilonTranslations.ElytraFlyLite.PITCH40_TAKEOFF_COMPLETE.getTranslatedName()
         )
     }
 

@@ -1,6 +1,7 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly;
+import com.github.epsilon.modules.impl.movement.elytraflylite.ElytraFlyLite;
 import com.github.epsilon.modules.impl.render.HandView;
 import com.github.epsilon.modules.impl.render.Shaders;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -39,7 +40,7 @@ public class MixinAvatarRenderer {
 
     @ModifyExpressionValue(method = "extractFlightData", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Avatar;getFallFlyingTicks()I"))
     private int spoofFallFlyingTicks(int original, Avatar entity, AvatarRenderState reusedState, float partialTick) {
-        if (ElytraFly.INSTANCE.isArmorMode() && entity == mc.player) {
+        if ((ElytraFly.INSTANCE.isArmorMode() || ElytraFlyLite.INSTANCE.isArmorMode()) && entity == mc.player) {
             return 0;
         }
         return original;

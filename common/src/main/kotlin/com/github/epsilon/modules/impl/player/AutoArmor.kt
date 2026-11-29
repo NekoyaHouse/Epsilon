@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.player
 
+import com.github.epsilon.modules.impl.movement.elytraflylite.ElytraFlyLite
 import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
@@ -164,8 +165,8 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER, modulePriority = 500) {
             if (!LivingEntity.canGlideUsing(stack, slot)) return 0
 
             val elytraFlyActive = elytraPriority == ElytraPriority.ElytraPlus &&
-                    ElytraFly.isEnabled &&
-                    !ElytraFly.isArmorMode
+                    (ElytraFly.isEnabled && !ElytraFly.isArmorMode ||
+                        ElytraFlyLite.let { it.isEnabled && !it.isArmorMode })
             val preserveEquippedElytra = elytraPriority == ElytraPriority.Ignore &&
                     player.getItemBySlot(EquipmentSlot.CHEST).`is`(Items.ELYTRA)
 

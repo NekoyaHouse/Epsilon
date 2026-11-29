@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.movement.elytrafly
+package com.github.epsilon.modules.impl.movement.elytraflylite
 
 import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.TravelEvent
@@ -16,7 +16,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-class NCPElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly) {
+class NCPElytraFlightMode(elytraFly: ElytraFlyLite) : ElytraFlightMode(elytraFly) {
 
     private var hasElytra = false
     private var hasTouchedGround = false

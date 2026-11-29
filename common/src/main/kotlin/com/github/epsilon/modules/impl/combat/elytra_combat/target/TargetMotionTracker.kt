@@ -61,15 +61,16 @@ class TargetMotionTracker {
         }
 
         val predicted = predict(ticksLater, mode, historyTicks)
-        // supported 通过向下探测 0.04 格判断目标是否站在方块/实体上。
+        // supported 同时考虑方块和实体支撑，地面目标不进入高速空战分类。
+        val supported = target.onGround() || !target.level().noCollision(target, target.boundingBox.move(0.0, -0.04, 0.0))
         return TargetSnapshot(
             target,
             position,
             knownDeltaMovement(),
             predicted,
-            classify(tick),
+            if (supported) TargetAction.SLOW_SPEED else classify(tick),
             target.onGround(),
-            target.onGround() || !target.level().noBlockCollision(target, target.boundingBox.move(0.0, -0.04, 0.0)),
+            supported,
             CombatWeaponController.isUsingSpear(target),
         )
     }

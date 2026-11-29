@@ -1,446 +1,314 @@
 package com.github.epsilon.modules.impl.combat.elytra_combat.behavior
 
 import com.github.epsilon.modules.impl.combat.elytra_combat.ElytraCombat
-import com.github.epsilon.modules.impl.combat.elytra_combat.behavior.MaceBehavior.Companion.RECOVERY_TICKS
 import com.github.epsilon.modules.impl.combat.elytra_combat.combat.CombatHitTracker
+import com.github.epsilon.modules.impl.combat.elytra_combat.combat.CombatWeaponController
 import com.github.epsilon.modules.impl.combat.elytra_combat.flight.*
 import com.github.epsilon.modules.impl.combat.elytra_combat.target.TargetSnapshot
-import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
-import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.tan
 
 /**
- * 重锤空袭状态机。
- *
- * 状态流转为 NONE -> PULL_UP -> FOLLOW。攻击本身交给 KillAura，本状态机只负责占位与高度：
- * 拉升到目标上方配置高度后在目标上方跟随，等待 KillAura 出手。
+ * SlimefunHelper ElytraBot 的空中/地面重锤行为，统一输出 Epsilon FlightIntent。
+ * 每 tick 有界执行状态迁移；攻击走 InteractionManager，确认猛击后才强制开始下一轮拉升。
+ * 地面目标和有顶维度使用外扩拉升，顶棚附近单独下降，避免一直等待不可到达的高度。
  */
 class MaceBehavior : ElytraCombatBehavior {
-
-    private enum class State {
-        /** 初始状态：根据当前高度差决定直接跟随还是先拉升。 */
-        NONE,
-
-        /** 持续拉升到目标上方安全高度。 */
-        PULL_UP,
-
-        /** 空中跟随或搜索地面目标的落点。 */
-        FOLLOW,
-    }
-
-    private var state: State = State.NONE
-    private var pullUpStartTick: Int = 0
-
-    /**
-     * 头顶受阻的连续 tick 数，用于抑制状态在边界上逐 tick 互抢。
-     */
-    private var headBlockedTicks: Int = 0
-
-    /**
-     * 已选中的地面落点；有效期间保持不变。
-     */
+    private enum class State { NONE, PULL_UP, FOLLOW, WAIT_ATTACK, CEILING_FOLLOW }
+    private var state = State.NONE
+    private var pullUpStart = 0
+    private var waitTicks = 0
+    private var lastFallDistance = 0.0
+    private var lastAttackTick = Int.MIN_VALUE
+    private var lastConfirmedTick = Int.MIN_VALUE
+    private var target: TargetSnapshot? = null
+    private var direction = Vec3.ZERO
+    private var headBlocked = false
+    private var feetBlocked = false
+    private var nearCeiling = false
+    private var groundBehavior = false
+    private var heightLimited = false
     private var lastGroundCandidate: BlockPos? = null
 
-    /**
-     * 俯冲攻击后的改出剩余 tick 数。
-     */
-    private var recoveryTicks: Int = 0
-
-    /**
-     * 本次俯冲进入攻击距离后还剩几个下压 tick；归零说明这一趟打空了。
-     */
-    private var strikeTicks: Int = 0
-
     override fun reset() {
-        this.state = State.NONE
-        this.pullUpStartTick = 0
-        this.headBlockedTicks = 0
-        this.lastGroundCandidate = null
-        this.recoveryTicks = 0
-        this.strikeTicks = 0
+        state = State.NONE
+        pullUpStart = 0
+        waitTicks = 0
+        lastFallDistance = 0.0
+        lastAttackTick = Int.MIN_VALUE
+        lastConfirmedTick = Int.MIN_VALUE
+        target = null
+        direction = Vec3.ZERO
+        lastGroundCandidate = null
     }
 
-    override fun tick(
-        bot: ElytraCombat,
-        target: TargetSnapshot?,
-        planner: FlightIntentPlanner,
-        planConfig: FlightPlanConfig,
-    ): FlightIntent {
+    override fun tick(bot: ElytraCombat, target: TargetSnapshot?, planner: FlightIntentPlanner, planConfig: FlightPlanConfig): FlightIntent {
         if (target == null) {
             reset()
             return FlightIntent.idle(bot.playerLook())
         }
-
-        val tick = bot.player().tickCount
-        val targetPos = if (bot.maceUsePredictor) target.predictedPosition else target.position
-        val desired: Vec3
-
-        when (this.state) {
-            State.NONE -> {
-                // 已经处于俯冲高度时无需再拉升，直接进入跟随段。
-                if (bot.player().fallDistance > 4.0 &&
-                    bot.player().y > target.entity.y + 4.0
-                ) {
-                    this.state = State.FOLLOW
-                } else {
-                    enterPullUp(tick)
+        this.target = target
+        val player = bot.player()
+        if (pullUpStart == -1) pullUpStart = player.tickCount
+        val dimension = player.level().dimensionType()
+        heightLimited = bot.netherOptimize && dimension.hasCeiling() && player.y < dimension.minY() + dimension.logicalHeight()
+        val useGround = target.supported || heightLimited
+        if (useGround != groundBehavior) {
+            state = State.NONE
+            lastGroundCandidate = null
+        }
+        groundBehavior = useGround
+        headBlocked = blocked(bot, 0.25)
+        feetBlocked = blocked(bot, -0.25)
+        nearCeiling = blocked(bot, bot.ceilingFallHeight)
+        val position = if (bot.maceUsePredictor) target.predictedPosition else target.position
+        if (feetBlocked && state != State.PULL_UP) enter(State.PULL_UP, bot)
+        // 上游 StateMachine 会在同一 tick 继续执行新状态；设置上限避免几何边界造成环路。
+        val visited = mutableSetOf<State>()
+        for (iteration in 0 until 8) {
+            val before = state
+            visited.add(before)
+            direction = when (state) {
+                State.NONE -> {
+                    enter(if (player.fallDistance > 4.0 && player.y > target.position.y + 4.0) State.FOLLOW else State.PULL_UP, bot)
+                    Vec3.ZERO
                 }
-                desired = pullUp(bot, targetPos, target)
-            }
-
-            State.PULL_UP -> {
-                if (this.pullUpStartTick <= 0) {
-                    this.pullUpStartTick = tick
-                    this.recoveryTicks = RECOVERY_TICKS
+                State.PULL_UP -> {
+                    val height = pullUpHeight(bot, position)
+                    val threshold = if (bot.maceTryFollowPredictor) position.y else target.position.y
+                    val extraTicks = if (heightLimited) bot.netherPullUpTicks else bot.macePullUpTicks
+                    val reached = player.y >= threshold + height ||
+                        player.y > threshold && player.tickCount - pullUpStart > extraTicks + height
+                    if (!feetBlocked && !belowReach(bot, target) && (headBlocked || reached) && !mustWaitForUse(bot)) {
+                        enter(State.FOLLOW, bot)
+                        Vec3.ZERO
+                    } else if (mustWaitForUse(bot) && headBlocked) {
+                        player.position().subtract(position).multiply(1.0, 0.0, 1.0)
+                    } else pullUp(bot, target, position, height)
                 }
-                if (headBlocked(bot)) {
-                    this.headBlockedTicks++
-                } else {
-                    this.headBlockedTicks = 0
-                }
-                if (this.headBlockedTicks >= PROBE_LATCH_TICKS) {
-                    this.state = State.FOLLOW
-                    desired = follow(bot, targetPos, target)
-                } else {
-                    // 到达高度与拉升目标使用同一配置值。
-                    val followHeight = if (target.supported) {
-                        bot.maceGroundHeight
-                    } else {
-                        bot.maceHeight
-                    }
-                    val aimY = target.entity.y + followHeight
-                    val arrived = bot.player().y > target.entity.y &&
-                            aimY - bot.player().y <= PULL_UP_ARRIVE_TOLERANCE
-                    val mayFollow = arrived ||
-                            (bot.player().y > target.entity.y &&
-                                    tick - this.pullUpStartTick > bot.macePullUpTicks)
-                    desired = if (mayFollow) {
-                        this.state = State.FOLLOW
-                        if (target.supported && !inAttackRange(bot, target)) {
-                            groundApproach(bot, target)
-                        } else {
-                            followOrHold(bot, targetPos, target)
+                State.FOLLOW -> {
+                    val follow = follow(bot, target, position, if (target.supported) bot.followGroundHeight else 0.0)
+                    when {
+                        player.fallDistance < 1.0E-6 && lastFallDistance > 1.0E-6 || mustWaitForUse(bot) -> enter(State.PULL_UP, bot)
+                        headBlocked && belowReach(bot, target) -> enter(State.PULL_UP, bot)
+                        bot.ceilingOptimize && nearCeiling && (player.fallDistance < bot.ceilingFallHeight || follow.y >= 0.0) &&
+                            (!bot.ceilingSkipSpear || !CombatWeaponController.isHoldingSpear(player)) -> enter(State.CEILING_FOLLOW, bot)
+                        follow.y >= 0.0 -> {
+                            if (bot.ceilingOptimize && nearCeiling && bot.ceilingSkipSpear && CombatWeaponController.isHoldingSpear(player)) {
+                                // 持矛时沿顶棚水平飞行，避免抬头撞顶。
+                            } else enter(State.PULL_UP, bot)
                         }
+                        target.supported && !inAttackRange(bot, target) && !LocalFlightAvoidance.isSegmentClear(
+                            player, player.position(), player.position().add(follow.normalize().scale(0.1))) -> enter(State.PULL_UP, bot)
+                    }
+                    if (follow.y >= 0.0 && nearCeiling) Vec3(follow.x, 0.0, follow.z) else follow
+                }
+                State.WAIT_ATTACK -> {
+                    if (++waitTicks > 1) enter(if (target.supported) State.NONE else State.FOLLOW, bot)
+                    follow(bot, target, position, 0.0)
+                }
+                State.CEILING_FOLLOW -> {
+                    val descended = player.y < target.position.y - bot.ceilingFallHeight
+                    if (!bot.ceilingOptimize || descended || !nearCeiling || mustWaitForUse(bot)) {
+                        // 先保留本 tick 的下降完成状态，让攻击调度可检查下降阈值。
+                        if (descended && bot.ceilingAttackAfterDescent) tryAttack(bot, target)
+                        enter(if (!bot.ceilingOptimize) State.FOLLOW else State.PULL_UP, bot)
+                        Vec3.ZERO
                     } else {
-                        if (this.recoveryTicks > 0) {
-                            this.recoveryTicks--
-                            recover(bot, targetPos, target)
-                        } else {
-                            pullUp(bot, targetPos, target)
-                        }
+                        val down = follow(bot, target, position, -bot.ceilingFallHeight)
+                        Vec3(down.x, minOf(0.0, down.y), down.z)
                     }
                 }
             }
-
-            State.FOLLOW -> {
-                // 地面目标需要先找可攻击落点；空中目标直接追预测位置。
-                desired = if (target.supported) {
-                    strikeOrReapproach(bot, targetPos, target, tick)
-                } else if (bot.player().fallDistance < 1.0E-6 && bot.lastFallDistance > 1.0E-6) {
-                    enterPullUp(tick)
-                    pullUp(bot, targetPos, target)
-                } else {
-                    follow(bot, targetPos, target)
-                }
+            if (before == state) break
+            if (state in visited) {
+                // 拉升高度已到但下降方向仍无效时先沿拉升机动飞一 tick，不能输出零速度。
+                direction = pullUp(bot, target, position, pullUpHeight(bot, position))
+                if (direction.lengthSqr() < 1.0E-8) direction = Vec3(player.lookAngle.x, 1.0, player.lookAngle.z)
+                break
             }
         }
-
-        bot.lastFallDistance = bot.player().fallDistance
-        ElytraDebug.log(
-            ElytraDebug.SLOT_MACE_STATE,
-            "mace.state",
-            this.state.name +
-                    " head=" + this.headBlockedTicks +
-                    " y=" + ElytraDebug.fmt(bot.player().y) +
-                    " ty=" + ElytraDebug.fmt(targetPos.y) +
-                    " fall=" + ElytraDebug.fmt(bot.player().fallDistance),
-        )
-        if (desired.lengthSqr() < 1.0E-8) {
-            return FlightIntent.idle(bot.playerLook())
+        if (state == State.FOLLOW || feetBlocked || state == State.CEILING_FOLLOW && !bot.ceilingAttackAfterDescent) {
+            tryAttack(bot, target)
         }
-        val raw = FlightIntent(
-            desired,
-            desired.normalize(),
-            bot.controlMode == (ElytraCombat.ControlMode.DirectVelocity),
-            true,
-        )
-        return planner.plan(bot.player(), raw, target.predictedPosition, planConfig)
+        lastFallDistance = player.fallDistance
+        val pullingUp = state == State.PULL_UP
+        direction = SpearThreat.adjustMace(bot, target, direction, pullingUp)
+        ElytraDebug.log(ElytraDebug.SLOT_MACE_STATE, "mace.state", "$state ground=$groundBehavior ceiling=$nearCeiling feet=$feetBlocked")
+        if (direction.lengthSqr() < 1.0E-8) return FlightIntent.idle(bot.playerLook())
+        val desired = direction.normalize().scale(10.0)
+        return planner.plan(player, FlightIntent(desired, desired.normalize(), bot.controlMode == ElytraCombat.ControlMode.DirectVelocity, true),
+            player.position().add(direction), planConfig.copy(stopDistance = 0.5))
     }
 
-    /**
-     * 监听本地攻击事件进入拉升；滑翔时不能依赖猛击伤害包或 fallDistance 归零。
-     */
+    private fun enter(next: State, bot: ElytraCombat) {
+        if (state == next) return
+        state = next
+        if (next == State.PULL_UP) pullUpStart = bot.player().tickCount
+        if (next == State.WAIT_ATTACK) waitTicks = 0
+    }
+
+    private fun pullUpHeight(bot: ElytraCombat, position: Vec3): Double {
+        var height = if (heightLimited) bot.netherHeight else if (groundBehavior) bot.maceGroundHeight else bot.maceHeight
+        if (bot.maceChaseYBias) {
+            height += maxOf(0.0, bot.player().position().subtract(position).horizontalDistance() - bot.maceChaseBiasRange) * bot.maceChaseBiasPerBlock
+        }
+        return height
+    }
+
+    private fun pullUp(bot: ElytraCombat, target: TargetSnapshot, position: Vec3, height: Double): Vec3 {
+        val player = bot.player()
+        var result: Vec3? = null
+        if (groundBehavior && target.supported && position.y <= player.y) {
+            val delta = player.position().subtract(position)
+            val horizontal = delta.horizontalDistance()
+            result = if (horizontal < height && delta.y > horizontal) delta else {
+                var outward = Vec3(delta.x, 0.0, delta.z).normalize()
+                if (outward.lengthSqr() < 1.0E-8) outward = Vec3(1.0, 0.0, 0.0)
+                outward.scale(height).add(0.0, height, 0.0).subtract(delta)
+            }
+        } else if (groundBehavior && !target.supported && !target.entity.level().noCollision(
+                target.entity, target.entity.boundingBox.move(position.subtract(target.position)).expandTowards(0.0, 1.0, 0.0))) {
+            result = position.add(0.0, 1.0, 0.0).subtract(player.position())
+        } else if (bot.maceSmoothFlight && !target.supported && position.y >= player.y) {
+            var radius = bot.maceEngageRange
+            if (bot.maceDynamicCircle) radius += minOf(maxOf(0.0, position.y - player.y - bot.maceCircleHeight), bot.maceCircleMaxHeight) * bot.maceCircleGrowth
+            if (groundBehavior) radius *= 0.5
+            radius += bot.maceCircleExtraRange
+            val center = position.add(0.0, target.entity.bbHeight * 0.5, 0.0)
+            var tangent = CombatFlightMath.upperTangent(center, radius, player.eyePosition)
+            val delta = player.eyePosition.subtract(center)
+            val distance = if (bot.maceOutPullHorizontal) delta.horizontalDistance() else delta.length()
+            if (distance < bot.maceOutPullRange) {
+                tangent = tangent.normalize().add(Vec3(delta.x, 0.0, delta.z).normalize().scale(bot.maceOutPullRatio))
+            }
+            if (tangent.y > 0.0) result = tangent.normalize().scale(10.0)
+        }
+        if (result == null && bot.macePullUpAttack && !target.supported) {
+            val delta = position.subtract(player.position())
+            if (delta.horizontalDistance() < bot.macePullAttackHorizontal) {
+                val sign = if (player.y < position.y + bot.macePullAttackMinY) -1.0 else 1.0
+                if (player.y < position.y + bot.macePullAttackMaxY) result = delta.normalize().multiply(sign * 10.0, 0.0, sign * 10.0).add(0.0, 10.0, 0.0)
+            }
+        }
+        var movement = result ?: position.add(0.0, height, 0.0).subtract(player.position())
+        if (!target.supported && movement.horizontalDistance() < bot.macePersistentDirection && movement.dot(player.deltaMovement.multiply(1.0, 0.0, 1.0)) < 0.0) {
+            movement = movement.multiply(-1.0, 1.0, -1.0)
+        }
+        return movement
+    }
+
+    private fun follow(bot: ElytraCombat, target: TargetSnapshot, predicted: Vec3, offset: Double): Vec3 {
+        if (groundBehavior && target.supported) return groundApproach(bot, target, offset)
+        val player = bot.player()
+        val realY = target.position.y + offset
+        val lerpY = predicted.y * bot.maceYLevelWeight + target.position.y * (1.0 - bot.maceYLevelWeight) + offset
+        var point = Vec3(predicted.x, lerpY, predicted.z)
+        fun valid(vector: Vec3): Boolean {
+            if (vector.y >= 0.0) return false
+            val pitch = Math.toDegrees(atan2(-vector.y, vector.horizontalDistance()))
+            return pitch >= bot.maceMinDownPitch || target.entity.boundingBox.distanceToSqr(
+                player.eyePosition.add(vector.normalize().scale(bot.maxFlightSpeed))) < player.entityInteractionRange() * player.entityInteractionRange()
+        }
+        if (bot.macePredictLine) {
+            val distance = player.position().distanceTo(point)
+            if (distance > bot.macePredictStartDistance) {
+                val extra = minOf((distance - bot.macePredictStartDistance) * bot.macePredictPerBlock, bot.maceMaxPrediction)
+                val extraPosition = predicted.add(target.velocity.scale(extra))
+                val candidate = Vec3(extraPosition.x, extraPosition.y * bot.maceYLevelWeight + target.position.y * (1.0 - bot.maceYLevelWeight) + offset, extraPosition.z)
+                    .subtract(player.position())
+                if (valid(candidate)) return optimizeDown(bot, candidate)
+                if (bot.maceContinuePullUp) {
+                    val climb = pullUp(bot, target, predicted, pullUpHeight(bot, predicted))
+                    return Vec3(climb.x, maxOf(0.01, climb.y), climb.z)
+                }
+            }
+        }
+        var movement = point.subtract(player.position())
+        if (point.distanceToSqr(player.position()) < bot.maceChooseDownDistance * bot.maceChooseDownDistance ||
+            movement.y >= 0.0 && bot.maceFollowDownWhenLow) {
+            point = Vec3(point.x, realY, point.z)
+            movement = point.subtract(player.position())
+            if (!valid(movement)) movement = Vec3(point.x, lerpY - bot.maceFollowMinHeight, point.z).subtract(player.position())
+        }
+        if (!valid(movement) || lerpY - bot.maceFollowMinHeight > player.y) movement = Vec3(movement.x, 0.0, movement.z)
+        return optimizeDown(bot, movement)
+    }
+
+    private fun optimizeDown(bot: ElytraCombat, vector: Vec3): Vec3 {
+        return if (bot.maceAngleOptimize && vector.y < 0.0) Vec3(vector.x, -vector.horizontalDistance() * tan(Math.toRadians(bot.maceDownAngle)), vector.z) else vector
+    }
+
+    private fun groundApproach(bot: ElytraCombat, target: TargetSnapshot, offset: Double): Vec3 {
+        val player = bot.player()
+        val targetEye = target.entity.eyePosition
+        val hit = player.level().clip(ClipContext(player.eyePosition, targetEye, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+        val fallback = target.position.add(0.0, offset, 0.0).subtract(player.position())
+        if (hit.type == HitResult.Type.MISS) {
+            lastGroundCandidate = null
+            return fallback
+        }
+        // 交战距离不等于武器攻击距离；候选落点必须能以原版近战触及目标。
+        val reach = player.entityInteractionRange()
+        fun usable(pos: BlockPos): Boolean {
+            val center = Vec3.atCenterOf(pos)
+            val eye = center.add(0.0, player.eyeHeight.toDouble(), 0.0)
+            if (target.entity.boundingBox.distanceToSqr(eye) > (reach + 0.5) * (reach + 0.5)) return false
+            if (!LocalFlightAvoidance.isSegmentClear(player, player.position(), center)) return false
+            val box = player.getDimensions(player.pose).makeBoundingBox(center)
+            return player.level().noCollision(player, box) && player.level().clip(
+                ClipContext(eye, targetEye, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).type == HitResult.Type.MISS
+        }
+        lastGroundCandidate?.let { if (usable(it)) return Vec3.atCenterOf(it).subtract(player.position()) }
+        val radius = ceil(reach).toInt().coerceIn(1, 6)
+        val origin = hit.blockPos
+        val candidates = ArrayList<BlockPos>()
+        for (x in -radius..radius) for (y in -radius..radius) for (z in -radius..radius) candidates.add(origin.offset(x, y, z))
+        lastGroundCandidate = candidates.sortedBy { Vec3.atCenterOf(it).distanceToSqr(targetEye) }.firstOrNull(::usable)
+        return lastGroundCandidate?.let { Vec3.atCenterOf(it).subtract(player.position()) } ?: fallback
+    }
+
+    private fun blocked(bot: ElytraCombat, y: Double): Boolean =
+        !LocalFlightAvoidance.isSegmentClear(bot.player(), bot.player().position(), bot.player().position().add(0.0, y, 0.0))
+
+    private fun belowReach(bot: ElytraCombat, target: TargetSnapshot) = bot.player().y < target.position.y - 4.62
+    private fun mustWaitForUse(bot: ElytraCombat) = bot.maceConsiderUse && bot.player().isUsingItem
+    private fun inAttackRange(bot: ElytraCombat, target: TargetSnapshot) = bot.player().isWithinEntityInteractionRange(target.entity, 0.0)
+
+    private fun tryAttack(bot: ElytraCombat, target: TargetSnapshot) {
+        val player = bot.player()
+        if (lastAttackTick == player.tickCount || mustWaitForUse(bot) || !inAttackRange(bot, target)) return
+        if (CombatWeaponController.attackMace(target.entity, bot.maceAntiShield, bot.maceSwingHand, 0.0,
+                bot.maceMinFallDistance, bot.maceExtraAttack, bot.maceAttackThreshold.toFloat(), bot.maceGlideFix)) lastAttackTick = player.tickCount
+    }
+
+    fun postTick(bot: ElytraCombat) {
+        val target = target ?: return
+        if (state == State.FOLLOW) tryAttack(bot, target)
+    }
+
     override fun onAttack(target: LivingEntity) {
-        beginRecoveryPullUp("attack")
+        // 保持下降追击；上行或击中确认后才重开，避免普通挥击让飞行逐 tick 反向。
+        if (!feetBlocked && direction.y >= 0.0) {
+            state = State.PULL_UP
+            pullUpStart = -1
+        }
     }
 
     override fun onHit(hitType: CombatHitTracker.HitType) {
-        if (hitType == CombatHitTracker.HitType.MACE) {
-            beginRecoveryPullUp("mace hit")
+        val tick = target?.entity?.tickCount ?: return
+        if (hitType == CombatHitTracker.HitType.MACE && (lastConfirmedTick == Int.MIN_VALUE || tick - lastConfirmedTick > 5)) {
+            lastConfirmedTick = tick
+            state = State.PULL_UP
+            pullUpStart = -1
         }
     }
 
-    /**
-     * 进入带改出阶段的拉升：`pullUpStartTick` 置 -1，下一 tick 由 [tick] 初始化，
-     * 先沿当前航向爬升 [RECOVERY_TICKS] 个 tick 再回头瞄准目标上方高度。
-     */
-    private fun beginRecoveryPullUp(reason: String) {
-        this.state = State.PULL_UP
-        this.pullUpStartTick = -1
-        ElytraDebug.log(ElytraDebug.SLOT_MACE_STATE, "mace.trigger", "$reason -> PULL_UP")
-    }
-
-    override fun stateName(): String {
-        return this.state.name
-    }
-
-    private fun enterPullUp(tick: Int) {
-        this.state = State.PULL_UP
-        this.pullUpStartTick = tick
-    }
-
-    private fun pullUpDirection(bot: ElytraCombat, targetPos: Vec3, target: TargetSnapshot): Vec3 {
-        val height = if (target.supported) bot.maceGroundHeight else bot.maceHeight
-        val movement = Vec3(targetPos.x, targetPos.y + height, targetPos.z)
-            .subtract(bot.player().position())
-        return ensureMinimumLength(movement, 5.0)
-    }
-
-    private fun followDirection(bot: ElytraCombat, targetPos: Vec3, target: TargetSnapshot): Vec3 {
-        var movement = targetPos.subtract(bot.player().position())
-        if (bot.maceYBias != 0.0 && !target.supported) {
-            movement = movement.add(0.0, bot.maceYBias, 0.0)
-        }
-        if (bot.maceSmoothFlight &&
-            movement.y < 0.0 &&
-            bot.player().y > target.entity.y + bot.maceFollowMinHeight
-        ) {
-            val horizontal = maxOf(0.001, movement.horizontalDistance())
-            val downAngle = if (bot.maceAngleOptimize) bot.maceDownAngle else 30.5
-            movement = Vec3(
-                movement.x,
-                -horizontal * tan(Math.toRadians(downAngle)),
-                movement.z,
-            )
-        }
-        return ensureMinimumLength(movement, 5.0)
-    }
-
-    private fun headBlocked(bot: ElytraCombat): Boolean {
-        val position = bot.player().position()
-        val blocked = !LocalFlightAvoidance.isSegmentClear(bot.player(), position, position.add(0.0, 0.1, 0.0))
-        if (ElytraDebug.enabled) {
-            ElytraDebug.log(
-                ElytraDebug.SLOT_PROBE,
-                "probe.head",
-                blocked.toString() + " run=" + (if (blocked) this.headBlockedTicks + 1 else 0),
-            )
-        }
-        return blocked
-    }
-
-    /**
-     * 进入攻击距离后保持配置高度，攻击由 KillAura 负责。
-     */
-    private fun followOrHold(bot: ElytraCombat, targetPos: Vec3, target: TargetSnapshot): Vec3 {
-        return pullUp(bot, targetPos, target)
-    }
-
-    /**
-     * 保持下压窗口等待 KillAura 出手；窗口结束仍未攻击则改出并重新拉升。
-     */
-    private fun strikeOrReapproach(bot: ElytraCombat, targetPos: Vec3, target: TargetSnapshot, tick: Int): Vec3 {
-        if (inAttackRange(bot, target)) {
-            if (this.strikeTicks <= 0) {
-                this.strikeTicks = STRIKE_TICKS
-                return groundApproach(bot, target)
-            }
-            if (--this.strikeTicks > 0) {
-                return groundApproach(bot, target)
-            }
-            this.strikeTicks = 0
-            beginRecoveryPullUp(missReason(bot, target))
-            return recover(bot, targetPos, target)
-        }
-
-        if (abs(bot.player().y - target.entity.y) < MISS_ALTITUDE_BAND) {
-            this.strikeTicks = 0
-            beginRecoveryPullUp(missReason(bot, target))
-            return recover(bot, targetPos, target)
-        }
-
-        this.strikeTicks = 0
-        return groundApproach(bot, target)
-    }
-
-    private fun inAttackRange(bot: ElytraCombat, target: TargetSnapshot): Boolean {
-        return bot.player().isWithinEntityInteractionRange(target.entity.boundingBox, 0.5)
-    }
-
-    /**
-     * 俯冲攻击后先沿当前水平航向爬升，再转向目标上方。
-     */
-    private fun recover(bot: ElytraCombat, targetPos: Vec3, target: TargetSnapshot): Vec3 {
-        val player: LocalPlayer = bot.player()
-        val velocity = player.deltaMovement
-        val horizontal = Vec3(velocity.x, 0.0, velocity.z)
-        if (horizontal.lengthSqr() < 1.0E-4) {
-            return pullUp(bot, targetPos, target)
-        }
-        val height = if (target.supported) bot.maceGroundHeight else bot.maceHeight
-        val climb = targetPos.y + height - player.y
-        return horizontal.normalize().scale(RECOVERY_HORIZONTAL_SPEED)
-            .add(0.0, maxOf(RECOVERY_CLIMB, climb), 0.0)
-    }
-
-    /**
-     * 地面目标被遮挡时，在射线命中点周围搜索满足攻击距离、视线和碰撞空间的候选落点。
-     */
-    private fun groundApproach(bot: ElytraCombat, target: TargetSnapshot): Vec3 {
-        val playerPos = bot.player().position()
-        val targetEye = target.entity.eyePosition
-        val hit = bot.player().level().clip(
-            ClipContext(
-                bot.player().eyePosition,
-                targetEye,
-                ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE,
-                bot.player(),
-            )
-        )
-        if (hit.type == HitResult.Type.MISS) {
-            return ensureMinimumLength(targetEye.subtract(playerPos), 5.0)
-        }
-
-        val radius = minOf(4, maxOf(1, ceil(bot.maceEngageRange).toInt()))
-        val hitPos = hit.blockPos
-        val candidates = ArrayList<BlockPos>((radius * 2 + 1) * (radius * 2 + 1) * (radius * 2 + 1))
-        for (x in hitPos.x - radius..hitPos.x + radius) {
-            for (y in hitPos.y - radius..hitPos.y + radius) {
-                for (z in hitPos.z - radius..hitPos.z + radius) {
-                    candidates.add(BlockPos(x, y, z))
-                }
-            }
-        }
-        candidates.sortWith(Comparator.comparingDouble { pos ->
-            Vec3.atCenterOf(pos).distanceToSqr(targetEye)
-        })
-
-        // 有效落点保持不变，避免在相邻候选间频繁切换。
-        val lastCandidate = this.lastGroundCandidate
-        if (lastCandidate != null) {
-            val center = Vec3.atCenterOf(lastCandidate)
-            if (playerPos.distanceToSqr(center) < 2.25 || !isGroundCandidateUsable(bot, target, center)) {
-                this.lastGroundCandidate = null
-            } else {
-                return ensureMinimumLength(center.subtract(playerPos), 5.0)
-            }
-        }
-
-        for (candidatePos in candidates) {
-            val center = Vec3.atCenterOf(candidatePos)
-            if (!isGroundCandidateUsable(bot, target, center)) {
-                continue
-            }
-            this.lastGroundCandidate = candidatePos
-            return ensureMinimumLength(center.subtract(playerPos), 5.0)
-        }
-        this.lastGroundCandidate = null
-        return ensureMinimumLength(targetEye.subtract(playerPos), 5.0)
-    }
-
-    /**
-     * 落点是否仍然可用：满足攻击距离（或视线可达）且玩家碰撞箱能放下。
-     */
-    private fun isGroundCandidateUsable(bot: ElytraCombat, target: TargetSnapshot, center: Vec3): Boolean {
-        if (!bot.player().isWithinEntityInteractionRange(target.entity.boundingBox, 0.5) &&
-            center.distanceToSqr(target.entity.eyePosition) > bot.maceEngageRange * bot.maceEngageRange
-        ) {
-            return false
-        }
-        if (bot.player().level().clip(
-                ClipContext(
-                    bot.player().position(),
-                    center,
-                    ClipContext.Block.COLLIDER,
-                    ClipContext.Fluid.NONE,
-                    bot.player(),
-                )
-            ).type != HitResult.Type.MISS
-        ) {
-            return false
-        }
-        val box = bot.player().getDimensions(bot.player().pose).makeBoundingBox(center)
-        return bot.player().level().noBlockCollision(bot.player(), box)
-    }
-
-    private fun pullUp(bot: ElytraCombat, targetPos: Vec3, target: TargetSnapshot): Vec3 {
-        val result = pullUpDirection(bot, targetPos, target)
-        ElytraDebug.log(ElytraDebug.SLOT_MACE_MANEUVER, "maneuver.pullup", vec(result))
-        return result
-    }
-
-    private fun follow(bot: ElytraCombat, targetPos: Vec3, target: TargetSnapshot): Vec3 {
-        val result = followDirection(bot, targetPos, target)
-        ElytraDebug.log(ElytraDebug.SLOT_MACE_MANEUVER, "maneuver.follow", vec(result))
-        return result
-    }
-
-    companion object {
-
-        /**
-         * 探测条件必须连续成立这么多 tick 才允许切换状态，避免拉升与下压互相抢转向。
-         */
-        private const val PROBE_LATCH_TICKS = 3
-
-        /**
-         * 进入攻击距离后等待 KillAura 出手的下压窗口（tick）。
-         */
-        private const val STRIKE_TICKS = 4
-
-        /**
-         * 未进入攻击距离时，判定俯冲打空的高度带（格）。
-         */
-        private const val MISS_ALTITUDE_BAND = 3.0
-
-        /**
-         * 拉升目标高度的到达容差（格）。
-         */
-        private const val PULL_UP_ARRIVE_TOLERANCE = 2.0
-
-        /**
-         * 俯冲攻击后的改出阶段：持续 tick 数、水平速度与抬升分量。
-         */
-        private const val RECOVERY_TICKS = 5
-        private const val RECOVERY_HORIZONTAL_SPEED = 6.0
-        private const val RECOVERY_CLIMB = 8.0
-
-        private fun missReason(bot: ElytraCombat, target: TargetSnapshot): String {
-            return "miss d=" + ElytraDebug.fmt(bot.player().distanceTo(target.entity).toDouble()) +
-                    " dy=" + ElytraDebug.fmt(bot.player().y - target.entity.y)
-        }
-
-        private fun ensureMinimumLength(vector: Vec3, minimum: Double): Vec3 {
-            if (vector.lengthSqr() < 1.0E-8) {
-                return Vec3.ZERO
-            }
-            return if (vector.length() < minimum) vector.normalize().scale(minimum) else vector
-        }
-
-        private fun vec(value: Vec3?): String {
-            return if (value == null) {
-                "null"
-            } else {
-                "(" + ElytraDebug.fmt(value.x) + "," + ElytraDebug.fmt(value.y) + "," + ElytraDebug.fmt(value.z) + ")"
-            }
-        }
-
-    }
-
+    override fun stateName() = state.name
 }
