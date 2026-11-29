@@ -419,7 +419,34 @@
       "auto mine": {
         "packet_mine_required": "Packet Mine must be enabled first",
         "packet_mine_enabled": "Packet Mine has been enabled automatically",
-        "packet_mine_disabled": "Packet Mine is disabled, Auto Mine is paused"
+        "packet_mine_disabled": "Packet Mine is disabled, Auto Mine is paused",
+        "_value": "Auto Mine",
+        "selection": {
+          "_value": "Block Selection",
+          "all": "All",
+          "whitelist": "Whitelist",
+          "blacklist": "Blacklist"
+        },
+        "whitelist": "Whitelist",
+        "blacklist": "Blacklist",
+        "target range": "Target Range",
+        "mine range": "Mining Range",
+        "sort": {
+          "_value": "Target Sort",
+          "closestangle": "Closest to Crosshair",
+          "lowestdistance": "Nearest",
+          "highestdistance": "Farthest",
+          "lowesthealth": "Lowest Health",
+          "highesthealth": "Highest Health"
+        },
+        "wait": "Wait for Mining",
+        "burrow": "Burrow",
+        "face": "Face",
+        "surround": "Surround",
+        "check self": "Prefer Blocks Away from Own Surround",
+        "friend sync": "Friend Sync",
+        "multitask": "Mine While Using Items",
+        "priority": "Mining Priority"
       },
       "client setting": {
         "_value": "Client Setting",

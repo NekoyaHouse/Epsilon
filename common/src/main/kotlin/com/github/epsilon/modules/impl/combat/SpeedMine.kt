@@ -226,6 +226,16 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
     fun mine(pos: BlockPos, face: Direction, requestedPriority: Int = priority): Boolean =
         isEnabled && mode == Mode.Packet && runSafeOrFalse { request(pos, face, requestedPriority) }
 
+    internal data class MiningTargets(val primary: BlockPos?, val secondary: BlockPos?, val doubleBreak: Boolean)
+
+    /** Client-thread snapshot for modules that coordinate requests with the delayed mining slot. */
+    internal fun packetMiningTargets(level: ClientLevel): MiningTargets? {
+        if (!isEnabled || mode != Mode.Packet) return null
+        if (trackedLevel !== level) return MiningTargets(null, null, doubleBreak)
+        val delayed = secondary?.takeIf { doubleBreak && !it.broken }
+        return MiningTargets(primary?.pos, delayed?.pos, doubleBreak)
+    }
+
     private fun NonNullContext.request(pos: BlockPos, face: Direction, requestedPriority: Int): Boolean {
         if (trackedLevel !== level) {
             clear(false)

@@ -419,7 +419,34 @@
       "auto mine": {
         "packet_mine_required": "需要先启用数据包挖掘",
         "packet_mine_enabled": "已自动启用数据包挖掘",
-        "packet_mine_disabled": "数据包挖掘已关闭，自动挖掘已暂停"
+        "packet_mine_disabled": "数据包挖掘已关闭，自动挖掘已暂停",
+        "_value": "自动挖掘",
+        "selection": {
+          "_value": "方块筛选",
+          "all": "全部",
+          "whitelist": "白名单",
+          "blacklist": "黑名单"
+        },
+        "whitelist": "白名单",
+        "blacklist": "黑名单",
+        "target range": "目标范围",
+        "mine range": "挖掘范围",
+        "sort": {
+          "_value": "目标排序",
+          "closestangle": "最接近准星",
+          "lowestdistance": "距离最近",
+          "highestdistance": "距离最远",
+          "lowesthealth": "生命值最低",
+          "highesthealth": "生命值最高"
+        },
+        "wait": "等待挖掘完成",
+        "burrow": "脚部卡位",
+        "face": "头部卡位",
+        "surround": "周围围挡",
+        "check self": "优先避开自身围挡",
+        "friend sync": "好友同步",
+        "multitask": "使用物品时挖掘",
+        "priority": "挖掘优先级"
       },
       "client setting": {
         "_value": "客户端设置",

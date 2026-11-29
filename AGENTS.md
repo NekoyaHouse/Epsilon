@@ -1,7 +1,3 @@
-# Epsilon 本体开发约束
-
-本文件只保存对仓库内开发工作的强制约束。项目说明见 [`README.md`](README.md) 与 [`README_zh.md`](README_zh.md)，Lumin 渲染系统说明见 [`common/src/main/kotlin/com/github/epsilon/graphics/README.md`](common/src/main/kotlin/com/github/epsilon/graphics/README.md)。遇到文档与源码不一致时，以当前源码、`gradle/libs.versions.toml` 和本地 Minecraft 参考源码为准，并在同一次修改中更新对应说明。
-
 ## 开发前的强制检查
 
 1. 先查看 `git status --short`，不得覆盖或回滚不属于本次任务的改动。
@@ -68,4 +64,3 @@ rg -n "methodName" reference/vanilla-26.3/net/minecraft -g "*.java"
 
 - 运行与改动范围匹配的任务。共享行为至少检查 Fabric 和 NeoForge 编译；Mixin、资源、启动或 Gradle 变更运行完整 `buildRelease`。
 - 最终执行 `git diff --check`、`git diff -- AGENTS.md` 和 `git status --short`。
-- 文档入口为 [`README.md`](README.md) 与 [`README_zh.md`](README_zh.md)；移动或重命名文档时必须修复仓库内链接。

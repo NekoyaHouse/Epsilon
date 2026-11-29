@@ -51,6 +51,7 @@ object ModuleManager : AlwaysListening {
         addModule(AimBot)
         addModule(SelfTrap)
         addModule(AutoMend)
+        addModule(AutoMine)
         addModule(AutoTotem)
         addModule(Criticals)
         addModule(FeetTrap)
