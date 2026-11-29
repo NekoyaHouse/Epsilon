@@ -2408,6 +2408,8 @@
         "outline": "轮廓",
         "filled alpha": "填充透明度",
         "outline alpha": "轮廓透明度",
+        "fade in time": "淡入时长（毫秒）",
+        "fade out time": "淡出时长（毫秒）",
         "glow height": "渐变高度",
         "flat outline": "平面轮廓",
         "width": "线宽",

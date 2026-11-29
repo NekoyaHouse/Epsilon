@@ -5,8 +5,11 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
+import com.github.epsilon.events.impl.RespawnEvent
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.kernel.render.animation.Animation
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap
@@ -19,6 +22,7 @@ import net.minecraft.world.phys.Vec3
 import java.awt.Color
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 object HoleESP : Module("Hole ESP", Category.RENDER) {
     private enum class RenderMode {
@@ -42,6 +46,8 @@ object HoleESP : Module("Hole ESP", Category.RENDER) {
     private val outline by boolSetting("Outline", true)
     private val filledAlpha by intSetting("Filled Alpha", 63, 0..255, 1, { filled })
     private val outlineAlpha by intSetting("Outline Alpha", 255, 0..255, 1, { outline })
+    private val fadeInTime by intSetting("Fade In Time", 1000, 0..2000, 50)
+    private val fadeOutTime by intSetting("Fade Out Time", 1000, 0..2000, 50)
     private val glowHeight by doubleSetting("Glow Height", 1.0, 0.25..4.0, 0.25, { renderMode == RenderMode.Glow })
     private val flatOutline by boolSetting("Flat Outline", true, { renderMode == RenderMode.Glow && outline })
     private val width by doubleSetting("Width", 2.0, 1.0..8.0, 0.1, { outline })
@@ -49,6 +55,7 @@ object HoleESP : Module("Hole ESP", Category.RENDER) {
     private val verticalRange by intSetting("Vertical Range", 8, 4..16, 1)
 
     private var holes = emptyList<SafeHole>()
+    private val fadingHoles = LinkedHashMap<AABB, FadingHole>()
     private var lastScan = 0L
 
     override fun getInfo(): String {
@@ -58,12 +65,16 @@ object HoleESP : Module("Hole ESP", Category.RENDER) {
 
     init {
         onEnable {
-            clear()
+            lastScan = 0L
         }
 
         onDisable {
-            clear()
+            holes = emptyList()
+            lastScan = 0L
         }
+
+        handler<GameLeftEvent>(alwaysListening = true) { clear() }
+        handler<RespawnEvent>(alwaysListening = true) { clear() }
 
         safeEventHandler<PlayerTickEvent.Post> {
             val now = System.nanoTime()
@@ -73,19 +84,44 @@ object HoleESP : Module("Hole ESP", Category.RENDER) {
             }
         }
 
-        safeEventHandler<Render3DEvent> {
+        safeEventHandler<Render3DEvent>(alwaysListening = true) {
+            if (!isEnabled && fadingHoles.isEmpty()) return@safeEventHandler
             val eye = player.eyePosition
-            for (hole in holes) {
-                if (!inRange(eye, hole.center)) continue
-                val color = color(hole) ?: continue
-                render(hole.box, color)
+            val visible = HashSet<AABB>()
+            if (isEnabled) {
+                for (hole in holes) {
+                    if (!inRange(eye, hole.center)) continue
+                    val color = color(hole) ?: continue
+                    val box = hole.box
+                    visible.add(box)
+                    fadingHoles.getOrPut(box) { FadingHole(color) }.color = color
+                }
+            }
+            val iterator = fadingHoles.iterator()
+            while (iterator.hasNext()) {
+                val (box, marker) = iterator.next()
+                val active = box in visible
+                marker.animation.duration = (if (active) fadeInTime else fadeOutTime).toLong()
+                marker.animation.run(if (active) 1.0f else 0.0f)
+                val opacity = marker.animation.value.coerceIn(0.0f, 1.0f)
+                if (!active && opacity == 0.0f) {
+                    iterator.remove()
+                } else if (opacity > 0.0f) {
+                    render(box, marker.color, opacity)
+                }
             }
         }
     }
 
     private fun clear() {
         holes = emptyList()
+        fadingHoles.clear()
         lastScan = 0L
+    }
+
+    // Geometry is the marker's identity: scan refreshes and type/color changes do not restart it.
+    private class FadingHole(var color: Color) {
+        val animation = Animation(Easing.EASE_OUT_CUBIC, 0L)
     }
 
     private fun inRange(eye: Vec3, center: Vec3): Boolean =
@@ -144,27 +180,44 @@ object HoleESP : Module("Hole ESP", Category.RENDER) {
         }
     }
 
-    private fun render(holeBox: AABB, color: Color) {
+    private fun render(holeBox: AABB, color: Color, opacity: Float) {
         val box = when (renderMode) {
-            RenderMode.Glow -> AABB(holeBox.minX, holeBox.minY, holeBox.minZ, holeBox.maxX, holeBox.minY + glowHeight, holeBox.maxZ)
+            RenderMode.Glow -> AABB(
+                holeBox.minX,
+                holeBox.minY,
+                holeBox.minZ,
+                holeBox.maxX,
+                holeBox.minY + glowHeight,
+                holeBox.maxZ
+            )
+
             RenderMode.BlockFloor -> holeBox.move(0.0, -1.0, 0.0)
             else -> holeBox
         }
-        val fillColor = (color.rgb and 0xFFFFFF) or (filledAlpha shl 24)
-        val lineColor = (color.rgb and 0xFFFFFF) or (outlineAlpha shl 24)
+        val fillOpacity = (filledAlpha * opacity).roundToInt()
+        val lineOpacity = (outlineAlpha * opacity).roundToInt()
+        val fillColor = (color.rgb and 0xFFFFFF) or (fillOpacity shl 24)
+        val lineColor = (color.rgb and 0xFFFFFF) or (lineOpacity shl 24)
         val transparent = color.rgb and 0xFFFFFF
-        if (filled && filledAlpha > 0) {
+        if (filled && fillOpacity > 0) {
             when (renderMode) {
                 RenderMode.Glow -> Render3DScheduler.addFilledFadeBox(box, fillColor, transparent)
                 RenderMode.Flat -> Render3DScheduler.addFilledSide(box, fillColor, Direction.DOWN)
                 else -> Render3DScheduler.addFilledBox(box, fillColor)
             }
         }
-        if (outline && outlineAlpha > 0) {
+        if (outline && lineOpacity > 0) {
             when {
                 renderMode == RenderMode.Flat || renderMode == RenderMode.Glow && flatOutline ->
                     Render3DScheduler.addSideOutline(box, lineColor, width.toFloat(), Direction.DOWN)
-                renderMode == RenderMode.Glow -> Render3DScheduler.addOutlineFadeBox(box, lineColor, transparent, width.toFloat())
+
+                renderMode == RenderMode.Glow -> Render3DScheduler.addOutlineFadeBox(
+                    box,
+                    lineColor,
+                    transparent,
+                    width.toFloat()
+                )
+
                 else -> Render3DScheduler.addOutlineBox(box, lineColor, width.toFloat())
             }
         }
@@ -178,11 +231,18 @@ object HoleESP : Module("Hole ESP", Category.RENDER) {
 
     internal enum class Type { Bedrock, Obsidian, Double, Quad }
 
-    internal data class SafeHole(val origin: BlockPos, val width: Int, val length: Int, val type: Type, val trapped: Boolean) {
-        val box: AABB get() = AABB(
-            origin.x.toDouble(), origin.y.toDouble(), origin.z.toDouble(),
-            origin.x + width.toDouble(), origin.y + 1.0, origin.z + length.toDouble(),
-        )
+    internal data class SafeHole(
+        val origin: BlockPos,
+        val width: Int,
+        val length: Int,
+        val type: Type,
+        val trapped: Boolean
+    ) {
+        val box: AABB
+            get() = AABB(
+                origin.x.toDouble(), origin.y.toDouble(), origin.z.toDouble(),
+                origin.x + width.toDouble(), origin.y + 1.0, origin.z + length.toDouble(),
+            )
         val center: Vec3 get() = Vec3(origin.x + width * 0.5, origin.y.toDouble(), origin.z + length * 0.5)
     }
 

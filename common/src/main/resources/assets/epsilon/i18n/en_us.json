@@ -2408,6 +2408,8 @@
         "outline": "Outline",
         "filled alpha": "Fill Opacity",
         "outline alpha": "Outline Opacity",
+        "fade in time": "Fade In Time (ms)",
+        "fade out time": "Fade Out Time (ms)",
         "glow height": "Glow Height",
         "flat outline": "Flat Outline",
         "width": "Line Width",

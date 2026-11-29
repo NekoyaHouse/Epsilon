@@ -104,7 +104,6 @@ object ModuleManager : AlwaysListening {
         addModule(KeepSprint)
         addModule(MovementFix)
         addModule(NoSlowdown)
-        addModule(Phase)
         addModule(ReverseStep)
         addModule(SafeWalk)
         addModule(Scaffold)
