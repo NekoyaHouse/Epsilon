@@ -431,6 +431,10 @@
         },
         "notification": "Notification",
         "resources": "Resources",
+        "utility": {
+          "_value": "Utility",
+          "kits": "Kits"
+        },
         "open hud editor": "Open HUD Editor",
         "gui keybind": "Gui Keybind",
         "gui mode": {
@@ -557,7 +561,8 @@
         "animated chat prefix": "Animated Chat Prefix",
         "chat prefix color start": "Chat Prefix Color Start",
         "chat prefix color end": "Chat Prefix Color End",
-        "chat prefix gradient speed": "Chat Prefix Gradient Speed"
+        "chat prefix gradient speed": "Chat Prefix Gradient Speed",
+        "get common kit": "Get Common Kit"
       },
       "gui setting": {
         "_value": "Gui Setting",

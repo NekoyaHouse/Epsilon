@@ -431,6 +431,10 @@
         },
         "notification": "通知",
         "resources": "资源",
+        "utility": {
+          "_value": "实用工具",
+          "kits": "套装"
+        },
         "open hud editor": "打开 HUD 编辑器",
         "gui keybind": "GUI 按键绑定",
         "gui mode": {
@@ -557,7 +561,8 @@
         "animated chat prefix": "聊天前缀动画",
         "chat prefix color start": "聊天前缀起始颜色",
         "chat prefix color end": "聊天前缀结束颜色",
-        "chat prefix gradient speed": "聊天前缀渐变速度"
+        "chat prefix gradient speed": "聊天前缀渐变速度",
+        "get common kit": "领取常用套装"
       },
       "gui setting": {
         "_value": "界面设置",

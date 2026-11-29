@@ -13,6 +13,7 @@ import com.github.epsilon.gui.screen.MainMenuScreen
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.troll.TrollGuiScreen
 import com.github.epsilon.kernel.client.platform.PlatformRequirement
+import com.github.epsilon.kernel.game_utility.CommonKit
 import com.github.epsilon.managers.AssetManager
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.managers.TranslationManager
@@ -120,6 +121,8 @@ object ClientSetting : Module("Client Setting", null) {
     private val sgReisa: SettingGroup = sgAppearance.child("Uzawa Reisa")
     private val sgNotification: SettingGroup = settingGroup("Notification")
     private val sgResources: SettingGroup = settingGroup("Resources")
+    private val sgUtility: SettingGroup = settingGroup("Utility")
+    private val sgKits: SettingGroup = sgUtility.child("Kits")
 
     @Suppress("unused")
     private val openHUDEditor by buttonSetting(
@@ -414,6 +417,13 @@ object ClientSetting : Module("Client Setting", null) {
         0.1,
         { animatedChatPrefix }
     ).group(sgNotification)
+
+    @Suppress("unused")
+    private val getCommonKit by buttonSetting(
+        "Get Common Kit",
+        CommonKit::give,
+        CommonKit::isAvailable
+    ).group(sgKits)
 
     fun getGuiScreen(): Screen {
         return when (guiMode) {
