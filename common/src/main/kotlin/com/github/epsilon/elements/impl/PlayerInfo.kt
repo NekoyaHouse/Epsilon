@@ -5,28 +5,23 @@ import com.github.epsilon.elements.HudModule
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.managers.CombatManager
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.HealthManager
 import com.google.common.base.Suppliers
 import net.minecraft.client.DeltaTracker
-import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.AbstractClientPlayer
-import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
 import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 import net.minecraft.util.Util
-import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.EntityEvent
 import java.awt.Color
 import java.util.*
-import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Supplier
 import kotlin.math.roundToInt
 
@@ -51,7 +46,6 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
     private val backgroundBlur by boolSetting("Background Blur", true)
     private val blurStrength by intSetting("Blur Strength", 5, 1..16, 1, { backgroundBlur })
 
-    private val popCounts: ConcurrentHashMap<UUID, Int> = ConcurrentHashMap()
     private val nameScrollStartTimes: MutableMap<UUID, Long> = HashMap()
     private val textRendererSupplier: Supplier<TextRenderer> =
         Suppliers.memoize { TextRenderer.create() }
@@ -65,23 +59,19 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
 
     init {
         onEnable {
-            popCounts.clear()
             nameScrollStartTimes.clear()
             cachedRows = emptyList()
             rowsInitialized = false
         }
 
         onDisable {
-            popCounts.clear()
             nameScrollStartTimes.clear()
             cachedRows = emptyList()
             rowsInitialized = false
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event -> onPacketReceive(event, level) }
         safeEventHandler<PlayerTickEvent.Post> { refreshRows() }
         handler<GameLeftEvent> {
-            popCounts.clear()
             nameScrollStartTimes.clear()
             cachedRows = emptyList()
             rowsInitialized = false
@@ -156,18 +146,6 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
         }
     }
 
-    private fun onPacketReceive(event: PacketEvent.ReceiveMain, level: ClientLevel) {
-        val packet = event.packet
-        if (packet !is ClientboundEntityEventPacket || packet.eventId != EntityEvent.PROTECTED_FROM_DEATH) {
-            return
-        }
-
-        val entity: Entity? = packet.getEntity(level)
-        if (entity is AbstractClientPlayer) {
-            popCounts.merge(entity.uuid, 1) { oldValue, _ -> oldValue + 1 }
-        }
-    }
-
     context(nn: NonNullContext)
     private fun refreshRows() {
         cachedRows = collectRows()
@@ -205,7 +183,7 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
                     player.gameProfile.name,
                     distance.toString() + "m",
                     String.format(Locale.ROOT, "%.1f", health),
-                    (popCounts[player.uuid] ?: 0).toString(),
+                    CombatManager.getPopCount(player).toString(),
                     direction.toString(),
                     resolveNameColor(player),
                     resolveHealthColor(health / maxHealth)

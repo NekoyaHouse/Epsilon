@@ -819,6 +819,17 @@
         "switch delay": "切换延迟",
         "swing hand": "挥手"
       },
+      "pop counter": {
+        "_value": "爆图腾计数",
+        "chat": "聊天栏通知",
+        "notification hud": "HUD 通知",
+        "message": {
+          "pop_one": "%1$s 已触发 %2$d 次不死图腾。",
+          "pop": "%1$s 已触发 %2$d 次不死图腾。",
+          "death_one": "%1$s 在触发 %2$d 次不死图腾后死亡。",
+          "death": "%1$s 在触发 %2$d 次不死图腾后死亡。"
+        }
+      },
       "silent aim": {
         "_value": "静默瞄准",
         "weapon only": "仅武器",
@@ -1985,6 +1996,7 @@
         "friend status": "好友标识",
         "team status": "队伍标识",
         "show health": "显示生命值",
+        "show pop count": "显示爆图腾次数",
         "show equipment": "显示装备",
         "outline": "描边",
         "name color": "名称颜色",

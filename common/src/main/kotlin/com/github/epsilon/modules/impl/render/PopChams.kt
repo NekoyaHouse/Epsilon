@@ -2,8 +2,8 @@ package com.github.epsilon.modules.impl.render
 
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.Render3DEvent
+import com.github.epsilon.events.impl.TotemPopEvent
 import com.github.epsilon.interfaces.WalkAnimationStateAccessor
 import com.github.epsilon.kernel.render.WireframeEntityRenderer
 import com.github.epsilon.kernel.render.animation.Easing
@@ -14,8 +14,6 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.RemotePlayer
 import net.minecraft.network.chat.Component
-import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
-import net.minecraft.world.entity.EntityEvent
 import net.minecraft.world.entity.player.Player
 import java.awt.Color
 import kotlin.math.roundToInt
@@ -41,14 +39,8 @@ object PopChams : Module("Pop Chams", Category.RENDER) {
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
-            val packet = event.packet
-            if (packet !is ClientboundEntityEventPacket || packet.eventId != EntityEvent.PROTECTED_FROM_DEATH) {
-                return@safeEventHandler
-            }
-
-            val entity = packet.getEntity(level) ?: return@safeEventHandler
-            if (entity !is Player) return@safeEventHandler
+        safeEventHandler<TotemPopEvent.Pop> { event ->
+            val entity = event.player
             if (ignoreSelf && entity === player) return@safeEventHandler
 
             synchronized(ghosts) {

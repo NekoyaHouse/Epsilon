@@ -819,6 +819,17 @@
         "switch delay": "Switch Delay",
         "swing hand": "Swing Hand"
       },
+      "pop counter": {
+        "_value": "Pop Counter",
+        "chat": "Chat",
+        "notification hud": "Notification HUD",
+        "message": {
+          "pop_one": "%1$s popped %2$d totem.",
+          "pop": "%1$s popped %2$d totems.",
+          "death_one": "%1$s died after popping %2$d totem.",
+          "death": "%1$s died after popping %2$d totems."
+        }
+      },
       "silent aim": {
         "_value": "Silent Aim",
         "weapon only": "Weapon Only",
@@ -1985,6 +1996,7 @@
         "friend status": "Friend Status",
         "team status": "Team Status",
         "show health": "Show Health",
+        "show pop count": "Show Pop Count",
         "show equipment": "Show Equipment",
         "outline": "Outline",
         "name color": "Name Color",

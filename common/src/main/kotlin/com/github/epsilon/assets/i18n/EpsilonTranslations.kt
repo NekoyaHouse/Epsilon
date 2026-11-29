@@ -191,6 +191,10 @@ object EpsilonTranslations {
         PlayerInfo.POPS,
         PlayerInfo.DIRECTION,
         PlayerInfo.EMPTY,
+        PopCounter.POP_ONE,
+        PopCounter.POP,
+        PopCounter.DEATH_ONE,
+        PopCounter.DEATH,
         Notifications.NO_SLOWDOWN_DISABLED_WATER,
         Notifications.NO_SLOWDOWN_DISABLED_FALLING,
         Notifications.NO_SLOWDOWN_DISABLED_PEARL,
@@ -435,6 +439,13 @@ object EpsilonTranslations {
         val POPS: TranslateComponent = create("elements.player info", "pops")
         val DIRECTION: TranslateComponent = create("elements.player info", "direction")
         val EMPTY: TranslateComponent = create("elements.player info", "empty")
+    }
+
+    object PopCounter {
+        val POP_ONE: TranslateComponent = create("modules.pop counter", "message.pop_one")
+        val POP: TranslateComponent = create("modules.pop counter", "message.pop")
+        val DEATH_ONE: TranslateComponent = create("modules.pop counter", "message.death_one")
+        val DEATH: TranslateComponent = create("modules.pop counter", "message.death")
     }
 
     object Notifications {

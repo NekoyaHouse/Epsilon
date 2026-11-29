@@ -56,6 +56,7 @@ object ModuleManager : AlwaysListening {
         addModule(FeetTrap)
         addModule(KillAura)
         addModule(KeyPearl)
+        addModule(PopCounter)
         addModule(SilentAim)
         addModule(SpeedMine)
         addModule(ZealotCrystal2)

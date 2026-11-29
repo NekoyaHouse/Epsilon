@@ -10,6 +10,7 @@ import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.WorldToScreen
+import com.github.epsilon.managers.CombatManager
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.HealthManager
 import com.github.epsilon.managers.target.TargetManager
@@ -36,6 +37,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
     private val friendStatus by boolSetting("Friend Status", true)
     private val teamStatus by boolSetting("Team Status", true)
     private val showHealth by boolSetting("Show Health", true)
+    private val showPopCount by boolSetting("Show Pop Count", true)
     private val showEquipment by boolSetting("Show Equipment", true)
     private val outline by boolSetting("Outline", true)
     private val nameColor by colorSetting("Name Color", Color(247, 249, 252, 245))
@@ -79,6 +81,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST,
         EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND
     )
+    private val popIconColor = Color(255, 195, 91, 250)
 
     init {
         safeEventHandler<Render2DEvent.Level> { event ->
@@ -154,7 +157,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         val iconGap = 2.25f * renderScale
         val radius = 4.25f * renderScale
 
-        val contents = ArrayList<Segment>(4)
+        val contents = ArrayList<Segment>(5)
         if (friendStatus && FriendManager.isFriend(player)) {
             contents.add(Segment(IconChars.HANDSHAKE, "Friend", true, friendColor, friendColor))
         }
@@ -169,6 +172,13 @@ object NameTags : Module("Name Tags", Category.RENDER) {
                     heartColor, healthColor
                 )
             )
+        }
+
+        if (showPopCount) {
+            val count = CombatManager.getPopCount(player)
+            if (count > 0) {
+                contents.add(Segment(IconChars.SHIELD_WITH_HEART, count.toString(), true, popIconColor, nameColor))
+            }
         }
 
         val measured = ArrayList<MeasuredSegment>(contents.size)
