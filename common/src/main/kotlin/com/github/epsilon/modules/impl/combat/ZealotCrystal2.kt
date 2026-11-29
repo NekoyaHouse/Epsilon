@@ -30,7 +30,6 @@ import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.player.SpeedMine
 import com.github.epsilon.settings.group
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction

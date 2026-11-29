@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.player
+package com.github.epsilon.modules.impl.combat
 
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
@@ -46,7 +46,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
 import kotlin.math.pow
 
-object SpeedMine : Module("Speed Mine", Category.PLAYER) {
+object SpeedMine : Module("Speed Mine", Category.COMBAT) {
     enum class Mode { Damage, Packet }
     enum class Grim { None, Disabler, NewDisabler, Strict, Time }
 
