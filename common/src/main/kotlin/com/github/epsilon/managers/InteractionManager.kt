@@ -123,9 +123,14 @@ object InteractionManager : AlwaysListening {
         Pick
     }
 
+    /** Packet used to enter a temporary rotation. PosRot uses the tick's position packet. */
+    enum class C03Type { PosRot, Rot }
+
     class Interactions internal constructor(context: NonNullContext) : NonNullContext(
         context.level, context.player, context.connection, context.gameMode, context.hitResult, context.cameraEntity
     ) {
+        private var temporaryRotation: Rotation? = null
+
         fun sendPacket(packet: Packet<*>, bypassEvent: Boolean = false) {
             if (bypassEvent) NetworkUtils.sendPacketNoEvent(packet) else connection.send(packet)
         }
@@ -251,36 +256,48 @@ object InteractionManager : AlwaysListening {
                 mc.gameMode === gameMode && mc.connection === connection
 
         /** Requests managed rotation and updates the local raycast if the request is accepted. */
-        fun setRotation(
+        fun silentRotate(
             rotation: Rotation?,
             rotationSpeed: Double,
             priority: RotationPriority = RotationPriority.Medium,
             raytrace: Function<Rotation, Boolean>? = null
         ): Boolean = RotationManager.setInteractionRotation(rotation, rotationSpeed, raytrace, priority)
 
-        /** Sends a rotation packet directly. */
-        fun rotate(rotation: Rotation, includePosition: Boolean = false) {
-            val packet = if (includePosition) {
-                ServerboundMovePlayerPacket.PosRot(
-                    player.x, player.y, player.z, rotation.yaw, rotation.pitch, player.onGround(), player.horizontalCollision
-                )
-            } else {
-                ServerboundMovePlayerPacket.Rot(rotation.yaw, rotation.pitch, player.onGround(), player.horizontalCollision)
-            }
-            sendPacket(packet)
-        }
-
-        fun <T> rotate(
-            rotation: Rotation,
-            restore: Rotation,
-            includePosition: Boolean = false,
+        /**
+         * Sends [rotation] (the managed angle by default), runs [block], and restores the previous angle
+         * even when the block throws. Nested scopes restore the enclosing angle.
+         * The restore packet only changes rotation because 26.3 accepts one position packet per client tick.
+         */
+        fun <T> c03Rotate(
+            type: C03Type,
+            rotation: Rotation = RotationManager.getRotation(),
             block: Interactions.() -> T
         ): T {
-            rotate(rotation, includePosition)
+            val enclosing = temporaryRotation
+            val restore = enclosing ?: Rotation(player.yRot, player.xRot)
+            val origin = session
+            val target = Rotation(rotation.yaw, rotation.pitch)
+            val packet = when (type) {
+                C03Type.PosRot -> ServerboundMovePlayerPacket.PosRot(
+                    player.position(), target.yaw, target.pitch, player.onGround(), player.horizontalCollision
+                )
+                C03Type.Rot -> ServerboundMovePlayerPacket.Rot(
+                    target.yaw, target.pitch, player.onGround(), player.horizontalCollision
+                )
+            }
+            sendPacket(packet)
+            temporaryRotation = target
             return try {
                 block()
             } finally {
-                rotate(restore, includePosition)
+                temporaryRotation = enclosing
+                if (isCurrent(origin)) {
+                    sendPacket(
+                        ServerboundMovePlayerPacket.Rot(
+                            restore.yaw, restore.pitch, player.onGround(), player.horizontalCollision
+                        )
+                    )
+                }
             }
         }
     }

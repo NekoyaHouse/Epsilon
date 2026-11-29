@@ -1,6 +1,6 @@
 package com.github.epsilon.modules.impl.combat.zealot
 
-import com.github.epsilon.kernel.gameplay.rotation.Rotation
+import com.github.epsilon.managers.InteractionManager.C03Type
 import com.github.epsilon.managers.InteractionManager.SwitchMode as InteractionSwitchMode
 import com.github.epsilon.managers.InteractionManager.Interactions
 import com.github.epsilon.managers.CombatManager
@@ -79,6 +79,7 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT, modulePriori
     private val targetRange by doubleSetting("Target Range", 16.0, 0.0..32.0, 0.5).group(general)
     private val eatingPause by boolSetting("Eating Pause", true).group(general)
     private val rotationMode by enumSetting("Rotation Mode", RotationMode.Silent).group(general)
+    private val c03Mode by enumSetting("C03 Mode", C03Type.Rot, { rotationMode == RotationMode.C03Snap }).group(general)
     private val yawSpeed by doubleSetting("Yaw Speed", 180.0, 5.0..180.0, 5.0, { rotationMode.managed }).group(general)
     private val placeRotationRange by doubleSetting(
         "Place Rotation Range",
@@ -1204,11 +1205,7 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT, modulePriori
 
     private fun <T> Interactions.withSnapRotation(aimPoint: Vec3, action: () -> T): T {
         if (rotationMode != RotationMode.C03Snap) return action()
-        // Rotation-only packets leave the vanilla position send available for this tick.
-        return rotate(
-            RotationUtils.calculate(player.eyePosition, aimPoint),
-            Rotation(player.yRot, player.xRot)
-        ) { action() }
+        return c03Rotate(c03Mode, RotationUtils.calculate(player.eyePosition, aimPoint)) { action() }
     }
 
     private fun Interactions.placeCrystal(choice: Choice, action: Action.Place): Boolean {

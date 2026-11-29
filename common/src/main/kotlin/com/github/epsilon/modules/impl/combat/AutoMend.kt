@@ -219,7 +219,7 @@ object AutoMend : Module("Auto Mend", Category.COMBAT, modulePriority = 100) {
 
     private fun Interactions.throwBottles(bottles: FindItemResult, limit: Int): Int {
         if (player.isSpectator || player.isDeadOrDying) return 0
-        setRotation(Rotation(player.yRot, 90f), 180.0, RotationPriority.High)
+        silentRotate(Rotation(player.yRot, 90f), 180.0, RotationPriority.High)
         if (RotationManager.getPitch() < 85f) return 0
         val silent = switchMode == SwitchMode.Silent
         if (silent) restoreHotbar()

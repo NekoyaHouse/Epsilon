@@ -46,7 +46,7 @@ object SilentAim : Module("Silent Aim", Category.COMBAT, modulePriority = 60) {
 
             InteractionManager.recordInteractions {
                 if (!currentTarget.isAlive) return@recordInteractions
-                setRotation(RotationUtils.calculate(currentTarget.eyePosition), 180.0, RotationPriority.High)
+                silentRotate(RotationUtils.calculate(currentTarget.eyePosition), 180.0, RotationPriority.High)
                 val hitResult = RotationManager.getHitResult()
                 if (hitResult is EntityHitResult && hitResult.entity === currentTarget) {
                     attack(currentTarget)

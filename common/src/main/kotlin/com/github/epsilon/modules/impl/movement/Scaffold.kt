@@ -3,6 +3,7 @@ package com.github.epsilon.modules.impl.movement
 import com.github.epsilon.managers.InteractionManager.Interactions
 import com.github.epsilon.managers.InteractionManager.SwitchMode as InteractionSwitchMode
 import com.github.epsilon.managers.InteractionManager
+import com.github.epsilon.managers.InteractionManager.C03Type
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
@@ -132,12 +133,16 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
     )
     private val toggleOnTeleport by boolSetting("Toggle On Teleport", false)
     private val selfRescue by boolSetting("Self Rescue", true, { rotationMode != RotationMode.Packet })
+    private val selfRescueC03Mode by enumSetting("Self Rescue C03 Mode", C03Type.Rot, {
+        rotationMode != RotationMode.Packet && selfRescue
+    })
     private val mode by enumSetting("Mode", Mode.TellyBridge)
     private val swapMode by enumSetting("Swap Mode", SwapMode.Normal)
     private val swapBack by boolSetting("Swap Back", true, { swapMode == SwapMode.Normal })
     private val snap by boolSetting("Snap", false, { mode == Mode.GodBridge && rotationMode != RotationMode.Packet })
     private val degrees45 by boolSetting("45 Degrees", false, { rotationMode != RotationMode.Packet })
     private val rotationMode by enumSetting("Rotation Mode", RotationMode.Static)
+    private val c03Mode by enumSetting("C03 Mode", C03Type.PosRot, { rotationMode == RotationMode.Packet })
     private val raytrace by enumSetting("Raytrace Mode", RaytraceMode.Normal, { rotationMode != RotationMode.Packet })
     private val rotationSpeed by intSetting(
         "Rotation Speed", 127, 10..180, 10,
@@ -290,8 +295,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
                     RotationManager.updateActive(true)
 
                     InteractionManager.executeInteractions {
-                        rotate(rotation)
-                        placeBlock(pos, face)
+                        c03Rotate(selfRescueC03Mode, rotation) { placeBlock(pos, face) }
                     }
 
                     return@safeEventHandler
@@ -703,7 +707,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
 
 
     private fun Interactions.c03Place(hand: InteractionHand, hit: BlockHitResult): InteractionResult =
-        rotate(RotationUtils.calculate(hit.location), Rotation(player.yRot, player.xRot), includePosition = true) {
+        c03Rotate(c03Mode, RotationUtils.calculate(hit.location)) {
             place(hit, hand)
         }
 

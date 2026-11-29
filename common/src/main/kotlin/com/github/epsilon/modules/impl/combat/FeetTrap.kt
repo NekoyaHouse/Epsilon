@@ -1,6 +1,6 @@
 package com.github.epsilon.modules.impl.combat
 
-import com.github.epsilon.kernel.gameplay.rotation.Rotation
+import com.github.epsilon.managers.InteractionManager.C03Type
 import com.github.epsilon.managers.InteractionManager.SwitchMode
 import com.github.epsilon.managers.InteractionManager.Interactions
 import com.github.epsilon.managers.CombatManager
@@ -63,11 +63,6 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
         Pick
     }
 
-    private enum class RotationMode {
-        BBTT,
-        Grim
-    }
-
     private val timing by enumSetting("Timing", Timing.Vanilla)
     private val explosions by boolSetting("Explosions", false, { timing == Timing.Sequential })
     private val spawn by boolSetting("Spawn", false, { timing == Timing.Sequential })
@@ -82,7 +77,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
     private val swapAction by enumSetting("Swap Action", SwapAction.Hotbar)
     private val center by enumSetting("Center", Center.Never)
     private val rotate by boolSetting("Rotate", true)
-    private val rotationMode by enumSetting("Rotation Mode", RotationMode.Grim)
+    private val c03Mode by enumSetting("C03 Mode", C03Type.PosRot, { rotate })
     private val placeRange by doubleSetting("Place Range", 4.5, 0.0..6.0, 0.1)
     private val protect by boolSetting("Protect", true)
     private val breakCrystal by boolSetting("Break Crystal", true)
@@ -496,8 +491,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
 
     private fun <T> Interactions.withRotation(point: Vec3, action: () -> T): T {
         if (!rotate) return action()
-        val previous = Rotation(player.yRot, player.xRot)
-        return rotate(RotationUtils.calculate(point), previous, rotationMode == RotationMode.Grim) { action() }
+        return c03Rotate(c03Mode, RotationUtils.calculate(point)) { action() }
     }
 
     private fun footprint(x: Double, y: Double, z: Double): Set<BlockPos> = buildSet {

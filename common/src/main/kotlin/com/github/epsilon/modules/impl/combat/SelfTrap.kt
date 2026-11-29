@@ -1,6 +1,6 @@
 package com.github.epsilon.modules.impl.combat
 
-import com.github.epsilon.kernel.gameplay.rotation.Rotation
+import com.github.epsilon.managers.InteractionManager.C03Type
 import com.github.epsilon.managers.InteractionManager.SwitchMode
 import com.github.epsilon.managers.InteractionManager.Interactions
 import com.github.epsilon.managers.CombatManager
@@ -63,11 +63,6 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
         Pick
     }
 
-    private enum class RotationMode {
-        BBTT,
-        Grim
-    }
-
     private val timing by enumSetting("Timing", Timing.Tick)
     private val explosions by boolSetting("Explosions", false, { timing == Timing.Packet })
     private val spawn by boolSetting("Spawn", false, { timing == Timing.Packet })
@@ -83,7 +78,7 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
     private val swapAction by enumSetting("Swap Action", SwapAction.Hotbar)
     private val center by enumSetting("Center", Center.Never)
     private val rotate by boolSetting("Rotate", true)
-    private val rotationMode by enumSetting("Rotation Mode", RotationMode.Grim)
+    private val c03Mode by enumSetting("C03 Mode", C03Type.PosRot, { rotate })
     private val placeRange by doubleSetting("Place Range", 4.5, 0.0..6.0, 0.1)
     private val protect by boolSetting("Protect", true)
     private val breakCrystal by boolSetting("Break Crystal", true)
@@ -421,18 +416,9 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
         if (player.eyePosition.distanceToSqr(crystal.boundingBox.center) > breakRange * breakRange) return false
         if (!attacked.add(crystal.id)) return true
 
-        fun hit() {
+        withRotation(crystal.boundingBox.center) {
             attack(crystal)
             SwingMode.of(attackSwingHand).attackSwing(InteractionHand.MAIN_HAND)
-        }
-        if (rotate) {
-            rotate(
-                RotationUtils.calculate(crystal.boundingBox.center),
-                Rotation(player.yRot, player.xRot),
-                rotationMode == RotationMode.Grim
-            ) { hit() }
-        } else {
-            hit()
         }
         return true
     }
@@ -490,9 +476,10 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
                 )
                 sendPacket(ServerboundPlayerInputPacket(sneaking))
             }
-            if (rotate) rotate(RotationUtils.calculate(hit.location), rotationMode == RotationMode.Grim)
-            placePacket(hit)
-            SwingMode.of(placeSwingHand).interactSwing(InteractionHand.MAIN_HAND)
+            withRotation(hit.location) {
+                placePacket(hit)
+                SwingMode.of(placeSwingHand).interactSwing(InteractionHand.MAIN_HAND)
+            }
             pending[pos] = tick
             if (render) {
                 renderBoxes.add(RenderInfo(AABB(pos), lineColor, sideColor, System.currentTimeMillis(), fade, shrink))
@@ -500,7 +487,14 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
             return true
         } finally {
             if (!input.shift()) sendPacket(ServerboundPlayerInputPacket(input))
-            if (rotate) rotate(Rotation(player.yRot, player.xRot))
+        }
+    }
+
+    private fun Interactions.withRotation(point: Vec3, action: () -> Unit) {
+        if (rotate) {
+            c03Rotate(c03Mode, RotationUtils.calculate(point)) { action() }
+        } else {
+            action()
         }
     }
 

@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.combat
 
+import com.github.epsilon.managers.InteractionManager.C03Type
 import com.github.epsilon.managers.InteractionManager.Interactions
 import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.EventPriority
@@ -78,6 +79,9 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT, modulePriority = 200) {
     private val autoSwitch by boolSetting("Auto Switch", true, { doubleBreak })
     private val startRotate by boolSetting("Start Rotate", true, { mode == Mode.Packet })
     private val endRotate by boolSetting("End Rotate", false, { mode == Mode.Packet })
+    private val c03Mode by enumSetting("C03 Mode", C03Type.Rot, {
+        mode == Mode.Packet && (startRotate || endRotate || placeRotate)
+    })
     private val mineAir by boolSetting("Mine Air", true, { mode == Mode.Packet })
     private val checkGround by boolSetting("Check Ground", false, { mode == Mode.Packet })
     private val checkFly by boolSetting("Check Fly", true, { mode == Mode.Packet })
@@ -262,21 +266,22 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT, modulePriority = 200) {
     private fun Interactions.start(target: Target) {
         val state = level.getBlockState(target.pos)
         if (state.isAir && !mineAir || state.getDestroySpeed(level, target.pos) < 0f) return
-        if (startRotate) rotate(target)
-        if (grim == Grim.Disabler) sendAction(Action.STOP_DESTROY_BLOCK, target.pos, target.face)
-        sendAction(Action.START_DESTROY_BLOCK, target.pos, target.face)
-        if (grim == Grim.NewDisabler) sendAction(Action.START_DESTROY_BLOCK, BlockPos(0, -999, 0), Direction.UP)
-        target.begin(System.nanoTime())
-        if (doubleBreak) {
-            sendAction(Action.STOP_DESTROY_BLOCK, target.pos, target.face)
-            if (secondary == null || secondary!!.broken) {
-                secondary = Target(target.pos, target.face, target.priority).also {
-                    it.started = true
-                    it.startedAt = target.startedAt
+        withMiningRotation(startRotate, target.pos, target.face) {
+            if (grim == Grim.Disabler) sendAction(Action.STOP_DESTROY_BLOCK, target.pos, target.face)
+            sendAction(Action.START_DESTROY_BLOCK, target.pos, target.face)
+            if (grim == Grim.NewDisabler) sendAction(Action.START_DESTROY_BLOCK, BlockPos(0, -999, 0), Direction.UP)
+            target.begin(System.nanoTime())
+            if (doubleBreak) {
+                sendAction(Action.STOP_DESTROY_BLOCK, target.pos, target.face)
+                if (secondary == null || secondary!!.broken) {
+                    secondary = Target(target.pos, target.face, target.priority).also {
+                        it.started = true
+                        it.startedAt = target.startedAt
+                    }
                 }
             }
+            swing.attackSwing(InteractionHand.MAIN_HAND)
         }
-        swing.attackSwing(InteractionHand.MAIN_HAND)
     }
 
     private fun NonNullContext.update(target: Target, extra: Boolean) {
@@ -309,9 +314,10 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT, modulePriority = 200) {
             if (hold && manual || lease != null) return
             if (!acquireTool(slot, swap, target)) return
         }
-        if (endRotate) rotate(target)
-        sendAction(Action.STOP_DESTROY_BLOCK, target.pos, target.face, desync)
-        swing.attackSwing(InteractionHand.MAIN_HAND)
+        withMiningRotation(endRotate, target.pos, target.face) {
+            sendAction(Action.STOP_DESTROY_BLOCK, target.pos, target.face, desync)
+            swing.attackSwing(InteractionHand.MAIN_HAND)
+        }
         predictedBroken[target.pos] = System.nanoTime()
         target.stops++
         if (!hold && lease?.target === target) releaseTool()
@@ -434,11 +440,15 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT, modulePriority = 200) {
         }
     }
 
-    private fun Interactions.rotate(target: Target) {
-        val rotation = RotationUtils.calculate(player.eyePosition, aim(target.pos, target.face))
-        setRotation(rotation, 180.0, RotationPriority.Low)
-        // Mining runs after the usual position send; deliver rotation before its action packet.
-        rotate(rotation)
+    private fun Interactions.withMiningRotation(enabled: Boolean, pos: BlockPos, face: Direction, action: () -> Unit) {
+        if (!enabled) {
+            action()
+            return
+        }
+        val rotation = RotationUtils.calculate(player.eyePosition, aim(pos, face))
+        silentRotate(rotation, 180.0, RotationPriority.Low)
+        // Mining runs after the vanilla position send, so the action needs its own rotation packet.
+        c03Rotate(c03Mode, rotation) { action() }
     }
 
     private fun aim(pos: BlockPos, face: Direction): Vec3 =
@@ -534,9 +544,11 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT, modulePriority = 200) {
         } ?: return
         if (!acquireTool(slot, placeSwap, target)) return
         try {
-            if (placeRotate) rotate(Target(support.first, support.second, 0))
-            place(BlockHitResult(aim(support.first, support.second), support.second, support.first, false))
-            swing.interactSwing(InteractionHand.MAIN_HAND)
+            val (pos, face) = support
+            withMiningRotation(placeRotate, pos, face) {
+                place(BlockHitResult(aim(pos, face), face, pos, false))
+                swing.interactSwing(InteractionHand.MAIN_HAND)
+            }
         } finally {
             releaseTool()
         }

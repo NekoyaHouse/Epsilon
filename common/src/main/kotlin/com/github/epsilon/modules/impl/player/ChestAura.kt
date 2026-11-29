@@ -94,7 +94,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
 
             val targetRotation = RotationUtils.calculate(player.eyePosition, target.hit.location)
             InteractionManager.recordInteractions {
-                setRotation(targetRotation, turnSpeed, RotationPriority.Lowest) { hitsTarget(it, target) }
+                silentRotate(targetRotation, turnSpeed, RotationPriority.Lowest) { hitsTarget(it, target) }
                 val hit = raycastTarget(RotationManager.getRotation(), target.pos, target.throughWalls)
                 if (hit == null || hit.blockPos != target.pos) return@recordInteractions
 

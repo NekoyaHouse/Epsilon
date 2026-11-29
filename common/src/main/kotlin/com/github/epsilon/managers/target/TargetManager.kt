@@ -52,8 +52,6 @@ object TargetManager {
         }
     }
 
-    fun getSharedTarget(): LivingEntity? = CombatManager.target
-
     private fun NonNullContext.collectTargets(request: TargetRequest): MutableList<LivingEntity> {
         val targets = ArrayList<LivingEntity>()
 
