@@ -888,7 +888,6 @@
           "_value": "转头模式",
           "off": "关闭",
           "silent": "静默转头",
-          "persistentsilent": "持续静默转头",
           "c03snap": "发包转头（C03Snap）"
         },
         "yaw speed": "转向速度",
@@ -896,7 +895,7 @@
         "break rotation range": "引爆转向容差",
         "place rotation bounding box grow": "放置瞄准箱扩张",
         "update delay": "计算延迟（毫秒）",
-        "global delay": "计算循环延迟（纳秒）",
+        "global delay": "计算与执行循环延迟（纳秒）",
         "assume instant mine": "将预判挖除方块视为空气",
         "no suicide": "最低保留生命值",
         "wall range": "隔墙距离",
@@ -993,6 +992,9 @@
           "smart": "智能",
           "all": "全部水晶"
         },
+        "instant delay": "生成即敲延迟（毫秒）",
+        "attack timeout": "攻击重试超时（毫秒）",
+        "attack limit": "单个水晶攻击次数上限",
         "id predict": "实体 ID 预测",
         "own timeout": "生成确认超时（毫秒）",
         "anti weakness": {

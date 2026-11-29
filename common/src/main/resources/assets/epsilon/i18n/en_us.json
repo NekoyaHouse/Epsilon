@@ -888,7 +888,6 @@
           "_value": "Rotation Mode",
           "off": "Off",
           "silent": "Silent",
-          "persistentsilent": "PersistentSilent",
           "c03snap": "C03Snap"
         },
         "yaw speed": "Yaw Speed",
@@ -896,7 +895,7 @@
         "break rotation range": "Break Rotation Tolerance",
         "place rotation bounding box grow": "Place Aim Box Expansion",
         "update delay": "Calculation Delay (ms)",
-        "global delay": "Calculation Loop Delay (ns)",
+        "global delay": "Calculation and Action Loop Delay (ns)",
         "assume instant mine": "Assume Instant Mine",
         "no suicide": "Minimum Remaining Health",
         "wall range": "Through-Wall Range",
@@ -993,6 +992,9 @@
           "smart": "Smart",
           "all": "All Crystals"
         },
+        "instant delay": "Instant Break Delay (ms)",
+        "attack timeout": "Attack Retry Timeout (ms)",
+        "attack limit": "Max Attacks per Crystal",
         "id predict": "Entity ID Prediction",
         "own timeout": "Spawn Confirmation Timeout (ms)",
         "anti weakness": {
