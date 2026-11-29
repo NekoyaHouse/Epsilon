@@ -10,12 +10,7 @@ import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 import kotlin.math.sin
 
-/**
- * 客户端聊天栏消息工具类。
- *
- * 不依赖世界，因此直接使用 [mc]；消息投递的线程判断与原实现一致。
- */
-object ChatMessages {
+object ChatUtils {
 
     const val PREFIX: String = "[Epsilon] "
 

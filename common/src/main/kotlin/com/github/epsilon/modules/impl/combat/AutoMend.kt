@@ -5,7 +5,7 @@ import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
-import com.github.epsilon.kernel.client.ChatMessages
+import com.github.epsilon.kernel.client.ChatUtils
 import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
 import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.shiftClick
 import com.github.epsilon.kernel.gameplay.inventory.EnchantmentLookup
@@ -264,7 +264,7 @@ object AutoMend : Module("Auto Mend", Category.COMBAT) {
     }
 
     private fun stop(reason: TranslateComponent) {
-        ChatMessages.sendMessage(EpsilonTranslations.component(reason, translatedName))
+        ChatUtils.sendMessage(EpsilonTranslations.component(reason, translatedName))
         isEnabled = false
     }
 }

@@ -25,10 +25,6 @@ A modern multi loader Minecraft utility client built on NeoForge & Fabric with a
 
 See [Lumin Graphics README](common/src/main/kotlin/com/github/epsilon/graphics/README.md) for details.
 
-## Totem Pop Counter
-
-Enable **Combat → Pop Counter** for local chat or **Notifications** HUD alerts when a player uses a Totem of Undying or dies after using one. The two alert channels have independent switches. **Name Tags → Show Pop Count** and the **Player Info** HUD use the same count and work independently of the alert module. Counts reset when the client observes a death or leaves the current world.
-
 ## ⚙️ Build & Run
 
 ```bash

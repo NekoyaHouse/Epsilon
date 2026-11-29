@@ -9,7 +9,7 @@ import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.interfaces.WalkAnimationStateAccessor
-import com.github.epsilon.kernel.client.ChatMessages
+import com.github.epsilon.kernel.client.ChatUtils
 import com.github.epsilon.kernel.render.SkeletonRenderer
 import com.github.epsilon.kernel.render.WireframeEntityRenderer
 import com.github.epsilon.kernel.render.WorldToScreen
@@ -61,7 +61,7 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
                         if (ignoreBots && !mc.connection!!.onlinePlayerIds.contains(player.uuid))
                             continue
                         if (notifications) {
-                            ChatMessages.sendMessage(
+                            ChatUtils.sendMessage(
                                 player.name.string + " logged back at  X: " + player.x.toInt() +
                                         " Y: " + player.y.toInt() + " Z: " + player.z.toInt()
                             )
@@ -79,7 +79,7 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
                     if (ignoreBots && !mc.connection!!.onlinePlayerIds.contains(player.uuid))
                         continue
                     if (notifications) {
-                        ChatMessages.sendMessage(
+                        ChatUtils.sendMessage(
                             player.name.string + " logged out at  X: " + player.x.toInt() +
                                     " Y: " + player.y.toInt() + " Z: " + player.z.toInt()
                         )

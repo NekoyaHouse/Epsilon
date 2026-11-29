@@ -4,7 +4,7 @@ import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
-import com.github.epsilon.kernel.client.ChatMessages
+import com.github.epsilon.kernel.client.ChatUtils
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
@@ -307,7 +307,7 @@ object FreeCamera : Module("Free Camera", Category.RENDER) {
     }
 
     fun sendChatInfo(text: String) {
-        ChatMessages.sendMessage("[Free Camera] $text")
+        ChatUtils.sendMessage("[Free Camera] $text")
     }
 
     fun renderHands(): Boolean = !isEnabled || renderHands

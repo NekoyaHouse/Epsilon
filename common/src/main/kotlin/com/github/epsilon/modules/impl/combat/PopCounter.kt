@@ -4,7 +4,7 @@ import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.elements.impl.notification.NotificationMode
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.impl.TotemPopEvent
-import com.github.epsilon.kernel.client.ChatMessages
+import com.github.epsilon.kernel.client.ChatUtils
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -14,7 +14,6 @@ import net.minecraft.world.entity.player.Player
 import com.github.epsilon.assets.i18n.EpsilonTranslations.PopCounter as PopCounterTranslations
 
 object PopCounter : Module("Pop Counter", Category.COMBAT) {
-
     private val chat by boolSetting("Chat", true)
     private val notificationHud by boolSetting("Notification HUD", true)
 
@@ -23,6 +22,7 @@ object PopCounter : Module("Pop Counter", Category.COMBAT) {
             val translation = if (event.count == 1) PopCounterTranslations.POP_ONE else PopCounterTranslations.POP
             notify(event.player, event.count, translation, NotificationMode.Info)
         }
+
         handler<TotemPopEvent.Death> { event ->
             val translation = if (event.count == 1) PopCounterTranslations.DEATH_ONE else PopCounterTranslations.DEATH
             notify(event.player, event.count, translation, NotificationMode.Warning)
@@ -39,7 +39,7 @@ object PopCounter : Module("Pop Counter", Category.COMBAT) {
             Component.literal(player.name.string).withStyle(ChatFormatting.AQUA),
             Component.literal(count.toString()).withStyle(countColor),
         )
-        if (chat) ChatMessages.sendMessage(message, hash)
+        if (chat) ChatUtils.sendMessage(message, hash)
         if (notificationHud) {
             NotificationManager.notifyHud(translatedName, message.string, mode, hash)
         }

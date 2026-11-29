@@ -6,7 +6,7 @@ import com.github.epsilon.elements.impl.notification.NotificationMode
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.client.ChatMessages
+import com.github.epsilon.kernel.client.ChatUtils
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.modules.Category
@@ -248,7 +248,7 @@ object PlayerAlarms : Module("Player Alarms", Category.PLAYER) {
                                         .replace("{new_gamemode}", translateGamemode(newMode))
                                     val mode = alertMode
                                     if (mode == AlertMode.Chat || mode == AlertMode.Both) {
-                                        ChatMessages.sendMessage(
+                                        ChatUtils.sendMessage(
                                             Component.literal(msg).withStyle(ChatFormatting.YELLOW)
                                         )
                                     }
@@ -345,7 +345,7 @@ object PlayerAlarms : Module("Player Alarms", Category.PLAYER) {
         msg = msg.replace("{old_gamemode}", "").replace("{new_gamemode}", "").trim()
         // Chat
         if (mode == AlertMode.Chat || mode == AlertMode.Both) {
-            ChatMessages.sendMessage(Component.literal(msg).withStyle(color))
+            ChatUtils.sendMessage(Component.literal(msg).withStyle(color))
         }
         // HUD Notification (no chat side-effect)
         if ((mode == AlertMode.Notification || mode == AlertMode.Both) && playerId != null) {
