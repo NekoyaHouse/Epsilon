@@ -98,8 +98,7 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
                     }
                 }
 
-                val useCurrentView = freeActivatePressed
-                val pitch = if (useCurrentView) player.xRot else degree.toFloat()
+                val pitch = if (freeActivatePressed) player.xRot else degree.toFloat()
                 RotationManager.setRotations(
                     Rotation(player.yRot, pitch), 180.0, RotationPriority.Highest
                 )
@@ -112,13 +111,7 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
                 }
 
                 if (!hasActivated) {
-                    val result: InteractionResult = if (useCurrentView) {
-                        RotationManager.withPlayerRotationForItemUse {
-                            gameMode.useItem(player, InteractionHand.MAIN_HAND)
-                        }
-                    } else {
-                        gameMode.useItem(player, InteractionHand.MAIN_HAND)
-                    }
+                    val result: InteractionResult = gameMode.useItem(player, InteractionHand.MAIN_HAND)
                     if (result.consumesAction()) {
                         SwingMode.of(swingHand).interactSwing(InteractionHand.MAIN_HAND)
                     }
