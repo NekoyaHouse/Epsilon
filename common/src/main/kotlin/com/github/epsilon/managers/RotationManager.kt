@@ -45,6 +45,7 @@ object RotationManager : AlwaysListening {
     private var rotationHitResult: HitResult? = null
     private var calculatingHitResult = false
     private var useItemRotation: Rotation? = null
+    private var usePlayerRotationForItemUse = false
 
     private var priority = 0
     private var rotationRequest: Rotation? = null
@@ -181,7 +182,7 @@ object RotationManager : AlwaysListening {
         }
 
         handler<UseItemEvent>(alwaysListening = true) { event ->
-            if (hasActiveRotation()) {
+            if (!usePlayerRotationForItemUse && hasActiveRotation()) {
                 event.yaw = rotations.yaw
                 event.pitch = rotations.pitch.coerceIn(-90.0f, 90.0f)
             }
@@ -205,6 +206,10 @@ object RotationManager : AlwaysListening {
             if (packet is ServerboundClientTickEndPacket) {
                 useItemRotation = null
             } else if (hasActiveRotation() && packet is ServerboundUseItemPacket) {
+                if (usePlayerRotationForItemUse) {
+                    useItemRotation = Rotation(packet.yRot(), packet.xRot())
+                    return@handler
+                }
                 val yaw = rotations.yaw
                 val pitch = rotations.pitch.coerceIn(-90.0f, 90.0f)
                 if (!yaw.isNaN() && !pitch.isNaN()) {
@@ -219,6 +224,17 @@ object RotationManager : AlwaysListening {
                     }
                 }
             }
+        }
+    }
+
+    /** 让本次物品使用及其发包沿用玩家视角。 */
+    internal fun <T> withPlayerRotationForItemUse(action: () -> T): T {
+        val previous = usePlayerRotationForItemUse
+        usePlayerRotationForItemUse = true
+        try {
+            return action()
+        } finally {
+            usePlayerRotationForItemUse = previous
         }
     }
 

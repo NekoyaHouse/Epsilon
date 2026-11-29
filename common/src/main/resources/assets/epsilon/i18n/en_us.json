@@ -775,6 +775,7 @@
       "key pearl": {
         "_value": "Key Pearl",
         "activate key": "Activate Key",
+        "free activate key": "Free Activate Key",
         "pause on eat": "Pause On Eat",
         "degree": "Degree",
         "delay": "Delay",

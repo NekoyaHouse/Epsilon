@@ -775,6 +775,7 @@
       "key pearl": {
         "_value": "按键珍珠",
         "activate key": "激活按键",
+        "free activate key": "自由投掷按键",
         "pause on eat": "进食时暂停",
         "degree": "角度",
         "delay": "延迟",
