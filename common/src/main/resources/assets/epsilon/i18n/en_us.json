@@ -417,10 +417,10 @@
         "no_block_found": "No selected trap blocks found"
       },
       "auto mine": {
+        "_value": "Auto Mine",
         "packet_mine_required": "Packet Mine must be enabled first",
         "packet_mine_enabled": "Packet Mine has been enabled automatically",
         "packet_mine_disabled": "Packet Mine is disabled, Auto Mine is paused",
-        "_value": "Auto Mine",
         "selection": {
           "_value": "Block Selection",
           "all": "All",
@@ -610,6 +610,81 @@
         "background color": "Background Color",
         "text color": "Text Color",
         "hover alpha": "Hover Alpha"
+      },
+      "auto anchor": {
+        "_value": "Auto Anchor",
+        "general": "General",
+        "targeting": "Targeting",
+        "calculation": "Calculation",
+        "render": "Render",
+        "rotation mode": {
+          "_value": "Rotation Mode",
+          "off": "Off",
+          "silent": "Silent",
+          "c03": "C03"
+        },
+        "c03 mode": {
+          "_value": "C03 Mode",
+          "rot": "Rot",
+          "posrot": "PosRot"
+        },
+        "yaw speed": "Yaw Speed",
+        "air place": "Air Place",
+        "place switch": {
+          "_value": "Place Switch",
+          "screen": "Inventory Swap",
+          "hotbar": "Hotbar",
+          "pick": "Pick"
+        },
+        "explode switch": {
+          "_value": "Explode Switch",
+          "screen": "Inventory Swap",
+          "hotbar": "Hotbar",
+          "pick": "Pick"
+        },
+        "place range": "Place Range",
+        "break crystal": "Break Crystal",
+        "break range": "Break Range",
+        "place": "Place",
+        "spam place": "Spam Place",
+        "detect mining": "Detect Mining",
+        "place delay": "Place Delay (ms)",
+        "pause on use": "Pause On Use",
+        "pause on mine": "Pause On Mine",
+        "enemy range": "Enemy Range",
+        "players": "Players",
+        "monsters": "Monsters",
+        "neutrals": "Neutrals",
+        "animals": "Animals",
+        "ignore nakeds": "Ignore Nakeds",
+        "assume best armor": "Assume Best Armor",
+        "min damage": "Min Damage",
+        "max local damage": "Max Self Damage",
+        "damage ratio": "Target / Self Damage Ratio",
+        "safety": "Safety",
+        "block destruction": "Block Destruction",
+        "self extrapolate": "Self Extrapolate",
+        "extrapolation ticks": "Extrapolation Ticks",
+        "anchor render color": "Anchor Render Color",
+        "filled alpha": "Filled Alpha",
+        "outline alpha": "Outline Alpha",
+        "target damage": "Target Damage",
+        "self damage": "Self Damage",
+        "target chams": {
+          "_value": "Target Chams",
+          "off": "Off",
+          "single": "Single",
+          "multi": "Multi"
+        },
+        "chams alpha": "Chams Alpha",
+        "render predict": {
+          "_value": "Render Predict",
+          "off": "Off",
+          "single": "Single",
+          "multi": "Multi"
+        },
+        "moving length": "Moving Length",
+        "fade length": "Fade Length"
       },
       "aim bot": {
         "_value": "Aim Bot",
