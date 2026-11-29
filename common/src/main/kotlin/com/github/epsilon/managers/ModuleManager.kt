@@ -57,6 +57,7 @@ object ModuleManager : AlwaysListening {
         addModule(KillAura)
         addModule(KeyPearl)
         addModule(SilentAim)
+        addModule(SpeedMine)
         addModule(ZealotCrystal2)
 
         // Player
@@ -82,7 +83,6 @@ object ModuleManager : AlwaysListening {
         addModule(PacketEat)
         addModule(PlayerAlarms)
         addModule(SoundFX)
-        addModule(SpeedMine)
         addModule(Stealer)
         addModule(Timer)
         addModule(UseCooldown)
