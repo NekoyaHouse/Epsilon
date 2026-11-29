@@ -158,7 +158,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     private var frameRows: List<NormalRow> = emptyList()
     private var frameSegmentBatches: List<SegmentBatch> = emptyList()
     private var frameTextHeight = 0.0f
-    private var frameHorizontalPadding = 0.0f
+    private var frameLineWidth = 0.0f
 
     override fun measure(deltaTracker: DeltaTracker) {
         val textRenderer = textRendererSupplier.get()
@@ -214,16 +214,17 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         val textHeight = textRenderer.getHeight(textScale)
         val horizontalPadding = this.horizontalPadding.toFloat()
         val lineHeight = textHeight + this.verticalPadding.toFloat() * 2.0f
+        val lineWidth = this.lineWidth.toFloat() * textScale
 
         val entries = collectRenderEntries(textRenderer, textScale, showSuffix)
         val layout = updateLayout(entries, lineHeight)
-        val maxTextWidth = maxDisplayWidth(entries)
-        val boundsWidth = maxOf(MIN_BOUNDS, maxTextWidth + horizontalPadding * 2.0f)
+        val boundsWidth = maxOf(MIN_BOUNDS, maxDisplayWidth(entries) + horizontalPadding * 2.0f + lineWidth)
         setBounds(boundsWidth, maxOf(MIN_BOUNDS, layout.height))
 
-        val rightSide = x + width * 0.5f > LuminRenderSystem.getScaledWidth() * 0.5f
-        // 作用域原点就是元素左上角，所以这里的行坐标全部是相对坐标
-        val baseTextX = horizontalPadding
+        val screenWidth = LuminRenderSystem.getScaledWidth()
+        val rightSide = x + width * 0.5f > screenWidth * 0.5f
+        // HUD 锚点使用向上取整的屏幕宽度，贴边时按实际画布宽度对齐色条。
+        val rightEdge = if (boundsWidth <= screenWidth) minOf(boundsWidth, screenWidth - x) else boundsWidth
         val gradientStep = doubleGradientLength.toLong()
         val rows: MutableList<NormalRow> = ArrayList()
         var colorIndex = 0
@@ -235,9 +236,9 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
 
             val backgroundWidth = entry.displayWidth + horizontalPadding * 2.0f
             val slideOffset = backgroundWidth * (1.0f - animation)
-            val textX =
-                if (rightSide) baseTextX + maxTextWidth - entry.displayWidth + slideOffset else baseTextX - slideOffset
-            val backgroundX = textX - horizontalPadding
+            val backgroundX =
+                if (rightSide) rightEdge - lineWidth - backgroundWidth + slideOffset else lineWidth - slideOffset
+            val textX = backgroundX + horizontalPadding
             val backgroundY = layout.renderY[i]
             val backgroundHeight = lineHeight * animation
             val startColor = if (rows.isEmpty()) resolveColor(colorIndex, gradientStep) else rows.last().endColor
@@ -252,13 +253,12 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
 
         frameEntries = entries
         frameLayout = layout
-        frameBoundsWidth = boundsWidth
         frameTextScale = textScale
         frameRightSide = rightSide
         frameRows = rows
         frameSegmentBatches = buildSegmentBatches(rows)
         frameTextHeight = textHeight
-        frameHorizontalPadding = horizontalPadding
+        frameLineWidth = lineWidth
     }
 
     override fun UiScope.drawUi(deltaTracker: DeltaTracker) {
@@ -314,7 +314,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
             )
         }
 
-        val lineWidth = this@ModuleList.lineWidth.toFloat() * textScale
+        val lineWidth = frameLineWidth
         for (i in rows.indices) {
             val row = rows[i]
             val lineX = if (frameRightSide) row.backgroundX + row.backgroundWidth else row.backgroundX - lineWidth
