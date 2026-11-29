@@ -8,6 +8,7 @@ import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getItemCount
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getItemSlot
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.kernel.jvm.runSafeOrFalse
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.world.item.Item
@@ -85,5 +86,8 @@ object AutoTotem : Module("Auto Totem", Category.COMBAT) {
             click(target)
         }
     }
+
+    val isOffhandLocked: Boolean
+        get() = isEnabled && runSafeOrFalse { shouldHoldTotem() }
 
 }

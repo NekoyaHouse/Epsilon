@@ -86,7 +86,11 @@ object Render3DScheduler : AlwaysListening {
     }
 
     fun addOutlineBox(box: AABB, color: Int, thickness: Float) {
-        outlineBoxes.add(OutlineBoxCommand(box, color, thickness))
+        addOutlineFadeBox(box, color, color, thickness)
+    }
+
+    fun addOutlineFadeBox(box: AABB, bottomColor: Int, topColor: Int, thickness: Float) {
+        outlineBoxes.add(OutlineBoxCommand(box, bottomColor, topColor, thickness))
     }
 
     fun addSideOutline(stack: PoseStack, box: AABB, color: Int, thickness: Float, direction: Direction) {
@@ -317,20 +321,168 @@ object Render3DScheduler : AlwaysListening {
         val maxY = (box.maxY - camPos.y).toFloat()
         val maxZ = (box.maxZ - camPos.z).toFloat()
 
-        vertexLine(builder, matrix, pose, minX, minY, minZ, maxX, minY, minZ, command.color, command.thickness)
-        vertexLine(builder, matrix, pose, maxX, minY, minZ, maxX, minY, maxZ, command.color, command.thickness)
-        vertexLine(builder, matrix, pose, maxX, minY, maxZ, minX, minY, maxZ, command.color, command.thickness)
-        vertexLine(builder, matrix, pose, minX, minY, maxZ, minX, minY, minZ, command.color, command.thickness)
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            minX,
+            minY,
+            minZ,
+            maxX,
+            minY,
+            minZ,
+            command.color,
+            thickness = command.thickness
+        )
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            maxX,
+            minY,
+            minZ,
+            maxX,
+            minY,
+            maxZ,
+            command.color,
+            thickness = command.thickness
+        )
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            maxX,
+            minY,
+            maxZ,
+            minX,
+            minY,
+            maxZ,
+            command.color,
+            thickness = command.thickness
+        )
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            minX,
+            minY,
+            maxZ,
+            minX,
+            minY,
+            minZ,
+            command.color,
+            thickness = command.thickness
+        )
 
-        vertexLine(builder, matrix, pose, minX, maxY, minZ, maxX, maxY, minZ, command.color, command.thickness)
-        vertexLine(builder, matrix, pose, maxX, maxY, minZ, maxX, maxY, maxZ, command.color, command.thickness)
-        vertexLine(builder, matrix, pose, maxX, maxY, maxZ, minX, maxY, maxZ, command.color, command.thickness)
-        vertexLine(builder, matrix, pose, minX, maxY, maxZ, minX, maxY, minZ, command.color, command.thickness)
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            minX,
+            maxY,
+            minZ,
+            maxX,
+            maxY,
+            minZ,
+            command.topColor,
+            thickness = command.thickness
+        )
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            maxX,
+            maxY,
+            minZ,
+            maxX,
+            maxY,
+            maxZ,
+            command.topColor,
+            thickness = command.thickness
+        )
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            maxX,
+            maxY,
+            maxZ,
+            minX,
+            maxY,
+            maxZ,
+            command.topColor,
+            thickness = command.thickness
+        )
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            minX,
+            maxY,
+            maxZ,
+            minX,
+            maxY,
+            minZ,
+            command.topColor,
+            thickness = command.thickness
+        )
 
-        vertexLine(builder, matrix, pose, minX, minY, minZ, minX, maxY, minZ, command.color, command.thickness)
-        vertexLine(builder, matrix, pose, maxX, minY, minZ, maxX, maxY, minZ, command.color, command.thickness)
-        vertexLine(builder, matrix, pose, maxX, minY, maxZ, maxX, maxY, maxZ, command.color, command.thickness)
-        vertexLine(builder, matrix, pose, minX, minY, maxZ, minX, maxY, maxZ, command.color, command.thickness)
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            minX,
+            minY,
+            minZ,
+            minX,
+            maxY,
+            minZ,
+            command.color,
+            command.topColor,
+            command.thickness
+        )
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            maxX,
+            minY,
+            minZ,
+            maxX,
+            maxY,
+            minZ,
+            command.color,
+            command.topColor,
+            command.thickness
+        )
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            maxX,
+            minY,
+            maxZ,
+            maxX,
+            maxY,
+            maxZ,
+            command.color,
+            command.topColor,
+            command.thickness
+        )
+        vertexLine(
+            builder,
+            matrix,
+            pose,
+            minX,
+            minY,
+            maxZ,
+            minX,
+            maxY,
+            maxZ,
+            command.color,
+            command.topColor,
+            command.thickness
+        )
     }
 
     private fun emitSideOutline(
@@ -347,45 +499,333 @@ object Render3DScheduler : AlwaysListening {
 
         when (command.direction) {
             Direction.UP -> {
-                vertexLine(builder, matrix, pose, minX, maxY, minZ, maxX, maxY, minZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, maxX, maxY, minZ, maxX, maxY, maxZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, maxX, maxY, maxZ, minX, maxY, maxZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, minX, maxY, maxZ, minX, maxY, minZ, command.color, command.thickness)
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    maxY,
+                    minZ,
+                    maxX,
+                    maxY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    maxY,
+                    minZ,
+                    maxX,
+                    maxY,
+                    maxZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    maxY,
+                    maxZ,
+                    minX,
+                    maxY,
+                    maxZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    maxY,
+                    maxZ,
+                    minX,
+                    maxY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
             }
 
             Direction.DOWN -> {
-                vertexLine(builder, matrix, pose, minX, minY, minZ, maxX, minY, minZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, maxX, minY, minZ, maxX, minY, maxZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, maxX, minY, maxZ, minX, minY, maxZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, minX, minY, maxZ, minX, minY, minZ, command.color, command.thickness)
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    minY,
+                    minZ,
+                    maxX,
+                    minY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    minY,
+                    minZ,
+                    maxX,
+                    minY,
+                    maxZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    minY,
+                    maxZ,
+                    minX,
+                    minY,
+                    maxZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    minY,
+                    maxZ,
+                    minX,
+                    minY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
             }
 
             Direction.EAST -> {
-                vertexLine(builder, matrix, pose, maxX, minY, minZ, maxX, maxY, minZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, maxX, minY, maxZ, maxX, maxY, maxZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, maxX, maxY, maxZ, maxX, maxY, minZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, maxX, minY, maxZ, maxX, minY, minZ, command.color, command.thickness)
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    minY,
+                    minZ,
+                    maxX,
+                    maxY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    minY,
+                    maxZ,
+                    maxX,
+                    maxY,
+                    maxZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    maxY,
+                    maxZ,
+                    maxX,
+                    maxY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    minY,
+                    maxZ,
+                    maxX,
+                    minY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
             }
 
             Direction.WEST -> {
-                vertexLine(builder, matrix, pose, minX, minY, minZ, minX, maxY, minZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, minX, minY, maxZ, minX, maxY, maxZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, minX, maxY, maxZ, minX, maxY, minZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, minX, minY, maxZ, minX, minY, minZ, command.color, command.thickness)
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    minY,
+                    minZ,
+                    minX,
+                    maxY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    minY,
+                    maxZ,
+                    minX,
+                    maxY,
+                    maxZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    maxY,
+                    maxZ,
+                    minX,
+                    maxY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    minY,
+                    maxZ,
+                    minX,
+                    minY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
             }
 
             Direction.NORTH -> {
-                vertexLine(builder, matrix, pose, maxX, minY, minZ, maxX, maxY, minZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, minX, minY, minZ, minX, maxY, minZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, maxX, minY, minZ, minX, minY, minZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, maxX, maxY, minZ, minX, maxY, minZ, command.color, command.thickness)
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    minY,
+                    minZ,
+                    maxX,
+                    maxY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    minY,
+                    minZ,
+                    minX,
+                    maxY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    minY,
+                    minZ,
+                    minX,
+                    minY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    maxY,
+                    minZ,
+                    minX,
+                    maxY,
+                    minZ,
+                    command.color,
+                    thickness = command.thickness
+                )
             }
 
             Direction.SOUTH -> {
-                vertexLine(builder, matrix, pose, minX, minY, maxZ, minX, maxY, maxZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, maxX, minY, maxZ, maxX, maxY, maxZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, minX, minY, maxZ, maxX, minY, maxZ, command.color, command.thickness)
-                vertexLine(builder, matrix, pose, minX, maxY, maxZ, maxX, maxY, maxZ, command.color, command.thickness)
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    minY,
+                    maxZ,
+                    minX,
+                    maxY,
+                    maxZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    maxX,
+                    minY,
+                    maxZ,
+                    maxX,
+                    maxY,
+                    maxZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    minY,
+                    maxZ,
+                    maxX,
+                    minY,
+                    maxZ,
+                    command.color,
+                    thickness = command.thickness
+                )
+                vertexLine(
+                    builder,
+                    matrix,
+                    pose,
+                    minX,
+                    maxY,
+                    maxZ,
+                    maxX,
+                    maxY,
+                    maxZ,
+                    command.color,
+                    thickness = command.thickness
+                )
             }
         }
     }
@@ -400,7 +840,7 @@ object Render3DScheduler : AlwaysListening {
             builder, matrix, pose,
             from.x.toFloat(), from.y.toFloat(), from.z.toFloat(),
             to.x.toFloat(), to.y.toFloat(), to.z.toFloat(),
-            command.color, command.thickness
+            command.color, thickness = command.thickness
         )
     }
 
@@ -418,12 +858,23 @@ object Render3DScheduler : AlwaysListening {
     }
 
     private fun vertexLine(
-        builder: LuminImmediateRenderer.Lines, matrix: Matrix4f, pose: PoseStack.Pose,
-        x1: Float, y1: Float, z1: Float, x2: Float, y2: Float, z2: Float, color: Int, thickness: Float,
+        builder: LuminImmediateRenderer.Lines,
+        matrix: Matrix4f,
+        pose: PoseStack.Pose,
+        x1: Float,
+        y1: Float,
+        z1: Float,
+        x2: Float,
+        y2: Float,
+        z2: Float,
+        color: Int,
+        endColor: Int = color,
+        thickness: Float,
     ) {
+        if (x1 == x2 && y1 == y2 && z1 == z2) return
         val normal = getNormal(x1, y1, z1, x2, y2, z2)
         builder.vertex(matrix, pose, x1, y1, z1, color, normal.x, normal.y, normal.z, thickness)
-        builder.vertex(matrix, pose, x2, y2, z2, color, normal.x, normal.y, normal.z, thickness)
+        builder.vertex(matrix, pose, x2, y2, z2, endColor, normal.x, normal.y, normal.z, thickness)
     }
 
     private fun getNormal(x1: Float, y1: Float, z1: Float, x2: Float, y2: Float, z2: Float): Vector3f {
@@ -440,7 +891,7 @@ object Render3DScheduler : AlwaysListening {
 
     private data class FilledSideCommand(val box: AABB, val color: Int, val direction: Direction)
 
-    private data class OutlineBoxCommand(val box: AABB, val color: Int, val thickness: Float)
+    private data class OutlineBoxCommand(val box: AABB, val color: Int, val topColor: Int, val thickness: Float)
 
     private data class SideOutlineCommand(val box: AABB, val color: Int, val thickness: Float, val direction: Direction)
 
