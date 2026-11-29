@@ -2,6 +2,8 @@ package com.github.epsilon.kernel.gameplay.inventory
 
 import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.swap
 import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.managers.InteractionManager
+import com.github.epsilon.managers.InteractionManager.Interactions
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import java.util.function.Predicate
@@ -126,7 +128,11 @@ object InvUtils {
             previousSlot = -1
         }
 
-        inventory.selectedSlot = slot
+        if (this is Interactions) {
+            select(slot, sync = false)
+        } else {
+            InteractionManager.executeInteractions { select(slot, sync = false) }
+        }
     }
 
     /**

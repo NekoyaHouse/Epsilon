@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.player
 
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.AfterSendPositionEvent
@@ -29,7 +30,7 @@ object AutoTool : Module("Auto Tool", Category.PLAYER) {
         onDisable {
             runSafe {
                 if (oldSlot != -1) {
-                    player.inventory.selectedSlot = oldSlot
+                    InteractionManager.executeInteractions { select(oldSlot, sync = false) }
                 }
             }
             oldSlot = -1
@@ -47,8 +48,7 @@ object AutoTool : Module("Auto Tool", Category.PLAYER) {
             } else {
                 oldSlot = -1
             }
-            player.inventory.selectedSlot = bestTool
-            gameMode.ensureHasSentCarriedItem()
+            InteractionManager.executeInteractions { select(bestTool) }
         }
 
         safeEventHandler<AfterSendPositionEvent> {
@@ -60,7 +60,7 @@ object AutoTool : Module("Auto Tool", Category.PLAYER) {
             }
 
             if (player.tickCount - lastDestroyTick >= swapBackDelay) {
-                player.inventory.selectedSlot = oldSlot
+                InteractionManager.executeInteractions { select(oldSlot, sync = false) }
                 oldSlot = -1
             }
         }

@@ -6,11 +6,14 @@ import com.github.epsilon.events.impl.ClientEntityEvent
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.LevelUpdateEvent
 import com.github.epsilon.events.impl.PacketEvent
+import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.RespawnEvent
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.gameplay.world.BlockInteraction.getVisibleFace
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.FriendManager
+import com.github.epsilon.managers.CombatManager
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.movement.Blink
@@ -28,7 +31,8 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import kotlin.math.roundToInt
 
-object AutoMine : Module("Auto Mine", Category.COMBAT) {
+@CombatManager.CombatModule
+object AutoMine : Module("Auto Mine", Category.COMBAT, modulePriority = 100) {
     private enum class Sort { ClosestAngle, LowestDistance, HighestDistance, LowestHealth, HighestHealth }
 
     private val burrowBlocks = listOf(
@@ -73,10 +77,12 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
                 breakingBlocks.remove(packet.id)
             }
         }
-        safeEventHandler<ClientEntityEvent.TickPre> { event ->
-            if (event.level === level) tick()
+        safeEventHandler<PlayerTickEvent.Pre> {
+            InteractionManager.recordInteractions { tick() }
         }
     }
+
+    override fun isActive(): Boolean = isEnabled && target?.isAlive == true && SpeedMine.isEnabled
 
     override fun getInfo(): String? = target?.name?.string
 

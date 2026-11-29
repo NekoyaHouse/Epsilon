@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.render
 
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.MoveEvent
@@ -83,6 +84,35 @@ object Xray : Module("Xray", Category.RENDER) {
                         ores.add(blockMemory.blockPos)
                 }
             }
+            if (toCheck.isEmpty() || !brutForce) return@safeEventHandler
+
+            if (mc.isLocalServer) {
+                log("单人游戏你反你老冯呢")
+                toggle()
+                return@safeEventHandler
+            }
+
+            if (player.mainHandItem.`is`(ItemTags.PICKAXES)) {
+                if (player.tickCount % 8 == 0) {
+                    log("请不要在主手放镐子")
+                    toggle()
+                }
+                return@safeEventHandler
+            }
+
+            if (delayTimer.every(delay.toLong())) {
+                InteractionManager.recordInteractions {
+                    val pos = toCheck.removeAt(
+                        if (toCheck.size - 1 <= 1) 0 else ThreadLocalRandom.current().nextInt(0, toCheck.size - 1)
+                    )
+                    displayBlock = pos
+                    startDestroy(pos, player.direction)
+                    stopDestroy()
+                    SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
+                    checked.add(BlockMemory(pos))
+                    done++
+                }
+            }
         }
 
         handler<PacketEvent.ReceiveMain> { event ->
@@ -161,33 +191,7 @@ object Xray : Module("Xray", Category.RENDER) {
                 Render3DScheduler.addOutlineBox(area, Color(149, 149, 149, 100))
             }
 
-            if (toCheck.isEmpty() || !brutForce) return@safeEventHandler
 
-            if (mc.isLocalServer) {
-                log("单人游戏你反你老冯呢")
-                toggle()
-                return@safeEventHandler
-            }
-
-            if (player.mainHandItem.`is`(ItemTags.PICKAXES)) {
-                if (player.tickCount % 8 == 0) {
-                    log("请不要在主手放镐子")
-                    toggle()
-                }
-                return@safeEventHandler
-            }
-
-            if (delayTimer.every(delay.toLong())) {
-                val pos = toCheck.removeAt(
-                    if (toCheck.size - 1 <= 1) 0 else ThreadLocalRandom.current().nextInt(0, toCheck.size - 1)
-                )
-                displayBlock = pos
-                gameMode.startDestroyBlock(pos, player.direction)
-                gameMode.stopDestroyBlock()
-                SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
-                checked.add(BlockMemory(pos))
-                done++
-            }
         }
     }
 

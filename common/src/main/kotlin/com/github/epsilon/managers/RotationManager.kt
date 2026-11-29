@@ -244,10 +244,31 @@ object RotationManager : AlwaysListening {
         raytrace: Function<Rotation, Boolean>?,
         priority: RotationPriority
     ) {
-        if (rotations == null) return
+        requestRotation(rotations, rotationSpeed, raytrace, priority, refresh = false)
+    }
 
-        if (this.active && priority.priority < this.priority) {
-            return
+    /** Updates the managed angle and raycast before the next operation in an interaction batch. */
+    context(nn: NonNullContext)
+    internal fun setInteractionRotation(
+        rotation: Rotation?,
+        rotationSpeed: Double,
+        raytrace: Function<Rotation, Boolean>?,
+        priority: RotationPriority
+    ): Boolean = requestRotation(rotation, rotationSpeed, raytrace, priority, refresh = true)
+
+    context(nn: NonNullContext)
+    private fun requestRotation(
+        rotations: Rotation?,
+        rotationSpeed: Double,
+        raytrace: Function<Rotation, Boolean>?,
+        priority: RotationPriority,
+        refresh: Boolean
+    ): Boolean {
+        if (rotations == null || (active && priority.priority < this.priority)) return false
+        if (refresh && !active) {
+            val current = Rotation(nn.player.yRot, nn.player.xRot)
+            this.rotations = current
+            lastRotations = current
         }
 
         this.targetRotations = rotations
@@ -257,12 +278,15 @@ object RotationManager : AlwaysListening {
         this.priority = priority.priority
         this.active = true
 
-        smooth()
+        smooth(refresh)
+        return true
     }
 
     context(nn: NonNullContext)
-    private fun smooth() {
-        if (!smoothed) {
+    private fun smooth(refresh: Boolean = false) {
+        // The Pre listener may already have smoothed this tick. A late request is
+        // recalculated from lastRotations, the same starting angle as the earlier request.
+        if (!smoothed || refresh) {
             var targetYaw = targetRotations!!.yaw
             var targetPitch = targetRotations!!.pitch
             val raytrace = this.raytrace

@@ -1,5 +1,7 @@
 package com.github.epsilon.modules.impl.combat
 
+import com.github.epsilon.managers.InteractionManager.Interactions
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
@@ -12,10 +14,7 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.gameplay.world.MiningProgress
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.jvm.runSafe
-import com.github.epsilon.kernel.jvm.runSafeOrFalse
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.movement.Blink
@@ -23,7 +22,6 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
-import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action
 import net.minecraft.resources.Identifier
@@ -46,7 +44,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
 import kotlin.math.pow
 
-object SpeedMine : Module("Speed Mine", Category.COMBAT) {
+object SpeedMine : Module("Speed Mine", Category.COMBAT, modulePriority = 200) {
     enum class Mode { Damage, Packet }
     enum class Grim { None, Disabler, NewDisabler, Strict, Time }
 
@@ -127,7 +125,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
     init {
         onEnable {
             clear()
-            runSafe { if (mode == Mode.Packet) gameMode.stopDestroyBlock() }
+            InteractionManager.executeInteractions { if (mode == Mode.Packet) stopDestroy() }
         }
         onDisable { clear() }
         handler<GameLeftEvent> { clear(false) }
@@ -143,52 +141,55 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
         }
         safeEventHandler<StartDestroyBlockEvent>(EventPriority.HIGHEST) { event ->
             if (mode == Mode.Packet && !player.abilities.instabuild && !player.isSpectator) {
-                request(event.blockPos, event.direction, priority)
+                InteractionManager.executeInteractions { request(event.blockPos, event.direction, priority) }
                 event.cancel()
             }
         }
+        // Mining sends its rotation and actions immediately after the vanilla position packet.
         safeEventHandler<AfterSendPositionEvent> {
-            if (trackedLevel !== level) {
-                clear(false)
-                trackedLevel = level
-            }
-            predictedBroken.entries.removeIf { System.nanoTime() - it.value > 125_000_000L || level.getBlockState(it.key).isAir }
-            if (mode != Mode.Packet) return@safeEventHandler
-            if (player.abilities.instabuild || player.isSpectator || !player.isAlive) {
-                clear()
-                return@safeEventHandler
-            }
-            val isPaused = shouldPause()
-            if (lease != null && (isPaused || lease!!.target !== primary && lease!!.target !== secondary)) releaseTool()
-            val held = lease
-            if (held != null && held.target === primary && level.getBlockState(held.target.pos).isAir && player.tickCount - held.acquiredTick >= holdTicks) releaseTool()
-            primary?.let { target ->
-                if (!inRange(target.pos) || !level.worldBorder.isWithinBounds(target.pos)) {
-                    abort(target)
-                    if (lease?.target === target) releaseTool()
-                    primary = null
-                } else {
-                    if (!Blink.isEnabled && !target.started && !coolingDown() && (!isPaused || !strictCheck)) start(
-                        target
-                    )
-                    update(target, false)
-                    if (!isPaused && target.started && target.progress >= 1f && !level.getBlockState(target.pos).isAir) finish(
-                        target
-                    )
+            InteractionManager.executeInteractions {
+                if (trackedLevel !== level) {
+                    clear(false)
+                    trackedLevel = level
                 }
-            }
-            secondary?.let { target ->
-                update(target, true)
-                if (!doubleBreak || !inRange(target.pos) || target.broken || target.stops > miningTicks) {
-                    if (lease?.target === target) releaseTool()
-                    secondary = null
-                } else if (!isPaused && target.progress >= 1f) {
-                    val slot = bestTool(level.getBlockState(target.pos), target.pos, swap)
-                    if (slot == -1 || toolIsHeld(slot, swap)) target.stops++
-                    else if (autoSwitch && lease == null) acquireTool(slot, swap, target)
+                predictedBroken.entries.removeIf { System.nanoTime() - it.value > 125_000_000L || level.getBlockState(it.key).isAir }
+                if (mode != Mode.Packet) return@executeInteractions
+                if (player.abilities.instabuild || player.isSpectator || !player.isAlive) {
+                    clear()
+                    return@executeInteractions
                 }
+                val isPaused = shouldPause()
+                if (lease != null && (isPaused || lease!!.target !== primary && lease!!.target !== secondary)) releaseTool()
+                val held = lease
+                if (held != null && held.target === primary && level.getBlockState(held.target.pos).isAir && player.tickCount - held.acquiredTick >= holdTicks) releaseTool()
+                primary?.let { target ->
+                    if (!inRange(target.pos) || !level.worldBorder.isWithinBounds(target.pos)) {
+                        abort(target)
+                        if (lease?.target === target) releaseTool()
+                        primary = null
+                    } else {
+                        if (!Blink.isEnabled && !target.started && !coolingDown() && (!isPaused || !strictCheck)) start(
+                            target
+                        )
+                        update(target, false)
+                        if (!isPaused && target.started && target.progress >= 1f && !level.getBlockState(target.pos).isAir) finish(
+                            target
+                        )
+                    }
+                }
+                secondary?.let { target ->
+                    update(target, true)
+                    if (!doubleBreak || !inRange(target.pos) || target.broken || target.stops > miningTicks) {
+                        if (lease?.target === target) releaseTool()
+                        secondary = null
+                    } else if (!isPaused && target.progress >= 1f) {
+                        val slot = bestTool(level.getBlockState(target.pos), target.pos, swap)
+                        if (slot == -1 || toolIsHeld(slot, swap)) target.stops++
+                        else if (autoSwitch && lease == null) acquireTool(slot, swap, target)
+                    }
+                }
+                if (!isPaused && mc.gui.screen() == null && KeybindUtils.isPressed(enderChestKey)) placeChest()
             }
-            if (!isPaused && mc.gui.screen() == null && KeybindUtils.isPressed(enderChestKey)) placeChest()
         }
         safeEventHandler<PacketEvent.Send> { event ->
             val packet = event.packet as? ServerboundPlayerActionPacket ?: return@safeEventHandler
@@ -197,10 +198,12 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
                 Action.START_DESTROY_BLOCK -> {
                     lastStart = System.nanoTime()
                     if (mode == Mode.Damage && packet.pos.y != -999) {
-                        if (grim == Grim.Disabler) sendAction(Action.STOP_DESTROY_BLOCK, packet.pos, packet.direction)
-                        if (grim == Grim.NewDisabler) sendAction(
-                            Action.START_DESTROY_BLOCK, BlockPos(0, -999, 0), Direction.UP
-                        )
+                        InteractionManager.executeInteractions {
+                            if (grim == Grim.Disabler) sendAction(Action.STOP_DESTROY_BLOCK, packet.pos, packet.direction)
+                            if (grim == Grim.NewDisabler) sendAction(
+                                Action.START_DESTROY_BLOCK, BlockPos(0, -999, 0), Direction.UP
+                            )
+                        }
                     }
                 }
 
@@ -224,7 +227,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
 
     /** Accepts explicit priorities for other mining modules; callers must run on the client thread. */
     fun mine(pos: BlockPos, face: Direction, requestedPriority: Int = priority): Boolean =
-        isEnabled && mode == Mode.Packet && runSafeOrFalse { request(pos, face, requestedPriority) }
+        isEnabled && mode == Mode.Packet && (InteractionManager.executeInteractions { request(pos, face, requestedPriority) } ?: false)
 
     internal data class MiningTargets(val primary: BlockPos?, val secondary: BlockPos?, val doubleBreak: Boolean)
 
@@ -236,7 +239,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
         return MiningTargets(primary?.pos, delayed?.pos, doubleBreak)
     }
 
-    private fun NonNullContext.request(pos: BlockPos, face: Direction, requestedPriority: Int): Boolean {
+    private fun Interactions.request(pos: BlockPos, face: Direction, requestedPriority: Int): Boolean {
         if (trackedLevel !== level) {
             clear(false)
             trackedLevel = level
@@ -256,7 +259,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
         return true
     }
 
-    private fun NonNullContext.start(target: Target) {
+    private fun Interactions.start(target: Target) {
         val state = level.getBlockState(target.pos)
         if (state.isAir && !mineAir || state.getDestroySpeed(level, target.pos) < 0f) return
         if (startRotate) rotate(target)
@@ -294,7 +297,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
         target.advance(delta, actualDelta, multiplier)
     }
 
-    private fun NonNullContext.finish(target: Target) {
+    private fun Interactions.finish(target: Target) {
         val state = level.getBlockState(target.pos)
         if (!selected(state)) return
         if (grim == Grim.Strict || grim == Grim.Time) {
@@ -376,51 +379,49 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
     private fun NonNullContext.toolIsHeld(slot: Int, action: Swap): Boolean =
         stackAt(slot, action) === player.mainHandItem
 
-    private fun NonNullContext.acquireTool(slot: Int, action: Swap, target: Target): Boolean {
+    private fun Interactions.acquireTool(slot: Int, action: Swap, target: Target): Boolean {
         if (lease != null) return false
         val selected = player.inventory.selectedSlot
         if (action == Swap.Hotbar) {
-            player.inventory.selectedSlot = slot
-            gameMode.ensureHasSentCarriedItem()
+            select(slot)
         } else {
             if (action == Swap.Inventory && player.containerMenu !== player.inventoryMenu) return false
             val menuSlot = if (action == Swap.Screen) slot else if (slot < 9) slot + 36 else slot
-            gameMode.handleContainerInput(
-                player.containerMenu.containerId, menuSlot, selected, ContainerInput.SWAP, player
+            clickSlot(
+                player.containerMenu.containerId, menuSlot, selected, ContainerInput.SWAP
             )
         }
         lease = ToolLease(slot, selected, player.containerMenu.containerId, action, target, player.tickCount)
         return true
     }
 
-    private fun NonNullContext.releaseTool() {
+    private fun Interactions.releaseTool() {
         val held = lease ?: return
         lease = null
         if (held.mode == Swap.Hotbar) {
             // A user's scroll/number-key change takes ownership of the selected slot.
             if (player.inventory.selectedSlot == held.slot) {
-                player.inventory.selectedSlot = held.selected
-                gameMode.ensureHasSentCarriedItem()
+                select(held.selected)
             }
         } else if (player.containerMenu.containerId == held.container) {
             val menuSlot = if (held.mode == Swap.Screen) held.slot else if (held.slot < 9) held.slot + 36 else held.slot
-            gameMode.handleContainerInput(held.container, menuSlot, held.selected, ContainerInput.SWAP, player)
+            clickSlot(held.container, menuSlot, held.selected, ContainerInput.SWAP)
         }
     }
 
-    private fun NonNullContext.sendAction(
+    private fun Interactions.sendAction(
         action: Action, pos: BlockPos, face: Direction, prediction: Desync = Desync.None
     ) {
         sending = true
         try {
             // Each action receives a sequence from the same handler as vanilla interactions.
-            level.blockStatePredictionHandler.startPredicting().use { handler ->
+            sendSequenced { sequence ->
                 when (prediction) {
-                    Desync.Normal -> gameMode.destroyBlock(pos)
+                    Desync.Normal -> destroy(pos)
                     Desync.SetAir -> level.removeBlock(pos, false)
                     Desync.None -> Unit
                 }
-                connection.send(ServerboundPlayerActionPacket(action, pos, face, handler.currentSequence()))
+                ServerboundPlayerActionPacket(action, pos, face, sequence)
             }
             val now = System.nanoTime()
             if (action == Action.START_DESTROY_BLOCK) lastStart = now
@@ -433,15 +434,11 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
         }
     }
 
-    private fun NonNullContext.rotate(target: Target) {
+    private fun Interactions.rotate(target: Target) {
         val rotation = RotationUtils.calculate(player.eyePosition, aim(target.pos, target.face))
-        RotationManager.setRotations(rotation, 180.0, RotationPriority.Low)
+        setRotation(rotation, 180.0, RotationPriority.Low)
         // Mining runs after the usual position send; deliver rotation before its action packet.
-        connection.send(
-            ServerboundMovePlayerPacket.Rot(
-                rotation.yaw, rotation.pitch, player.onGround(), player.horizontalCollision
-            )
-        )
+        rotate(rotation)
     }
 
     private fun aim(pos: BlockPos, face: Direction): Vec3 =
@@ -468,12 +465,12 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
         if (key == cancelKey) clear()
     }
 
-    private fun NonNullContext.abort(target: Target) {
+    private fun Interactions.abort(target: Target) {
         if (target.started && !target.broken) sendAction(Action.ABORT_DESTROY_BLOCK, target.pos, target.face)
     }
 
     private fun clear(sendAbort: Boolean = true) {
-        runSafe {
+        InteractionManager.executeInteractions {
             if (trackedLevel === level) {
                 releaseTool()
                 if (sendAbort) {
@@ -513,7 +510,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
     fun ignoreOutline(pos: BlockPos): Boolean =
         isEnabled && mode == Mode.Packet && ignoreBroken && predictedBroken.containsKey(pos)
 
-    private fun NonNullContext.placeChest() {
+    private fun Interactions.placeChest() {
         val target = primary ?: return
         if (!level.getBlockState(target.pos).canBeReplaced() || lease != null) return
         val sides = Direction.entries.map { target.pos.relative(it) to it.opposite }
@@ -538,11 +535,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
         if (!acquireTool(slot, placeSwap, target)) return
         try {
             if (placeRotate) rotate(Target(support.first, support.second, 0))
-            gameMode.useItemOn(
-                player,
-                InteractionHand.MAIN_HAND,
-                BlockHitResult(aim(support.first, support.second), support.second, support.first, false)
-            )
+            place(BlockHitResult(aim(support.first, support.second), support.second, support.first, false))
             swing.interactSwing(InteractionHand.MAIN_HAND)
         } finally {
             releaseTool()

@@ -1,6 +1,8 @@
 package com.github.epsilon.kernel.gameplay.inventory
 
 import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.managers.InteractionManager
+import com.github.epsilon.managers.InteractionManager.Interactions
 import net.minecraft.world.inventory.ContainerInput
 
 object ContainerClicks {
@@ -14,7 +16,11 @@ object ContainerClicks {
      * @param action      容器操作类型
      */
     fun NonNullContext.clickSlot(containerId: Int, slot: Int, button: Int, action: ContainerInput) {
-        gameMode.handleContainerInput(containerId, slot, button, action, player)
+        if (this is Interactions) {
+            clickSlot(containerId, slot, button, action)
+        } else {
+            InteractionManager.executeInteractions { clickSlot(containerId, slot, button, action) }
+        }
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.player
 
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
@@ -29,7 +30,7 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import kotlin.math.ceil
 
-object ChestAura : Module("Chest Aura", Category.PLAYER) {
+object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
 
     private val chests by boolSetting("Chests", true)
     private val furnaces by boolSetting("Furnaces", false)
@@ -82,7 +83,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER) {
 
             if (hasNearbyPlayer()) {
                 if (mc.gui.screen() is AbstractContainerScreen<*>) {
-                    player.closeContainer()
+                    InteractionManager.recordInteractions { closeContainer() }
                 }
                 return@safeEventHandler
             }
@@ -92,24 +93,20 @@ object ChestAura : Module("Chest Aura", Category.PLAYER) {
             val target = findTarget() ?: return@safeEventHandler
 
             val targetRotation = RotationUtils.calculate(player.eyePosition, target.hit.location)
-            RotationManager.setRotations(
-                targetRotation,
-                turnSpeed,
-                { rotation -> hitsTarget(rotation, target) },
-                RotationPriority.Lowest,
-            )
+            InteractionManager.recordInteractions {
+                setRotation(targetRotation, turnSpeed, RotationPriority.Lowest) { hitsTarget(it, target) }
+                val hit = raycastTarget(RotationManager.getRotation(), target.pos, target.throughWalls)
+                if (hit == null || hit.blockPos != target.pos) return@recordInteractions
 
-            val hit = raycastTarget(RotationManager.getRotation(), target.pos, target.throughWalls)
-            if (hit == null || hit.blockPos != target.pos) return@safeEventHandler
+                val result = place(hit)
+                if (!result.consumesAction()) return@recordInteractions
 
-            val result = gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit)
-            if (!result.consumesAction()) return@safeEventHandler
-
-            playerClickedContainers.add(target.pos)
-            clickedContainers.add(target.pos)
-            opening = true
-            openingStartedAt = System.currentTimeMillis()
-            SwingMode.of(swing).interactSwing(InteractionHand.MAIN_HAND)
+                playerClickedContainers.add(target.pos)
+                clickedContainers.add(target.pos)
+                opening = true
+                openingStartedAt = System.currentTimeMillis()
+                SwingMode.of(swing).interactSwing(InteractionHand.MAIN_HAND)
+            }
         }
 
         safeEventHandler<PacketEvent.Send> { event ->
