@@ -673,7 +673,26 @@
           "normal": "普通",
           "silent": "静默"
         },
-        "swing hand": "挥手"
+        "swing hand": "挥手",
+        "status": {
+          "no_armor": "%s未找到已装备的经验修补护甲。",
+          "low_health": "生命值过低，%s已停止。",
+          "players_nearby": "有其他玩家靠得太近，%s已停止。",
+          "lethal_crystal": "附近的末影水晶可能造成致命伤害，%s已停止。",
+          "no_bottles": "快捷栏和副手都没有经验瓶，%s已停止。",
+          "finished": "%s已达到目标耐久。",
+          "not_in_hole": "当前位于洞外，%s已停止。",
+          "no_space": "%s需要空槽存放已修好的护甲。"
+        },
+        "take off armor": "自动脱甲",
+        "min health": "最低生命值",
+        "target durability": "目标耐久（%）",
+        "take off in hole": "仅在洞内脱甲",
+        "use crafting slot": "使用合成槽",
+        "slow threshold": "减速阈值",
+        "fast throw": "连投瓶数",
+        "min delay": "最短间隔（毫秒）",
+        "max delay": "最长间隔（毫秒）"
       },
       "auto totem": {
         "_value": "自动图腾",

@@ -673,7 +673,26 @@
           "normal": "Normal",
           "silent": "Silent"
         },
-        "swing hand": "Swing Hand"
+        "swing hand": "Swing Hand",
+        "status": {
+          "no_armor": "%s found no equipped armor with Mending.",
+          "low_health": "%s stopped because your health is too low.",
+          "players_nearby": "%s stopped because another player is too close.",
+          "lethal_crystal": "%s stopped because a nearby end crystal could deal lethal damage.",
+          "no_bottles": "%s found no experience bottles in the hotbar or offhand.",
+          "finished": "%s reached the target durability.",
+          "not_in_hole": "%s stopped because you are outside a hole.",
+          "no_space": "%s needs an empty slot for the repaired armor."
+        },
+        "take off armor": "Take Off Armor",
+        "min health": "Minimum Health",
+        "target durability": "Target Durability (%)",
+        "take off in hole": "Take Off Only in a Hole",
+        "use crafting slot": "Use Crafting Slots",
+        "slow threshold": "Slowdown Threshold",
+        "fast throw": "Bottles per Burst",
+        "min delay": "Minimum Delay (ms)",
+        "max delay": "Maximum Delay (ms)"
       },
       "auto totem": {
         "_value": "Auto Totem",

@@ -13,6 +13,7 @@ import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swapBack
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.combat.AutoMend
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.core.component.DataComponents
@@ -65,6 +66,9 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER) {
 
     init {
         safeEventHandler<ClientTickEvent.Pre> {
+            // Let Auto Mend keep repaired pieces unequipped while it works on the remaining armor.
+            if (AutoMend.isManagingArmor) return@safeEventHandler
+
             val screen = mc.gui.screen()
             if (screen != null &&
                 pauseInventory &&
