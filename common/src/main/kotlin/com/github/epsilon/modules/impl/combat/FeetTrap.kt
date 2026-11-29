@@ -5,11 +5,14 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
+import com.github.epsilon.events.impl.Render3DEvent
+import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.swap
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.movement.Blink
@@ -28,6 +31,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.CollisionContext
 import net.minecraft.world.phys.shapes.VoxelShape
+import java.awt.Color
 import kotlin.math.floor
 
 object FeetTrap : Module("Feet Trap", Category.COMBAT) {
@@ -94,6 +98,12 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
     private val disableOnDeath by boolSetting("Disable On Death", true)
     private val placeSwingHand by boolSetting("Place Swing Hand", true)
     private val attackSwingHand by boolSetting("Attack Swing Hand", true)
+    private val render by boolSetting("Render", true)
+    private val fade by boolSetting("Fade", true, { render })
+    private val fadeTime by intSetting("Fade Time", 500, 0..3000, 50, { render })
+    private val shrink by boolSetting("Shrink", false, { render })
+    private val sideColor by colorSetting("Side Color", Color(255, 183, 197, 100), visible = { render })
+    private val lineColor by colorSetting("Line Color", Color(255, 105, 180), visible = { render })
 
     private val miners = mutableMapOf<Int, Mining>()
     private var localMining: BlockPos? = null
@@ -109,8 +119,9 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
     private var calculationDelay = 0
     private var placedThisTick = 0
     private var previousY: Double? = null
-
     private val horizontal = listOf(Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST)
+
+    private val renderBoxes: MutableList<RenderInfo> = ArrayList()
 
     init {
         onEnable {
@@ -123,6 +134,48 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
 
         onDisable {
             clear()
+        }
+
+        handler<Render3DEvent>(alwaysListening = true) {
+            if (!render || renderBoxes.isEmpty()) return@handler
+
+            val time = System.currentTimeMillis()
+            val fadeMillis = fadeTime.toLong()
+
+            renderBoxes.removeAll { box -> time - box.startTime > fadeMillis }
+
+            for (box in renderBoxes) {
+                val progress = ((time - box.startTime).toFloat() / fadeMillis).coerceIn(0.0f, 1.0f)
+
+                val remainingProgress = (1.0f - Easing.EASE_IN_OUT_EXPO.function.apply(progress)).coerceIn(0.0f, 1.0f)
+                val scale = if (box.shrink) remainingProgress.toDouble() else 1.0
+                val alphaFactor = if (box.fade) remainingProgress else 1.0f
+
+                val boxSideColor = box.sideColor
+                val boxLineColor = box.lineColor
+
+                val side = Color(
+                    boxSideColor.red, boxSideColor.green, boxSideColor.blue,
+                    (boxSideColor.alpha * alphaFactor).toInt()
+                )
+                val line = Color(
+                    boxLineColor.red, boxLineColor.green, boxLineColor.blue,
+                    (boxLineColor.alpha * alphaFactor).toInt()
+                )
+
+                var renderBox = box.aabb
+                if (box.shrink) {
+                    renderBox = AABB.ofSize(
+                        renderBox.center,
+                        renderBox.xsize * scale,
+                        renderBox.ysize * scale,
+                        renderBox.zsize * scale
+                    )
+                }
+
+                Render3DScheduler.addFilledBox(renderBox, side)
+                Render3DScheduler.addOutlineBox(renderBox, line)
+            }
         }
 
         safeEventHandler<PlayerTickEvent.Pre>(priority = EventPriority.HIGH) {
@@ -389,6 +442,18 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
                     if (!gameMode.useItemOn(player, hand, blockHit).consumesAction()) return@withRotation false
                 }
                 SwingMode.of(placeSwingHand).interactSwing(hand)
+                if (render) {
+                    renderBoxes.add(
+                        RenderInfo(
+                            AABB(pos),
+                            lineColor,
+                            sideColor,
+                            System.currentTimeMillis(),
+                            fade,
+                            shrink
+                        )
+                    )
+                }
                 true
             }.let { return it }
         } finally {
@@ -520,4 +585,13 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
         }.minByOrNull { eye.distanceToSqr(it.location) }
 
     private data class Mining(val pos: BlockPos, val started: Long, val completed: Boolean)
+
+    private data class RenderInfo(
+        val aabb: AABB,
+        val lineColor: Color,
+        val sideColor: Color,
+        val startTime: Long,
+        val fade: Boolean,
+        val shrink: Boolean,
+    )
 }

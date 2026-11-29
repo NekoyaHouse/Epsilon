@@ -88,8 +88,8 @@ Within each flush, explicit layers sort ascending; submissions within a layer pr
 trees expanded at their insertion point. Viewports follow the same rule and submit through the host batch. Primitive
 types and textures never override this order. Antialiased rectangles, rounded rectangles, outlines and chevron triangles
 share the shape pipeline. `Rect`, `RectVerticalGradient` and `RectHorizontalGradient` with `antialias = false` use
-`RectRenderer` to draw adjacent rectangles without fading their shared edges. Module List uses this for its row backgrounds
-and side gradients to avoid seams. Text, textures and effects use their own pipelines. Only adjacent ranges
+`RectRenderer` to draw adjacent rectangles without fading their shared edges. Module List uses this for its row
+backgrounds and side gradients to avoid seams. Text, textures and effects use their own pipelines. Only adjacent ranges
 with compatible pipeline, geometry page, resources, uniforms and scissor can batch. Ordinary AA/non-AA text allows up to
 eight atlas/sampler pairs in one run; a per-range instance attribute selects the atlas without changing glyph order. A
 ninth pair starts another run. Blur/glitch text and arbitrary textures retain their existing resource boundaries. No

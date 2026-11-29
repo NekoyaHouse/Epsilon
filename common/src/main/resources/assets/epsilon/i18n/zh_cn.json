@@ -405,7 +405,13 @@
         "disable on jump": "跳跃时禁用",
         "disable on death": "死亡时禁用",
         "place swing hand": "放置时挥手",
-        "attack swing hand": "攻击时挥手"
+        "attack swing hand": "攻击时挥手",
+        "render": "渲染",
+        "fade": "淡出",
+        "fade time": "淡出时间",
+        "shrink": "收缩",
+        "side color": "填充颜色",
+        "line color": "描边颜色"
       },
       "auto trap": {
         "no_block_found": "未找到所选的困人方块"
@@ -669,7 +675,13 @@
         "disable on jump": "跳跃时禁用",
         "disable on death": "死亡时禁用",
         "place swing hand": "放置时挥手",
-        "attack swing hand": "攻击时挥手"
+        "attack swing hand": "攻击时挥手",
+        "render": "渲染",
+        "fade": "淡出",
+        "fade time": "淡出时间",
+        "shrink": "收缩",
+        "side color": "填充颜色",
+        "line color": "描边颜色"
       },
       "auto mend": {
         "_value": "自动修补",

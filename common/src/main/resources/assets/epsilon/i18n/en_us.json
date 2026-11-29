@@ -405,7 +405,13 @@
         "disable on jump": "Disable On Jump",
         "disable on death": "Disable On Death",
         "place swing hand": "Place Swing Hand",
-        "attack swing hand": "Attack Swing Hand"
+        "attack swing hand": "Attack Swing Hand",
+        "render": "Render",
+        "fade": "Fade",
+        "fade time": "Fade Time",
+        "shrink": "Shrink",
+        "side color": "Side Color",
+        "line color": "Line Color"
       },
       "auto trap": {
         "no_block_found": "No selected trap blocks found"
@@ -669,7 +675,13 @@
         "disable on jump": "Disable On Jump",
         "disable on death": "Disable On Death",
         "place swing hand": "Place Swing Hand",
-        "attack swing hand": "Attack Swing Hand"
+        "attack swing hand": "Attack Swing Hand",
+        "render": "Render",
+        "fade": "Fade",
+        "fade time": "Fade Time",
+        "shrink": "Shrink",
+        "side color": "Side Color",
+        "line color": "Line Color"
       },
       "auto mend": {
         "_value": "Auto Mend",

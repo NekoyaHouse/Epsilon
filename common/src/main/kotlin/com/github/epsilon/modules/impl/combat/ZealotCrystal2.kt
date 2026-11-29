@@ -3,15 +3,7 @@ package com.github.epsilon.modules.impl.combat
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientEntityEvent
-import com.github.epsilon.events.impl.ClientLoopEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.LevelUpdateEvent
-import com.github.epsilon.events.impl.PacketEvent
-import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.events.impl.Render2DEvent
-import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.events.impl.RespawnEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
@@ -34,25 +26,12 @@ import com.github.epsilon.settings.group
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.core.component.DataComponents
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
-import net.minecraft.network.protocol.game.ClientboundBlockChangedAckPacket
-import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket
-import net.minecraft.network.protocol.game.ClientboundExplodePacket
-import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket
-import net.minecraft.network.protocol.game.ServerboundAttackPacket
-import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
-import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket
-import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket
-import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket
+import net.minecraft.network.protocol.game.*
 import net.minecraft.tags.ItemTags
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.effect.MobEffects
-import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.EntityTypes
-import net.minecraft.world.entity.EquipmentSlot
-import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.Mob
+import net.minecraft.world.entity.*
 import net.minecraft.world.entity.ai.attributes.AttributeInstance
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal
@@ -74,6 +53,47 @@ import net.minecraft.world.phys.shapes.Shapes
 import net.minecraft.world.phys.shapes.VoxelShape
 import java.awt.Color
 import java.util.Locale
+import kotlin.collections.ArrayDeque
+import kotlin.collections.ArrayList
+import kotlin.collections.HashMap
+import kotlin.collections.LinkedHashMap
+import kotlin.collections.List
+import kotlin.collections.MutableList
+import kotlin.collections.Set
+import kotlin.collections.all
+import kotlin.collections.any
+import kotlin.collections.asSequence
+import kotlin.collections.average
+import kotlin.collections.component1
+import kotlin.collections.component2
+import kotlin.collections.contains
+import kotlin.collections.emptyList
+import kotlin.collections.emptySet
+import kotlin.collections.filter
+import kotlin.collections.first
+import kotlin.collections.firstOrNull
+import kotlin.collections.fold
+import kotlin.collections.forEach
+import kotlin.collections.getOrPut
+import kotlin.collections.indexOfFirst
+import kotlin.collections.isNotEmpty
+import kotlin.collections.listOf
+import kotlin.collections.listOfNotNull
+import kotlin.collections.map
+import kotlin.collections.mapNotNull
+import kotlin.collections.maxByOrNull
+import kotlin.collections.maxOfOrNull
+import kotlin.collections.maxWithOrNull
+import kotlin.collections.minByOrNull
+import kotlin.collections.minWithOrNull
+import kotlin.collections.none
+import kotlin.collections.orEmpty
+import kotlin.collections.plus
+import kotlin.collections.removeAll
+import kotlin.collections.set
+import kotlin.collections.sortedBy
+import kotlin.collections.sortedByDescending
+import kotlin.collections.take
 import kotlin.math.abs
 
 object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
@@ -255,7 +275,11 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
 
     private val swingMode by enumSetting("Swing Mode", SwingMode.Both).group(render)
     private val swingHand by enumSetting("Swing Hand", SwingHand.MainHand).group(render)
-    private val crystalRenderColor by colorSetting("Crystal Render Color", Color(255, 140, 180), allowAlpha = false).group(render)
+    private val crystalRenderColor by colorSetting(
+        "Crystal Render Color",
+        Color(255, 140, 180),
+        allowAlpha = false
+    ).group(render)
     private val filledAlpha by intSetting("Filled Alpha", 63, 0..255, 1).group(render)
     private val outlineAlpha by intSetting("Outline Alpha", 200, 0..255, 1).group(render)
     private val targetDamage by boolSetting("Target Damage", true).group(render)
@@ -412,7 +436,8 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
                 predictedAttack = null
                 if (prediction.id == crystal.id && time < prediction.expires) {
                     // Suppress the spawn-triggered attack briefly while waiting for the server to break this crystal.
-                    attackedCrystals[crystal.id] = CrystalAttack(crystal.position(), time + PACKET_BREAK_RETRY_MS, predicted = true)
+                    attackedCrystals[crystal.id] =
+                        CrystalAttack(crystal.position(), time + PACKET_BREAK_RETRY_MS, predicted = true)
                 }
             }
             if (!bbtt && packetBreak != BreakMode.Off) packetCrystals[crystal] = time
@@ -448,7 +473,9 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
         handler<PacketEvent.Send>(EventPriority.LOWEST) { event ->
             if (!mc.isSameThread) return@handler
             when (val packet = event.packet) {
-                is ServerboundUseItemOnPacket -> if (packet.hitResult === expectedPlacementHit) placementPacketEvent = event
+                is ServerboundUseItemOnPacket -> if (packet.hitResult === expectedPlacementHit) placementPacketEvent =
+                    event
+
                 is ServerboundSetCarriedItemPacket -> if (!event.isCancelled && selectedSlot != packet.slot) {
                     selectedSlot = packet.slot
                     lastSwap = now()
@@ -485,12 +512,12 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
             val pending = pendingAttack
             if (pending != null
                 && (time >= pending.expires
-                    || !pending.crystal.isAlive
-                    || level.getEntity(pending.crystal.id) !== pending.crystal
-                    || pending.slot != player.inventory.selectedSlot
-                    || !pending.choice.target.entity.isAlive
-                    || antiWeakness == SwitchMode.Off
-                    || breakMode == BreakMode.Off && (bbtt || packetBreak == BreakMode.Off))
+                        || !pending.crystal.isAlive
+                        || level.getEntity(pending.crystal.id) !== pending.crystal
+                        || pending.slot != player.inventory.selectedSlot
+                        || !pending.choice.target.entity.isAlive
+                        || antiWeakness == SwitchMode.Off
+                        || breakMode == BreakMode.Off && (bbtt || packetBreak == BreakMode.Off))
             ) {
                 releasePendingAttack()
             }
@@ -581,6 +608,7 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
         HudInfo.Damage -> (plan?.basePlacement ?: plan?.placement)?.let {
             damageText(it, target = true, self = true)
         } ?: "0.0 / 0.0"
+
         HudInfo.CalculationTime -> String.format(
             Locale.ROOT,
             "%.2f ms",
@@ -621,11 +649,11 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
 
     private fun NonNullContext.canAct(): Boolean =
         player.isAlive
-            && !player.isSpectator
-            && !player.isPassenger
-            && !mc.isPaused
-            && mc.gui.screen() == null
-            && (!eatingPause || !isEating())
+                && !player.isSpectator
+                && !player.isPassenger
+                && !mc.isPaused
+                && mc.gui.screen() == null
+                && (!eatingPause || !isEating())
 
     private fun NonNullContext.rememberBlockUpdate(pos: BlockPos) {
         val range = (if (basePlaceEnabled) maxOf(placeRange, basePlaceRange) else placeRange) + 2
@@ -683,12 +711,12 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
         val packetAttack = findPacketAttack(current, time)
         val attack = current.attack?.takeIf {
             breakMode != BreakMode.Off
-                && time - lastBreak >= breakDelay
-                && (it.action as Action.Break).crystal.id !in attackedCrystals
+                    && time - lastBreak >= breakDelay
+                    && (it.action as Action.Break).crystal.id !in attackedCrystals
         }
         val place = current.placement?.takeIf {
             placeMode != PlaceMode.Off
-                && (time - lastPlace >= placeDelay || time < replaceUntil && packetPlace.onRemove)
+                    && (time - lastPlace >= placeDelay || time < replaceUntil && packetPlace.onRemove)
         }
         val base = current.basePlacement?.takeIf { canPlaceBase() }
         val continuing = persistentRotation?.action
@@ -743,27 +771,28 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
         val rangeSquared = targetRange * targetRange
         return level.getEntitiesOfClass(LivingEntity::class.java, player.boundingBox.inflate(targetRange)) { entity ->
             entity !== player
-                && entity !== cameraEntity
-                && entity.isAlive
-                && player.distanceToSqr(entity) <= rangeSquared
-                && when (entity) {
-                    is Player -> players
+                    && entity !== cameraEntity
+                    && entity.isAlive
+                    && player.distanceToSqr(entity) <= rangeSquared
+                    && when (entity) {
+                is Player -> players
                         && !entity.isCreative
                         && !entity.isSpectator
                         && !FriendManager.isFriend(entity)
-                    is Mob -> if (entity.type.category.isFriendly) animals else mobs
-                    else -> false
-                }
+
+                is Mob -> if (entity.type.category.isFriendly) animals else mobs
+                else -> false
+            }
         }.sortedBy { player.distanceToSqr(it) }.take(maxTargets).map { entity ->
             val health = totalHealth(entity)
             val speed = entity.position().distanceTo(Vec3(entity.xo, entity.yo, entity.zo)) * 20
             val lowArmor = DamageUtils.armorSlots.any { slot ->
                 val stack = entity.getItemBySlot(slot)
                 stack.isDamageableItem
-                    && (stack.maxDamage - stack.damageValue) * 100.0 / stack.maxDamage <= forcePlaceArmor
+                        && (stack.maxDamage - stack.damageValue) * 100.0 / stack.maxDamage <= forcePlaceArmor
             }
             val force = (forcePlaceWhileSwording || !player.mainHandItem.`is`(ItemTags.SWORDS))
-                && (health <= forcePlaceHealth || speed >= forcePlaceMotion || lowArmor)
+                    && (health <= forcePlaceHealth || speed >= forcePlaceMotion || lowArmor)
             Target(entity, predictBounds(entity), health, force)
         }
     }
@@ -806,7 +835,7 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
             val blockers = level.getEntities(null as Entity?, box)
             if (blockers.any {
                     it !is EndCrystal
-                        || !spamPlace && (placeMode == PlaceMode.Multi || weapon == null
+                            || !spamPlace && (placeMode == PlaceMode.Multi || weapon == null
                             || !canBreak(it, weapon) || breakAim(it) == null)
                 }) continue
             val hit = placementHit(pos) ?: continue
@@ -825,12 +854,12 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
 
     private fun NonNullContext.canPlaceBase(): Boolean =
         basePlaceEnabled
-            && placeMode != PlaceMode.Off
-            && pendingBase == null
-            && !player.isUsingItem
-            && (lastBasePlaceTick?.let { player.tickCount - it >= basePlaceDelay } ?: true)
-            && (crystalHand() != null || crystalSlot() != null)
-            && (obsidianHand() != null || obsidianSlot() != null)
+                && placeMode != PlaceMode.Off
+                && pendingBase == null
+                && !player.isUsingItem
+                && (lastBasePlaceTick?.let { player.tickCount - it >= basePlaceDelay } ?: true)
+                && (crystalHand() != null || crystalSlot() != null)
+                && (obsidianHand() != null || obsidianSlot() != null)
 
     private fun baseDamageGain(time: Long): Double = when {
         KeybindUtils.isPressed(basePlaceKey) -> basePlaceManualGain
@@ -859,8 +888,8 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
             if (crystalBox.intersects(damage.predictedSelf) || blockBox.intersects(damage.predictedSelf)) continue
             val candidates = targets.filter {
                 it.bounds.distanceToSqr(center) < 144
-                    && !crystalBox.intersects(it.bounds)
-                    && !blockBox.intersects(it.bounds)
+                        && !crystalBox.intersects(it.bounds)
+                        && !blockBox.intersects(it.bounds)
             }
             if (candidates.isEmpty()) continue
             val hit = baseHit(pos) ?: continue
@@ -873,11 +902,15 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
 
     private fun NonNullContext.canBuildBaseAt(pos: BlockPos, center: Vec3): Boolean =
         withinRange(Vec3.atCenterOf(pos), basePlaceRange, RangeMode.Eyes)
-            && withinRange(center, placeRange, placeRangeMode)
-            && hasCrystalSpace(pos)
-            && level.getBlockState(pos).canBeReplaced()
-            && level.isUnobstructed(Blocks.OBSIDIAN.defaultBlockState(), pos, CollisionContext.placementContext(player))
-            && level.getEntities(null as Entity?, placingBox(pos, center)).isEmpty()
+                && withinRange(center, placeRange, placeRangeMode)
+                && hasCrystalSpace(pos)
+                && level.getBlockState(pos).canBeReplaced()
+                && level.isUnobstructed(
+            Blocks.OBSIDIAN.defaultBlockState(),
+            pos,
+            CollisionContext.placementContext(player)
+        )
+                && level.getEntities(null as Entity?, placingBox(pos, center)).isEmpty()
 
     private fun NonNullContext.baseHit(pos: BlockPos): BlockHitResult? {
         val eye = player.eyePosition
@@ -900,7 +933,7 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
                 val hit = clip(bounds.move(support).center.add(offset))
                 hit.takeIf {
                     it.type == HitResult.Type.BLOCK && it.blockPos == support && it.direction == face
-                        && eye.distanceToSqr(it.location) <= range * range
+                            && eye.distanceToSqr(it.location) <= range * range
                 }
             }.minByOrNull { eye.distanceToSqr(it.location) }
         }.minByOrNull { eye.distanceToSqr(it.location) }
@@ -937,7 +970,8 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
         if (mode == BreakMode.Target && !blocking) return null
         val aim = breakAim(crystal) ?: return null
         val choices = ArrayList<Choice>()
-        val candidates = if (blocking || mode == BreakMode.All) listOf(placement?.target ?: targets.first()) else targets
+        val candidates =
+            if (blocking || mode == BreakMode.All) listOf(placement?.target ?: targets.first()) else targets
         score(Action.Break(crystal), aim, candidates, damage, choices, bypassDamage = blocking || mode == BreakMode.All)
         return best(choices)
     }
@@ -994,9 +1028,9 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
             )
             if (damage < minimumBaseDamage) continue
             val lethal = lethalOverride
-                && target.entity.hurtTime == 0
-                && damage > target.health + lethalThreshold
-                && self <= lethalMaxSelfDamage
+                    && target.entity.hurtTime == 0
+                    && damage > target.health + lethalThreshold
+                    && self <= lethalMaxSelfDamage
             val minimum = when {
                 target.force -> forcePlaceMinDamage
                 placing -> placeMinDamage
@@ -1023,8 +1057,8 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
         val best = choices.maxWithOrNull(order) ?: return null
         return choices.asSequence().filter {
             best.targetDamage - it.targetDamage <= safeTargetLoss
-                && best.selfDamage - it.selfDamage >= safeSelfGain
-                && it.selfDamage < best.selfDamage
+                    && best.selfDamage - it.selfDamage >= safeSelfGain
+                    && it.selfDamage < best.selfDamage
         }.minWithOrNull(compareBy<Choice> { it.selfDamage }.thenByDescending { it.targetDamage }) ?: best
     }
 
@@ -1076,13 +1110,13 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
 
     private fun NonNullContext.canBreak(crystal: EndCrystal, weapon: ItemStack): Boolean =
         crystal.isAlive
-            && (!crystal.isInvulnerable || player.isCreative)
-            && (!bbtt || crystalAge(crystal) >= bbttFactor)
-            && level.getEntity(crystal.id) === crystal
-            && level.worldBorder.isWithinBounds(crystal.blockPosition())
-            && withinRange(crystal.position(), breakRange, breakRangeMode)
-            && player.isWithinAttackRange(weapon, crystal.boundingBox, 0.0)
-            && !player.cannotAttackWithItem(weapon, 0)
+                && (!crystal.isInvulnerable || player.isCreative)
+                && (!bbtt || crystalAge(crystal) >= bbttFactor)
+                && level.getEntity(crystal.id) === crystal
+                && level.worldBorder.isWithinBounds(crystal.blockPosition())
+                && withinRange(crystal.position(), breakRange, breakRangeMode)
+                && player.isWithinAttackRange(weapon, crystal.boundingBox, 0.0)
+                && !player.cannotAttackWithItem(weapon, 0)
 
     private fun crystalAge(crystal: EndCrystal): Long {
         val time = now()
@@ -1236,9 +1270,10 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
 
         if (!seededEntityIds) {
             // Spawns are observed on the main thread. Seed from existing entities when enabled mid-session.
-            highestObservedEntityId = level.entitiesForRendering().fold(maxOf(highestObservedEntityId, player.id)) { id, entity ->
-                maxOf(id, entity.id)
-            }
+            highestObservedEntityId =
+                level.entitiesForRendering().fold(maxOf(highestObservedEntityId, player.id)) { id, entity ->
+                    maxOf(id, entity.id)
+                }
             seededEntityIds = true
         }
         // The server allocates increasing IDs globally, so an unseen spawn can invalidate this guess.
@@ -1465,7 +1500,7 @@ object ZealotCrystal2 : Module("Zealot Crystal++", Category.COMBAT) {
         if (player.containerMenu !== player.inventoryMenu || !player.inventoryMenu.carried.isEmpty) return null
         val destination = if (method == SwitchMethod.Pick) inventory.suitableHotbarSlot else original
         val move = method == SwitchMethod.Move
-            && !ItemStack.isSameItemSameComponents(inventory.getItem(slot), inventory.getItem(destination))
+                && !ItemStack.isSameItemSameComponents(inventory.getItem(slot), inventory.getItem(destination))
         if (destination != slot) swapHotbarItems(slot, destination, move)
         inventory.selectedSlot = destination
         return {

@@ -161,7 +161,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
     private val swingHand by boolSetting("Swing Hand", true)
     private val render by boolSetting("Render", true)
     private val fade by boolSetting("Fade", true, { render })
-    private val fadeTime by intSetting("Fade Time", 500, 0..3000, 50, { render && fade })
+    private val fadeTime by intSetting("Fade Time", 500, 0..3000, 50, { render })
     private val shrink by boolSetting("Shrink", false, { render })
     private val sideColor by colorSetting("Side Color", Color(255, 183, 197, 100), visible = { render })
     private val lineColor by colorSetting("Line Color", Color(255, 105, 180), visible = { render })
@@ -219,13 +219,9 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
             for (box in renderBoxes) {
                 val progress = ((time - box.startTime).toFloat() / fadeMillis).coerceIn(0.0f, 1.0f)
 
-                var scale = 1.0
-                if (box.shrink) {
-                    scale = 1.0 - Easing.EASE_IN_OUT_EXPO.function.apply(progress)
-                    if (scale < 0) scale = 0.0
-                }
-
-                val alphaFactor = if (box.fade) (1.0f - progress).coerceIn(0.0f, 1.0f) else 1.0f
+                val remainingProgress = (1.0f - Easing.EASE_IN_OUT_EXPO.function.apply(progress)).coerceIn(0.0f, 1.0f)
+                val scale = if (box.shrink) remainingProgress.toDouble() else 1.0
+                val alphaFactor = if (box.fade) remainingProgress else 1.0f
 
                 val boxSideColor = box.sideColor
                 val boxLineColor = box.lineColor

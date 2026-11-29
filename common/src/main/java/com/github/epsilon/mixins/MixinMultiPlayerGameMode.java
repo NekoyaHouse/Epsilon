@@ -1,9 +1,9 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.events.impl.*;
+import com.github.epsilon.modules.impl.combat.SpeedMine;
 import com.github.epsilon.modules.impl.player.BreakCooldown;
 import com.github.epsilon.modules.impl.player.Disabler;
-import com.github.epsilon.modules.impl.combat.SpeedMine;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
