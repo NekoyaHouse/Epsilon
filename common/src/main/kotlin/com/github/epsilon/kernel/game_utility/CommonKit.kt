@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.core.RegistryAccess
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.Registries
+import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceKey
 import net.minecraft.util.Prediction
 import net.minecraft.world.item.Item
@@ -45,17 +46,17 @@ internal object CommonKit {
         val contents = listOf(
             gear(
                 Items.NETHERITE_HELMET,
-                Enchantments.PROTECTION to 4, Enchantments.THORNS to 3,
+                Enchantments.PROTECTION to 4,
                 Enchantments.RESPIRATION to 3, Enchantments.AQUA_AFFINITY to 1,
             ),
-            gear(Items.NETHERITE_CHESTPLATE, Enchantments.PROTECTION to 4, Enchantments.THORNS to 3),
+            gear(Items.NETHERITE_CHESTPLATE, Enchantments.PROTECTION to 4),
             gear(
                 Items.NETHERITE_LEGGINGS,
-                Enchantments.BLAST_PROTECTION to 4, Enchantments.THORNS to 3, Enchantments.SWIFT_SNEAK to 3,
+                Enchantments.BLAST_PROTECTION to 4, Enchantments.SWIFT_SNEAK to 3,
             ),
             gear(
                 Items.NETHERITE_BOOTS,
-                Enchantments.PROTECTION to 4, Enchantments.THORNS to 3,
+                Enchantments.PROTECTION to 4,
                 Enchantments.FEATHER_FALLING to 4, Enchantments.DEPTH_STRIDER to 3, Enchantments.SOUL_SPEED to 3,
             ),
             ItemStack(Items.TOTEM_OF_UNDYING),
@@ -89,7 +90,8 @@ internal object CommonKit {
             ItemStack(Items.EXPERIENCE_BOTTLE, 64),
         )
 
-        return ItemStack(Items.SHULKER_BOX).apply {
+        return ItemStack(Items.DYED_SHULKER_BOX.blue()).apply {
+            set(DataComponents.CUSTOM_NAME, Component.literal("Epsilon Common Kit"))
             set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents))
         }
     }
