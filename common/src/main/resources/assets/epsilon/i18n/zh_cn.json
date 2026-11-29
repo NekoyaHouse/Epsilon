@@ -821,6 +821,7 @@
       },
       "pop counter": {
         "_value": "爆图腾计数",
+        "ignore self": "忽略自身",
         "chat": "聊天栏通知",
         "notification hud": "HUD 通知",
         "message": {

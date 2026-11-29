@@ -821,6 +821,7 @@
       },
       "pop counter": {
         "_value": "Pop Counter",
+        "ignore self": "Ignore Self",
         "chat": "Chat",
         "notification hud": "Notification HUD",
         "message": {

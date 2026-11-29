@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player
 import com.github.epsilon.assets.i18n.EpsilonTranslations.PopCounter as PopCounterTranslations
 
 object PopCounter : Module("Pop Counter", Category.COMBAT) {
+    private val ignoreSelf by boolSetting("Ignore Self", true)
     private val chat by boolSetting("Chat", true)
     private val notificationHud by boolSetting("Notification HUD", true)
 
@@ -30,6 +31,7 @@ object PopCounter : Module("Pop Counter", Category.COMBAT) {
     }
 
     private fun notify(player: Player, count: Int, translation: TranslateComponent, mode: NotificationMode) {
+        if (ignoreSelf && player === mc.player) return
         if (!chat && !notificationHud) return
         val hash = "$name-${player.uuid}-PopCounter".hashCode()
         val countColor = if (mode == NotificationMode.Warning) ChatFormatting.RED else ChatFormatting.GOLD
