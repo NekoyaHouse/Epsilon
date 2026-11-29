@@ -376,10 +376,10 @@
           "always": "始终"
         },
         "rotate": "转头",
-        "rotation mode": {
-          "_value": "转头模式",
-          "bbtt": "BBTT",
-          "grim": "Grim"
+        "c03 mode": {
+          "_value": "C03 发包模式",
+          "posrot": "位置与转向（PosRot）",
+          "rot": "仅转向（Rot）"
         },
         "place range": "放置范围",
         "protect": "保护",
@@ -667,10 +667,10 @@
           "always": "始终"
         },
         "rotate": "转头",
-        "rotation mode": {
-          "_value": "转头模式",
-          "bbtt": "BBTT",
-          "grim": "Grim"
+        "c03 mode": {
+          "_value": "C03 发包模式",
+          "posrot": "位置与转向（PosRot）",
+          "rot": "仅转向（Rot）"
         },
         "place range": "放置范围",
         "protect": "保护",
@@ -888,15 +888,19 @@
           "_value": "转头模式",
           "off": "关闭",
           "silent": "静默转头",
-          "persistentsilent": "持续静默转头",
           "c03snap": "发包转头（C03Snap）"
+        },
+        "c03 mode": {
+          "_value": "C03 发包模式",
+          "posrot": "位置与转向（PosRot）",
+          "rot": "仅转向（Rot）"
         },
         "yaw speed": "转向速度",
         "place rotation range": "放置转向容差",
         "break rotation range": "引爆转向容差",
         "place rotation bounding box grow": "放置瞄准箱扩张",
         "update delay": "计算延迟（毫秒）",
-        "global delay": "计算循环延迟（纳秒）",
+        "global delay": "计算与执行循环延迟（纳秒）",
         "assume instant mine": "将预判挖除方块视为空气",
         "no suicide": "最低保留生命值",
         "wall range": "隔墙距离",
@@ -993,6 +997,9 @@
           "smart": "智能",
           "all": "全部水晶"
         },
+        "instant delay": "生成即敲延迟（毫秒）",
+        "attack timeout": "攻击重试超时（毫秒）",
+        "attack limit": "单个水晶攻击次数上限",
         "id predict": "实体 ID 预测",
         "own timeout": "生成确认超时（毫秒）",
         "anti weakness": {
@@ -1321,6 +1328,11 @@
         "auto switch": "副目标自动切换",
         "start rotate": "开始时转向",
         "end rotate": "完成时转向",
+        "c03 mode": {
+          "_value": "C03 发包模式",
+          "posrot": "位置与转向（PosRot）",
+          "rot": "仅转向（Rot）"
+        },
         "mine air": "允许空气目标",
         "check ground": "计算离地惩罚",
         "check fly": "计算飞行惩罚",
@@ -1587,6 +1599,11 @@
         "blacklisted blocks": "黑名单方块",
         "toggle on teleport": "传送时切换",
         "self rescue": "自救",
+        "self rescue c03 mode": {
+          "_value": "自救 C03 发包模式",
+          "posrot": "位置与转向（PosRot）",
+          "rot": "仅转向（Rot）"
+        },
         "mode": {
           "_value": "模式",
           "tellybridge": "Telly桥",
@@ -1608,6 +1625,11 @@
           "hypixel": "Hypixel",
           "heypixel": "布吉岛",
           "packet": "发包"
+        },
+        "c03 mode": {
+          "_value": "C03 发包模式",
+          "posrot": "位置与转向（PosRot）",
+          "rot": "仅转向（Rot）"
         },
         "raytrace mode": {
           "_value": "射线追踪模式",

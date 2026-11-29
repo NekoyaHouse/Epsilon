@@ -8,6 +8,7 @@ import com.github.epsilon.kernel.state.getValue
 import com.github.epsilon.kernel.state.mutableStateOf
 import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.managers.NotificationManager
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.SettingHost
@@ -17,6 +18,8 @@ import net.minecraft.client.Minecraft
 open class Module(
     val name: String,
     val category: Category?,
+    /** Higher values dispatch recorded interactions first. */
+    val modulePriority: Int = -1,
 ) : ListenerOwner(), SettingHost {
 
     enum class BindMode {
@@ -32,6 +35,9 @@ open class Module(
     private val disableCallbacks = ArrayList<() -> Unit>()
 
     private val enabledState = mutableStateOf(false)
+    @Volatile
+    internal var interactionActivation = Any()
+        private set
 
     var isEnabled: Boolean
         get() = enabledState.value
@@ -40,7 +46,13 @@ open class Module(
                 return
             }
             enabledState.value = value
-            if (value) subscribe() else unsubscribe()
+            if (value) {
+                subscribe()
+            } else {
+                interactionActivation = Any()
+                unsubscribe()
+                InteractionManager.discard(this)
+            }
             runSafe {
                 NotificationManager.moduleState(this@Module.translatedName, notificationHash, value)
             }
@@ -113,6 +125,9 @@ open class Module(
         get() = translateComponent?.getTranslatedName() ?: name
 
     open fun getInfo(): String? = null
+
+    /** Modules with conditional combat activity can narrow this predicate. */
+    open fun isActive(): Boolean = isEnabled
 
     open fun resetCustomState() {
     }

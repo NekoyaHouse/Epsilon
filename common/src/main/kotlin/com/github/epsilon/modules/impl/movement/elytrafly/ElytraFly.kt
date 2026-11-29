@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.movement.elytrafly
 
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
@@ -10,7 +11,7 @@ import com.github.epsilon.settings.impl.DoubleSetting
 import com.mojang.blaze3d.platform.InputConstants
 import java.util.*
 
-object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
+object ElytraFly : Module("Elytra Fly", Category.MOVEMENT, modulePriority = 1000) {
 
     /**
      * 启用后压制 AutoSprint 的 tick 数。
@@ -142,10 +143,9 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
             if (sprintSuppressTicks > 0) {
                 sprintSuppressTicks--
             }
+            // Flight modes request managed rotations before RotationManager's Pre listener.
             getActiveMode().onPlayerTick()
-            if (isEnabled) {
-                getActiveMode().handleUnbreaking()
-            }
+            if (isEnabled) InteractionManager.recordInteractions { getActiveMode().handleUnbreaking() }
         }
 
         safeEventHandler<TravelEvent> {

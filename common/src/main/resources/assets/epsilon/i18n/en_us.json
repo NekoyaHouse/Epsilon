@@ -376,10 +376,10 @@
           "always": "Always"
         },
         "rotate": "Rotate",
-        "rotation mode": {
-          "_value": "Rotation Mode",
-          "bbtt": "BBTT",
-          "grim": "Grim"
+        "c03 mode": {
+          "_value": "C03 Mode",
+          "posrot": "PosRot",
+          "rot": "Rot"
         },
         "place range": "Place Range",
         "protect": "Protect",
@@ -667,10 +667,10 @@
           "always": "Always"
         },
         "rotate": "Rotate",
-        "rotation mode": {
-          "_value": "Rotation Mode",
-          "bbtt": "BBTT",
-          "grim": "Grim"
+        "c03 mode": {
+          "_value": "C03 Mode",
+          "posrot": "PosRot",
+          "rot": "Rot"
         },
         "place range": "Place Range",
         "protect": "Protect",
@@ -888,15 +888,19 @@
           "_value": "Rotation Mode",
           "off": "Off",
           "silent": "Silent",
-          "persistentsilent": "PersistentSilent",
           "c03snap": "C03Snap"
+        },
+        "c03 mode": {
+          "_value": "C03 Mode",
+          "posrot": "PosRot",
+          "rot": "Rot"
         },
         "yaw speed": "Yaw Speed",
         "place rotation range": "Place Rotation Tolerance",
         "break rotation range": "Break Rotation Tolerance",
         "place rotation bounding box grow": "Place Aim Box Expansion",
         "update delay": "Calculation Delay (ms)",
-        "global delay": "Calculation Loop Delay (ns)",
+        "global delay": "Calculation and Action Loop Delay (ns)",
         "assume instant mine": "Assume Instant Mine",
         "no suicide": "Minimum Remaining Health",
         "wall range": "Through-Wall Range",
@@ -993,6 +997,9 @@
           "smart": "Smart",
           "all": "All Crystals"
         },
+        "instant delay": "Instant Break Delay (ms)",
+        "attack timeout": "Attack Retry Timeout (ms)",
+        "attack limit": "Max Attacks per Crystal",
         "id predict": "Entity ID Prediction",
         "own timeout": "Spawn Confirmation Timeout (ms)",
         "anti weakness": {
@@ -1321,6 +1328,11 @@
         "auto switch": "Auto Switch",
         "start rotate": "Start Rotate",
         "end rotate": "End Rotate",
+        "c03 mode": {
+          "_value": "C03 Mode",
+          "posrot": "PosRot",
+          "rot": "Rot"
+        },
         "mine air": "Mine Air",
         "check ground": "Account For Airborne Mining",
         "check fly": "Account For Elytra Flight",
@@ -1587,6 +1599,11 @@
         "blacklisted blocks": "Blacklisted Blocks",
         "toggle on teleport": "Toggle On Teleport",
         "self rescue": "Self Rescue",
+        "self rescue c03 mode": {
+          "_value": "Self Rescue C03 Mode",
+          "posrot": "PosRot",
+          "rot": "Rot"
+        },
         "mode": {
           "_value": "Mode",
           "tellybridge": "Telly Bridge",
@@ -1608,6 +1625,11 @@
           "hypixel": "Hypixel",
           "heypixel": "Heypixel",
           "packet": "Packet"
+        },
+        "c03 mode": {
+          "_value": "C03 Mode",
+          "posrot": "PosRot",
+          "rot": "Rot"
         },
         "raytrace mode": {
           "_value": "Raytrace Mode",

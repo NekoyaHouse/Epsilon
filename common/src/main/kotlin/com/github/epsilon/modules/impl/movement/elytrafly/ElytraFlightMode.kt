@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.movement.elytrafly
 
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.impl.FallFlyingEvent
 import com.github.epsilon.events.impl.FireworkRotationEvent
 import com.github.epsilon.events.impl.KeyboardInputEvent
@@ -8,12 +9,8 @@ import com.github.epsilon.kernel.MinecraftWrapper
 import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.invSwap
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.invSwapBack
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swapBack
 import com.github.epsilon.kernel.gameplay.player.SwingMode
-import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.managers.InteractionManager.SwitchMode
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
 import com.github.epsilon.kernel.time.TimerUtils
 import net.minecraft.client.Minecraft
@@ -63,20 +60,20 @@ abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
     }
 
     open fun handleUnbreaking() {
-        runSafe {
-            if (!elytraFly.unbreaking) return@runSafe
-            if (mc.gui.screen() != null) return@runSafe
-            if (!player.isFallFlying || player.onGround()) return@runSafe
-            if (!unbreakingTimer.passedMillise(elytraFly.unbreakingDelay.toLong())) return@runSafe
+        InteractionManager.executeInteractions {
+            if (!elytraFly.unbreaking) return@executeInteractions
+            if (mc.gui.screen() != null) return@executeInteractions
+            if (!player.isFallFlying || player.onGround()) return@executeInteractions
+            if (!unbreakingTimer.passedMillise(elytraFly.unbreakingDelay.toLong())) return@executeInteractions
 
             val chestStack = player.getItemBySlot(EquipmentSlot.CHEST)
-            if (!LivingEntity.canGlideUsing(chestStack, EquipmentSlot.CHEST)) return@runSafe
+            if (!LivingEntity.canGlideUsing(chestStack, EquipmentSlot.CHEST)) return@executeInteractions
 
             val containerId = player.containerMenu.containerId
             click(containerId, 6)
             click(containerId, 6)
 
-            connection.send(
+            sendPacket(
                 ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)
             )
             player.startFallFlying()
@@ -88,20 +85,20 @@ abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
         !player.isFallFlying && !player.isInWater
     }
 
-    protected fun startFallFlying(): Boolean = runSafeOrFalse {
+    protected fun startFallFlying(): Boolean = InteractionManager.executeInteractions {
         if (player.tryToStartFallFlying()) {
-            connection.send(
+            sendPacket(
                 ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)
             )
             true
         } else {
             false
         }
-    }
+    } ?: false
 
     protected fun restartFallFlying() {
-        runSafe {
-            connection.send(
+        InteractionManager.executeInteractions {
+            sendPacket(
                 ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)
             )
             player.startFallFlying()
@@ -118,38 +115,22 @@ abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
         }
     }
 
-    protected fun useFirework(): Boolean = runSafeOrFalse {
-        val rocket = if (elytraFly.swapMode == ElytraFly.SwapMode.Silent) {
-            findInHotbar(Items.FIREWORK_ROCKET)
-        } else {
-            find(Items.FIREWORK_ROCKET)
-        }
-        if (!rocket.found()) return@runSafeOrFalse false
+    protected fun useFirework(): Boolean = InteractionManager.executeInteractions {
+        val silent = elytraFly.swapMode == ElytraFly.SwapMode.Silent
+        val rocket = if (silent) findInHotbar(Items.FIREWORK_ROCKET) else find(Items.FIREWORK_ROCKET)
+        if (!rocket.found()) return@executeInteractions false
 
-        val hand = rocket.getHand()
-
-        if (elytraFly.swapMode == ElytraFly.SwapMode.Silent) {
-            swap(rocket.slot, true)
-        } else {
-            invSwap(rocket.slot)
-        }
-
-        val result = gameMode.useItem(player, hand)
-        if (result.consumesAction()) {
-            SwingMode.Both.interactSwing(hand)
-        }
-
-        if (elytraFly.swapMode == ElytraFly.SwapMode.Silent) {
-            swapBack()
-        } else {
-            invSwapBack()
-        }
-
-        result.consumesAction()
-    }
+        val mode = if (silent) SwitchMode.Restore else SwitchMode.Swap
+        switch(rocket.slot, mode) {
+            val hand = rocket.getHand()
+            val used = use(hand).consumesAction()
+            if (used) SwingMode.Both.interactSwing(hand)
+            used
+        } ?: false
+    } ?: false
 
     protected fun swapArmor(containerSlot: Int) {
-        runSafe {
+        InteractionManager.executeInteractions {
             val containerId = player.containerMenu.containerId
             click(containerId, containerSlot)
             click(containerId, 6)

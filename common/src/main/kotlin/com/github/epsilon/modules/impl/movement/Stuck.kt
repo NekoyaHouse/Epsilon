@@ -1,10 +1,10 @@
 package com.github.epsilon.modules.impl.movement
 
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.network.NetworkUtils
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.network.protocol.Packet
@@ -52,9 +52,12 @@ object Stuck : Module("Stuck", Category.MOVEMENT) {
                     if (ticks > 0) {
                         event.cancel()
                         if (ticks == 10) {
-                            NetworkUtils.sendPacketNoEvent(
-                                ServerboundMovePlayerPacket.StatusOnly(player.onGround(), player.horizontalCollision)
-                            )
+                            InteractionManager.executeInteractions {
+                                sendPacket(
+                                    ServerboundMovePlayerPacket.StatusOnly(player.onGround(), player.horizontalCollision),
+                                    bypassEvent = true
+                                )
+                            }
                         }
                         ticks--
                     } else {
@@ -64,9 +67,11 @@ object Stuck : Module("Stuck", Category.MOVEMENT) {
 
                 1 -> stage = 2
                 2 -> {
-                    while (packets.isNotEmpty()) {
-                        val poll = packets.poll() ?: break
-                        NetworkUtils.sendPacketNoEvent(poll)
+                    InteractionManager.executeInteractions {
+                        while (packets.isNotEmpty()) {
+                            val poll = packets.poll() ?: break
+                            sendPacket(poll, bypassEvent = true)
+                        }
                     }
                     stage = 0
                 }

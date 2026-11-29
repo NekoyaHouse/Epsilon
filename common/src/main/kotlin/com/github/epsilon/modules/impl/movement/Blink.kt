@@ -1,11 +1,11 @@
 package com.github.epsilon.modules.impl.movement
 
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.events.impl.SendPositionEvent
 import com.github.epsilon.kernel.jvm.runSafe
-import com.github.epsilon.kernel.network.NetworkUtils
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.mojang.authlib.GameProfile
@@ -167,10 +167,10 @@ object Blink : Module("Blink", Category.MOVEMENT) {
         return Math.toIntExact(packets.stream().filter { it is ServerboundMovePlayerPacket }.count())
     }
 
-    private fun releaseTick() {
+    private fun releaseTick() = InteractionManager.executeInteractions {
         while (packets.isNotEmpty()) {
             val poll = packets.poll() ?: break
-            NetworkUtils.sendPacketNoEvent(poll)
+            sendPacket(poll, bypassEvent = true)
             if (poll is ServerboundMovePlayerPacket) {
                 handlePlayerMove(poll)
                 break
@@ -179,9 +179,9 @@ object Blink : Module("Blink", Category.MOVEMENT) {
     }
 
     private fun releaseAll() {
-        if (packets.isNotEmpty()) {
+        InteractionManager.executeInteractions {
             for (packet in packets) {
-                NetworkUtils.sendPacketNoEvent(packet)
+                sendPacket(packet, bypassEvent = true)
                 if (packet is ServerboundMovePlayerPacket) {
                     handlePlayerMove(packet)
                 }

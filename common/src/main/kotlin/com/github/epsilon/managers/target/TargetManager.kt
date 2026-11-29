@@ -1,12 +1,10 @@
 package com.github.epsilon.managers.target
 
-import com.github.epsilon.events.api.AlwaysListening
-import com.github.epsilon.events.api.handler
-import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafeOrElse
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
+import com.github.epsilon.managers.CombatManager
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.modules.impl.ClientSetting
 import net.minecraft.client.multiplayer.PlayerInfo
@@ -20,17 +18,7 @@ import net.minecraft.world.entity.npc.villager.Villager
 import net.minecraft.world.entity.player.Player
 import java.util.*
 
-object TargetManager : AlwaysListening {
-
-    private var sharedTarget: LivingEntity? = null
-
-    init {
-        handler<ClientTickEvent.Pre>(alwaysListening = true) {
-            if (!runSafeOrFalse { isSharedTargetAlive() }) {
-                sharedTarget = null
-            }
-        }
-    }
+object TargetManager {
 
     fun acquirePrimary(request: TargetRequest): LivingEntity? {
         val targets = acquireTargets(request)
@@ -41,20 +29,18 @@ object TargetManager : AlwaysListening {
         return runSafeOrElse(emptyList()) {
             val candidates = collectTargets(request)
             if (candidates.isEmpty()) {
+                CombatManager.targetList = emptyList()
                 candidates
             } else {
-                if (!isSharedTargetAlive()) {
-                    sharedTarget = null
+                val override = CombatManager.targetOverride?.get()
+                val preferred = if (override in candidates) override else CombatManager.target
+                if (preferred != null && candidates.remove(preferred)) {
+                    candidates.add(0, preferred)
                 }
-
-                val shared = sharedTarget
-                if (shared != null && isValidTarget(shared, request)) {
-                    if (candidates.remove(shared)) {
-                        candidates.add(0, shared)
-                    }
-                } else if (sharedTarget == null) {
-                    sharedTarget = candidates.first()
+                if ((override != null && preferred === override) || CombatManager.target == null) {
+                    CombatManager.target = candidates.first()
                 }
+                CombatManager.targetList = candidates.toList()
 
                 val maxTargets = maxOf(1, request.maxTargets)
                 if (candidates.size > maxTargets) {
@@ -64,13 +50,6 @@ object TargetManager : AlwaysListening {
                 }
             }
         }
-    }
-
-    fun getSharedTarget(): LivingEntity? {
-        if (!runSafeOrFalse { isSharedTargetAlive() }) {
-            sharedTarget = null
-        }
-        return sharedTarget
     }
 
     private fun NonNullContext.collectTargets(request: TargetRequest): MutableList<LivingEntity> {
@@ -85,14 +64,6 @@ object TargetManager : AlwaysListening {
 
         targets.sortWith(Comparator.comparingDouble { entity -> RotationUtils.getEyeDistanceToEntity(entity) })
         return targets
-    }
-
-    private fun NonNullContext.isSharedTargetAlive(): Boolean {
-        val shared = sharedTarget ?: return false
-        if (shared === player) return false
-        if (!shared.isAlive || shared.isDeadOrDying) return false
-        if (shared.level() !== level) return false
-        return true
     }
 
     private fun NonNullContext.isValidTarget(entity: LivingEntity, request: TargetRequest): Boolean {

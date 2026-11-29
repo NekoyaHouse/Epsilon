@@ -1,5 +1,8 @@
 package com.github.epsilon.modules.impl.combat
 
+import com.github.epsilon.managers.CombatManager
+import com.github.epsilon.managers.InteractionManager
+import com.github.epsilon.managers.InteractionManager.Interactions
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.events.api.handler
@@ -11,12 +14,12 @@ import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.shiftClick
 import com.github.epsilon.kernel.gameplay.inventory.EnchantmentLookup
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
-import com.github.epsilon.kernel.gameplay.player.DamageUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.world.hole.Holes.inHole
 import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.kernel.jvm.runSafeOrFalse
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
@@ -34,7 +37,8 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 import com.github.epsilon.assets.i18n.EpsilonTranslations.AutoMend as Text
 
-object AutoMend : Module("Auto Mend", Category.COMBAT) {
+@CombatManager.CombatModule
+object AutoMend : Module("Auto Mend", Category.COMBAT, modulePriority = 100) {
 
     private enum class SwitchMode {
         Normal,
@@ -80,12 +84,14 @@ object AutoMend : Module("Auto Mend", Category.COMBAT) {
         safeEventHandler<PlayerTickEvent.Pre> {
             if (takeOffArmor || it.isCancelled) return@safeEventHandler
             val bottles = findInHotbar(Items.EXPERIENCE_BOTTLE)
-            if (bottles.found()) throwBottles(bottles, 1)
+            if (bottles.found()) {
+                InteractionManager.recordInteractions { throwBottles(bottles, 1) }
+            }
         }
 
         safeEventHandler<ClientLoopEvent> {
             if (takeOffArmor && !mc.isPaused && !player.isSpectator) {
-                repairArmor()
+                InteractionManager.executeInteractions { repairArmor() }
             }
         }
 
@@ -94,14 +100,18 @@ object AutoMend : Module("Auto Mend", Category.COMBAT) {
             if (!takeOffArmor || event.level !== level || crystal.distanceToSqr(player) > 144.0) {
                 return@safeEventHandler
             }
-            val damage = DamageUtils.damage(level, crystal.position(), player)
+            val damage = CombatManager.getCrystalDamage(crystal)?.selfDamage ?: return@safeEventHandler
             if (player.health + player.absorptionAmount - damage <= minHealth) {
                 stop(Text.LETHAL_CRYSTAL)
             }
         }
     }
 
-    private fun NonNullContext.repairArmor() {
+    override fun isActive(): Boolean = isEnabled && runSafeOrFalse {
+        player.isAlive && !player.isSpectator && findInHotbar(Items.EXPERIENCE_BOTTLE).found()
+    }
+
+    private fun Interactions.repairArmor() {
         if (player.health + player.absorptionAmount <= minHealth) {
             stop(Text.LOW_HEALTH)
             return
@@ -207,45 +217,34 @@ object AutoMend : Module("Auto Mend", Category.COMBAT) {
         return !slot.hasItem() && menu.carried.isEmpty
     }
 
-    private fun NonNullContext.throwBottles(bottles: FindItemResult, limit: Int): Int {
+    private fun Interactions.throwBottles(bottles: FindItemResult, limit: Int): Int {
         if (player.isSpectator || player.isDeadOrDying) return 0
-
-        val rotation = Rotation(player.yRot, 90f)
-        val lookingDown = context(this) {
-            RotationManager.setRotations(rotation, 180.0, RotationPriority.High)
-            RotationManager.getPitch() >= 85f
-        }
-        if (!lookingDown) return 0
-
+        silentRotate(Rotation(player.yRot, 90f), 180.0, RotationPriority.High)
+        if (RotationManager.getPitch() < 85f) return 0
         val silent = switchMode == SwitchMode.Silent
         if (silent) restoreHotbar()
         val hand = bottles.getHand()
-        val inventory = player.inventory
-        val selected = inventory.selectedSlot
-        if (bottles.isMainHand() && selected != bottles.slot) {
-            if (!silent) {
-                if (selected != bottleHotbarSlot) originalHotbarSlot = selected
-                bottleHotbarSlot = bottles.slot
-            }
-            inventory.selectedSlot = bottles.slot
+        val selected = player.inventory.selectedSlot
+        if (!silent && bottles.isMainHand() && selected != bottles.slot) {
+            if (selected != bottleHotbarSlot) originalHotbarSlot = selected
+            bottleHotbarSlot = bottles.slot
         }
-        try {
+        val mode = if (silent) InteractionManager.SwitchMode.Restore else InteractionManager.SwitchMode.Keep
+        return switch(bottles.slot, mode) {
             var thrown = 0
             while (thrown < limit && player.getItemInHand(hand).`is`(Items.EXPERIENCE_BOTTLE)) {
-                if (!gameMode.useItem(player, hand).consumesAction()) break
-                context(this) { SwingMode.of(swingHand).interactSwing(hand) }
+                if (!use(hand).consumesAction()) break
+                SwingMode.of(swingHand).interactSwing(hand)
                 thrown++
             }
-            return thrown
-        } finally {
-            if (silent) inventory.selectedSlot = selected
-        }
+            thrown
+        } ?: 0
     }
 
     private fun NonNullContext.restoreHotbar() {
         val original = originalHotbarSlot
         if (original != null && player.inventory.selectedSlot == bottleHotbarSlot) {
-            player.inventory.selectedSlot = original
+            InteractionManager.executeInteractions { select(original, sync = false) }
         }
         originalHotbarSlot = null
         bottleHotbarSlot = null

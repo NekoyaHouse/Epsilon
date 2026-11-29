@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.player
 
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.StartUseItemEvent
 import com.github.epsilon.kernel.gameplay.player.SwingMode
@@ -45,11 +46,9 @@ object GhostHand : Module("Ghost Hand", Category.PLAYER) {
 
                 if (level.getBlockState(pos).hasBlockEntity()) {
                     for (hand in InteractionHand.entries) {
-                        val result = gameMode.useItemOn(
-                            player,
-                            hand,
-                            BlockHitResult(Vec3.atCenterOf(pos), RotationUtils.getDirection(pos), pos, true)
-                        )
+                        val result = InteractionManager.executeInteractions {
+                            place(BlockHitResult(Vec3.atCenterOf(pos), RotationUtils.getDirection(pos), pos, true), hand)
+                        }
                         if (result is InteractionResult.Success || result is InteractionResult.Fail) {
                             SwingMode.Both.interactSwing(hand)
                             event.cancel()

@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.player
 
+import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
@@ -10,7 +11,6 @@ import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -27,7 +27,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.Vec3
 import java.awt.Color
 
-object BedNuker : Module("Bed Nuker", Category.PLAYER) {
+object BedNuker : Module("Bed Nuker", Category.PLAYER, modulePriority = 110) {
 
     private val range by doubleSetting("Range", 4.5, 1.0..6.0, 0.1)
     private val throughWalls by boolSetting("Through Walls", false)
@@ -89,17 +89,22 @@ object BedNuker : Module("Bed Nuker", Category.PLAYER) {
                 }
             }
 
-            if (!startedBreaking) {
-                gameMode.startDestroyBlock(currentTarget!!, currentFace!!)
-                startedBreaking = true
-            }
+            val pos = currentTarget ?: return@safeEventHandler
+            val face = currentFace ?: return@safeEventHandler
 
-            gameMode.continueDestroyBlock(currentTarget!!, currentFace!!)
+            InteractionManager.recordInteractions {
+                if (!startedBreaking) {
+                    startDestroy(pos, face)
+                    startedBreaking = true
+                }
 
-            SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
+                continueDestroy(pos, face)
 
-            if (level.getBlockState(currentTarget!!).isAir) {
-                resetBreaking()
+                SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
+
+                if (level.getBlockState(pos).isAir) {
+                    resetBreaking()
+                }
             }
         }
 
@@ -145,7 +150,7 @@ object BedNuker : Module("Bed Nuker", Category.PLAYER) {
 
     private fun resetBreaking() {
         if (startedBreaking) {
-            runSafe { gameMode.stopDestroyBlock() }
+            InteractionManager.executeInteractions { stopDestroy() }
         }
         clearBreakingState()
     }
