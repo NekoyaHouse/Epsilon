@@ -29,6 +29,7 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
 
     private val activateKey by keybindSetting("Activate Key", InputConstants.UNKNOWN.value)
     private val pauseOnEat by boolSetting("Pause On Eat", true)
+    private val degree by doubleSetting("Degree", 85.0, 0.0..90.0, 0.1)
     private val delay by intSetting("Delay", 0, 0..20, 1)
     private val switchBack by boolSetting("Switch Back", true)
     private val switchDelay by intSetting("Switch Delay", 0, 0..20, 1)
@@ -109,7 +110,7 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
 
                 // 强制给你的转头归位
                 RotationManager.setRotations(
-                    Rotation(player.yRot, player.xRot), 180.0, RotationPriority.Highest
+                    Rotation(player.yRot, degree.toFloat()), 180.0, RotationPriority.Highest
                 )
 
                 swap(pearl.slot, switchBack)
