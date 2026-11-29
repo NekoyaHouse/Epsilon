@@ -51,6 +51,7 @@ object ModuleManager : AlwaysListening {
 
         // Combat
         addModule(AimBot)
+        addModule(AutoAnchor)
         addModule(SelfTrap)
         addModule(AutoMend)
         addModule(AutoMine)

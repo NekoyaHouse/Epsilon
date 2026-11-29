@@ -417,10 +417,10 @@
         "no_block_found": "未找到所选的困人方块"
       },
       "auto mine": {
+        "_value": "自动挖掘",
         "packet_mine_required": "需要先启用数据包挖掘",
         "packet_mine_enabled": "已自动启用数据包挖掘",
         "packet_mine_disabled": "数据包挖掘已关闭，自动挖掘已暂停",
-        "_value": "自动挖掘",
         "selection": {
           "_value": "方块筛选",
           "all": "全部",
@@ -610,6 +610,81 @@
         "background color": "背景颜色",
         "text color": "文字颜色",
         "hover alpha": "悬停不透明度"
+      },
+      "auto anchor": {
+        "_value": "自动重生锚",
+        "general": "通用",
+        "targeting": "目标选择",
+        "calculation": "伤害计算",
+        "render": "渲染",
+        "rotation mode": {
+          "_value": "转向模式",
+          "off": "关闭",
+          "silent": "静默",
+          "c03": "C03"
+        },
+        "c03 mode": {
+          "_value": "C03 模式",
+          "rot": "Rot",
+          "posrot": "PosRot"
+        },
+        "yaw speed": "转向速度",
+        "air place": "空中放置",
+        "place switch": {
+          "_value": "放置切换",
+          "screen": "背包交换",
+          "hotbar": "快捷栏",
+          "pick": "选取交换"
+        },
+        "explode switch": {
+          "_value": "引爆切换",
+          "screen": "背包交换",
+          "hotbar": "快捷栏",
+          "pick": "选取交换"
+        },
+        "place range": "放置范围",
+        "break crystal": "清除水晶",
+        "break range": "水晶攻击范围",
+        "place": "放置重生锚",
+        "spam place": "爆炸后立即补放",
+        "detect mining": "检测挖掘",
+        "place delay": "操作间隔（毫秒）",
+        "pause on use": "使用物品时暂停",
+        "pause on mine": "挖掘时暂停",
+        "enemy range": "目标搜索范围",
+        "players": "玩家",
+        "monsters": "敌对生物",
+        "neutrals": "中立生物",
+        "animals": "动物",
+        "ignore nakeds": "忽略无护甲玩家",
+        "assume best armor": "假定最佳护甲",
+        "min damage": "最低目标伤害",
+        "max local damage": "最高自身伤害",
+        "damage ratio": "目标与自身伤害比",
+        "safety": "防止自杀",
+        "block destruction": "计算方块爆破",
+        "self extrapolate": "预测自身移动",
+        "extrapolation ticks": "移动预测刻数",
+        "anchor render color": "重生锚渲染颜色",
+        "filled alpha": "填充透明度",
+        "outline alpha": "边框透明度",
+        "target damage": "目标伤害",
+        "self damage": "自身伤害",
+        "target chams": {
+          "_value": "目标高亮",
+          "off": "关闭",
+          "single": "单个",
+          "multi": "多个"
+        },
+        "chams alpha": "高亮透明度",
+        "render predict": {
+          "_value": "预测渲染",
+          "off": "关闭",
+          "single": "单个",
+          "multi": "多个"
+        },
+        "moving length": "移动时长",
+        "fade length": "淡出时长"
       },
       "aim bot": {
         "_value": "瞄准辅助",
