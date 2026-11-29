@@ -2385,6 +2385,34 @@
         "quartz": "Quartz",
         "water": "Water",
         "lava": "Lava"
+      },
+      "hole esp": {
+        "_value": "Hole ESP",
+        "obby hole": "Obsidian Holes",
+        "2 blocks hole": "Double Holes",
+        "4 blocks hole": "Quad Holes",
+        "trapped hole": "Trapped Holes",
+        "bedrock color": "Bedrock Color",
+        "obby color": "Obsidian Color",
+        "2 blocks color": "Double Hole Color",
+        "4 blocks color": "Quad Hole Color",
+        "trapped color": "Trapped Color",
+        "render mode": {
+          "_value": "Render Mode",
+          "glow": "Glow",
+          "flat": "Flat",
+          "blockhole": "Block Hole",
+          "blockfloor": "Block Floor"
+        },
+        "filled": "Filled",
+        "outline": "Outline",
+        "filled alpha": "Fill Opacity",
+        "outline alpha": "Outline Opacity",
+        "glow height": "Glow Height",
+        "flat outline": "Flat Outline",
+        "width": "Line Width",
+        "range": "Range",
+        "vertical range": "Vertical Range"
       }
     },
     "elements": {

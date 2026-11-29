@@ -2385,6 +2385,34 @@
         "quartz": "石英",
         "water": "水",
         "lava": "岩浆"
+      },
+      "hole esp": {
+        "_value": "安全洞透视",
+        "obby hole": "黑曜石洞",
+        "2 blocks hole": "双格洞",
+        "4 blocks hole": "四格洞",
+        "trapped hole": "封顶洞",
+        "bedrock color": "基岩洞颜色",
+        "obby color": "黑曜石洞颜色",
+        "2 blocks color": "双格洞颜色",
+        "4 blocks color": "四格洞颜色",
+        "trapped color": "封顶洞颜色",
+        "render mode": {
+          "_value": "渲染模式",
+          "glow": "渐变",
+          "flat": "平面",
+          "blockhole": "洞内方块",
+          "blockfloor": "洞底方块"
+        },
+        "filled": "填充",
+        "outline": "轮廓",
+        "filled alpha": "填充透明度",
+        "outline alpha": "轮廓透明度",
+        "glow height": "渐变高度",
+        "flat outline": "平面轮廓",
+        "width": "线宽",
+        "range": "范围",
+        "vertical range": "垂直范围"
       }
     },
     "elements": {
