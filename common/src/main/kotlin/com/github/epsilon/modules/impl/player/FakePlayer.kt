@@ -5,7 +5,6 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.SendPositionEvent
-import com.github.epsilon.kernel.gameplay.player.DamageUtils
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -156,10 +155,7 @@ object FakePlayer : Module("Fake Player", Category.PLAYER) {
     private fun calculateDamage(level: ClientLevel, center: Vec3, target: Player, bestArmor: Boolean): Float {
         val distance = target.position().distanceTo(center)
         if (level.difficulty.id == 0 || distance > 12.0 || target.isCreative) return 0f
-        var amount = DamageUtils.rawDamage(
-            distance,
-            DamageUtils.exposure(level, center, target, target.boundingBox, emptySet(), null, ignoreWeakBlocks = false)
-        ).toFloat()
+        var amount = rawDamage(distance, exposure(level, center, target, target.boundingBox, emptySet(), null, ignoreWeakBlocks = false)).toFloat()
         amount = when (level.difficulty.id) {
             1 -> minOf(amount / 2f + 1f, amount)
             3 -> amount * 1.5f
@@ -192,57 +188,6 @@ object FakePlayer : Module("Fake Player", Category.PLAYER) {
         if (distance > 12.0) return 0.0
         val impact = (1.0 - distance / 12.0) * exposure
         return (impact * impact + impact) * 42.0 + 1.0
-    }
-
-    fun damage(
-        level: ClientLevel,
-        center: Vec3,
-        target: LivingEntity,
-        bounds: AABB = target.boundingBox,
-        ignored: Set<BlockPos> = emptySet(),
-        solid: BlockPos? = null,
-        bestArmor: Boolean = false
-    ): Double {
-        if (target is Player && (target.isCreative || target.isSpectator)) return 0.0
-        val bottom = Vec3((bounds.minX + bounds.maxX) / 2.0, bounds.minY, (bounds.minZ + bounds.maxZ) / 2.0)
-        val distance = sqrt(bottom.distanceToSqr(center))
-        if (distance > 12.0) return 0.0
-        var amount = rawDamage(distance, exposure(level, center, target, bounds, ignored, solid))
-        if (target is Player) amount = when (level.difficulty.id) {
-            0 -> 0.0
-            1 -> minOf(amount / 2.0 + 1.0, amount)
-            3 -> amount * 1.5
-            else -> amount
-        }
-        val source = level.damageSources().explosion(null as Explosion?)
-        var reduced = CombatRules.getDamageAfterAbsorb(
-            target, amount.toFloat(), source,
-            target.armorValue.toFloat(),
-            target.getAttributeValue(Attributes.ARMOR_TOUGHNESS).toFloat()
-        )
-        val resistance = target.getEffect(MobEffects.RESISTANCE)
-        if (resistance != null || bestArmor) {
-            val amplifier = resistance?.amplifier ?: 1
-            reduced *= maxOf(0, 25 - (amplifier + 1) * 5) / 25f
-        }
-        var protection = 0
-        for (slot in armorSlots) for (entry in target.getItemBySlot(slot).enchantments.entrySet()) {
-            if (entry.key.`is`(Enchantments.PROTECTION)) protection += entry.intValue
-            if (entry.key.`is`(Enchantments.BLAST_PROTECTION)) protection += entry.intValue * 2
-        }
-        if (bestArmor) protection =
-            ((1 + armorSlots.count { !target.getItemBySlot(it).isEmpty } - if (!target.getItemBySlot(EquipmentSlot.HEAD).isEmpty) 1 else 0) * 5).coerceAtMost(
-                20
-            )
-        reduced = CombatRules.getDamageAfterMagicAbsorb(reduced, protection.toFloat()).coerceAtLeast(0f)
-        val blocking = target.itemBlockingWith?.get(DataComponents.BLOCKS_ATTACKS)
-        if (blocking != null) {
-            val direction = center.subtract(target.position()).multiply(1.0, 0.0, 1.0).normalize()
-            val view = Entity.calculateViewVector(0f, target.yHeadRot)
-            val angle = acos(direction.dot(view).coerceIn(-1.0, 1.0))
-            reduced -= blocking.resolveBlockedDamage(source, reduced, angle)
-        }
-        return reduced.coerceAtLeast(0f).toDouble()
     }
 
     fun exposure(
