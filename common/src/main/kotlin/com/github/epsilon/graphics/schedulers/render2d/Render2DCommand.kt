@@ -185,6 +185,7 @@ sealed interface Render2DCommand {
         val seed: Int,
         val decorations: Boolean,
         val countText: String?,
+        val animated: Boolean,
     ) : Render2DCommand {
         override fun kind() = Render2DCommandKind.ITEM
     }

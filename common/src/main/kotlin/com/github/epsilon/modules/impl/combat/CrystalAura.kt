@@ -28,11 +28,7 @@ import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.effect.MobEffects
-import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.EntityTypes
-import net.minecraft.world.entity.EquipmentSlot
-import net.minecraft.world.entity.EquipmentSlotGroup
-import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.*
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.Item
@@ -514,7 +510,11 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                         z + 1.0,
                     )
 
-                    if (level.getEntities(null as Entity?, box) { entity -> !entity.isSpectator && !removed.contains(entity.id) }.isNotEmpty()) continue
+                    if (level.getEntities(null as Entity?, box) { entity ->
+                            !entity.isSpectator && !removed.contains(
+                                entity.id
+                            )
+                        }.isNotEmpty()) continue
 
                     // 比较目标伤害，优先选择伤害更高的位置
                     if (damage > bestDamage || (isSupport && hasBlock)) {

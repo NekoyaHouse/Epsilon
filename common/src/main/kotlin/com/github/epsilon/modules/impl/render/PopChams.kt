@@ -121,7 +121,7 @@ object PopChams : Module("Pop Chams", Category.RENDER) {
             val fadeFactor =
                 if (fadeOut) maxOf(0.0, 1.0 - timer / renderTime).toFloat() else 1.0f
 
-            (walkAnimation as WalkAnimationStateAccessor).`epsilon$freeze`(walkPosition, walkSpeed, tickDelta)
+            (walkAnimation as WalkAnimationStateAccessor).freeze(walkPosition, walkSpeed, tickDelta)
 
             val side = withAlpha(sideColor, (alphaSide * fadeFactor).roundToInt())
             val line = withAlpha(lineColor, (alphaLine * fadeFactor).roundToInt())

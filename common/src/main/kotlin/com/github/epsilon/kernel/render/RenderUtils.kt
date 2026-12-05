@@ -10,8 +10,10 @@ object RenderUtils {
         if (!cameraState.initialized) return true
         val cameraPos = cameraState.pos
         return entity.shouldRender(
-            cameraPos.x, cameraPos.y, cameraPos.z) && cameraState.cullFrustum.isVisible(entity.boundingBox.inflate(0.5)
-            )
+            cameraPos.x, cameraPos.y, cameraPos.z
+        ) && cameraState.cullFrustum.isVisible(
+            entity.boundingBox.inflate(0.5)
+        )
     }
 
 }

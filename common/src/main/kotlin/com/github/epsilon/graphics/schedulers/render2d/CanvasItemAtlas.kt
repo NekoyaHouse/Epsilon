@@ -34,6 +34,10 @@ internal class CanvasItemAtlas(private val metrics: TextRenderer) : AutoCloseabl
 
     private class LargeItem(val renderer: OversizedItemRenderer, var frame: Long)
 
+    private class StaticTrackingItemStackRenderState : TrackingItemStackRenderState() {
+        override fun isAnimated(): Boolean = false
+    }
+
     fun prepare(items: List<Render2DCommand.Item>): Map<Render2DCommand.Item, List<Render2DCommand>> {
         val nextFrame = LuminRenderSystem.getRenderFrameId()
         val scale = LuminRenderSystem.getGuiScale()
@@ -57,7 +61,8 @@ internal class CanvasItemAtlas(private val metrics: TextRenderer) : AutoCloseabl
         }
 
         val states = items.map { command ->
-            val state = TrackingItemStackRenderState()
+            val state =
+                if (command.animated) TrackingItemStackRenderState() else StaticTrackingItemStackRenderState()
             val owner = command.owner ?: mc.player
             mc.itemModelResolver.updateForTopItem(
                 state, command.stack, ItemDisplayContext.GUI, owner?.level() ?: mc.level, owner, command.seed

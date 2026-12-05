@@ -57,10 +57,8 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
             if (packet is ClientboundPlayerInfoUpdatePacket) {
                 if (packet.actions().contains(Action.ADD_PLAYER)) {
                     for (entry in packet.entries()) {
-                        val player = logoutCache[entry.profileId()]
-                        if (player == null) continue
-                        if (ignoreBots && !mc.connection!!.onlinePlayerIds.contains(player.uuid))
-                            continue
+                        val player = logoutCache[entry.profileId()] ?: continue
+                        if (ignoreBots && !mc.connection!!.onlinePlayerIds.contains(player.uuid)) continue
                         if (notifications) {
                             ChatUtils.sendMessage(
                                 player.name.string + " logged back at  X: " + player.x.toInt() +
@@ -75,8 +73,7 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
 
             if (packet is ClientboundPlayerInfoRemovePacket) {
                 for (uuid in packet.profileIds()) {
-                    val player = playerCache[uuid]
-                    if (player == null) continue
+                    val player = playerCache[uuid] ?: continue
                     if (ignoreBots && !mc.connection!!.onlinePlayerIds.contains(player.uuid))
                         continue
                     if (notifications) {
@@ -217,7 +214,7 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
             val tickDelta =
                 if (level.tickRateManager().isFrozen()) 1.0f
                 else mc.deltaTracker.getGameTimeDeltaPartialTick(true)
-            (walkAnimation as WalkAnimationStateAccessor).`epsilon$freeze`(walkPosition, walkSpeed, tickDelta)
+            (walkAnimation as WalkAnimationStateAccessor).freeze(walkPosition, walkSpeed, tickDelta)
 
             WireframeEntityRenderer.render(
                 poseStack, this, 1.0,
