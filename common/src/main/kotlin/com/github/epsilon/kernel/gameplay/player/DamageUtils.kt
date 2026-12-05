@@ -4,7 +4,6 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.damagesource.CombatRules
-import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EquipmentSlot
@@ -28,11 +27,10 @@ import kotlin.math.sqrt
 internal object DamageUtils {
     val armorSlots = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
 
-    /** Vanilla explosion falloff; crystals use diameter 12, respawn anchors use 10. */
-    fun rawDamage(distance: Double, exposure: Double, diameter: Double = 12.0): Double {
-        if (distance > diameter) return 0.0
-        val impact = (1.0 - distance / diameter) * exposure
-        return (impact * impact + impact) * (3.5 * diameter) + 1.0
+    fun rawDamage(distance: Double, exposure: Double): Double {
+        if (distance > 12.0) return 0.0
+        val impact = (1.0 - distance / 12.0) * exposure
+        return (impact * impact + impact) * 42.0 + 1.0
     }
 
     fun damage(
@@ -42,23 +40,20 @@ internal object DamageUtils {
         bounds: AABB = target.boundingBox,
         ignored: Set<BlockPos> = emptySet(),
         solid: BlockPos? = null,
-        bestArmor: Boolean = false,
-        diameter: Double = 12.0,
-        ignoreWeakBlocks: Boolean = true,
-        damageSource: DamageSource? = null
+        bestArmor: Boolean = false
     ): Double {
         if (target is Player && (target.isCreative || target.isSpectator)) return 0.0
         val bottom = Vec3((bounds.minX + bounds.maxX) / 2.0, bounds.minY, (bounds.minZ + bounds.maxZ) / 2.0)
         val distance = sqrt(bottom.distanceToSqr(center))
-        if (distance > diameter) return 0.0
-        var amount = rawDamage(distance, exposure(level, center, target, bounds, ignored, solid, ignoreWeakBlocks), diameter)
+        if (distance > 12.0) return 0.0
+        var amount = rawDamage(distance, exposure(level, center, target, bounds, ignored, solid))
         if (target is Player) amount = when (level.difficulty.id) {
             0 -> 0.0
             1 -> minOf(amount / 2.0 + 1.0, amount)
             3 -> amount * 1.5
             else -> amount
         }
-        val source = damageSource ?: level.damageSources().explosion(null as Explosion?)
+        val source = level.damageSources().explosion(null as Explosion?)
         var reduced = CombatRules.getDamageAfterAbsorb(
             target, amount.toFloat(), source,
             target.armorValue.toFloat(),
