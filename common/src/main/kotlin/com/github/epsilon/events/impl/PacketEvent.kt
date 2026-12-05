@@ -12,11 +12,7 @@ open class PacketEvent {
         companion object : EventBus()
     }
 
-    class ReceiveNetty(var packet: Packet<*>) : Cancellable(), IEvent, IPosting by Companion {
-        companion object : EventBus()
-    }
-
-    class ReceiveMain(val packet: Packet<*>) : IEvent, IPosting by Companion {
+    class Receive(var packet: Packet<*>) : Cancellable(), IEvent, IPosting by Companion {
         companion object : EventBus()
     }
 

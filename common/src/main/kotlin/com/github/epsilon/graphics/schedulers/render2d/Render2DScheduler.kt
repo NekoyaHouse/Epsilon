@@ -758,12 +758,13 @@ class Render2DScheduler : IRenderer {
         fun addItem(
             stack: ItemStack, x: Float, y: Float, size: Float = 16f, color: Color = Color.WHITE,
             owner: LivingEntity? = null, seed: Int = 0, decorations: Boolean = false, countText: String? = null,
+            animated: Boolean = true,
         ) {
             if (stack.isEmpty || !size.isFinite() || size <= 0f || color.alpha == 0) return
             scheduler.add(
                 Render2DCommand.Item(
                     layerIndex, scheduler.nextSequence(), Render2DBounds.of(x, y, size, size), currentScissor,
-                    stack.copy(), color, owner, seed, decorations, countText
+                    stack.copy(), color, owner, seed, decorations, countText, animated
                 )
             )
         }

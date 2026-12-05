@@ -280,7 +280,8 @@ object NameTags : Module("Name Tags", Category.RENDER) {
             for ((index, stack) in equipment.items.withIndex()) {
                 layer.addItem(
                     stack, equipment.x + index * (equipment.size + equipment.gap), equipment.y, equipment.size,
-                    owner = equipment.player, seed = equipment.player.id + index, decorations = true
+                    owner = equipment.player, seed = equipment.player.id + index,
+                    decorations = true, animated = false
                 )
             }
         }

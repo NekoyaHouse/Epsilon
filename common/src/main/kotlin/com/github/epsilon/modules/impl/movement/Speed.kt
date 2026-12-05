@@ -5,7 +5,7 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.MoveEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isInBlock
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.time.TimerUtils
@@ -82,7 +82,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
             stage = 4
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain>(EventPriority.HIGH) { event ->
+        safeEventHandler<PacketEvent.Receive>(EventPriority.HIGH) { event ->
             val packet = event.packet
 
             if (mode == Mode.Strafe) {
@@ -179,7 +179,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
             if (!inWater && (player.isUnderWater || player.isInWater || player.isInLava) ||
                 player.isPassenger ||
                 player.onClimbable() ||
-                !inBlock && isInBlock() ||
+                !inBlock && PlayerUtils.isInBlock() ||
                 player.abilities.flying ||
                 player.isFallFlying ||
                 !player.isMoving

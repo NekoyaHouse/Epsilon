@@ -1,19 +1,16 @@
 package com.github.epsilon.modules.impl.combat.elytra_combat.combat
 
-import com.github.epsilon.managers.InteractionManager
-import com.github.epsilon.managers.InteractionManager.Interactions
-import com.github.epsilon.managers.InteractionManager.SwitchMode
 import com.github.epsilon.kernel.MinecraftWrapper.mc
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
+import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.jvm.runSafeOrElse
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
 import com.github.epsilon.modules.impl.combat.elytra_combat.flight.ElytraDebug
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.component.DataComponents
-import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
@@ -43,7 +40,8 @@ object CombatWeaponController {
     /**
      * 长矛蓄力期间的临时槽位状态，stopSpearUse 必须按相反顺序恢复。
      */
-    private var restoreSpearSlot: (() -> Unit)? = null
+    private var spearSavedHotbarSlot: Int = -1
+    private var spearInventorySwapped: Boolean = false
 
     /**
      * 上次伤害窗口过期后的重新起手 tick，用于保证最短蓄力时间。
@@ -57,10 +55,8 @@ object CombatWeaponController {
     private var spearKeyHeld: Boolean = false
 
     fun isSpearItem(stack: ItemStack): Boolean {
-        return !stack.isEmpty && (stack.has(DataComponents.KINETIC_WEAPON) || SPEARS.contains(stack.item))
+        return !stack.isEmpty && SPEARS.contains(stack.item)
     }
-
-    fun isHoldingSpear(entity: LivingEntity): Boolean = isSpearItem(entity.mainHandItem) || isSpearItem(entity.offhandItem)
 
     fun isUsingSpear(entity: LivingEntity?): Boolean {
         return entity != null && entity.isUsingItem && isSpearItem(entity.useItem)
@@ -71,25 +67,15 @@ object CombatWeaponController {
         antiShield: Boolean,
         swingHand: Boolean,
         reachBuffer: Double,
-        minFallDistance: Double = 1.5,
-        extraAttack: Boolean = true,
-        attackThreshold: Float = 0.95f,
-        glideFix: Boolean = true,
     ): Boolean {
-        return InteractionManager.executeInteractions {
-            attackMaceImpl(target, antiShield, swingHand, reachBuffer, minFallDistance, extraAttack, attackThreshold, glideFix)
-        } ?: false
+        return runSafeOrFalse { attackMaceImpl(target, antiShield, swingHand, reachBuffer) }
     }
 
-    private fun Interactions.attackMaceImpl(
+    private fun NonNullContext.attackMaceImpl(
         target: LivingEntity?,
         antiShield: Boolean,
         swingHand: Boolean,
         reachBuffer: Double,
-        minFallDistance: Double,
-        extraAttack: Boolean,
-        attackThreshold: Float,
-        glideFix: Boolean,
     ): Boolean {
         if (target == null || !target.isAlive) {
             return false
@@ -102,42 +88,29 @@ object CombatWeaponController {
                 target is Player &&
                 target.isBlocking &&
                 target.isUsingItem
-        val smashing = player.fallDistance > 1.5 && player.fallDistance >= minFallDistance && (!player.isFallFlying || glideFix)
-        fun hit(slot: Int, resetGlide: Boolean): Boolean {
-            if (slot == -1) return false
-            return switch(slot, if (slot < 9) SwitchMode.Restore else SwitchMode.Swap) {
-                // 26.3: START_FALL_FLYING 在已滑翔时走 stopFallFlying 分支。
-                // 与上游 PACKET 修正一致，在攻击前结束服务器滑翔、攻击后恢复；本地飞控保持连续。
-                if (resetGlide) sendPacket(ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING))
-                try {
-                    attack(target)
-                    SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
-                    true
-                } finally {
-                    if (resetGlide) sendPacket(ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING))
-                }
-            } ?: false
+        // 对方举盾时优先切斧破盾，否则切重锤；Selection 负责 finally 中恢复原槽位。
+        val selection = selectMainHand(
+            if (shieldSwap) {
+                Predicate { stack -> NavenInvUtils.isAxe(stack) }
+            } else {
+                Predicate { stack -> stack == (Items.MACE) }
+            }
+        ) ?: return false
+        try {
+            // 只调用原生 attack，攻击距离使用本地实体交互 reach。
+            gameMode.attack(player, target)
+            SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
+            return true
+        } finally {
+            selection.restore()
         }
-        var attacked = false
-        if (shieldSwap) {
-            val axe = if (NavenInvUtils.isAxe(player.mainHandItem)) player.inventory.selectedSlot
-                else find(Predicate { NavenInvUtils.isAxe(it) }, 0, 35).slot
-            attacked = hit(axe, false)
-        }
-        if (smashing) {
-            val mace = if (player.mainHandItem.`is`(Items.MACE)) player.inventory.selectedSlot
-                else find(Predicate { it.`is`(Items.MACE) }, 0, 35).slot
-            if (hit(mace, player.isFallFlying && glideFix)) return true
-        }
-        if (!attacked && extraAttack && !isUsingSpear(player) && player.getAttackStrengthScale(0.5f) >= attackThreshold) {
-            attacked = hit(player.inventory.selectedSlot, false)
-        }
-        return attacked
     }
 
-    fun ensureSpearUse(): Boolean = InteractionManager.executeInteractions { ensureSpearUseImpl() } ?: false
+    fun ensureSpearUse(): Boolean {
+        return runSafeOrFalse { ensureSpearUseImpl() }
+    }
 
-    private fun Interactions.ensureSpearUseImpl(): Boolean {
+    private fun NonNullContext.ensureSpearUseImpl(): Boolean {
         if (isUsingSpear(player)) {
             if (!isSpearWindowExpired(player)) {
                 holdSpearKey()
@@ -159,24 +132,30 @@ object CombatWeaponController {
             stopSpearUse()
         }
 
-        val spear = find { stack -> isSpearItem(stack) }
+        val spear = InvUtils.find { stack -> isSpearItem(stack) }
         if (!spear.found()) {
             return false
         }
 
-        if (restoreSpearSlot == null) {
-            val mode = if (spear.slot < 9) SwitchMode.Restore else SwitchMode.Swap
-            restoreSpearSlot = beginSwitch(spear.slot, mode) ?: return false
+        if (spear.slot == 40) {
+            // 副手长矛无需切换槽位。
+        } else if (spear.slot < 9) {
+            // 热栏长矛直接切换选中槽，记录原槽位以便恢复。
+            if (spear.slot != player.inventory.selectedSlot) {
+                spearSavedHotbarSlot = player.inventory.selectedSlot
+                InvUtils.swap(spear.slot, false)
+            }
+        } else {
+            // 背包内长矛需要与当前选中槽做 inventory swap。
+            InvUtils.invSwap(spear.slot)
+            spearInventorySwapped = true
         }
-        use(spear.getHand())
+        gameMode.useItem(player, spear.getHand())
         spearRestartCount++
         // KINETIC_WEAPON 的 CONSUME 返回值不代表成功起手，必须检查实际使用状态。
         val using = isUsingSpear(player)
         if (using) {
             holdSpearKey()
-        } else {
-            restoreSpearSlot?.invoke()
-            restoreSpearSlot = null
         }
         return using
     }
@@ -186,7 +165,7 @@ object CombatWeaponController {
      */
     private fun isSpearWindowExpired(player: LocalPlayer): Boolean {
         val weapon = player.useItem.get(DataComponents.KINETIC_WEAPON) ?: return false
-        return !weapon.damageConditions().isEmpty && player.ticksUsingItem > weapon.computeDamageUseDuration()
+        return !weapon.damageConditions().isEmpty && player.ticksUsingItem >= weapon.computeDamageUseDuration()
     }
 
     fun canUseSpearAttack(): Boolean = runSafeOrFalse {
@@ -203,7 +182,7 @@ object CombatWeaponController {
 
         val maxDuration = weapon.computeDamageUseDuration()
         // delayTicks 是最短蓄力；maxDuration 大于 0 时还要在超时前出手。
-        ticksUsed >= weapon.delayTicks() && (weapon.damageConditions().isEmpty || ticksUsed <= maxDuration)
+        ticksUsed >= weapon.delayTicks() && (maxDuration <= 0 || ticksUsed < maxDuration)
     }
 
     fun spearReadyTicks(): Int = runSafeOrElse(8) {
@@ -238,17 +217,21 @@ object CombatWeaponController {
     }
 
     fun stopSpearUse() {
-        // Clear the local key and restoration handle even if the session has ended.
+        // 按键和本地状态必须在上下文缺失时仍能清理，避免下次进服恢复旧槽位。
         releaseSpearKey()
-        val restore = restoreSpearSlot
-        restoreSpearSlot = null
-        InteractionManager.executeInteractions {
-            try {
-                if (isUsingSpear(player)) releaseUse()
-            } finally {
-                restore?.invoke()
+        runSafe {
+            if (isUsingSpear(player)) {
+                gameMode.releaseUsingItem(player)
+            }
+            if (spearInventorySwapped) {
+                InvUtils.invSwapBack()
+            }
+            if (spearSavedHotbarSlot >= 0) {
+                InvUtils.swap(spearSavedHotbarSlot, false)
             }
         }
+        spearInventorySwapped = false
+        spearSavedHotbarSlot = -1
     }
 
     /**
@@ -278,8 +261,36 @@ object CombatWeaponController {
             return false
         }
         return runSafeOrFalse {
-            findInHotbar { stack -> NavenInvUtils.isAxe(stack) }.found()
+            InvUtils.findInHotbar { stack -> NavenInvUtils.isAxe(stack) }.found()
         }
+    }
+
+    private fun NonNullContext.selectMainHand(predicate: Predicate<ItemStack>): Selection? {
+        if (predicate.test(player.mainHandItem)) {
+            return Selection(false, false, null)
+        }
+
+        val hotbar = InvUtils.find(predicate, 0, 8).slot
+        if (hotbar != -1) {
+            // 热栏切换使用 silent swap，恢复动作延迟到 Selection.restore。
+            InvUtils.swap(hotbar, true)
+            return Selection(true, true) { InvUtils.swapBack() }
+        }
+
+        val inventory = InvUtils.find(predicate, 9, 35).slot
+        if (inventory != -1) {
+            InvUtils.invSwap(inventory)
+            return Selection(true, false) { InvUtils.invSwapBack() }
+        }
+        return null
+    }
+
+    private data class Selection(val changed: Boolean, val hotbar: Boolean, val restoreAction: Runnable?) {
+
+        fun restore() {
+            restoreAction?.run()
+        }
+
     }
 
 }

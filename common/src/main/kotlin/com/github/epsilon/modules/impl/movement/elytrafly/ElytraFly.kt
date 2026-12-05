@@ -1,7 +1,5 @@
 package com.github.epsilon.modules.impl.movement.elytrafly
 
-import com.github.epsilon.modules.impl.movement.elytraflylite.ElytraFlyLite
-import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
@@ -9,65 +7,10 @@ import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.impl.DoubleSetting
-import com.github.epsilon.settings.group
-import com.github.epsilon.kernel.client.KeybindUtils
-import com.github.epsilon.kernel.gameplay.rotation.Rotation
-import net.minecraft.world.phys.Vec3
 import com.mojang.blaze3d.platform.InputConstants
 import java.util.*
 
-object ElytraFly : Module("Elytra Fly", Category.MOVEMENT, modulePriority = 1000) {
-
-    enum class MotionMode { Void, Fireworks }
-
-    private val sgControl = settingGroup("Flight Control")
-    private val sgAxis = settingGroup("Axis Limit")
-    private val sgArmor = settingGroup("Armor Flight")
-    private val sgTakeoff = settingGroup("Takeoff")
-    private val sgFireworks = settingGroup("Fireworks")
-
-    var motionMode by enumSetting("Motion Mode", MotionMode.Void).group(sgControl)
-    var motionAmount by doubleSetting("Motion Amount", 1.7, 0.0..20.0, 0.05).group(sgControl)
-    val modeSwitchKey by keybindSetting("Switch Flight Mode Key", -1).group(sgControl)
-    val rotateWhenVoid by boolSetting("Rotate When Void", true).group(sgControl)
-    val fireworkRotationTicks by intSetting("Firework Rotation Ticks", 3, 1..10, 1).group(sgControl)
-    val horizontalNoGravity by boolSetting("Horizontal No Gravity", true).group(sgControl)
-    val pauseWhenAccelerate by boolSetting("Pause When Accelerate", true).group(sgControl)
-    val floating by boolSetting("Floating", false).group(sgControl)
-    val freezeWhenSetup by boolSetting("Freeze When Setup", false).group(sgControl)
-    var autoFly by boolSetting("Auto Fly", false).group(sgControl)
-    val autoFlyKey by keybindSetting("Auto Fly Key", -1).group(sgControl)
-    val landAutoClose by boolSetting("Land Auto Close", false).group(sgControl)
-    val autoFlyLandClose by boolSetting("Auto Fly Land Close", false).group(sgControl)
-    val overridePullUp by boolSetting("Override Pull Up Angle", false).group(sgControl)
-    val pullUpAngle by doubleSetting("Pull Up Angle", 45.0, 0.1..89.9, 0.1, { overridePullUp }).group(sgControl)
-    val overrideDownward by boolSetting("Override Downward Angle", false).group(sgControl)
-    val downwardAngle by doubleSetting("Downward Angle", 45.0, 0.1..89.9, 0.1, { overrideDownward }).group(sgControl)
-    val overrideHorizontal by boolSetting("Override Horizontal Angle", false).group(sgControl)
-    val horizontalAngle by doubleSetting("Horizontal Angle", 0.1, -89.9..89.9, 0.1, { overrideHorizontal }).group(sgControl)
-
-    var autoRescale by boolSetting("Auto Rescale", false).group(sgAxis)
-    var axisLimit by enumSetting("Axis Algorithm", AxisLimit.V1).group(sgAxis)
-    val rescaleAmount by doubleSetting("Rescale Amount", 1.65, 0.0..20.0, 0.05).group(sgAxis)
-    val rescaleThreshold by doubleSetting("Rescale Margin", 0.002, 0.0..0.1, 0.001).group(sgAxis)
-    val bestClimbingSpeed by boolSetting("Best Climbing Speed", false).group(sgAxis)
-    val pullUpOnly by boolSetting("Jump Only Pull Up", false).group(sgAxis)
-    val limitUpward by boolSetting("Limit Upward Speed", false).group(sgAxis)
-    val upwardLimit by doubleSetting("Upward Speed Limit", 5.0, 0.1..50.0, 0.1).group(sgAxis)
-    val limitDownward by boolSetting("Limit Downward Speed", false).group(sgAxis)
-    val downwardLimit by doubleSetting("Downward Speed Limit", 5.0, 0.1..50.0, 0.1).group(sgAxis)
-    val continueFlyOnDisable by boolSetting("Continue Fly On Disable", true).group(sgArmor)
-    val unbreakingPeriod by intSetting("Unbreaking Period", 16, 1..100, 1).group(sgArmor)
-    val glideSyncTimeout by intSetting("Glide Sync Timeout", 40, 5..200, 1).group(sgArmor)
-    val autoTakeoff by boolSetting("Auto Takeoff", true).group(sgTakeoff)
-    val takeoffRetryTicks by intSetting("Takeoff Retry Ticks", 3, 0..20, 1).group(sgTakeoff)
-    val holdJumpTakeoff by boolSetting("Hold Jump Takeoff", false).group(sgTakeoff)
-    val holdJumpTicks by intSetting("Hold Jump Ticks", 10, 1..40, 1).group(sgTakeoff)
-    val autoSwitchElytra by boolSetting("Auto Switch Elytra", true).group(sgTakeoff)
-    val maintainElytra by boolSetting("Maintain Elytra", false).group(sgTakeoff)
-    val minElytraDurability by intSetting("Min Elytra Durability", 10, 2..100, 1).group(sgTakeoff)
-    val preferOffhandFireworks by boolSetting("Prefer Offhand Fireworks", true).group(sgFireworks)
-    val fireworkOnFirstOff by boolSetting("Firework On First Takeoff", true).group(sgFireworks)
+object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
 
     /**
      * 启用后压制 AutoSprint 的 tick 数。
@@ -79,30 +22,109 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT, modulePriority = 1000
         InvSwitch,
     }
 
+    data class Pitch40ControlState(
+        val enabled: Boolean,
+        val mode: ElytraFlightModes,
+        val lowerBounds: Double,
+        val autoTakeoff: Boolean,
+        val takeoffTargetHeight: Double,
+        val autoFirework: Boolean,
+        val yawOverride: Float?,
+    )
+
     private val modes: MutableMap<ElytraFlightModes, ElytraFlightMode> = EnumMap(ElytraFlightModes::class.java)
 
     var mode by enumSetting("Mode", ElytraFlightModes.Control, onChanged = ::onModeChanged)
     val swapMode by enumSetting("Swap Mode", SwapMode.InvSwitch)
 
     val armored by boolSetting("Armored", false)
+    val noEat by boolSetting("No Eat", false)
     val unbreaking by boolSetting("Unbreaking", true)
+    val unbreakingDelay by intSetting("Unbreaking Delay", 800, 100..2000, 50, { unbreaking })
     val noSprint by boolSetting(
         "No Sprint", true,
-        { armored }
+        { mode == ElytraFlightModes.Control && armored }
     )
-    val useFireworks by boolSetting("Use Fireworks", true, { usesSlimefunControl })
+    val useFireworks by boolSetting("Use Fireworks", true, { mode == ElytraFlightModes.Control })
     val boostDelay by intSetting(
         "Boost Delay", 20, 2..50, 1,
-        { useFireworks }
+        { mode == ElytraFlightModes.Control && useFireworks }
+    )
+
+    var pitch40lowerBounds by doubleSetting(
+        "Pitch40 Lower Bounds", 180.0, -128.0..1024.0, 1.0,
+        { mode == ElytraFlightModes.Pitch40 }
+    )
+    val pitch40rotationSpeedUp by doubleSetting(
+        "Pitch40 Rotate Speed Up", 5.45, 1.0..20.0, 0.05,
+        { mode == ElytraFlightModes.Pitch40 }
+    )
+    val pitch40rotationSpeedDown by doubleSetting(
+        "Pitch40 Rotate Speed Down", 0.90, 0.5..2.0, 0.05,
+        { mode == ElytraFlightModes.Pitch40 }
+    )
+    val pitch40PacketDelay by intSetting(
+        "Pitch40 Packet Delay", 3, 1..20, 1,
+        { mode == ElytraFlightModes.Pitch40 && armored }
+    )
+    var pitch40AutoTakeoff by boolSetting(
+        "Pitch40 Auto Takeoff", true,
+        { mode == ElytraFlightModes.Pitch40 }
+    )
+    var pitch40TakeoffTargetHeight by doubleSetting(
+        "Pitch40 Takeoff Target Height", 300.0, -128.0..1024.0, 1.0,
+        { mode == ElytraFlightModes.Pitch40 && pitch40AutoTakeoff }
+    )
+    var pitch40AutoFirework by boolSetting(
+        "Pitch40 Auto Firework", true,
+        { mode == ElytraFlightModes.Pitch40 && pitch40AutoTakeoff }
+    )
+    val pitch40FireworkCooldown by intSetting(
+        "Pitch40 Firework Cooldown", 10, 0..100, 1,
+        {
+            mode == ElytraFlightModes.Pitch40 && pitch40AutoTakeoff && pitch40AutoFirework
+        }
+    )
+
+    val ncpInstantFly by boolSetting("NCP Instant Fly", true, { mode == ElytraFlightModes.NCP })
+    val ncpUpPitch by doubleSetting(
+        "NCP Up Pitch", 0.0, 0.0..90.0, 1.0,
+        { mode == ElytraFlightModes.NCP }
+    )
+    val ncpUpFactorSetting: DoubleSetting = doubleSetting(
+        "NCP Up Factor", 1.0, 0.0..10.0, 0.05,
+        { mode == ElytraFlightModes.NCP }
+    )
+    val ncpUpFactor by ncpUpFactorSetting
+    val ncpDownFactor by doubleSetting(
+        "NCP Down Factor", 1.0, 0.0..10.0, 0.05,
+        { mode == ElytraFlightModes.NCP }
+    )
+    val ncpSpeed by doubleSetting("NCP Speed", 1.0, 0.1..10.0, 0.1, { mode == ElytraFlightModes.NCP })
+    val ncpDownSpeed by doubleSetting(
+        "NCP Down Speed", 1.0, 0.1..10.0, 0.1,
+        { mode == ElytraFlightModes.NCP }
+    )
+    val ncpTimer by boolSetting("NCP Timer", true, { mode == ElytraFlightModes.NCP })
+    val ncpSpeedLimit by boolSetting("NCP Speed Limit", true, { mode == ElytraFlightModes.NCP })
+    val ncpMaxSpeed by doubleSetting(
+        "NCP Max Speed", 2.5, 0.1..10.0, 0.1,
+        { mode == ElytraFlightModes.NCP && ncpSpeedLimit }
+    )
+    val ncpNoDrag by boolSetting("NCP No Drag", false, { mode == ElytraFlightModes.NCP })
+    val ncpTimeout by doubleSetting(
+        "NCP Timeout", 0.5, 0.1..1.0, 0.05,
+        { mode == ElytraFlightModes.NCP }
     )
 
     private var activeModeType: ElytraFlightModes? = null
+    private var pitch40YawOverride: Float? = null
     private var sprintSuppressTicks = 0
 
     init {
         onEnable {
-            ElytraFlyLite.isEnabled = false
             activeModeType = mode
+            getActiveMode().armUnbreakingTimer()
             getActiveMode().onEnable()
             stopSprintOnce()
         }
@@ -112,16 +134,18 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT, modulePriority = 1000
             getMode(activeModeType).onDisable()
         }
 
-        val slimefun = ControlElytraFlightMode(this)
-        modes[ElytraFlightModes.Control] = slimefun
-        modes[ElytraFlightModes.Rotation] = slimefun
+        modes[ElytraFlightModes.Control] = ControlElytraFlightMode(this)
+        modes[ElytraFlightModes.Pitch40] = Pitch40ElytraFlightMode(this)
+        modes[ElytraFlightModes.NCP] = NCPElytraFlightMode(this)
 
         safeEventHandler<PlayerTickEvent.Pre> {
             if (sprintSuppressTicks > 0) {
                 sprintSuppressTicks--
             }
-            // Flight modes request managed rotations before RotationManager's Pre listener.
             getActiveMode().onPlayerTick()
+            if (isEnabled) {
+                getActiveMode().handleUnbreaking()
+            }
         }
 
         safeEventHandler<TravelEvent> {
@@ -140,20 +164,19 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT, modulePriority = 1000
             getActiveMode().onFireworkUpdate(it)
         }
 
-        safeEventHandler<FallFlyingMovementEvent>(EventPriority.LOWEST) { getActiveMode().onMovement(it) }
-        safeEventHandler<PlayerTickEvent.Post> { getActiveMode().onPostTick() }
-        safeEventHandler<SendPositionEvent>(EventPriority.LOWEST - 1) { getActiveMode().onSendPosition(it) }
-        handler<PacketEvent.ReceiveMain> { getActiveMode().onPacket(it) }
-        handler<GameLeftEvent> { getActiveMode().onWorldChanged() }
-        handler<LevelUpdateEvent> { getActiveMode().onWorldChanged() }
-        handler<RespawnEvent> { getActiveMode().onWorldChanged() }
-        handler<PlayerTickEvent.Pre>(EventPriority.HIGHEST + 1, alwaysListening = true) {
-            (modes[ElytraFlightModes.Control] as? ControlElytraFlightMode)?.finishCleanup()
+        handler<MousePressEvent> { event ->
+            if (mc.gui.screen() != null) return@handler
+            if (!noEat) return@handler
+            if (event.button == InputConstants.MOUSE_BUTTON_RIGHT && event.action == InputConstants.PRESS &&
+                getActiveMode().shouldCancelRightClick()
+            ) {
+                event.cancel()
+            }
         }
-        handler<KeyPressEvent> { if (it.action == InputConstants.PRESS && mc.gui.screen() == null) handleFlightKey(it.getKey()) }
-        handler<MousePressEvent> { if (it.action == InputConstants.PRESS && mc.gui.screen() == null) handleFlightKey(KeybindUtils.encodeMouseButton(it.button)) }
 
-
+        safeEventHandler<RightClickEvent> {
+            getActiveMode().onRightClick()
+        }
     }
 
     /**
@@ -174,7 +197,7 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT, modulePriority = 1000
         get() = sprintSuppressTicks > 0
 
     override fun getInfo(): String {
-        return translateComponent?.createChild("mode")?.createChild(mode.name.lowercase())?.getTranslatedName() ?: mode.toString()
+        return mode.toString()
     }
 
     /**
@@ -183,23 +206,67 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT, modulePriority = 1000
      */
     val isArmorMode: Boolean
         get() = isEnabled && armored &&
-                usesSlimefunControl
+                (mode == ElytraFlightModes.Control || mode == ElytraFlightModes.NCP)
 
-    val usesSlimefunControl: Boolean
-        get() = mode == ElytraFlightModes.Control || mode == ElytraFlightModes.Rotation
-
-    /** 26.3 元数据应用后调用；穿甲和防损事务以服务端滑翔重置确认推进。 */
-    fun afterEntityData(entityId: Int) {
-        getActiveMode().afterEntityData(entityId)
+    fun capturePitch40ControlState(): Pitch40ControlState {
+        return Pitch40ControlState(
+            isEnabled,
+            mode,
+            pitch40lowerBounds,
+            pitch40AutoTakeoff,
+            pitch40TakeoffTargetHeight,
+            pitch40AutoFirework,
+            pitch40YawOverride
+        )
     }
 
-    fun solveCombatDirection(velocity: Vec3, aimWithSpear: Boolean): Rotation =
-        (getMode(ElytraFlightModes.Control) as ControlElytraFlightMode).solveDirection(velocity, aimWithSpear)
+    fun applyPitch40Control(
+        autoTakeoff: Boolean,
+        autoFirework: Boolean,
+        lowerBounds: Double,
+        takeoffTargetHeight: Double
+    ) {
+        applyPitch40Control(autoTakeoff, autoFirework, lowerBounds, takeoffTargetHeight, null)
+    }
 
-    private fun handleFlightKey(key: Int) {
-        if (key == -1) return
-        if (key == modeSwitchKey) mode = if (mode == ElytraFlightModes.Control) ElytraFlightModes.Rotation else ElytraFlightModes.Control
-        if (key == autoFlyKey) autoFly = !autoFly
+    fun applyPitch40Control(
+        autoTakeoff: Boolean,
+        autoFirework: Boolean,
+        lowerBounds: Double,
+        takeoffTargetHeight: Double,
+        yawOverride: Float?,
+    ) {
+        pitch40AutoTakeoff = autoTakeoff
+        pitch40AutoFirework = autoFirework
+        pitch40lowerBounds = lowerBounds
+        pitch40TakeoffTargetHeight = takeoffTargetHeight
+        pitch40YawOverride = yawOverride
+
+        if (mode != ElytraFlightModes.Pitch40) {
+            mode = ElytraFlightModes.Pitch40
+        }
+        if (!isEnabled) {
+            isEnabled = true
+        }
+    }
+
+    fun restorePitch40Control(state: Pitch40ControlState?) {
+        if (state == null) return
+
+        pitch40lowerBounds = state.lowerBounds
+        pitch40AutoTakeoff = state.autoTakeoff
+        pitch40TakeoffTargetHeight = state.takeoffTargetHeight
+        pitch40AutoFirework = state.autoFirework
+        pitch40YawOverride = state.yawOverride
+        mode = state.mode
+
+        if (!state.enabled && isEnabled) {
+            toggle()
+        }
+    }
+
+    fun getPitch40Yaw(fallback: Float): Float {
+        return pitch40YawOverride ?: fallback
     }
 
     fun getActiveMode(): ElytraFlightMode {
@@ -212,11 +279,6 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT, modulePriority = 1000
 
     private fun onModeChanged(newMode: ElytraFlightModes) {
         if (!isEnabled) {
-            activeModeType = newMode
-            return
-        }
-
-        if (getMode(activeModeType) === getMode(newMode)) {
             activeModeType = newMode
             return
         }

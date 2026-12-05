@@ -24,10 +24,10 @@ object TitleReplace : Module("Title Replace", Category.PLAYER) {
     private val PATTERN: Pattern = Pattern.compile("(祝你好运\\s*)[^!！\\n]*")
 
     init {
-        handler<PacketEvent.ReceiveNetty> { onPacketReceive(it) }
+        handler<PacketEvent.Receive> { onPacketReceive(it) }
     }
 
-    private fun onPacketReceive(event: PacketEvent.ReceiveNetty) {
+    private fun onPacketReceive(event: PacketEvent.Receive) {
         when (val packet = event.packet) {
             is ClientboundSetTitleTextPacket -> {
                 val replaced = replace(packet.text)

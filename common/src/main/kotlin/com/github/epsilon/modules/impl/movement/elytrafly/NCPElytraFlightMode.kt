@@ -1,9 +1,9 @@
-package com.github.epsilon.modules.impl.movement.elytraflylite
+package com.github.epsilon.modules.impl.movement.elytrafly
 
 import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.TravelEvent
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.time.TimerUtils
@@ -16,7 +16,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-class NCPElytraFlightMode(elytraFly: ElytraFlyLite) : ElytraFlightMode(elytraFly) {
+class NCPElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly) {
 
     private var hasElytra = false
     private var hasTouchedGround = false
@@ -56,7 +56,7 @@ class NCPElytraFlightMode(elytraFly: ElytraFlyLite) : ElytraFlightMode(elytraFly
             if (player.onGround()) {
                 hasTouchedGround = true
             }
-            val elytra = find(Items.ELYTRA)
+            val elytra = InvUtils.find(Items.ELYTRA)
             hasElytra = canGlide(elytra.found())
 
             // 仅释放本模式设置的临时变速。

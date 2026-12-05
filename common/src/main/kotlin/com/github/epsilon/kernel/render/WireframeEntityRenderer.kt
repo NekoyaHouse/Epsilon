@@ -22,7 +22,6 @@ import net.minecraft.client.renderer.texture.UvMapping
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
 import org.joml.Matrix4f
-import org.joml.Vector3f
 import java.awt.Color
 
 object WireframeEntityRenderer {
@@ -57,6 +56,20 @@ object WireframeEntityRenderer {
         .withCull(false)
         .build()
 
+    private val DEBUG_LINES_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+        .withLocation(ResourceLocationUtils.getIdentifier("pipeline/wireframe_entity_debug_lines"))
+        .withPrimitiveTopology(PrimitiveTopology.DEBUG_LINES)
+        .withDepthStencilState(DepthStencilState(CompareOp.ALWAYS_PASS, false))
+        .withCull(false)
+        .build()
+
+    private val DEBUG_LINES_DEPTH_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+        .withLocation(ResourceLocationUtils.getIdentifier("pipeline/wireframe_entity_debug_lines_depth"))
+        .withPrimitiveTopology(PrimitiveTopology.DEBUG_LINES)
+        .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+        .withCull(false)
+        .build()
+
     private var sideColor: Color = Color.WHITE
     private var lineColor: Color = Color.WHITE
     private var lineWidth: Float = 1.0f
@@ -65,6 +78,7 @@ object WireframeEntityRenderer {
 
     private var sidesBuilder: LuminImmediateRenderer.PosColorQuads? = null
     private var linesBuilder: LuminImmediateRenderer.Lines? = null
+    private var debugLinesBuilder: LuminImmediateRenderer.DebugLines? = null
 
     private var drawMatrix: Matrix4f? = null
     private var linePose: PoseStack.Pose? = null
@@ -73,11 +87,11 @@ object WireframeEntityRenderer {
     private var offsetY: Double = 0.0
     private var offsetZ: Double = 0.0
 
-    fun beginBatch(renderStack: PoseStack, throughWalls: Boolean = true) {
+    fun beginBatch(renderStack: PoseStack, throughWalls: Boolean = true, useDebugLines: Boolean = false) {
         if (isBatching()) {
             throw IllegalStateException("Wireframe entity renderer is already batching")
         }
-        beginDraw(renderStack, throughWalls)
+        beginDraw(renderStack, throughWalls, useDebugLines)
     }
 
     fun endBatch() {
@@ -93,10 +107,11 @@ object WireframeEntityRenderer {
         lineWidth: Float,
         spinSpeed: Float = 1.0f,
         floatSpeed: Float = 1.0f,
+        useDebugLines: Boolean = false,
     ) {
         var startedBatch = false
         if (!isBatching()) {
-            beginBatch(renderStack)
+            beginBatch(renderStack, useDebugLines = useDebugLines)
             startedBatch = true
         }
 
@@ -156,31 +171,33 @@ object WireframeEntityRenderer {
     }
 
     private fun isBatching(): Boolean {
-        return sidesBuilder != null && linesBuilder != null
+        return sidesBuilder != null && (linesBuilder != null || debugLinesBuilder != null)
     }
 
-    private fun beginDraw(renderStack: PoseStack, throughWalls: Boolean) {
+    private fun beginDraw(renderStack: PoseStack, throughWalls: Boolean, useDebugLines: Boolean) {
         val pose = renderStack.last()
         drawMatrix = pose.pose()
         linePose = pose
         sidesBuilder =
             LuminImmediateRenderer.beginPosColorQuads(if (throughWalls) SIDES_PIPELINE else SIDES_DEPTH_PIPELINE)
-        linesBuilder =
-            LuminImmediateRenderer.beginLines(if (throughWalls) LINES_PIPELINE else LINES_DEPTH_PIPELINE)
+        if (useDebugLines) {
+            debugLinesBuilder = LuminImmediateRenderer.beginDebugLines(
+                if (throughWalls) DEBUG_LINES_PIPELINE else DEBUG_LINES_DEPTH_PIPELINE
+            )
+        } else {
+            linesBuilder =
+                LuminImmediateRenderer.beginLines(if (throughWalls) LINES_PIPELINE else LINES_DEPTH_PIPELINE)
+        }
     }
 
     private fun endDraw() {
-        val sides = sidesBuilder
-        if (sides != null) {
-            sides.end()
-        }
-        val lines = linesBuilder
-        if (lines != null) {
-            lines.end()
-        }
+        sidesBuilder?.end()
+        linesBuilder?.end()
+        debugLinesBuilder?.end()
 
         sidesBuilder = null
         linesBuilder = null
+        debugLinesBuilder = null
         drawMatrix = null
         linePose = null
     }
@@ -213,32 +230,30 @@ object WireframeEntityRenderer {
             sides.vertex(drawMatrix!!, rx4, ry4, rz4, sideColor.rgb)
         }
 
-        if (linesBuilder != null) {
-            drawLine(rx1, ry1, rz1, rx2, ry2, rz2)
-            drawLine(rx2, ry2, rz2, rx3, ry3, rz3)
-            drawLine(rx3, ry3, rz3, rx4, ry4, rz4)
-            drawLine(rx4, ry4, rz4, rx1, ry1, rz1)
+        val lines = linesBuilder
+        if (lines != null) {
+            lines.quadOutline(
+                drawMatrix!!,
+                linePose!!,
+                rx1, ry1, rz1,
+                rx2, ry2, rz2,
+                rx3, ry3, rz3,
+                rx4, ry4, rz4,
+                lineColor.rgb,
+                lineWidth
+            )
         }
-    }
-
-    private fun drawLine(x1: Float, y1: Float, z1: Float, x2: Float, y2: Float, z2: Float) {
-        val lines = linesBuilder ?: return
-        val normal = getNormal(x1, y1, z1, x2, y2, z2)
-        val matrix = drawMatrix!!
-        val pose = linePose!!
-        lines.vertex(matrix, pose, x1, y1, z1, lineColor.rgb, normal.x, normal.y, normal.z, lineWidth)
-        lines.vertex(matrix, pose, x2, y2, z2, lineColor.rgb, normal.x, normal.y, normal.z, lineWidth)
-    }
-
-    private fun getNormal(x1: Float, y1: Float, z1: Float, x2: Float, y2: Float, z2: Float): Vector3f {
-        val xNormal = x2 - x1
-        val yNormal = y2 - y1
-        val zNormal = z2 - z1
-        val normalSqrt = Mth.sqrt(xNormal * xNormal + yNormal * yNormal + zNormal * zNormal)
-        if (normalSqrt <= 1.0E-5f) {
-            return Vector3f(0.0f, 1.0f, 0.0f)
+        val debugLines = debugLinesBuilder
+        if (debugLines != null) {
+            debugLines.quadOutline(
+                drawMatrix!!,
+                rx1, ry1, rz1,
+                rx2, ry2, rz2,
+                rx3, ry3, rz3,
+                rx4, ry4, rz4,
+                lineColor.rgb
+            )
         }
-        return Vector3f(xNormal / normalSqrt, yNormal / normalSqrt, zNormal / normalSqrt)
     }
 
     private class WireframeSubmitNodeStorage : SubmitNodeStorage() {
@@ -254,6 +269,8 @@ object WireframeEntityRenderer {
             uvMapping: UvMapping?,
             outlineColor: Int,
         ) {
+            if (renderType.isOutline) return
+
             if (model is EndCrystalModel && state is EndCrystalRenderState) {
                 val ageInTicks = state.ageInTicks
                 state.ageInTicks = ageInTicks * spinSpeed
@@ -272,6 +289,7 @@ object WireframeEntityRenderer {
             renderType: RenderType,
             customGeometryRenderer: SubmitNodeCollector.CustomGeometryRenderer,
         ) {
+            if (renderType.isOutline) return
             customGeometryRenderer.render(poseStack.last(), vertexConsumer)
         }
     }

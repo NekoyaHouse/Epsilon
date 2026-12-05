@@ -1,14 +1,9 @@
 package com.github.epsilon.modules.impl.combat
 
-import com.github.epsilon.managers.InteractionManager.C03Type
-import com.github.epsilon.managers.InteractionManager.SwitchMode
-import com.github.epsilon.managers.InteractionManager.Interactions
-import com.github.epsilon.managers.CombatManager
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.PacketEvent
+import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.player.SwingMode
@@ -28,6 +23,7 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal
 import net.minecraft.world.entity.player.Input
+import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.LadderBlock
@@ -38,8 +34,7 @@ import java.awt.Color
 import kotlin.math.floor
 import kotlin.math.round
 
-@CombatManager.CombatModule
-object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
+object SelfTrap : Module("Self Trap", Category.COMBAT) {
     private enum class Timing {
         Tick,
         Packet
@@ -63,6 +58,11 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
         Pick
     }
 
+    private enum class RotationMode {
+        BBTT,
+        Grim
+    }
+
     private val timing by enumSetting("Timing", Timing.Tick)
     private val explosions by boolSetting("Explosions", false, { timing == Timing.Packet })
     private val spawn by boolSetting("Spawn", false, { timing == Timing.Packet })
@@ -78,7 +78,7 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
     private val swapAction by enumSetting("Swap Action", SwapAction.Hotbar)
     private val center by enumSetting("Center", Center.Never)
     private val rotate by boolSetting("Rotate", true)
-    private val c03Mode by enumSetting("C03 Mode", C03Type.PosRot, { rotate })
+    private val rotationMode by enumSetting("Rotation Mode", RotationMode.Grim)
     private val placeRange by doubleSetting("Place Range", 4.5, 0.0..6.0, 0.1)
     private val protect by boolSetting("Protect", true)
     private val breakCrystal by boolSetting("Break Crystal", true)
@@ -129,7 +129,7 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
             resetRuntime()
             previousY = runSafeOrElse(Double.NaN) { player.y }
             runSafe {
-                if (center == Center.OnActivate) InteractionManager.executeInteractions { centerPlayer() }
+                if (center == Center.OnActivate) centerPlayer()
             }
         }
 
@@ -200,20 +200,17 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
                 return@safeEventHandler
             }
             if (!canAct()) return@safeEventHandler
-            InteractionManager.recordInteractions {
-                if (!canAct()) return@recordInteractions
-                if (center == Center.Always) centerPlayer()
+            if (center == Center.Always) centerPlayer()
+            placeTargets(floorTargets, true)
+            placeTargets(wallTargets)
+            if (supportTargets.isNotEmpty()) {
+                placeTargets(supportTargets)
                 placeTargets(floorTargets, true)
                 placeTargets(wallTargets)
-                if (supportTargets.isNotEmpty()) {
-                    placeTargets(supportTargets)
-                    placeTargets(floorTargets, true)
-                    placeTargets(wallTargets)
-                }
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             when (val packet = event.packet) {
                 is ClientboundBlockDestructionPacket -> {
                     if (packet.progress in 0..9) {
@@ -233,18 +230,18 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
                     pending.remove(packet.pos)
                     if (!packet.blockState.canBeReplaced()) remoteMining.entries.removeIf { it.value.pos == packet.pos && it.value.finished }
                     if (timing == Timing.Packet && broke && packet.pos in wallTargets && packet.blockState.canBeReplaced() && canAct()) {
-                        InteractionManager.executeInteractions { place(packet.pos, true) }
+                        place(packet.pos, true)
                     }
                 }
 
                 is ClientboundExplodePacket -> if (timing == Timing.Packet && explosions && canAct()) {
                     val pos = BlockPos.containing(packet.center())
-                    if (pos in wallTargets) InteractionManager.executeInteractions { placeCounted(pos) }
+                    if (pos in wallTargets) placeCounted(pos)
                 }
 
                 is ClientboundAddEntityPacket -> if (timing == Timing.Packet && spawn && packet.type == EntityTypes.END_CRYSTAL && canAct()) {
                     val pos = BlockPos.containing(packet.x, packet.y, packet.z)
-                    if (pos in wallTargets) InteractionManager.executeInteractions { placeCounted(pos) }
+                    if (pos in wallTargets) placeCounted(pos)
                 }
             }
         }
@@ -263,8 +260,6 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
         }
     }
 
-    override fun isActive(): Boolean = isEnabled && (wallTargets.isNotEmpty() || floorTargets.isNotEmpty())
-
     private fun resetRuntime() {
         remoteMining.clear()
         localMining = null
@@ -281,9 +276,9 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
         previousY = Double.NaN
     }
 
-    private fun Interactions.centerPlayer() {
+    private fun NonNullContext.centerPlayer() {
         player.setPos(floor(player.x) + 0.5, player.y, floor(player.z) + 0.5)
-        sendPacket(
+        player.connection.send(
             ServerboundMovePlayerPacket.Pos(
                 player.position(),
                 player.onGround(),
@@ -396,7 +391,7 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
                 BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false) else null
     }
 
-    private fun Interactions.placeTargets(targets: Set<BlockPos>, isFloor: Boolean = false) {
+    private fun NonNullContext.placeTargets(targets: Set<BlockPos>, isFloor: Boolean = false) {
         val underfoot = BlockPos.containing(player.x, round(player.y), player.z).below()
         for (pos in targets) {
             if (placed >= bpt) break
@@ -405,25 +400,75 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
         }
     }
 
-    private fun Interactions.placeCounted(pos: BlockPos, speculative: Boolean = false): Boolean {
+    private fun NonNullContext.placeCounted(pos: BlockPos, speculative: Boolean = false): Boolean {
         if (placed >= bpt || !place(pos, speculative)) return false
         placed++
         placementDelay = delay
         return true
     }
 
-    private fun Interactions.attackCrystal(crystal: EndCrystal): Boolean {
-        if (player.eyePosition.distanceToSqr(crystal.boundingBox.center) > breakRange * breakRange) return false
-        if (!attacked.add(crystal.id)) return true
+    private fun NonNullContext.face(point: Vec3) {
+        if (!rotate) return
+        val rotation = RotationUtils.calculate(point)
+        when (rotationMode) {
+            RotationMode.BBTT -> connection.send(
+                ServerboundMovePlayerPacket.Rot(
+                    rotation.yaw,
+                    rotation.pitch,
+                    player.onGround(),
+                    player.horizontalCollision
+                )
+            )
 
-        withRotation(crystal.boundingBox.center) {
-            attack(crystal)
+            RotationMode.Grim -> connection.send(
+                ServerboundMovePlayerPacket.PosRot(
+                    player.x,
+                    player.y,
+                    player.z,
+                    rotation.yaw,
+                    rotation.pitch,
+                    player.onGround(),
+                    player.horizontalCollision
+                )
+            )
+        }
+    }
+
+    private fun NonNullContext.attackCrystal(crystal: EndCrystal): Boolean {
+        if (player.eyePosition.distanceToSqr(crystal.boundingBox.center) > breakRange * breakRange) return false
+        if (attacked.add(crystal.id)) {
+            face(crystal.boundingBox.center)
+            gameMode.attack(player, crystal)
             SwingMode.of(attackSwingHand).attackSwing(InteractionHand.MAIN_HAND)
+            if (rotate) {
+                when (rotationMode) {
+                    RotationMode.BBTT -> connection.send(
+                        ServerboundMovePlayerPacket.Rot(
+                            player.yRot,
+                            player.xRot,
+                            player.onGround(),
+                            player.horizontalCollision
+                        )
+                    )
+
+                    RotationMode.Grim -> connection.send(
+                        ServerboundMovePlayerPacket.PosRot(
+                            player.x,
+                            player.y,
+                            player.z,
+                            player.yRot,
+                            player.xRot,
+                            player.onGround(),
+                            player.horizontalCollision
+                        )
+                    )
+                }
+            }
         }
         return true
     }
 
-    private fun Interactions.place(pos: BlockPos, forced: Boolean = false): Boolean {
+    private fun NonNullContext.place(pos: BlockPos, forced: Boolean = false): Boolean {
         if (pos in pending || !level.isInWorldBounds(pos)) return false
         val mining = remoteMining.values.firstOrNull { it.pos == pos }
         val speculative = forced || assumeBreak && mining != null &&
@@ -455,13 +500,19 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
                 if (entity !is EndCrystal || !breakCrystal || !attackCrystal(entity)) return false
             }
         }
+        val selected = inventory.selectedSlot
         val containerSwap = swapAction == SwapAction.Screen || slot >= 9
+        val screenSlot = if (slot < 9) slot + 36 else slot
         if (containerSwap && player.containerMenu !== player.inventoryMenu) return false
-        val switchMode = if (containerSwap) SwitchMode.Swap else SwitchMode.Restore
-        return switch(slot, switchMode) { sendPlacement(pos, hit) } ?: false
-    }
-
-    private fun Interactions.sendPlacement(pos: BlockPos, hit: BlockHitResult): Boolean {
+        fun swapInventory() = gameMode.handleContainerInput(
+            player.inventoryMenu.containerId,
+            screenSlot,
+            selected,
+            ContainerInput.SWAP,
+            player
+        )
+        if (containerSwap) swapInventory() else inventory.setSelectedSlot(slot)
+        gameMode.ensureHasSentCarriedItem()
         val input = player.input.keyPresses
         try {
             if (!input.shift()) {
@@ -474,27 +525,34 @@ object SelfTrap : Module("Self Trap", Category.COMBAT, modulePriority = 200) {
                     true,
                     input.sprint()
                 )
-                sendPacket(ServerboundPlayerInputPacket(sneaking))
+                player.connection.send(ServerboundPlayerInputPacket(sneaking))
             }
-            withRotation(hit.location) {
-                placePacket(hit)
-                SwingMode.of(placeSwingHand).interactSwing(InteractionHand.MAIN_HAND)
-            }
+            face(hit.location)
+            player.connection.send(
+                ServerboundUseItemOnPacket(
+                    InteractionHand.MAIN_HAND,
+                    hit,
+                    level.blockStatePredictionHandler.startPredicting().currentSequence()
+                )
+            )
+            SwingMode.of(placeSwingHand).interactSwing(InteractionHand.MAIN_HAND)
             pending[pos] = tick
             if (render) {
                 renderBoxes.add(RenderInfo(AABB(pos), lineColor, sideColor, System.currentTimeMillis(), fade, shrink))
             }
             return true
         } finally {
-            if (!input.shift()) sendPacket(ServerboundPlayerInputPacket(input))
-        }
-    }
-
-    private fun Interactions.withRotation(point: Vec3, action: () -> Unit) {
-        if (rotate) {
-            c03Rotate(c03Mode, RotationUtils.calculate(point)) { action() }
-        } else {
-            action()
+            if (!input.shift()) player.connection.send(ServerboundPlayerInputPacket(input))
+            if (containerSwap) swapInventory() else inventory.setSelectedSlot(selected)
+            gameMode.ensureHasSentCarriedItem()
+            if (rotate) player.connection.send(
+                ServerboundMovePlayerPacket.Rot(
+                    player.yRot,
+                    player.xRot,
+                    player.onGround(),
+                    player.horizontalCollision
+                )
+            )
         }
     }
 

@@ -1,6 +1,5 @@
-package com.github.epsilon.kernel.gameplay.world
+package com.github.epsilon.modules.impl.combat.speedmine
 
-/** Tick-based mining state shared by the primary and delayed secondary Speed Mine targets. */
 internal open class MiningProgress {
     var progress = 0f
     var previousProgress = 0f

@@ -6,24 +6,23 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.util.Mth
 import net.minecraft.world.level.block.WebBlock
 
-/**
- * 本地玩家相关工具类。
- */
-object PlayerState {
+object PlayerUtils {
 
     /**
      * 判断本地玩家是否正在使用食物。
      */
-    fun NonNullContext.isEating(): Boolean {
-        return (player.mainHandItem.components.has(DataComponents.FOOD) ||
-                player.offhandItem.components.has(DataComponents.FOOD)) && player.isUsingItem
+    context(nn: NonNullContext)
+    fun isEating(): Boolean {
+        return (nn.player.mainHandItem.components.has(DataComponents.FOOD) ||
+                nn.player.offhandItem.components.has(DataComponents.FOOD)) && nn.player.isUsingItem
     }
 
     /**
      * 判断本地玩家的包围盒是否与蜘蛛网相交。
      */
-    fun NonNullContext.isInWeb(): Boolean {
-        val box = player.boundingBox.deflate(1.0E-6)
+    context(nn: NonNullContext)
+    fun isInWeb(): Boolean {
+        val box = nn.player.boundingBox.deflate(1.0E-6)
 
         val minX = Mth.floor(box.minX)
         val minY = Mth.floor(box.minY)
@@ -37,7 +36,7 @@ object PlayerState {
             for (y in minY..maxY) {
                 for (z in minZ..maxZ) {
                     mutablePos.set(x, y, z)
-                    if (level.getBlockState(mutablePos).block is WebBlock) {
+                    if (nn.level.getBlockState(mutablePos).block is WebBlock) {
                         return true
                     }
                 }
@@ -50,8 +49,9 @@ object PlayerState {
     /**
      * 判断本地玩家的包围盒是否与实体方块相交。
      */
-    fun NonNullContext.isInBlock(): Boolean {
-        val box = player.boundingBox.deflate(1.0E-6)
+    context(nn: NonNullContext)
+    fun isInBlock(): Boolean {
+        val box = nn.player.boundingBox.deflate(1.0E-6)
 
         val minX = Mth.floor(box.minX)
         val minY = Mth.floor(box.minY)
@@ -65,7 +65,7 @@ object PlayerState {
             for (y in minY..maxY) {
                 for (z in minZ..maxZ) {
                     mutablePos.set(x, y, z)
-                    if (level.getBlockState(mutablePos).isSolidRender) {
+                    if (nn.level.getBlockState(mutablePos).isSolidRender) {
                         return true
                     }
                 }

@@ -204,7 +204,7 @@ object PlayerAlarms : Module("Player Alarms", Category.PLAYER) {
             playersInRender.addAll(currentInRender)
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             val packet = event.packet
 
             // Player Join

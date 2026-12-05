@@ -2,7 +2,6 @@ package com.github.epsilon.mixins;
 
 import com.github.epsilon.events.impl.PacketEvent;
 import com.github.epsilon.kernel.network.ClientIdentityHider;
-import com.github.epsilon.kernel.network.ClientboundPacketDispatcher;
 import com.github.epsilon.kernel.network.NetworkUtils;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -22,31 +21,24 @@ import java.util.List;
 public class MixinConnection {
 
     @WrapOperation(method = "channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/protocol/Packet;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/Connection;genericsFtw(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;)V"))
+    @SuppressWarnings("unchecked")
     private void onReceivePacket(Packet<?> packet, PacketListener listener, Operation<Void> original) {
         if (packet instanceof ClientboundBundlePacket bundle) {
             List<Packet<? super ClientGamePacketListener>> packets = new ArrayList<>();
             for (Packet<? super ClientGamePacketListener> subPacket : bundle.subPackets()) {
-                PacketEvent.ReceiveNetty event = new PacketEvent.ReceiveNetty(subPacket);
+                PacketEvent.Receive event = new PacketEvent.Receive(subPacket);
                 event.post();
                 if (!event.isCancelled()) {
                     packets.add((Packet<? super ClientGamePacketListener>) event.getPacket());
                 }
             }
-            if (listener instanceof ClientGamePacketListener gameListener) {
-                ClientboundPacketDispatcher.replay(new ClientboundBundlePacket(packets), gameListener);
-            } else {
-                original.call(new ClientboundBundlePacket(packets), listener);
-            }
+            original.call(new ClientboundBundlePacket(packets), listener);
             return;
         }
-        PacketEvent.ReceiveNetty event = new PacketEvent.ReceiveNetty(packet);
+        PacketEvent.Receive event = new PacketEvent.Receive(packet);
         event.post();
         if (!event.isCancelled()) {
-            if (listener instanceof ClientGamePacketListener gameListener) {
-                ClientboundPacketDispatcher.replay(event.getPacket(), gameListener);
-            } else {
-                original.call(event.getPacket(), listener);
-            }
+            original.call(event.getPacket(), listener);
         }
     }
 

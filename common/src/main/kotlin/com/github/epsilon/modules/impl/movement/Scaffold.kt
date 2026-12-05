@@ -1,9 +1,5 @@
 package com.github.epsilon.modules.impl.movement
 
-import com.github.epsilon.managers.InteractionManager.Interactions
-import com.github.epsilon.managers.InteractionManager.SwitchMode as InteractionSwitchMode
-import com.github.epsilon.managers.InteractionManager
-import com.github.epsilon.managers.InteractionManager.C03Type
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
@@ -14,11 +10,10 @@ import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.movement.FallingPlayer
 import com.github.epsilon.kernel.gameplay.player.SwingMode
-import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils.overBlock
+import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -34,6 +29,7 @@ import com.github.epsilon.modules.Module
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
@@ -52,7 +48,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 
-object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
+object Scaffold : Module("Scaffold", Category.MOVEMENT) {
 
     private enum class Mode {
         TellyBridge,
@@ -133,16 +129,12 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
     )
     private val toggleOnTeleport by boolSetting("Toggle On Teleport", false)
     private val selfRescue by boolSetting("Self Rescue", true, { rotationMode != RotationMode.Packet })
-    private val selfRescueC03Mode by enumSetting("Self Rescue C03 Mode", C03Type.Rot, {
-        rotationMode != RotationMode.Packet && selfRescue
-    })
     private val mode by enumSetting("Mode", Mode.TellyBridge)
     private val swapMode by enumSetting("Swap Mode", SwapMode.Normal)
     private val swapBack by boolSetting("Swap Back", true, { swapMode == SwapMode.Normal })
     private val snap by boolSetting("Snap", false, { mode == Mode.GodBridge && rotationMode != RotationMode.Packet })
     private val degrees45 by boolSetting("45 Degrees", false, { rotationMode != RotationMode.Packet })
     private val rotationMode by enumSetting("Rotation Mode", RotationMode.Static)
-    private val c03Mode by enumSetting("C03 Mode", C03Type.PosRot, { rotationMode == RotationMode.Packet })
     private val raytrace by enumSetting("Raytrace Mode", RaytraceMode.Normal, { rotationMode != RotationMode.Packet })
     private val rotationSpeed by intSetting(
         "Rotation Speed", 127, 10..180, 10,
@@ -182,7 +174,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
     private var lengthSqr = 4.5 * 4.5
 
     private var blockResult: FindItemResult = FindItemResult(-1, 0, 0)
-    private var normalSlotRestore: (() -> Unit)? = null
+    private var shouldSwapBack = false
     private var emergencyPlacementActive = false
     private var pearlUsePacketSent = false
 
@@ -196,7 +188,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
             rotation = null
             rotateCount = 0
             blockResult = FindItemResult(-1, 0, 0)
-            normalSlotRestore = null
+            shouldSwapBack = false
             emergencyPlacementActive = false
             pearlUsePacketSent = false
         }
@@ -205,8 +197,10 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
             yLevel = 0
             emergencyPlacementActive = false
             pearlUsePacketSent = false
-            normalSlotRestore?.invoke()
-            normalSlotRestore = null
+            if (shouldSwapBack) {
+                runSafe { InvUtils.swapBack() }
+                shouldSwapBack = false
+            }
         }
 
         handler<Render3DEvent>(alwaysListening = true) {
@@ -294,9 +288,16 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
                     RotationManager.rotations = rotation
                     RotationManager.updateActive(true)
 
-                    InteractionManager.executeInteractions {
-                        c03Rotate(selfRescueC03Mode, rotation) { placeBlock(pos, face) }
-                    }
+                    connection.send(
+                        ServerboundMovePlayerPacket.Rot(
+                            rotation.yaw,
+                            rotation.pitch,
+                            player.onGround(),
+                            player.horizontalCollision
+                        )
+                    )
+
+                    placeBlock(pos, face)
 
                     return@safeEventHandler
                 } else {
@@ -304,14 +305,10 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
                 }
             }
 
-            val shouldPlace = when (mode) {
-                Mode.TellyBridge -> prepareTelly()
-                Mode.GodBridge -> {
-                    prepareNormal()
-                    true
-                }
+            when (mode) {
+                Mode.TellyBridge -> handleTelly()
+                Mode.GodBridge -> handleNormal()
             }
-            if (shouldPlace) InteractionManager.recordInteractions { placeScaffold() }
         }
 
         safeEventHandler<KeyboardInputEvent>(EventPriority.HIGHEST) { event ->
@@ -331,7 +328,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             if (toggleOnTeleport && pearlUsePacketSent && event.packet is ClientboundPlayerPositionPacket) {
                 pearlUsePacketSent = false
                 NotificationManager.error(
@@ -385,58 +382,87 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
         ItemStack.EMPTY
     }
 
-    private fun NonNullContext.prepareTelly(): Boolean {
-        if (rotationMode == RotationMode.Packet) return airTicks > tellyTicks
-        if (player.onGround() && (strafeInput != 0.0f || forwardInput != 0.0f)) {
-            RotationManager.setRotations(
-                Rotation(rawInputYaw, rotation?.pitch ?: player.xRot),
-                rotationBackSpeed.toDouble()
-            )
-            return false
-        }
-
-        rotation = getRotation(blockPos, direction)
-        val speed = when (rotationMode) {
-            RotationMode.Hypixel -> if (airTicks <= 1) 127 else 35
-            RotationMode.Heypixel -> if (airTicks <= 1) rotationSpeed else rotationSpeed2
-            else -> rotationSpeed
-        }
-        rotation?.let { RotationManager.setRotations(it, speed.toDouble()) }
-        return airTicks > tellyTicks
-    }
-
-    private fun NonNullContext.prepareNormal() {
-        if (rotationMode != RotationMode.Packet && (Eagle.isOverEdge() || !snap || !player.onGround())) {
-            rotation = getRotation(blockPos, direction)
-            RotationManager.setRotations(rotation, rotationSpeed.toDouble())
-        }
-    }
-
-    private fun Interactions.placeScaffold() {
-        blockResult = findBlockResult()
-        if (!blockResult.found() || !onAir() || !canUseBlockResult()) return
-        val pos = blockPos ?: return
-        val face = direction ?: return
-
-        if (rotationMode != RotationMode.Packet) {
-            val hitsBlock = when (raytrace) {
-                RaytraceMode.Normal -> overBlock(RotationManager.getRotation(), pos)
-                RaytraceMode.Strict -> overBlock(RotationManager.getRotation(), pos, face)
+    private fun handleTelly() {
+        runSafe {
+            if (rotationMode == RotationMode.Packet) {
+                if (airTicks > tellyTicks) place()
+                return@runSafe
             }
-            if (!hitsBlock) return
+
+            if (player.onGround() && (strafeInput != 0.0f || forwardInput != 0.0f)) {
+                val current = rotation
+                RotationManager.setRotations(
+                    Rotation(rawInputYaw, current?.pitch ?: player.xRot),
+                    rotationBackSpeed.toDouble()
+                )
+                return@runSafe
+            }
+
+            rotation = getRotation(blockPos, direction)
+            var speed = rotationSpeed
+
+            if (rotationMode == RotationMode.Hypixel) {
+                speed = if (airTicks <= 1) 127 else 35
+            } else if (rotationMode == RotationMode.Heypixel) {
+                speed = if (airTicks <= 1) rotationSpeed else rotationSpeed2
+            }
+
+            val current = rotation
+            if (current != null) {
+                RotationManager.setRotations(current, speed.toDouble())
+            }
+
+            if (airTicks > tellyTicks) {
+                place()
+            }
         }
-        placeBlock(pos, face)
     }
 
-    private fun Interactions.placeBlock(pos: BlockPos, face: Direction) {
-        val slot = blockResult.slot
+    private fun handleNormal() {
+        runSafe {
+            if (rotationMode != RotationMode.Packet && (Eagle.isOverEdge() || !snap || !player.onGround())) {
+                rotation = getRotation(blockPos, direction)
+                RotationManager.setRotations(rotation, rotationSpeed.toDouble())
+            }
+            place()
+        }
+    }
+
+    private fun place() {
+        runSafe {
+            if (!onAir() || blockPos == null || direction == null || !canUseBlockResult()) {
+                return@runSafe
+            }
+            val pos = blockPos ?: return@runSafe
+            val face = direction ?: return@runSafe
+
+            if (rotationMode != RotationMode.Packet) {
+                val skip = when (raytrace) {
+                    RaytraceMode.Normal -> !RaycastUtils.overBlock(RotationManager.getRotation(), pos)
+                    RaytraceMode.Strict -> !RaycastUtils.overBlock(RotationManager.getRotation(), pos, face)
+                }
+                if (skip) return@runSafe
+            }
+
+            placeBlock(pos, face)
+        }
+    }
+
+    private fun NonNullContext.placeBlock(pos: BlockPos, face: Direction) {
+        swap()
+
         val hand = blockResult.getHand()
         val hit = BlockHitResult(getVec3(pos, face), face, pos, false)
 
-        fun placeAndSwing() {
-            val result = if (rotationMode == RotationMode.Packet) c03Place(hand, hit) else place(hit, hand)
-            if (!result.consumesAction()) return
+        val result = if (rotationMode == RotationMode.Packet) {
+            c03Place(hand, hit)
+        } else {
+            gameMode.useItemOn(player, hand, hit)
+        }
+
+        if (result.consumesAction()) {
             SwingMode.of(swingHand).interactSwing(hand)
+
             if (render) {
                 renderBoxes.add(
                     RenderInfo(
@@ -451,27 +477,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
             }
         }
 
-        if (blockResult.isOffhand() || swapMode == SwapMode.None) {
-            placeAndSwing()
-            return
-        }
-        when (swapMode) {
-            SwapMode.Silent -> switch(slot, InteractionSwitchMode.Restore) { placeAndSwing() }
-            SwapMode.InvSwitch -> switch(slot, InteractionSwitchMode.Swap) { placeAndSwing() }
-            SwapMode.Normal -> {
-                if (swapBack && normalSlotRestore == null && slot != player.inventory.selectedSlot) {
-                    val original = player.inventory.selectedSlot
-                    val originalPlayer = player
-                    normalSlotRestore = {
-                        InteractionManager.executeInteractions {
-                            if (player === originalPlayer) select(original)
-                        }
-                    }
-                }
-                switch(slot, InteractionSwitchMode.Keep) { placeAndSwing() }
-            }
-            SwapMode.None -> Unit
-        }
+        swapBack()
     }
 
     private fun getYLevel(): Int = runSafeOrElse(0) {
@@ -612,9 +618,9 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
                     pitch + MathUtils.getRandom(-0.3f, 0.3f)
                 )
                 val matches = if (raytrace == RaytraceMode.Normal) {
-                    overBlock(candidate, pos)
+                    RaycastUtils.overBlock(candidate, pos)
                 } else {
-                    overBlock(candidate, pos, direction)
+                    RaycastUtils.overBlock(candidate, pos, direction)
                 }
                 if (matches) {
                     return@runSafeOrElse candidate
@@ -624,9 +630,9 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
             for (pitch in -90 until 90) {
                 val candidate = Rotation(yaw, pitch.toFloat())
                 val matches = if (raytrace == RaytraceMode.Normal) {
-                    overBlock(candidate, pos)
+                    RaycastUtils.overBlock(candidate, pos)
                 } else {
-                    overBlock(candidate, pos, direction)
+                    RaycastUtils.overBlock(candidate, pos, direction)
                 }
                 if (matches) {
                     return@runSafeOrElse candidate
@@ -672,9 +678,9 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
             return@runSafeOrElse FindItemResult(40, offhandStack.count, offhandStack.maxStackSize)
         }
         if (swapMode == SwapMode.InvSwitch) {
-            find { isValidStack(it) }
+            InvUtils.find { isValidStack(it) }
         } else {
-            findInHotbar { isValidStack(it) }
+            InvUtils.findInHotbar { isValidStack(it) }
         }
     }
 
@@ -683,6 +689,42 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
             return@runSafeOrFalse isValidStack(player.offhandItem)
         }
         swapMode != SwapMode.None || isValidStack(player.inventory.selectedItem)
+    }
+
+    private fun swap() {
+        runSafe {
+            if (blockResult.isOffhand()) {
+                return@runSafe
+            }
+
+            when (swapMode) {
+                SwapMode.Normal -> {
+                    val selectedSlot = player.inventory.selectedSlot
+                    InvUtils.swap(blockResult.slot, true)
+                    if (swapBack && blockResult.slot != selectedSlot) {
+                        shouldSwapBack = true
+                    }
+                }
+
+                SwapMode.Silent -> InvUtils.swap(blockResult.slot, true)
+                SwapMode.InvSwitch -> InvUtils.invSwap(blockResult.slot)
+                SwapMode.None -> {
+                }
+            }
+        }
+    }
+
+    private fun NonNullContext.swapBack() {
+        if (blockResult.isOffhand()) {
+            return
+        }
+
+        when (swapMode) {
+            SwapMode.Silent -> InvUtils.swapBack()
+            SwapMode.InvSwitch -> InvUtils.invSwapBack()
+            else -> {
+            }
+        }
     }
 
     private fun isValidStack(stack: ItemStack?): Boolean {
@@ -706,10 +748,40 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT, modulePriority = 500) {
     }
 
 
-    private fun Interactions.c03Place(hand: InteractionHand, hit: BlockHitResult): InteractionResult =
-        c03Rotate(c03Mode, RotationUtils.calculate(hit.location)) {
-            place(hit, hand)
-        }
+    private fun NonNullContext.c03Place(hand: InteractionHand, blockHitResult: BlockHitResult): InteractionResult {
+        val rotation = RotationUtils.calculate(blockHitResult.location)
+
+        // Snap
+        connection.send(
+            ServerboundMovePlayerPacket.PosRot(
+                player.x,
+                player.y,
+                player.z,
+                rotation.yaw,
+                rotation.pitch,
+                player.onGround(),
+                player.horizontalCollision
+            )
+        )
+
+        // Interact
+        val result = gameMode.useItemOn(player, hand, blockHitResult)
+
+        // Snap back
+        connection.send(
+            ServerboundMovePlayerPacket.PosRot(
+                player.x,
+                player.y,
+                player.z,
+                player.yRot,
+                player.xRot,
+                player.onGround(),
+                player.horizontalCollision
+            )
+        )
+
+        return result
+    }
 
     val isEmergencyPlacementActive: Boolean
         get() = isEnabled && emergencyPlacementActive

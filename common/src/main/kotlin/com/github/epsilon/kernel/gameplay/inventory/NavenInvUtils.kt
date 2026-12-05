@@ -225,8 +225,8 @@ object NavenInvUtils {
     fun isSharpnessAxe(stack: ItemStack): Boolean {
         return !stack.isEmpty &&
                 isAxe(stack) &&
-                EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.SHARPNESS) >= 8 &&
-                EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.SHARPNESS) < 50
+                EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.SHARPNESS) >= 8 &&
+                EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.SHARPNESS) < 50
     }
 
     /**
@@ -235,7 +235,7 @@ object NavenInvUtils {
     fun isGodAxe(stack: ItemStack): Boolean {
         return !stack.isEmpty &&
                 stack.item === Items.GOLDEN_AXE &&
-                EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.SHARPNESS) > 100
+                EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.SHARPNESS) > 100
     }
 
     /**
@@ -258,7 +258,7 @@ object NavenInvUtils {
     fun isKBBall(stack: ItemStack): Boolean {
         return !stack.isEmpty &&
                 stack.item === Items.SLIME_BALL &&
-                EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.KNOCKBACK) > 1
+                EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.KNOCKBACK) > 1
     }
 
     /**
@@ -267,7 +267,7 @@ object NavenInvUtils {
     fun isKBStick(stack: ItemStack): Boolean {
         return !stack.isEmpty &&
                 stack.item === Items.STICK &&
-                EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.KNOCKBACK) > 1
+                EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.KNOCKBACK) > 1
     }
 
     /**
@@ -317,14 +317,14 @@ object NavenInvUtils {
      * 获取弓的冲击附魔等级。
      */
     fun getPunchLevel(stack: ItemStack): Int {
-        return EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.PUNCH)
+        return EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.PUNCH)
     }
 
     /**
      * 获取弓的力量附魔等级。
      */
     fun getPowerLevel(stack: ItemStack): Int {
-        return EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.POWER)
+        return EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.POWER)
     }
 
     /**
@@ -666,10 +666,10 @@ object NavenInvUtils {
         }
 
         var valence = 10.0F
-        valence += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.PUNCH)
-        valence += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.INFINITY)
-        valence += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.FLAME)
-        valence += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.POWER) / 10.0F
+        valence += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.PUNCH)
+        valence += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.INFINITY)
+        valence += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.FLAME)
+        valence += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.POWER) / 10.0F
         return valence + stack.damageValue.toFloat() / stack.maxDamage.toFloat()
     }
 
@@ -682,10 +682,10 @@ object NavenInvUtils {
         }
 
         var valence = 10.0F
-        valence += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.PUNCH) / 10.0F
-        valence += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.INFINITY)
-        valence += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.FLAME)
-        valence += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.POWER)
+        valence += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.PUNCH) / 10.0F
+        valence += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.INFINITY)
+        valence += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.FLAME)
+        valence += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.POWER)
         return valence + stack.damageValue.toFloat() / stack.maxDamage.toFloat()
     }
 
@@ -708,7 +708,7 @@ object NavenInvUtils {
             return 0.0F
         }
 
-        val efficiency = EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.EFFICIENCY)
+        val efficiency = EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.EFFICIENCY)
         if (efficiency > 0) {
             return valence + efficiency * 0.0075F
         }
@@ -731,7 +731,7 @@ object NavenInvUtils {
     }
 
     private fun getSharpnessBonus(stack: ItemStack): Float {
-        val level = EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.SHARPNESS)
+        val level = EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.SHARPNESS)
         return if (level > 0) 0.5F * level + 0.5F else 0.0F
     }
 
@@ -784,7 +784,7 @@ object NavenInvUtils {
 
         return armor * 100.0F +
                 toughness * 10.0F +
-                EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.PROTECTION)
+                EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.PROTECTION)
     }
 
     /**
@@ -796,9 +796,9 @@ object NavenInvUtils {
         }
 
         var valence = 0
-        valence += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.QUICK_CHARGE)
-        valence += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.MULTISHOT)
-        valence += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.PIERCING)
+        valence += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.QUICK_CHARGE)
+        valence += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.MULTISHOT)
+        valence += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.PIERCING)
         return valence.toFloat()
     }
 
@@ -812,12 +812,12 @@ object NavenInvUtils {
 
         if (isAxe(stack) &&
             stack.item === Items.GOLDEN_AXE &&
-            EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.SHARPNESS) > 100
+            EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.SHARPNESS) > 100
         ) {
             return true
         }
 
-        if (stack.item === Items.SLIME_BALL && EnchantmentLookup.getEnchantmentLevel(
+        if (stack.item === Items.SLIME_BALL && EnchantmentUtils.getEnchantmentLevel(
                 stack,
                 Enchantments.KNOCKBACK
             ) > 1

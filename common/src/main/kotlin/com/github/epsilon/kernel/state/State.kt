@@ -29,17 +29,16 @@ internal class StateSource(
     private val onObserved: () -> Unit = {},
     private val onUnobserved: () -> Unit = {},
 ) {
+    @Volatile
     var version = 0L
         private set
     private val listeners = LinkedHashSet<() -> Unit>()
     private var queued = false
 
-    @Synchronized
     fun read() {
         StateTracking.record(this, version)
     }
 
-    @Synchronized
     fun version(): Long = version
 
     @Synchronized
@@ -160,10 +159,11 @@ object StateTracking {
 
 private class StateCell<T>(initial: T) : MutableState<T> {
     private val source = StateSource()
+    @Volatile
     private var current = initial
 
     override var value: T
-        @Synchronized get() {
+        get() {
             source.read()
             return current
         }

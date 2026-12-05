@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MixinBlockBehaviour {
 
     @Inject(method = "getSeed", at = @At("HEAD"), cancellable = true)
-    private void epsilon$constantSeed(CallbackInfoReturnable<Long> cir) {
+    private void hookGetSeed(CallbackInfoReturnable<Long> cir) {
         if (NoRender.INSTANCE.noTextureRotations()) cir.setReturnValue(0L);
     }
 

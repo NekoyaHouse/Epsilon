@@ -1,10 +1,9 @@
 package com.github.epsilon.modules.impl.player
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isEating
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
@@ -30,7 +29,7 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import kotlin.math.ceil
 
-object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
+object ChestAura : Module("Chest Aura", Category.PLAYER) {
 
     private val chests by boolSetting("Chests", true)
     private val furnaces by boolSetting("Furnaces", false)
@@ -83,7 +82,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
 
             if (hasNearbyPlayer()) {
                 if (mc.gui.screen() is AbstractContainerScreen<*>) {
-                    InteractionManager.recordInteractions { closeContainer() }
+                    player.closeContainer()
                 }
                 return@safeEventHandler
             }
@@ -93,20 +92,24 @@ object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
             val target = findTarget() ?: return@safeEventHandler
 
             val targetRotation = RotationUtils.calculate(player.eyePosition, target.hit.location)
-            InteractionManager.recordInteractions {
-                silentRotate(targetRotation, turnSpeed, RotationPriority.Lowest) { hitsTarget(it, target) }
-                val hit = raycastTarget(RotationManager.getRotation(), target.pos, target.throughWalls)
-                if (hit == null || hit.blockPos != target.pos) return@recordInteractions
+            RotationManager.setRotations(
+                targetRotation,
+                turnSpeed,
+                { rotation -> hitsTarget(rotation, target) },
+                RotationPriority.Lowest,
+            )
 
-                val result = place(hit)
-                if (!result.consumesAction()) return@recordInteractions
+            val hit = raycastTarget(RotationManager.getRotation(), target.pos, target.throughWalls)
+            if (hit == null || hit.blockPos != target.pos) return@safeEventHandler
 
-                playerClickedContainers.add(target.pos)
-                clickedContainers.add(target.pos)
-                opening = true
-                openingStartedAt = System.currentTimeMillis()
-                SwingMode.of(swing).interactSwing(InteractionHand.MAIN_HAND)
-            }
+            val result = gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit)
+            if (!result.consumesAction()) return@safeEventHandler
+
+            playerClickedContainers.add(target.pos)
+            clickedContainers.add(target.pos)
+            opening = true
+            openingStartedAt = System.currentTimeMillis()
+            SwingMode.of(swing).interactSwing(InteractionHand.MAIN_HAND)
         }
 
         safeEventHandler<PacketEvent.Send> { event ->
@@ -122,7 +125,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             val packet = event.packet
             if (packet is ClientboundBlockEventPacket) {
                 markContainerOpened(packet.pos)
@@ -137,7 +140,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
     private fun NonNullContext.shouldPause(): Boolean {
         if (Scaffold.isEnabled) return true
         if (KillAura.isEnabled && KillAura.target != null) return true
-        if (pauseOnEat && isEating()) return true
+        if (pauseOnEat && PlayerUtils.isEating()) return true
         if (requireStealer && !Stealer.isEnabled) return true
         return disableInHypixelLobby && isInLobby()
     }

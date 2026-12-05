@@ -1,6 +1,5 @@
 package com.github.epsilon.modules.impl.movement
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
@@ -10,6 +9,7 @@ import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.SendPositionEvent
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.kernel.network.NetworkUtils
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.core.SectionPos
@@ -162,7 +162,7 @@ object ElytraGrimAccelerate : Module("Elytra Grim Acc", Category.MOVEMENT) {
             if (packet == null) return@safeEventHandler
 
             // 绕过 Epsilon 的发送事件，避免伪造包被其他模块记录或延迟
-            InteractionManager.executeInteractions { sendPacket(packet, bypassEvent = true) }
+            NetworkUtils.sendPacketNoEvent(packet)
             lastSetBackPacketTick = player.tickCount
         }
 
@@ -173,7 +173,7 @@ object ElytraGrimAccelerate : Module("Elytra Grim Acc", Category.MOVEMENT) {
             }
         }
 
-        handler<PacketEvent.ReceiveMain> { event ->
+        handler<PacketEvent.Receive> { event ->
             if (event.packet is ClientboundPlayerPositionPacket) {
                 // 服务端传送会直接改写客户端坐标，下一个位置包的位移不能当作真实速度
                 hasSentPosition = false

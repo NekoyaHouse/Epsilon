@@ -11,6 +11,7 @@ import com.github.epsilon.modules.impl.render.AntiAlias
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.core.Direction
@@ -30,6 +31,7 @@ object Render3DScheduler : AlwaysListening {
     private val outlineBoxes: MutableList<OutlineBoxCommand> = ArrayList()
     private val sideOutlines: MutableList<SideOutlineCommand> = ArrayList()
     private val lines: MutableList<LineCommand> = ArrayList()
+    private val debugLines: MutableList<LineCommand> = ArrayList()
 
     init {
         handler<Render3DEvent>(priority = -999, alwaysListening = true) { event ->
@@ -42,7 +44,8 @@ object Render3DScheduler : AlwaysListening {
             filledSides.isEmpty() &&
             outlineBoxes.isEmpty() &&
             sideOutlines.isEmpty() &&
-            lines.isEmpty()
+            lines.isEmpty() &&
+            debugLines.isEmpty()
 
     fun clear() {
         blurredBoxes.clear()
@@ -51,6 +54,7 @@ object Render3DScheduler : AlwaysListening {
         outlineBoxes.clear()
         sideOutlines.clear()
         lines.clear()
+        debugLines.clear()
     }
 
     fun addBlurredBox(box: AABB, blurStrength: Double) {
@@ -110,6 +114,11 @@ object Render3DScheduler : AlwaysListening {
         lines.add(LineCommand(from, to, color, thickness))
     }
 
+    fun addDebugLine(from: Vec3, to: Vec3, color: Int) {
+        if (from.distanceToSqr(to) < 1.0E-6) return
+        debugLines.add(LineCommand(from, to, color, 1.0f))
+    }
+
     fun flush(stack: PoseStack) {
         if (isEmpty()) {
             return
@@ -117,7 +126,9 @@ object Render3DScheduler : AlwaysListening {
 
         try {
             flushBlur()
-            if (filledBoxes.isNotEmpty() || filledSides.isNotEmpty() || outlineBoxes.isNotEmpty() || sideOutlines.isNotEmpty() || lines.isNotEmpty()) {
+            if (filledBoxes.isNotEmpty() || filledSides.isNotEmpty() || outlineBoxes.isNotEmpty() ||
+                sideOutlines.isNotEmpty() || lines.isNotEmpty() || debugLines.isNotEmpty()
+            ) {
                 AntiAlias.render {
                     flushFilled()
                     flushLines(stack)
@@ -161,28 +172,44 @@ object Render3DScheduler : AlwaysListening {
     }
 
     private fun flushLines(stack: PoseStack) {
-        if (outlineBoxes.isEmpty() && sideOutlines.isEmpty() && lines.isEmpty()) {
+        if (outlineBoxes.isEmpty() && sideOutlines.isEmpty() && lines.isEmpty() && debugLines.isEmpty()) {
             return
         }
 
-        val builder = LuminImmediateRenderer.beginLines(LINES_PIPELINE)
         val camPos = mc.entityRenderDispatcher.camera!!.position()
         val pose = stack.last()
         val matrix = pose.pose()
 
-        for (command in outlineBoxes) {
-            emitOutlineBox(builder, matrix, pose, camPos, command)
+        if (outlineBoxes.isNotEmpty() || sideOutlines.isNotEmpty() || lines.isNotEmpty()) {
+            val builder = LuminImmediateRenderer.beginLines(LINES_PIPELINE)
+            for (command in outlineBoxes) {
+                emitOutlineBox(builder, matrix, pose, camPos, command)
+            }
+
+            for (command in sideOutlines) {
+                emitSideOutline(builder, matrix, pose, camPos, command)
+            }
+
+            for (command in lines) {
+                emitLine(builder, matrix, pose, camPos, command)
+            }
+            builder.end()
         }
 
-        for (command in sideOutlines) {
-            emitSideOutline(builder, matrix, pose, camPos, command)
+        if (debugLines.isNotEmpty()) {
+            val builder = LuminImmediateRenderer.beginDebugLines(DEBUG_LINES_PIPELINE)
+            for (command in debugLines) {
+                builder.line(
+                    matrix,
+                    (command.from.x - camPos.x).toFloat(), (command.from.y - camPos.y).toFloat(), (command.from.z - camPos.z).toFloat(),
+                    (command.to.x - camPos.x).toFloat(),
+                    (command.to.y - camPos.y).toFloat(),
+                    (command.to.z - camPos.z).toFloat(),
+                    command.color
+                )
+            }
+            builder.end()
         }
-
-        for (command in lines) {
-            emitLine(builder, matrix, pose, camPos, command)
-        }
-
-        builder.end()
     }
 
     private fun emitFilledBox(
@@ -834,12 +861,14 @@ object Render3DScheduler : AlwaysListening {
         builder: LuminImmediateRenderer.Lines, matrix: Matrix4f, pose: PoseStack.Pose, camPos: Vec3,
         command: LineCommand,
     ) {
-        val from = command.from.subtract(camPos)
-        val to = command.to.subtract(camPos)
         vertexLine(
             builder, matrix, pose,
-            from.x.toFloat(), from.y.toFloat(), from.z.toFloat(),
-            to.x.toFloat(), to.y.toFloat(), to.z.toFloat(),
+            (command.from.x - camPos.x).toFloat(),
+            (command.from.y - camPos.y).toFloat(),
+            (command.from.z - camPos.z).toFloat(),
+            (command.to.x - camPos.x).toFloat(),
+            (command.to.y - camPos.y).toFloat(),
+            (command.to.z - camPos.z).toFloat(),
             command.color, thickness = command.thickness
         )
     }
@@ -909,6 +938,14 @@ object Render3DScheduler : AlwaysListening {
         .withDepthStencilState(Optional.empty())
         .withCull(false)
         .build()
+
+    private val DEBUG_LINES_PIPELINE: RenderPipeline =
+        RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+            .withLocation(ResourceLocationUtils.getIdentifier("pipeline/debug_lines"))
+            .withPrimitiveTopology(PrimitiveTopology.DEBUG_LINES)
+            .withDepthStencilState(Optional.empty())
+            .withCull(false)
+            .build()
 
 }
 

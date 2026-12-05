@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice
 import com.mojang.renderpearl.api.commands.RenderPass
+import com.mojang.renderpearl.api.pipeline.IndexType
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.textures.GpuTextureView
@@ -18,6 +19,7 @@ import net.minecraft.client.renderer.rendertype.TextureTransform
 import net.minecraft.client.renderer.texture.AbstractTexture
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
+import net.minecraft.util.Mth
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -45,6 +47,9 @@ object LuminImmediateRenderer {
     private val POS_COLOR_NORMAL_LINE_WIDTH_LINES: Channel =
         Channel(DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH, PrimitiveTopology.LINES)
 
+    private val POS_COLOR_DEBUG_LINES: Channel =
+        Channel(DefaultVertexFormat.POSITION_COLOR, PrimitiveTopology.DEBUG_LINES)
+
     fun beginPosColorQuads(pipeline: RenderPipeline): PosColorQuads {
         return beginPosColorQuads(pipeline, null)
     }
@@ -69,12 +74,17 @@ object LuminImmediateRenderer {
         return Lines(POS_COLOR_NORMAL_LINE_WIDTH_LINES.begin(pipeline, null))
     }
 
+    fun beginDebugLines(pipeline: RenderPipeline): DebugLines {
+        return DebugLines(POS_COLOR_DEBUG_LINES.begin(pipeline, null))
+    }
+
     fun endFrame() {
         POS_COLOR_QUADS.endFrame()
         POS_COLOR_TRIANGLE_STRIP.endFrame()
         POS_COLOR_TRIANGLE_FAN.endFrame()
         POS_TEX_COLOR_QUADS.endFrame()
         POS_COLOR_NORMAL_LINE_WIDTH_LINES.endFrame()
+        POS_COLOR_DEBUG_LINES.endFrame()
     }
 
     /**
@@ -141,10 +151,75 @@ object LuminImmediateRenderer {
             channel.putLineWidth(width)
             channel.finishVertex()
         }
+
+        fun quadOutline(
+            matrix: Matrix4f,
+            pose: PoseStack.Pose,
+            x1: Float, y1: Float, z1: Float,
+            x2: Float, y2: Float, z2: Float,
+            x3: Float, y3: Float, z3: Float,
+            x4: Float, y4: Float, z4: Float,
+            color: Int,
+            width: Float,
+        ) {
+            channel.putQuadOutline(
+                matrix, pose,
+                x1, y1, z1,
+                x2, y2, z2,
+                x3, y3, z3,
+                x4, y4, z4,
+                color, width, normalTmp
+            )
+        }
+    }
+
+    /**
+     * 原生调试线段批次。它只写位置和颜色，不计算法线或线宽，适合数量较多的线框。
+     */
+    open class DebugLines internal constructor(channel: Channel) : Batch(channel) {
+        private val positions = FloatArray(12)
+
+        fun line(
+            matrix: Matrix4f,
+            x1: Float, y1: Float, z1: Float,
+            x2: Float, y2: Float, z2: Float,
+            color: Int,
+        ) {
+            channel.putDebugLine(
+                matrix,
+                x1, y1, z1,
+                x2, y2, z2,
+                color, positions
+            )
+        }
+
+        fun quadOutline(
+            matrix: Matrix4f,
+            x1: Float, y1: Float, z1: Float,
+            x2: Float, y2: Float, z2: Float,
+            x3: Float, y3: Float, z3: Float,
+            x4: Float, y4: Float, z4: Float,
+            color: Int,
+        ) {
+            channel.putDebugQuadOutline(
+                matrix,
+                x1, y1, z1,
+                x2, y2, z2,
+                x3, y3, z3,
+                x4, y4, z4,
+                color, positions
+            )
+        }
     }
 
     class Channel internal constructor(format: VertexFormat, mode: PrimitiveTopology) {
         private val ringBuffer: LuminRingBuffer = LuminRingBuffer(DEFAULT_BUFFER_SIZE, GpuBuffer.USAGE_VERTEX)
+        private val indexRingBuffer: LuminRingBuffer? =
+            if (mode == PrimitiveTopology.DEBUG_LINES) {
+                LuminRingBuffer(DEFAULT_BUFFER_SIZE, GpuBuffer.USAGE_INDEX, Int.SIZE_BYTES)
+            } else {
+                null
+            }
         private val mode: PrimitiveTopology = mode
         private val stride: Int = format.vertexSize
 
@@ -155,11 +230,16 @@ object LuminImmediateRenderer {
         private val lineWidthOffset: Int
 
         private val posTmp = Vector3f()
+        private val outlineSourcePositions = FloatArray(12)
+        private val outlinePositions = FloatArray(12)
 
         private var building = false
         private var currentOffset = 0L
         private var frameOffset = 0L
         private var batchStartOffset = 0L
+        private var currentIndexOffset = 0L
+        private var frameIndexOffset = 0L
+        private var batchIndexStartOffset = 0L
         private var vertexCount = 0
         private var frameUsed = false
 
@@ -193,11 +273,14 @@ object LuminImmediateRenderer {
             building = true
             currentOffset = frameOffset
             batchStartOffset = frameOffset
+            currentIndexOffset = frameIndexOffset
+            batchIndexStartOffset = frameIndexOffset
             vertexCount = 0
             this.pipeline = pipeline
             this.texture = texture
             this.passConfigurer = passConfigurer
             ringBuffer.tryMap()
+            indexRingBuffer?.tryMap()
             return this
         }
 
@@ -265,6 +348,245 @@ object LuminImmediateRenderer {
             vertexBaseAddr = 0L
         }
 
+        internal fun putDebugLine(
+            matrix: Matrix4f,
+            x1: Float, y1: Float, z1: Float,
+            x2: Float, y2: Float, z2: Float,
+            color: Int,
+            positions: FloatArray,
+        ) {
+            if (!building || mode != PrimitiveTopology.DEBUG_LINES ||
+                positionOffset < 0 || colorOffset < 0
+            ) {
+                return
+            }
+
+            matrix.transformPosition(x1, y1, z1, posTmp)
+            positions[0] = posTmp.x
+            positions[1] = posTmp.y
+            positions[2] = posTmp.z
+            matrix.transformPosition(x2, y2, z2, posTmp)
+            positions[3] = posTmp.x
+            positions[4] = posTmp.y
+            positions[5] = posTmp.z
+
+            val requiredBytes = stride * 2L
+            ringBuffer.ensureCapacity(currentOffset + requiredBytes)
+            if (!ringBuffer.isMapped()) {
+                ringBuffer.tryMap()
+            }
+
+            val indexBuffer = indexRingBuffer ?: return
+            val requiredIndexBytes = DEBUG_LINE_INDICES.size * Int.SIZE_BYTES.toLong()
+            indexBuffer.ensureCapacity(currentIndexOffset + requiredIndexBytes)
+            if (!indexBuffer.isMapped()) {
+                indexBuffer.tryMap()
+            }
+
+            val colorAbgr = ARGB.toABGR(color)
+            val storedColor = if (LITTLE_ENDIAN) colorAbgr else Integer.reverseBytes(colorAbgr)
+            val bufferAddress = MemoryUtil.memAddress(ringBuffer.getMappedBuffer()) + currentOffset
+            for (vertex in 0 until 2) {
+                val positionIndex = vertex * 3
+                val address = bufferAddress + vertex * stride
+                val positionAddress = address + positionOffset
+                MemoryUtil.memPutFloat(positionAddress, positions[positionIndex])
+                MemoryUtil.memPutFloat(positionAddress + 4L, positions[positionIndex + 1])
+                MemoryUtil.memPutFloat(positionAddress + 8L, positions[positionIndex + 2])
+                MemoryUtil.memPutInt(address + colorOffset, storedColor)
+            }
+
+            val indexAddress = MemoryUtil.memAddress(indexBuffer.getMappedBuffer()) + currentIndexOffset
+            for (index in DEBUG_LINE_INDICES.indices) {
+                MemoryUtil.memPutInt(
+                    indexAddress + index * Int.SIZE_BYTES,
+                    DEBUG_LINE_INDICES[index]
+                )
+            }
+
+            currentOffset += requiredBytes
+            currentIndexOffset += requiredIndexBytes
+            vertexCount += 2
+            vertexBaseAddr = 0L
+        }
+
+        internal fun putQuadOutline(
+            matrix: Matrix4f,
+            pose: PoseStack.Pose,
+            x1: Float, y1: Float, z1: Float,
+            x2: Float, y2: Float, z2: Float,
+            x3: Float, y3: Float, z3: Float,
+            x4: Float, y4: Float, z4: Float,
+            color: Int,
+            width: Float,
+            normalTmp: Vector3f,
+        ) {
+            if (!building || mode != PrimitiveTopology.LINES || positionOffset < 0 || colorOffset < 0 || normalOffset < 0 || lineWidthOffset < 0
+            ) {
+                return
+            }
+
+            val requiredBytes = stride * 16L
+            ringBuffer.ensureCapacity(currentOffset + requiredBytes)
+            if (!ringBuffer.isMapped()) {
+                ringBuffer.tryMap()
+            }
+
+            outlineSourcePositions[0] = x1
+            outlineSourcePositions[1] = y1
+            outlineSourcePositions[2] = z1
+            outlineSourcePositions[3] = x2
+            outlineSourcePositions[4] = y2
+            outlineSourcePositions[5] = z2
+            outlineSourcePositions[6] = x3
+            outlineSourcePositions[7] = y3
+            outlineSourcePositions[8] = z3
+            outlineSourcePositions[9] = x4
+            outlineSourcePositions[10] = y4
+            outlineSourcePositions[11] = z4
+
+            matrix.transformPosition(x1, y1, z1, posTmp)
+            outlinePositions[0] = posTmp.x
+            outlinePositions[1] = posTmp.y
+            outlinePositions[2] = posTmp.z
+            matrix.transformPosition(x2, y2, z2, posTmp)
+            outlinePositions[3] = posTmp.x
+            outlinePositions[4] = posTmp.y
+            outlinePositions[5] = posTmp.z
+            matrix.transformPosition(x3, y3, z3, posTmp)
+            outlinePositions[6] = posTmp.x
+            outlinePositions[7] = posTmp.y
+            outlinePositions[8] = posTmp.z
+            matrix.transformPosition(x4, y4, z4, posTmp)
+            outlinePositions[9] = posTmp.x
+            outlinePositions[10] = posTmp.y
+            outlinePositions[11] = posTmp.z
+
+            val colorAbgr = ARGB.toABGR(color)
+            val storedColor = if (LITTLE_ENDIAN) colorAbgr else Integer.reverseBytes(colorAbgr)
+            val bufferAddress = MemoryUtil.memAddress(ringBuffer.getMappedBuffer())
+            for (edge in 0 until 4) {
+                val startIndex = edge * 3
+                val endIndex = ((edge + 1) and 3) * 3
+                val xNormal = outlineSourcePositions[endIndex] - outlineSourcePositions[startIndex]
+                val yNormal = outlineSourcePositions[endIndex + 1] - outlineSourcePositions[startIndex + 1]
+                val zNormal = outlineSourcePositions[endIndex + 2] - outlineSourcePositions[startIndex + 2]
+                val normalSquared = xNormal * xNormal + yNormal * yNormal + zNormal * zNormal
+                if (normalSquared <= 1.0E-5f) {
+                    normalTmp.set(0.0f, 1.0f, 0.0f)
+                } else {
+                    val normalLength = Mth.sqrt(normalSquared)
+                    normalTmp.set(xNormal / normalLength, yNormal / normalLength, zNormal / normalLength)
+                }
+                pose.transformNormal(normalTmp, normalTmp).normalize()
+
+                val packedNormal = (packNormal(normalTmp.x).toInt() and 0xFF) or
+                        ((packNormal(normalTmp.y).toInt() and 0xFF) shl 8) or
+                        ((packNormal(normalTmp.z).toInt() and 0xFF) shl 16)
+                val lineBase = bufferAddress + currentOffset + edge * stride * 4L
+                writeOutlineVertex(lineBase, startIndex, storedColor, packedNormal, width)
+                MemoryUtil.memCopy(lineBase, lineBase + stride, stride.toLong())
+                writeOutlineVertex(
+                    lineBase + stride * 2L, endIndex, storedColor, packedNormal, width
+                )
+                MemoryUtil.memCopy(lineBase + stride * 2L, lineBase + stride * 3L, stride.toLong())
+            }
+
+            currentOffset += requiredBytes
+            vertexCount += 16
+            vertexBaseAddr = 0L
+        }
+
+        private fun writeOutlineVertex(
+            address: Long,
+            positionIndex: Int,
+            color: Int,
+            packedNormal: Int,
+            width: Float,
+        ) {
+            val positionAddress = address + positionOffset
+            MemoryUtil.memPutFloat(positionAddress, outlinePositions[positionIndex])
+            MemoryUtil.memPutFloat(positionAddress + 4L, outlinePositions[positionIndex + 1])
+            MemoryUtil.memPutFloat(positionAddress + 8L, outlinePositions[positionIndex + 2])
+            MemoryUtil.memPutInt(address + colorOffset, color)
+            MemoryUtil.memPutByte(address + normalOffset, packedNormal.toByte())
+            MemoryUtil.memPutByte(address + normalOffset + 1L, (packedNormal shr 8).toByte())
+            MemoryUtil.memPutByte(address + normalOffset + 2L, (packedNormal shr 16).toByte())
+            MemoryUtil.memPutFloat(address + lineWidthOffset, width)
+        }
+
+        internal fun putDebugQuadOutline(
+            matrix: Matrix4f,
+            x1: Float, y1: Float, z1: Float,
+            x2: Float, y2: Float, z2: Float,
+            x3: Float, y3: Float, z3: Float,
+            x4: Float, y4: Float, z4: Float,
+            color: Int,
+            positions: FloatArray,
+        ) {
+            if (!building || mode != PrimitiveTopology.DEBUG_LINES ||
+                positionOffset < 0 || colorOffset < 0
+            ) {
+                return
+            }
+
+            matrix.transformPosition(x1, y1, z1, posTmp)
+            positions[0] = posTmp.x
+            positions[1] = posTmp.y
+            positions[2] = posTmp.z
+            matrix.transformPosition(x2, y2, z2, posTmp)
+            positions[3] = posTmp.x
+            positions[4] = posTmp.y
+            positions[5] = posTmp.z
+            matrix.transformPosition(x3, y3, z3, posTmp)
+            positions[6] = posTmp.x
+            positions[7] = posTmp.y
+            positions[8] = posTmp.z
+            matrix.transformPosition(x4, y4, z4, posTmp)
+            positions[9] = posTmp.x
+            positions[10] = posTmp.y
+            positions[11] = posTmp.z
+
+            val requiredBytes = stride * 4L
+            ringBuffer.ensureCapacity(currentOffset + requiredBytes)
+            if (!ringBuffer.isMapped()) {
+                ringBuffer.tryMap()
+            }
+
+            val indexBuffer = indexRingBuffer ?: return
+            val requiredIndexBytes = DEBUG_QUAD_INDICES.size * Int.SIZE_BYTES.toLong()
+            indexBuffer.ensureCapacity(currentIndexOffset + requiredIndexBytes)
+            if (!indexBuffer.isMapped()) {
+                indexBuffer.tryMap()
+            }
+
+            val colorAbgr = ARGB.toABGR(color)
+            val storedColor = if (LITTLE_ENDIAN) colorAbgr else Integer.reverseBytes(colorAbgr)
+            val bufferAddress = MemoryUtil.memAddress(ringBuffer.getMappedBuffer()) + currentOffset
+            for (vertex in 0 until 4) {
+                val positionIndex = vertex * 3
+                val address = bufferAddress + vertex * stride
+                val positionAddress = address + positionOffset
+                MemoryUtil.memPutFloat(positionAddress, positions[positionIndex])
+                MemoryUtil.memPutFloat(positionAddress + 4L, positions[positionIndex + 1])
+                MemoryUtil.memPutFloat(positionAddress + 8L, positions[positionIndex + 2])
+                MemoryUtil.memPutInt(address + colorOffset, storedColor)
+            }
+
+            val indexAddress = MemoryUtil.memAddress(indexBuffer.getMappedBuffer()) + currentIndexOffset
+            for (index in DEBUG_QUAD_INDICES.indices) {
+                MemoryUtil.memPutInt(
+                    indexAddress + index * Int.SIZE_BYTES,
+                    DEBUG_QUAD_INDICES[index]
+                )
+            }
+
+            currentOffset += requiredBytes
+            currentIndexOffset += requiredIndexBytes
+            vertexCount += 4
+            vertexBaseAddr = 0L
+        }
+
         internal fun ensureCapacity(): Boolean {
             if (!building) {
                 return false
@@ -284,6 +606,7 @@ object LuminImmediateRenderer {
         internal fun drawAndReset() {
             var submittedDraw = false
             val completedOffset = currentOffset
+            val completedIndexOffset = currentIndexOffset
 
             try {
                 if (vertexCount <= 0) {
@@ -292,6 +615,9 @@ object LuminImmediateRenderer {
 
                 if (ringBuffer.isMapped()) {
                     ringBuffer.unmap()
+                }
+                if (indexRingBuffer?.isMapped() == true) {
+                    indexRingBuffer.unmap()
                 }
 
                 val colorView: GpuTextureView? = LuminRenderSystem.resolveColorView()
@@ -338,21 +664,36 @@ object LuminImmediateRenderer {
 
                     val firstVertex = Math.toIntExact(batchStartOffset / stride)
 
-                    when (mode) {
-                        PrimitiveTopology.LINES, PrimitiveTopology.QUADS -> {
-                            val indexCount = mode.indexCount(vertexCount)
-                            if (indexCount > 0) {
-                                val autoIndices = RenderSystem.getSequentialBuffer(mode)
-                                val ibo: GpuBuffer = autoIndices.getBuffer(indexCount)
-                                pass.setIndexBuffer(ibo, autoIndices.type())
-                                pass.drawIndexed(indexCount, 1, 0, firstVertex, 0)
+                    if (mode == PrimitiveTopology.DEBUG_LINES) {
+                        val indexBuffer = indexRingBuffer!!
+                        val indexCount = Math.toIntExact(
+                            (completedIndexOffset - batchIndexStartOffset) / Int.SIZE_BYTES
+                        )
+                        val firstIndex = Math.toIntExact(
+                            batchIndexStartOffset / Int.SIZE_BYTES
+                        )
+                        if (indexCount > 0) {
+                            pass.setIndexBuffer(indexBuffer.getGpuBuffer(), IndexType.INT)
+                            pass.drawIndexed(indexCount, 1, firstIndex, firstVertex, 0)
+                            submittedDraw = true
+                        }
+                    } else {
+                        when (mode) {
+                            PrimitiveTopology.LINES, PrimitiveTopology.QUADS -> {
+                                val indexCount = mode.indexCount(vertexCount)
+                                if (indexCount > 0) {
+                                    val autoIndices = RenderSystem.getSequentialBuffer(mode)
+                                    val ibo: GpuBuffer = autoIndices.getBuffer(indexCount)
+                                    pass.setIndexBuffer(ibo, autoIndices.type())
+                                    pass.drawIndexed(indexCount, 1, 0, firstVertex, 0)
+                                    submittedDraw = true
+                                }
+                            }
+
+                            else -> {
+                                pass.draw(vertexCount, 1, firstVertex, 0)
                                 submittedDraw = true
                             }
-                        }
-
-                        else -> {
-                            pass.draw(vertexCount, 1, firstVertex, 0)
-                            submittedDraw = true
                         }
                     }
                 }
@@ -360,15 +701,21 @@ object LuminImmediateRenderer {
                 if (ringBuffer.isMapped()) {
                     ringBuffer.unmap()
                 }
+                if (indexRingBuffer?.isMapped() == true) {
+                    indexRingBuffer.unmap()
+                }
 
                 if (submittedDraw) {
                     frameUsed = true
                     frameOffset = completedOffset
+                    frameIndexOffset = completedIndexOffset
                 }
 
                 building = false
                 currentOffset = frameOffset
                 batchStartOffset = frameOffset
+                currentIndexOffset = frameIndexOffset
+                batchIndexStartOffset = frameIndexOffset
                 vertexCount = 0
                 vertexBaseAddr = 0L
                 pipeline = null
@@ -381,18 +728,28 @@ object LuminImmediateRenderer {
             if (ringBuffer.isMapped()) {
                 ringBuffer.unmap()
             }
+            if (indexRingBuffer?.isMapped() == true) {
+                indexRingBuffer.unmap()
+            }
 
             if (frameUsed) {
                 ringBuffer.rotate()
+                indexRingBuffer?.rotate()
             }
 
             frameUsed = false
             frameOffset = 0L
             currentOffset = 0L
             batchStartOffset = 0L
+            frameIndexOffset = 0L
+            currentIndexOffset = 0L
+            batchIndexStartOffset = 0L
         }
 
         companion object {
+            private val DEBUG_LINE_INDICES = intArrayOf(0, 1)
+            private val DEBUG_QUAD_INDICES = intArrayOf(0, 1, 1, 2, 2, 3, 3, 0)
+
             private fun resolveOffset(format: VertexFormat, semanticName: String): Int {
                 val element: VertexFormatElement? = format.getElement(semanticName)
                 return element?.offset() ?: -1

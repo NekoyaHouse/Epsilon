@@ -24,9 +24,9 @@ object SkeletonRenderer {
             else mc.deltaTracker.getGameTimeDeltaPartialTick(true)
         } ?: return
 
-        val state =
-            dispatcher.getRenderer(player).createRenderState(player, partialTick) as? AvatarRenderState ?: return
+        val state = dispatcher.getRenderer(player).createRenderState(player, partialTick) as? AvatarRenderState ?: return
         val avatarRenderer = dispatcher.getRenderer(state)
+        val useDebugLines = player.position().distanceToSqr(mc.gameRenderer.mainCamera().position()) > DEBUG_LINE_DISTANCE * DEBUG_LINE_DISTANCE
 
         val origin = Vec3(state.x, state.y, state.z).add(avatarRenderer.getRenderOffset(state))
         val stack = PoseStack()
@@ -45,15 +45,15 @@ object SkeletonRenderer {
         val shoulders = leftShoulder.lerp(rightShoulder, 0.5)
         val hips = leftHip.lerp(rightHip, 0.5)
 
-        line(neck, head, color, lineWidth)
-        line(neck, shoulders, color, lineWidth)
-        line(leftShoulder, rightShoulder, color, lineWidth)
-        line(shoulders, hips, color, lineWidth)
-        line(leftHip, rightHip, color, lineWidth)
-        line(leftShoulder, point(stack, model.leftArm, origin, 0.0f, 10.0f, 0.0f), color, lineWidth)
-        line(rightShoulder, point(stack, model.rightArm, origin, 0.0f, 10.0f, 0.0f), color, lineWidth)
-        line(leftHip, point(stack, model.leftLeg, origin, 0.0f, 12.0f, 0.0f), color, lineWidth)
-        line(rightHip, point(stack, model.rightLeg, origin, 0.0f, 12.0f, 0.0f), color, lineWidth)
+        line(neck, head, color, lineWidth, useDebugLines)
+        line(neck, shoulders, color, lineWidth, useDebugLines)
+        line(leftShoulder, rightShoulder, color, lineWidth, useDebugLines)
+        line(shoulders, hips, color, lineWidth, useDebugLines)
+        line(leftHip, rightHip, color, lineWidth, useDebugLines)
+        line(leftShoulder, point(stack, model.leftArm, origin, 0.0f, 10.0f, 0.0f), color, lineWidth, useDebugLines)
+        line(rightShoulder, point(stack, model.rightArm, origin, 0.0f, 10.0f, 0.0f), color, lineWidth, useDebugLines)
+        line(leftHip, point(stack, model.leftLeg, origin, 0.0f, 12.0f, 0.0f), color, lineWidth, useDebugLines)
+        line(rightHip, point(stack, model.rightLeg, origin, 0.0f, 12.0f, 0.0f), color, lineWidth, useDebugLines)
     }
 
     private fun prepareModelPose(renderer: AvatarRenderer<*>, state: AvatarRenderState, stack: PoseStack) {
@@ -82,8 +82,13 @@ object SkeletonRenderer {
         }
     }
 
-    private fun line(from: Vec3, to: Vec3, color: Color, lineWidth: Float) {
-        Render3DScheduler.addLine(from, to, color, lineWidth)
+    private fun line(from: Vec3, to: Vec3, color: Color, lineWidth: Float, useDebugLines: Boolean) {
+        if (useDebugLines) {
+            Render3DScheduler.addDebugLine(from, to, color.rgb)
+        } else {
+            Render3DScheduler.addLine(from, to, color, lineWidth)
+        }
     }
 
+    private const val DEBUG_LINE_DISTANCE = 64.0
 }

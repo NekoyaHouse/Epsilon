@@ -1,9 +1,8 @@
 package com.github.epsilon.modules.impl.player
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.shiftClick
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getBestArmorScore
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getBestAxeScore
@@ -27,7 +26,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.item.*
 
-object Stealer : Module("Stealer", Category.PLAYER, modulePriority = 15) {
+object Stealer : Module("Stealer", Category.PLAYER) {
 
     private val minDelay by intSetting("Min Delay", 110, 0..1000, 50)
     private val maxDelay by intSetting("Max Delay", 140, 0..1000, 50)
@@ -41,40 +40,38 @@ object Stealer : Module("Stealer", Category.PLAYER, modulePriority = 15) {
 
     init {
         safeEventHandler<PlayerTickEvent.Pre> {
-            InteractionManager.recordInteractions {
-                val currentScreen = mc.gui.screen()
-                if (currentScreen is AbstractContainerScreen<*>) {
-                    val menu = currentScreen.menu
-                    if (menu is ChestMenu) {
-                        if (currentScreen != lastTickScreen) {
-                            timer.reset()
-                        } else {
-                            val chestTitle = currentScreen.title.string
-                            val chest = Component.translatable("container.chest").string
-                            val largeChest = Component.translatable("container.chestDouble").string
-                            val enderChest = Component.translatable("container.enderchest").string
-                            if (chestTitle == chest || chestTitle == largeChest || chestTitle == "Chest" || pickEnderChest && chestTitle == enderChest) {
-                                val nextDelay = MathUtils.getRandom(minDelay, maxDelay)
-                                if (isChestEmpty(menu) && timer.passedMillise(nextDelay.toLong())) {
-                                    if (autoClose && timer.passedMillise(closeDelay.toLong())) {
-                                        closeContainer()
-                                        timer.reset()
-                                    }
-                                } else {
-                                    val slots = (0 until menu.rowCount * 9).toMutableList()
-                                    slots.shuffle()
+            val currentScreen = mc.gui.screen()
+            if (currentScreen is AbstractContainerScreen<*>) {
+                val menu = currentScreen.menu
+                if (menu is ChestMenu) {
+                    if (currentScreen != lastTickScreen) {
+                        timer.reset()
+                    } else {
+                        val chestTitle = currentScreen.title.string
+                        val chest = Component.translatable("container.chest").string
+                        val largeChest = Component.translatable("container.chestDouble").string
+                        val enderChest = Component.translatable("container.enderchest").string
+                        if (chestTitle == chest || chestTitle == largeChest || chestTitle == "Chest" || pickEnderChest && chestTitle == enderChest) {
+                            val nextDelay = MathUtils.getRandom(minDelay, maxDelay)
+                            if (isChestEmpty(menu) && timer.passedMillise(nextDelay.toLong())) {
+                                if (autoClose && timer.passedMillise(closeDelay.toLong())) {
+                                    player.closeContainer()
+                                    timer.reset()
+                                }
+                            } else {
+                                val slots = (0 until menu.rowCount * 9).toMutableList()
+                                slots.shuffle()
 
-                                    for (slotId in slots) {
-                                        val stack = menu.getSlot(slotId).item
-                                        if (isItemUseful(stack) && isBestItemInChest(menu, stack) && timer.passedMillise(
-                                                nextDelay.toLong()
-                                            )
-                                        ) {
-                                            shiftClick(menu.containerId, slotId)
-                                            timer.reset()
-                                            if (nextDelay > 0) {
-                                                break
-                                            }
+                                for (slotId in slots) {
+                                    val stack = menu.getSlot(slotId).item
+                                    if (isItemUseful(stack) && isBestItemInChest(menu, stack) && timer.passedMillise(
+                                            nextDelay.toLong()
+                                        )
+                                    ) {
+                                        ClickSlotUtils.shiftClick(menu.containerId, slotId)
+                                        timer.reset()
+                                        if (nextDelay > 0) {
+                                            break
                                         }
                                     }
                                 }
@@ -82,9 +79,9 @@ object Stealer : Module("Stealer", Category.PLAYER, modulePriority = 15) {
                         }
                     }
                 }
-
-                lastTickScreen = currentScreen
             }
+
+            lastTickScreen = currentScreen
         }
     }
 

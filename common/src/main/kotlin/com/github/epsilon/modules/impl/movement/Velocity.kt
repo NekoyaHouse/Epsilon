@@ -1,23 +1,22 @@
 package com.github.epsilon.modules.impl.movement
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isInBlock
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.network.ClientboundPacketDispatcher
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.KillAura
 import com.github.epsilon.settings.impl.EnumSetting
+import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.common.ClientboundPingPacket
 import net.minecraft.network.protocol.game.*
@@ -29,7 +28,7 @@ import java.util.*
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.atan2
 
-object Velocity : Module("Velocity", Category.MOVEMENT, modulePriority = 70) {
+object Velocity : Module("Velocity", Category.MOVEMENT) {
 
     enum class Mode {
         Cancel,
@@ -75,7 +74,7 @@ object Velocity : Module("Velocity", Category.MOVEMENT, modulePriority = 70) {
             jump = false
         }
 
-        safeEventHandler<PacketEvent.ReceiveNetty> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             when (mode) {
                 Mode.Cancel -> cancelPacket(event)
                 Mode.Reduce -> reducePacket(event)
@@ -101,15 +100,13 @@ object Velocity : Module("Velocity", Category.MOVEMENT, modulePriority = 70) {
         }
 
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.LOW) {
-            InteractionManager.recordInteractions {
-                if (attackQueue >= 1) {
-                    val hitResult = RotationManager.getHitResult()
-                    if (hitResult is EntityHitResult && hitResult.entity is Player && hitResult.entity.isAlive) {
-                        attack(hitResult.entity)
-                        SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
-                    }
-                    attackQueue--
+            if (attackQueue >= 1) {
+                val hitResult = RotationManager.getHitResult()
+                if (hitResult is EntityHitResult && hitResult.entity is Player && hitResult.entity.isAlive) {
+                    gameMode.attack(player, hitResult.entity)
+                    SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
                 }
+                attackQueue--
             }
         }
 
@@ -138,7 +135,7 @@ object Velocity : Module("Velocity", Category.MOVEMENT, modulePriority = 70) {
         }
     }
 
-    private fun NonNullContext.cancelPacket(event: PacketEvent.ReceiveNetty) {
+    private fun NonNullContext.cancelPacket(event: PacketEvent.Receive) {
         val packet = event.packet
 
         if (serverMotion && packet is ClientboundSetEntityMotionPacket && packet.id == player.id) {
@@ -146,7 +143,7 @@ object Velocity : Module("Velocity", Category.MOVEMENT, modulePriority = 70) {
             return
         }
 
-        if (explosion && packet is ClientboundExplodePacket && (!explosionOnlyBlock || isInBlock())) {
+        if (explosion && packet is ClientboundExplodePacket && (!explosionOnlyBlock || PlayerUtils.isInBlock())) {
             event.packet = ClientboundExplodePacket(
                 packet.center,
                 packet.radius,
@@ -160,7 +157,7 @@ object Velocity : Module("Velocity", Category.MOVEMENT, modulePriority = 70) {
         }
     }
 
-    private fun NonNullContext.reducePacket(event: PacketEvent.ReceiveNetty) {
+    private fun NonNullContext.reducePacket(event: PacketEvent.Receive) {
         val packet = event.packet
 
         if (packet is ClientboundSetEntityMotionPacket
@@ -197,10 +194,8 @@ object Velocity : Module("Velocity", Category.MOVEMENT, modulePriority = 70) {
     private fun NonNullContext.flush() {
         if (delay) {
             while (!packets.isEmpty()) {
-                val packet = packets.poll()
-                if (packet != null) {
-                    ClientboundPacketDispatcher.replay(packet, connection)
-                }
+                val packet = packets.poll() ?: break
+                (packet as Packet<ClientPacketListener>).handle(connection)
             }
             delay = false
             jump = true

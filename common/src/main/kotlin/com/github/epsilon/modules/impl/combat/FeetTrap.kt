@@ -1,10 +1,5 @@
 package com.github.epsilon.modules.impl.combat
 
-import com.github.epsilon.managers.InteractionManager.C03Type
-import com.github.epsilon.managers.InteractionManager.SwitchMode
-import com.github.epsilon.managers.InteractionManager.Interactions
-import com.github.epsilon.managers.CombatManager
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
@@ -12,6 +7,7 @@ import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -38,8 +34,7 @@ import net.minecraft.world.phys.shapes.VoxelShape
 import java.awt.Color
 import kotlin.math.floor
 
-@CombatManager.CombatModule
-object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
+object FeetTrap : Module("Feet Trap", Category.COMBAT) {
     private enum class Timing {
         Vanilla,
         Sequential
@@ -63,6 +58,11 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
         Pick
     }
 
+    private enum class RotationMode {
+        BBTT,
+        Grim
+    }
+
     private val timing by enumSetting("Timing", Timing.Vanilla)
     private val explosions by boolSetting("Explosions", false, { timing == Timing.Sequential })
     private val spawn by boolSetting("Spawn", false, { timing == Timing.Sequential })
@@ -77,7 +77,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
     private val swapAction by enumSetting("Swap Action", SwapAction.Hotbar)
     private val center by enumSetting("Center", Center.Never)
     private val rotate by boolSetting("Rotate", true)
-    private val c03Mode by enumSetting("C03 Mode", C03Type.PosRot, { rotate })
+    private val rotationMode by enumSetting("Rotation Mode", RotationMode.Grim)
     private val placeRange by doubleSetting("Place Range", 4.5, 0.0..6.0, 0.1)
     private val protect by boolSetting("Protect", true)
     private val breakCrystal by boolSetting("Break Crystal", true)
@@ -128,7 +128,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
             clear()
             runSafe {
                 previousY = player.y
-                if (center == Center.OnActivate) InteractionManager.executeInteractions { centerPlayer() }
+                if (center == Center.OnActivate) centerPlayer()
             }
         }
 
@@ -192,35 +192,25 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
             }
             sent.entries.removeIf { System.nanoTime() - it.value > 250_000_000L }
             miners.entries.removeIf { System.nanoTime() - it.value.started > 10_000_000_000L }
-            if (center != Center.Always) calculateTargets()
-            if (!canAct()) {
-                if (center == Center.Always) calculateTargets()
-                if (placementDelay > 0) placementDelay--
+            if (center == Center.Always && canAct()) centerPlayer()
+            calculateTargets()
+            if (placementDelay > 0) {
+                placementDelay--
                 return@safeEventHandler
             }
-            InteractionManager.recordInteractions {
-                if (!canAct()) return@recordInteractions
-                if (center == Center.Always) {
-                    centerPlayer()
-                    calculateTargets()
-                }
-                if (placementDelay > 0) {
-                    placementDelay--
-                    return@recordInteractions
-                }
-                // Retry after helpers so newly predicted anchors can serve the same tick.
+            if (!canAct()) return@safeEventHandler
+            // Retry after helpers so newly predicted anchors can serve the same tick.
+            placeAll(floors, skipMiningDown = true)
+            placeAll(walls)
+            val helpers = if (multi) paths.flatten() else paths.minByOrNull { it.size }.orEmpty()
+            if (helpers.isNotEmpty()) {
+                placeAll(helpers)
                 placeAll(floors, skipMiningDown = true)
                 placeAll(walls)
-                val helpers = if (multi) paths.flatten() else paths.minByOrNull { it.size }.orEmpty()
-                if (helpers.isNotEmpty()) {
-                    placeAll(helpers)
-                    placeAll(floors, skipMiningDown = true)
-                    placeAll(walls)
-                }
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             when (val packet = event.packet) {
                 is ClientboundPlayerCombatKillPacket -> if (disableOnDeath && packet.playerId() == player.id) toggle()
 
@@ -239,20 +229,21 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
                     if (packet.blockState.canBeReplaced()) {
                         miners.entries.removeIf { it.value.pos == packet.pos }
                         if (localMining == packet.pos) localMining = null
-                        if (timing == Timing.Sequential && broke && packet.pos in walls && canAct()) {
-                            InteractionManager.executeInteractions { attempt(packet.pos, true) }
-                        }
+                        if (timing == Timing.Sequential && broke && packet.pos in walls && canAct()) attempt(
+                            packet.pos,
+                            true
+                        )
                     }
                 }
 
                 is ClientboundExplodePacket -> if (timing == Timing.Sequential && explosions && canAct()) {
                     val pos = BlockPos.containing(packet.center())
-                    if (pos in walls) InteractionManager.executeInteractions { attempt(pos) }
+                    if (pos in walls) attempt(pos)
                 }
 
                 is ClientboundAddEntityPacket -> if (timing == Timing.Sequential && spawn && packet.type == EntityTypes.END_CRYSTAL && canAct()) {
                     val pos = BlockPos.containing(packet.x, packet.y, packet.z)
-                    if (pos in walls) InteractionManager.executeInteractions { attempt(pos) }
+                    if (pos in walls) attempt(pos)
                 }
             }
         }
@@ -273,8 +264,6 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
             }
         }
     }
-
-    override fun isActive(): Boolean = isEnabled && (walls.isNotEmpty() || floors.isNotEmpty())
 
     private fun clear() {
         walls.clear()
@@ -300,9 +289,9 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
         else -> !groundOnly || player.onGround() || level.getBlockState(player.blockPosition()).`is`(Blocks.LADDER)
     }
 
-    private fun Interactions.centerPlayer() {
+    private fun NonNullContext.centerPlayer() {
         player.setPos(floor(player.x) + 0.5, player.y, floor(player.z) + 0.5)
-        sendPacket(
+        connection.send(
             ServerboundMovePlayerPacket.Pos(
                 player.position(),
                 player.onGround(),
@@ -376,14 +365,14 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
         )
     }.minByOrNull { player.eyePosition.distanceToSqr(it.location) }
 
-    private fun Interactions.placeAll(positions: Collection<BlockPos>, skipMiningDown: Boolean = false) {
+    private fun NonNullContext.placeAll(positions: Collection<BlockPos>, skipMiningDown: Boolean = false) {
         for (pos in positions) {
             if (skipMiningDown && mineDownward && pos == player.blockPosition().below() && localMining == pos) continue
             attempt(pos)
         }
     }
 
-    private fun Interactions.attempt(pos: BlockPos, force: Boolean = false): Boolean {
+    private fun NonNullContext.attempt(pos: BlockPos, force: Boolean = false): Boolean {
         if (placedThisTick >= bpt || pos in sent || !validPosition(pos)) return false
         val success = place(pos, force || predictedBreak(pos))
         if (success) {
@@ -394,7 +383,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
         return success
     }
 
-    private fun Interactions.place(pos: BlockPos, forced: Boolean): Boolean {
+    private fun NonNullContext.place(pos: BlockPos, forced: Boolean): Boolean {
         val replaceable = level.getBlockState(pos).canBeReplaced()
         if (protect && (replaceable || isMining(pos))) {
             level.getEntities(null, AABB(pos).inflate(1.0)).filterIsInstance<EndCrystal>().forEach { attackCrystal(it) }
@@ -420,25 +409,18 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
             if (slot != -1) break
         }
         if (slot == -1 || (swapAction != SwapAction.Hotbar && player.containerMenu !== player.inventoryMenu)) return false
-        val mode = if (slot in 9..35 || swapAction == SwapAction.Screen) SwitchMode.Swap else SwitchMode.Restore
+        val selected = player.inventory.selectedSlot
+        val inventorySwap = slot in 9..35 || (swapAction == SwapAction.Screen && slot in 0..8 && slot != selected)
         val hand = if (slot == 40) InteractionHand.OFF_HAND else InteractionHand.MAIN_HAND
-        return switch(slot, mode) {
-            placeAgainst(blockHit, pos, hand, forced || normalHit == null || collisions.isNotEmpty())
-        } ?: false
-    }
-
-    private fun Interactions.placeAgainst(
-        hit: BlockHitResult,
-        pos: BlockPos,
-        hand: InteractionHand,
-        packetOnly: Boolean
-    ): Boolean {
         val wasSneaking = player.isShiftKeyDown
         val originalInput = player.input.keyPresses
         try {
+            if (inventorySwap) ClickSlotUtils.swap(if (slot < 9) slot + 36 else slot, selected)
+            else if (slot in 0..8) player.inventory.selectedSlot = slot
+            gameMode.ensureHasSentCarriedItem()
             // Suppress interactive anchors (notably ender chests) without opening their GUI.
             player.isShiftKeyDown = true
-            if (!wasSneaking) sendPacket(
+            if (!wasSneaking) connection.send(
                 ServerboundPlayerInputPacket(
                     Input(
                         originalInput.forward(),
@@ -451,11 +433,13 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
                     )
                 )
             )
-            return withRotation(hit.location) {
-                if (packetOnly) {
-                    placePacket(hit, hand)
-                } else if (!place(hit, hand).consumesAction()) {
-                    return@withRotation false
+            withRotation(blockHit.location) {
+                if (forced || normalHit == null || collisions.isNotEmpty()) {
+                    level.blockStatePredictionHandler.startPredicting().use { prediction ->
+                        connection.send(ServerboundUseItemOnPacket(hand, blockHit, prediction.currentSequence()))
+                    }
+                } else {
+                    if (!gameMode.useItemOn(player, hand, blockHit).consumesAction()) return@withRotation false
                 }
                 SwingMode.of(placeSwingHand).interactSwing(hand)
                 if (render) {
@@ -471,27 +455,78 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT, modulePriority = 200) {
                     )
                 }
                 true
-            }
+            }.let { return it }
         } finally {
             player.isShiftKeyDown = wasSneaking
-            if (!wasSneaking) sendPacket(ServerboundPlayerInputPacket(originalInput))
+            if (!wasSneaking) connection.send(ServerboundPlayerInputPacket(originalInput))
+            if (inventorySwap) ClickSlotUtils.swap(if (slot < 9) slot + 36 else slot, selected)
+            player.inventory.selectedSlot = selected
+            gameMode.ensureHasSentCarriedItem()
         }
     }
 
-    private fun Interactions.attackCrystal(crystal: EndCrystal): Boolean {
+    private fun NonNullContext.attackCrystal(crystal: EndCrystal): Boolean {
         if (player.eyePosition.distanceTo(crystal.boundingBox.center) > breakRange) return false
         if (crystal.id in attacked) return true
         withRotation(crystal.boundingBox.center) {
-            attack(crystal)
+            gameMode.attack(player, crystal)
             SwingMode.of(attackSwingHand).attackSwing(InteractionHand.MAIN_HAND)
         }
         attacked.add(crystal.id)
         return true
     }
 
-    private fun <T> Interactions.withRotation(point: Vec3, action: () -> T): T {
+    private inline fun <T> NonNullContext.withRotation(point: Vec3, action: () -> T): T {
         if (!rotate) return action()
-        return c03Rotate(c03Mode, RotationUtils.calculate(point)) { action() }
+        val rotation = RotationUtils.calculate(point)
+        when (rotationMode) {
+            RotationMode.BBTT -> connection.send(
+                ServerboundMovePlayerPacket.Rot(
+                    rotation.yaw,
+                    rotation.pitch,
+                    player.onGround(),
+                    player.horizontalCollision
+                )
+            )
+
+            RotationMode.Grim -> connection.send(
+                ServerboundMovePlayerPacket.PosRot(
+                    player.x,
+                    player.y,
+                    player.z,
+                    rotation.yaw,
+                    rotation.pitch,
+                    player.onGround(),
+                    player.horizontalCollision
+                )
+            )
+        }
+        return try {
+            action()
+        } finally {
+            when (rotationMode) {
+                RotationMode.BBTT -> connection.send(
+                    ServerboundMovePlayerPacket.Rot(
+                        player.yRot,
+                        player.xRot,
+                        player.onGround(),
+                        player.horizontalCollision
+                    )
+                )
+
+                RotationMode.Grim -> connection.send(
+                    ServerboundMovePlayerPacket.PosRot(
+                        player.x,
+                        player.y,
+                        player.z,
+                        player.yRot,
+                        player.xRot,
+                        player.onGround(),
+                        player.horizontalCollision
+                    )
+                )
+            }
+        }
     }
 
     private fun footprint(x: Double, y: Double, z: Double): Set<BlockPos> = buildSet {
