@@ -579,7 +579,13 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         }
 
         val side = if (blockPos.y > eyePosition.y) Direction.DOWN else Direction.UP
-        return BlockHitResult(eyePosition, side, blockPos, false)
+        val unit = side.unitVec3i
+        val location = Vec3(
+            blockPos.x + 0.5 + unit.x * 0.5,
+            blockPos.y + 0.5 + unit.y * 0.5,
+            blockPos.z + 0.5 + unit.z * 0.5,
+        )
+        return BlockHitResult(location, side, blockPos, false)
     }
 
     private fun NonNullContext.placeCrystal(result: BlockHitResult, supportBlock: BlockPos?) {
@@ -596,21 +602,25 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         // 放置
         if (supportBlock == null) {
             // 放置水晶
-            gameMode.useItemOn(player, hand, result)
-            swingMode.interactSwing(hand)
+            val action = gameMode.useItemOn(player, hand, result)
+            if (action.consumesAction()) {
+                swingMode.interactSwing(hand)
 
-            placing = true
-            placingTimer = 4
-            placingCrystalBlockPos.set(result.blockPos).move(0, 1, 0)
+                placing = true
+                placingTimer = 4
+                placingCrystalBlockPos.set(result.blockPos).move(0, 1, 0)
+            }
         } else {
             // 放置支撑方块
             val supportHit = getPlaceInfo(supportBlock)
-            gameMode.useItemOn(player, hand, supportHit)
-            swingMode.interactSwing(hand)
-            placeTimer += supportDelay
+            val action = gameMode.useItemOn(player, hand, supportHit)
+            if (action.consumesAction()) {
+                swingMode.interactSwing(hand)
+                placeTimer += supportDelay
 
-            if (supportDelay == 0) {
-                placeCrystal(result, null)
+                if (supportDelay == 0) {
+                    placeCrystal(result, null)
+                }
             }
         }
 
