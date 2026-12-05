@@ -1133,14 +1133,14 @@
         "collect delay ticks": "Collect Delay Ticks"
       },
       "auto replenish": {
-        "_value": "",
-        "min count": "",
-        "delay": "",
-        "offhand": "",
-        "unstackable": "",
-        "same enchants": "",
-        "search hotbar": "",
-        "excluded items": ""
+        "_value": "Auto Replenish",
+        "min count": "Min Count",
+        "delay": "Delay",
+        "offhand": "Offhand",
+        "unstackable": "Unstackable",
+        "same enchants": "Same Enchants",
+        "search hotbar": "Search Hotbar",
+        "excluded items": "Excluded Items"
       },
       "auto tool": {
         "_value": "Auto Tool",

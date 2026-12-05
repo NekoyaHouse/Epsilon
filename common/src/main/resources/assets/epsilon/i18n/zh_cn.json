@@ -1133,14 +1133,14 @@
         "collect delay ticks": "收水延迟刻数"
       },
       "auto replenish": {
-        "_value": "",
-        "min count": "",
-        "delay": "",
-        "offhand": "",
-        "unstackable": "",
-        "same enchants": "",
-        "search hotbar": "",
-        "excluded items": ""
+        "_value": "自动补货",
+        "min count": "最小数量",
+        "delay": "延迟",
+        "offhand": "副手",
+        "unstackable": "不可堆叠",
+        "same enchants": "相同附魔",
+        "search hotbar": "搜索快捷栏",
+        "excluded items": "排除物品"
       },
       "auto tool": {
         "_value": "自动工具",
