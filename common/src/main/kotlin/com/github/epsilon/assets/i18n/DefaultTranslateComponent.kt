@@ -42,9 +42,8 @@ class DefaultTranslateComponent private constructor(
         }
 
         private fun resolveTranslation(key: String): String {
-            if (EpsilonLanguageManager.has(key)) {
-                return EpsilonLanguageManager.getOrDefault(key)
-            }
+            val translated = EpsilonLanguageManager.getOrDefault(key).takeIf { EpsilonLanguageManager.has(key) }
+            if (!translated.isNullOrBlank()) return translated
             return if (ClientSetting.i18nFallback) formatKey(key) else key
         }
 
