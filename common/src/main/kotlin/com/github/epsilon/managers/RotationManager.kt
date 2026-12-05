@@ -12,6 +12,7 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.movement.MovementFix
+import com.github.epsilon.modules.impl.movement.MovementFix.fixMovement
 import com.github.epsilon.modules.impl.render.FreeCamera
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket
@@ -150,7 +151,7 @@ object RotationManager : AlwaysListening {
 
         safeEventHandler<KeyboardInputEvent>(EventPriority.HIGH, alwaysListening = true) { event ->
             if (MovementFix.isEnabled && hasActiveRotation() && !player.isFallFlying) {
-                MovementFix.fixMovement(event, rotations.yaw)
+                fixMovement(event, rotations.yaw)
             }
         }
 

@@ -1,7 +1,8 @@
 package com.github.epsilon.modules.impl.combat
 
+import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.PlayerTickEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.modules.Category
@@ -227,7 +228,35 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
     ).group(sgRender)
 
     init {
-        safeEventHandler<PlayerTickEvent.Pre> {
+        onEnable {
+
+        }
+
+        onDisable {
+
+        }
+
+        safeEventHandler<ClientTickEvent.Pre>(EventPriority.HIGH) {
+        }
+
+        safeEventHandler<ClientEntityEvent.Added> {
+
+        }
+
+        safeEventHandler<ClientEntityEvent.Removed> {
+
+        }
+
+        safeEventHandler<PacketEvent.Send> {
+
+        }
+
+        safeEventHandler<Render2DEvent.Level> {
+
+        }
+
+        safeEventHandler<Render3DEvent> {
+
         }
     }
 

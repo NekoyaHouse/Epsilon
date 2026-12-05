@@ -12,7 +12,6 @@ import com.mojang.authlib.GameProfile
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.RemotePlayer
 import net.minecraft.core.BlockPos
-import net.minecraft.core.component.DataComponents
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
 import net.minecraft.network.protocol.game.ClientboundExplodePacket
 import net.minecraft.world.InteractionHand
@@ -37,9 +36,7 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.Shapes
 import net.minecraft.world.phys.shapes.VoxelShape
 import java.util.*
-import kotlin.math.acos
 import kotlin.math.floor
-import kotlin.math.sqrt
 
 object FakePlayer : Module("Fake Player", Category.PLAYER) {
     private val playerName by stringSetting("Name", "BC_zxy")
@@ -155,7 +152,10 @@ object FakePlayer : Module("Fake Player", Category.PLAYER) {
     private fun calculateDamage(level: ClientLevel, center: Vec3, target: Player, bestArmor: Boolean): Float {
         val distance = target.position().distanceTo(center)
         if (level.difficulty.id == 0 || distance > 12.0 || target.isCreative) return 0f
-        var amount = rawDamage(distance, exposure(level, center, target, target.boundingBox, emptySet(), null, ignoreWeakBlocks = false)).toFloat()
+        var amount = rawDamage(
+            distance,
+            exposure(level, center, target, target.boundingBox, emptySet(), null, ignoreWeakBlocks = false)
+        ).toFloat()
         amount = when (level.difficulty.id) {
             1 -> minOf(amount / 2f + 1f, amount)
             3 -> amount * 1.5f
@@ -182,15 +182,15 @@ object FakePlayer : Module("Fake Player", Category.PLAYER) {
         return CombatRules.getDamageAfterMagicAbsorb(reduced, protection.toFloat()).coerceAtLeast(0f)
     }
 
-    val armorSlots = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
+    private val armorSlots = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
 
-    fun rawDamage(distance: Double, exposure: Double): Double {
+    private fun rawDamage(distance: Double, exposure: Double): Double {
         if (distance > 12.0) return 0.0
         val impact = (1.0 - distance / 12.0) * exposure
         return (impact * impact + impact) * 42.0 + 1.0
     }
 
-    fun exposure(
+    private fun exposure(
         level: ClientLevel,
         center: Vec3,
         entity: LivingEntity,

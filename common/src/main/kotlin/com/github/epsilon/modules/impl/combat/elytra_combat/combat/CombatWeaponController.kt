@@ -132,7 +132,7 @@ object CombatWeaponController {
             stopSpearUse()
         }
 
-        val spear = find { stack -> isSpearItem(stack) }
+        val spear = InvUtils.find { stack -> isSpearItem(stack) }
         if (!spear.found()) {
             return false
         }

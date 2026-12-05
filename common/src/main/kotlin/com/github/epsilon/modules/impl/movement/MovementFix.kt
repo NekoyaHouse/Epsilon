@@ -1,6 +1,7 @@
 package com.github.epsilon.modules.impl.movement
 
 import com.github.epsilon.events.impl.KeyboardInputEvent
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -50,42 +51,40 @@ object MovementFix : Module("Movement Fix", Category.MOVEMENT) {
         return direction
     }
 
-    fun fixMovement(event: KeyboardInputEvent, yaw: Float) {
-        runSafe {
-            var forward = event.forward
-            var strafe = event.strafe
+    fun NonNullContext.fixMovement(event: KeyboardInputEvent, yaw: Float) {
+        var forward = event.forward
+        var strafe = event.strafe
 
-            val angleUnit = 45
-            val angleTolerance = 22.5f
-            val directionFactor = maxOf(abs(forward), abs(strafe))
-            val angleDifference = Mth.wrapDegrees(getDirection(player.yRot, forward, strafe) - yaw).toDouble()
-            val angleDistance = abs(angleDifference)
+        val angleUnit = 45
+        val angleTolerance = 22.5f
+        val directionFactor = maxOf(abs(forward), abs(strafe))
+        val angleDifference = Mth.wrapDegrees(getDirection(player.yRot, forward, strafe) - yaw).toDouble()
+        val angleDistance = abs(angleDifference)
 
-            forward = 0.0f
-            strafe = 0.0f
+        forward = 0.0f
+        strafe = 0.0f
 
-            if (angleDistance <= (angleUnit.toFloat() + angleTolerance).toDouble()) {
-                forward++
-            } else if (angleDistance >= (180.0f - angleUnit.toFloat() - angleTolerance).toDouble()) {
-                forward--
-            }
-
-            if (angleDifference >= (angleUnit.toFloat() - angleTolerance).toDouble() &&
-                angleDifference <= (180.0f - angleUnit.toFloat() + angleTolerance).toDouble()
-            ) {
-                strafe--
-            } else if (angleDifference <= (-angleUnit.toFloat() + angleTolerance).toDouble() &&
-                angleDifference >= (-180.0f + angleUnit.toFloat() - angleTolerance).toDouble()
-            ) {
-                strafe++
-            }
-
-            forward *= directionFactor
-            strafe *= directionFactor
-
-            event.forward = forward
-            event.strafe = strafe
+        if (angleDistance <= (angleUnit.toFloat() + angleTolerance).toDouble()) {
+            forward++
+        } else if (angleDistance >= (180.0f - angleUnit.toFloat() - angleTolerance).toDouble()) {
+            forward--
         }
+
+        if (angleDifference >= (angleUnit.toFloat() - angleTolerance).toDouble() &&
+            angleDifference <= (180.0f - angleUnit.toFloat() + angleTolerance).toDouble()
+        ) {
+            strafe--
+        } else if (angleDifference <= (-angleUnit.toFloat() + angleTolerance).toDouble() &&
+            angleDifference >= (-180.0f + angleUnit.toFloat() - angleTolerance).toDouble()
+        ) {
+            strafe++
+        }
+
+        forward *= directionFactor
+        strafe *= directionFactor
+
+        event.forward = forward
+        event.strafe = strafe
     }
 
 }

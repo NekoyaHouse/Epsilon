@@ -1,7 +1,7 @@
 package com.github.epsilon.kernel.gameplay.player
 
-import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
