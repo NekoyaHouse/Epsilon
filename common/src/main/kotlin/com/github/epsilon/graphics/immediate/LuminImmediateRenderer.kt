@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.rendertype.TextureTransform
 import net.minecraft.client.renderer.texture.AbstractTexture
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
+import net.minecraft.util.Mth
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -141,6 +142,26 @@ object LuminImmediateRenderer {
             channel.putLineWidth(width)
             channel.finishVertex()
         }
+
+        fun quadOutline(
+            matrix: Matrix4f,
+            pose: PoseStack.Pose,
+            x1: Float, y1: Float, z1: Float,
+            x2: Float, y2: Float, z2: Float,
+            x3: Float, y3: Float, z3: Float,
+            x4: Float, y4: Float, z4: Float,
+            color: Int,
+            width: Float,
+        ) {
+            channel.putQuadOutline(
+                matrix, pose,
+                x1, y1, z1,
+                x2, y2, z2,
+                x3, y3, z3,
+                x4, y4, z4,
+                color, width, normalTmp
+            )
+        }
     }
 
     class Channel internal constructor(format: VertexFormat, mode: PrimitiveTopology) {
@@ -155,6 +176,8 @@ object LuminImmediateRenderer {
         private val lineWidthOffset: Int
 
         private val posTmp = Vector3f()
+        private val outlineSourcePositions = FloatArray(12)
+        private val outlinePositions = FloatArray(12)
 
         private var building = false
         private var currentOffset = 0L
@@ -263,6 +286,111 @@ object LuminImmediateRenderer {
             }
 
             vertexBaseAddr = 0L
+        }
+
+        internal fun putQuadOutline(
+            matrix: Matrix4f,
+            pose: PoseStack.Pose,
+            x1: Float, y1: Float, z1: Float,
+            x2: Float, y2: Float, z2: Float,
+            x3: Float, y3: Float, z3: Float,
+            x4: Float, y4: Float, z4: Float,
+            color: Int,
+            width: Float,
+            normalTmp: Vector3f,
+        ) {
+            if (!building || mode != PrimitiveTopology.LINES || positionOffset < 0 || colorOffset < 0 || normalOffset < 0 || lineWidthOffset < 0
+            ) {
+                return
+            }
+
+            val requiredBytes = stride * 16L
+            ringBuffer.ensureCapacity(currentOffset + requiredBytes)
+            if (!ringBuffer.isMapped()) {
+                ringBuffer.tryMap()
+            }
+
+            outlineSourcePositions[0] = x1
+            outlineSourcePositions[1] = y1
+            outlineSourcePositions[2] = z1
+            outlineSourcePositions[3] = x2
+            outlineSourcePositions[4] = y2
+            outlineSourcePositions[5] = z2
+            outlineSourcePositions[6] = x3
+            outlineSourcePositions[7] = y3
+            outlineSourcePositions[8] = z3
+            outlineSourcePositions[9] = x4
+            outlineSourcePositions[10] = y4
+            outlineSourcePositions[11] = z4
+
+            matrix.transformPosition(x1, y1, z1, posTmp)
+            outlinePositions[0] = posTmp.x
+            outlinePositions[1] = posTmp.y
+            outlinePositions[2] = posTmp.z
+            matrix.transformPosition(x2, y2, z2, posTmp)
+            outlinePositions[3] = posTmp.x
+            outlinePositions[4] = posTmp.y
+            outlinePositions[5] = posTmp.z
+            matrix.transformPosition(x3, y3, z3, posTmp)
+            outlinePositions[6] = posTmp.x
+            outlinePositions[7] = posTmp.y
+            outlinePositions[8] = posTmp.z
+            matrix.transformPosition(x4, y4, z4, posTmp)
+            outlinePositions[9] = posTmp.x
+            outlinePositions[10] = posTmp.y
+            outlinePositions[11] = posTmp.z
+
+            val colorAbgr = ARGB.toABGR(color)
+            val storedColor = if (LITTLE_ENDIAN) colorAbgr else Integer.reverseBytes(colorAbgr)
+            val bufferAddress = MemoryUtil.memAddress(ringBuffer.getMappedBuffer())
+            for (edge in 0 until 4) {
+                val startIndex = edge * 3
+                val endIndex = ((edge + 1) and 3) * 3
+                val xNormal = outlineSourcePositions[endIndex] - outlineSourcePositions[startIndex]
+                val yNormal = outlineSourcePositions[endIndex + 1] - outlineSourcePositions[startIndex + 1]
+                val zNormal = outlineSourcePositions[endIndex + 2] - outlineSourcePositions[startIndex + 2]
+                val normalSquared = xNormal * xNormal + yNormal * yNormal + zNormal * zNormal
+                if (normalSquared <= 1.0E-5f) {
+                    normalTmp.set(0.0f, 1.0f, 0.0f)
+                } else {
+                    val normalLength = Mth.sqrt(normalSquared)
+                    normalTmp.set(xNormal / normalLength, yNormal / normalLength, zNormal / normalLength)
+                }
+                pose.transformNormal(normalTmp, normalTmp).normalize()
+
+                val packedNormal = (packNormal(normalTmp.x).toInt() and 0xFF) or
+                        ((packNormal(normalTmp.y).toInt() and 0xFF) shl 8) or
+                        ((packNormal(normalTmp.z).toInt() and 0xFF) shl 16)
+                val lineBase = bufferAddress + currentOffset + edge * stride * 4L
+                writeOutlineVertex(lineBase, startIndex, storedColor, packedNormal, width)
+                MemoryUtil.memCopy(lineBase, lineBase + stride, stride.toLong())
+                writeOutlineVertex(
+                    lineBase + stride * 2L, endIndex, storedColor, packedNormal, width
+                )
+                MemoryUtil.memCopy(lineBase + stride * 2L, lineBase + stride * 3L, stride.toLong())
+            }
+
+            currentOffset += requiredBytes
+            vertexCount += 16
+            vertexBaseAddr = 0L
+        }
+
+        private fun writeOutlineVertex(
+            address: Long,
+            positionIndex: Int,
+            color: Int,
+            packedNormal: Int,
+            width: Float,
+        ) {
+            val positionAddress = address + positionOffset
+            MemoryUtil.memPutFloat(positionAddress, outlinePositions[positionIndex])
+            MemoryUtil.memPutFloat(positionAddress + 4L, outlinePositions[positionIndex + 1])
+            MemoryUtil.memPutFloat(positionAddress + 8L, outlinePositions[positionIndex + 2])
+            MemoryUtil.memPutInt(address + colorOffset, color)
+            MemoryUtil.memPutByte(address + normalOffset, packedNormal.toByte())
+            MemoryUtil.memPutByte(address + normalOffset + 1L, (packedNormal shr 8).toByte())
+            MemoryUtil.memPutByte(address + normalOffset + 2L, (packedNormal shr 16).toByte())
+            MemoryUtil.memPutFloat(address + lineWidthOffset, width)
         }
 
         internal fun ensureCapacity(): Boolean {

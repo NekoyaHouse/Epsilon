@@ -393,7 +393,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         var attacked = true
 
         if (rotate) {
-            val rotation = RotationUtils.calculate(crystal.position())
+            val rotation = RotationUtils.calculate(crystal.boundingBox.center)
             RotationManager.setRotations(rotation, rotationSpeed.toDouble(), rotationPriority)
 
             if (isRotated(rotation)) {

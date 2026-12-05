@@ -10,6 +10,7 @@ import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.interfaces.WalkAnimationStateAccessor
 import com.github.epsilon.kernel.client.ChatUtils
+import com.github.epsilon.kernel.render.RenderUtils
 import com.github.epsilon.kernel.render.SkeletonRenderer
 import com.github.epsilon.kernel.render.WireframeEntityRenderer
 import com.github.epsilon.kernel.render.WorldToScreen
@@ -102,6 +103,7 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
                 RenderMode.Model -> {
                     var batching = false
                     for (logoutPlayer in logoutCache.values) {
+                        if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
                         if (!batching) {
                             WireframeEntityRenderer.beginBatch(event.poseStack)
                             batching = true
@@ -116,12 +118,14 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
 
                 RenderMode.Skeleton -> {
                     for (logoutPlayer in logoutCache.values) {
+                        if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
                         SkeletonRenderer.render(logoutPlayer, lineColor, 2.0f)
                     }
                 }
 
                 RenderMode.Box -> {
                     for (logoutPlayer in logoutCache.values) {
+                        if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
                         Render3DScheduler.addFilledBox(logoutPlayer.boundingBox, sideColor)
                         Render3DScheduler.addOutlineBox(logoutPlayer.boundingBox, lineColor)
                     }

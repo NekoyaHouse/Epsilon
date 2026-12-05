@@ -22,7 +22,6 @@ import net.minecraft.client.renderer.texture.UvMapping
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
 import org.joml.Matrix4f
-import org.joml.Vector3f
 import java.awt.Color
 
 object WireframeEntityRenderer {
@@ -213,32 +212,19 @@ object WireframeEntityRenderer {
             sides.vertex(drawMatrix!!, rx4, ry4, rz4, sideColor.rgb)
         }
 
-        if (linesBuilder != null) {
-            drawLine(rx1, ry1, rz1, rx2, ry2, rz2)
-            drawLine(rx2, ry2, rz2, rx3, ry3, rz3)
-            drawLine(rx3, ry3, rz3, rx4, ry4, rz4)
-            drawLine(rx4, ry4, rz4, rx1, ry1, rz1)
+        val lines = linesBuilder
+        if (lines != null) {
+            lines.quadOutline(
+                drawMatrix!!,
+                linePose!!,
+                rx1, ry1, rz1,
+                rx2, ry2, rz2,
+                rx3, ry3, rz3,
+                rx4, ry4, rz4,
+                lineColor.rgb,
+                lineWidth
+            )
         }
-    }
-
-    private fun drawLine(x1: Float, y1: Float, z1: Float, x2: Float, y2: Float, z2: Float) {
-        val lines = linesBuilder ?: return
-        val normal = getNormal(x1, y1, z1, x2, y2, z2)
-        val matrix = drawMatrix!!
-        val pose = linePose!!
-        lines.vertex(matrix, pose, x1, y1, z1, lineColor.rgb, normal.x, normal.y, normal.z, lineWidth)
-        lines.vertex(matrix, pose, x2, y2, z2, lineColor.rgb, normal.x, normal.y, normal.z, lineWidth)
-    }
-
-    private fun getNormal(x1: Float, y1: Float, z1: Float, x2: Float, y2: Float, z2: Float): Vector3f {
-        val xNormal = x2 - x1
-        val yNormal = y2 - y1
-        val zNormal = z2 - z1
-        val normalSqrt = Mth.sqrt(xNormal * xNormal + yNormal * yNormal + zNormal * zNormal)
-        if (normalSqrt <= 1.0E-5f) {
-            return Vector3f(0.0f, 1.0f, 0.0f)
-        }
-        return Vector3f(xNormal / normalSqrt, yNormal / normalSqrt, zNormal / normalSqrt)
     }
 
     private class WireframeSubmitNodeStorage : SubmitNodeStorage() {
@@ -254,6 +240,8 @@ object WireframeEntityRenderer {
             uvMapping: UvMapping?,
             outlineColor: Int,
         ) {
+            if (renderType.isOutline) return
+
             if (model is EndCrystalModel && state is EndCrystalRenderState) {
                 val ageInTicks = state.ageInTicks
                 state.ageInTicks = ageInTicks * spinSpeed
@@ -272,6 +260,7 @@ object WireframeEntityRenderer {
             renderType: RenderType,
             customGeometryRenderer: SubmitNodeCollector.CustomGeometryRenderer,
         ) {
+            if (renderType.isOutline) return
             customGeometryRenderer.render(poseStack.last(), vertexConsumer)
         }
     }
