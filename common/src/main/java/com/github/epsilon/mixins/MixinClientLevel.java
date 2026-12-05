@@ -48,6 +48,11 @@ public abstract class MixinClientLevel {
         if (NoRender.INSTANCE.noParticle(ParticleTypes.BLOCK)) ci.cancel();
     }
 
+    @Inject(method = "trackExplosionEffects", at = @At("HEAD"), cancellable = true)
+    private void epsilon$hideExplosionEffects(CallbackInfo ci) {
+        if (NoRender.INSTANCE.noExplosionParticles()) ci.cancel();
+    }
+
     @ModifyArg(method = "animateTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;doAnimateTick(IIIILnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos$MutableBlockPos;)V"), index = 5)
     private Block epsilon$showBarriers(Block original) {
         return NoRender.INSTANCE.noBarrierInvis() ? Blocks.BARRIER : original;

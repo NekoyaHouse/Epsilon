@@ -1,7 +1,7 @@
 package com.github.epsilon.kernel.gameplay.rotation
 
 import com.github.epsilon.kernel.MinecraftWrapper.mc
-import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils.raycast
+import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.RotationManager
 import net.minecraft.core.BlockPos
@@ -216,7 +216,7 @@ object RotationUtils {
     fun calculate(entity: Entity, adaptive: Boolean, range: Double): Rotation {
         val normalRotations = calculate(entity)
 
-        val result = nn.raycast(normalRotations, range, 0.0f)
+        val result = RaycastUtils.raycast(normalRotations, range, 0.0f)
 
         if (!adaptive || (result != null && result.type == HitResult.Type.ENTITY)) {
             return normalRotations
@@ -247,7 +247,7 @@ object RotationUtils {
 
                     val adaptiveRotations = calculate(targetPoint)
 
-                    val rayCastResult = nn.raycast(adaptiveRotations, range, 0.0f)
+                    val rayCastResult = RaycastUtils.raycast(adaptiveRotations, range, 0.0f)
 
                     if (rayCastResult != null && rayCastResult.type == HitResult.Type.ENTITY) {
                         return adaptiveRotations

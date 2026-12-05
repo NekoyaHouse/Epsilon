@@ -5,7 +5,7 @@ import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.player.SwingMode
-import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils.raycast
+import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
@@ -346,7 +346,7 @@ object BedNuker : Module("Bed Nuker", Category.PLAYER) {
     }
 
     private fun NonNullContext.isBedHit(rotation: Rotation, rayRange: Double): Boolean {
-        val result = raycast(rotation, rayRange)
+        val result = RaycastUtils.raycast(rotation, rayRange)
         return result is BlockHitResult && isBedBlock(result.blockPos)
     }
 

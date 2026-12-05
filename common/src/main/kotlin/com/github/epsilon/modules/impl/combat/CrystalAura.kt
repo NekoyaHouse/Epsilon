@@ -9,9 +9,13 @@ import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.DamageUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
+import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
+import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
+import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.ModuleManager
+import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.managers.target.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -37,6 +41,7 @@ import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import kotlin.math.ceil
@@ -78,6 +83,9 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
     private val maxDamage by doubleSetting("Max Damage", 6.0, 0.0..36.0, 0.1).group(sgGeneral)
     private val antiSuicide by boolSetting("Anti Suicide", true).group(sgGeneral)
     private val ignoreNakeds by boolSetting("Ignore Nakeds", false).group(sgGeneral)
+    private val rotate by boolSetting("Rotate", true).group(sgGeneral)
+    private val rotationSpeed by intSetting("Rotation Speed", 180, 10..180, 10, { rotate }).group(sgGeneral)
+    private val rotationPriority by enumSetting("Rotation Priority", RotationPriority.High, { rotate }).group(sgGeneral)
     private val entities by entityTypeListSetting(
         "Entities",
         listOf(EntityTypes.PLAYER, EntityTypes.WARDEN, EntityTypes.WITHER),
@@ -379,14 +387,32 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             }
         }
 
-        // 直接攻击水晶；未启用旋转逻辑
-        attackCrystal(crystal)
-        breakTimer = breakDelay
+        // 攻击水晶
 
-        // 更新破坏状态，避免在短时间内重复选择同一个水晶。
-        removed.add(crystal.id)
-        attemptedBreaks.put(crystal.id, attemptedBreaks.get(crystal.id) + 1)
-        waitingToExplode.put(crystal.id, 0)
+        var attacked = true
+
+        if (rotate) {
+            val rotation = RotationUtils.calculate(crystal)
+            RotationManager.setRotations(rotation, rotationSpeed.toDouble(), rotationPriority)
+
+            val hitResult = RotationManager.getHitResult()
+            if (hitResult is EntityHitResult && hitResult.entity == crystal) {
+                attackCrystal(crystal)
+                breakTimer = breakDelay
+            } else {
+                attacked = false
+            }
+        } else {
+            attackCrystal(crystal)
+            breakTimer = breakDelay
+        }
+
+        // 更新破坏状态，避免在短时间内重复选择同一个水晶
+        if (attacked) {
+            removed.add(crystal.id)
+            attemptedBreaks.put(crystal.id, attemptedBreaks.get(crystal.id) + 1)
+            waitingToExplode.put(crystal.id, 0)
+        }
     }
 
     private fun NonNullContext.isValidWeaknessItem(itemStack: ItemStack, crystal: Entity): Boolean {
@@ -394,7 +420,6 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
     }
 
     private fun NonNullContext.attackCrystal(entity: Entity) {
-        // 攻击。
         gameMode.attack(player, entity)
         swingMode.attackSwing(InteractionHand.MAIN_HAND)
         attacks++
@@ -509,8 +534,18 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
 
         // 在最佳位置放置水晶
         val result = getPlaceInfo(supportBlock)
-        placeCrystal(result, if (isSupport) supportBlock else null)
-        placeTimer += placeDelay
+
+        if (rotate) {
+            val rotation = RotationUtils.calculate(result.location)
+            RotationManager.setRotations(rotation, rotationSpeed.toDouble(), rotationPriority)
+            if (RaycastUtils.overBlock(RotationManager.getRotation(), result.blockPos)) {
+                placeCrystal(result, if (isSupport) supportBlock else null)
+                placeTimer += placeDelay
+            }
+        } else {
+            placeCrystal(result, if (isSupport) supportBlock else null)
+            placeTimer += placeDelay
+        }
     }
 
     private fun NonNullContext.getPlaceInfo(blockPos: BlockPos): BlockHitResult {

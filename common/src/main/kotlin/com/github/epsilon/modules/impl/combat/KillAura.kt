@@ -6,7 +6,7 @@ import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
-import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils.raycast
+import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -310,7 +310,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
             if (rotate) {
                 val calculate = RotationUtils.calculate(currentTarget, true, aimRange)
 
-                if (!ignoreWalls && raycast(calculate, aimRange)?.type == HitResult.Type.BLOCK) {
+                if (!ignoreWalls && RaycastUtils.raycast(calculate, aimRange)?.type == HitResult.Type.BLOCK) {
                     return@safeEventHandler
                 }
 
@@ -321,7 +321,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                         calculate,
                         rotationSpeed.toDouble(),
                         { rotation ->
-                            val hit = raycast(rotation, 3.0)
+                            val hit = RaycastUtils.raycast(rotation, 3.0)
                             hit is EntityHitResult && hit.entity === currentTarget
                         },
                         rotationPriority,
@@ -334,8 +334,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                     attackEntity
                 ) && velocity.attackQueue <= 0
             ) {
-                val connection = mc.connection
-                val localPlayerInfo = connection?.getPlayerInfo(player.uuid)
+                val localPlayerInfo = connection.getPlayerInfo(player.uuid)
                 val latencyTicks = localPlayerInfo?.latency?.div(50) ?: 0
                 if (attackEntity.hurtTime <= latencyTicks + 1 || (player.hurtTime >= 6 && !Velocity.isEnabled) || Criticals.fallTicks == 2) {
                     when (mode) {

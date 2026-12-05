@@ -13,7 +13,7 @@ import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.movement.FallingPlayer
 import com.github.epsilon.kernel.gameplay.player.SwingMode
-import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils.overBlock
+import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -438,8 +438,8 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
 
             if (rotationMode != RotationMode.Packet) {
                 val skip = when (raytrace) {
-                    RaytraceMode.Normal -> !overBlock(RotationManager.getRotation(), pos)
-                    RaytraceMode.Strict -> !overBlock(RotationManager.getRotation(), pos, face)
+                    RaytraceMode.Normal -> !RaycastUtils.overBlock(RotationManager.getRotation(), pos)
+                    RaytraceMode.Strict -> !RaycastUtils.overBlock(RotationManager.getRotation(), pos, face)
                 }
                 if (skip) return@runSafe
             }
@@ -618,9 +618,9 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
                     pitch + MathUtils.getRandom(-0.3f, 0.3f)
                 )
                 val matches = if (raytrace == RaytraceMode.Normal) {
-                    overBlock(candidate, pos)
+                    RaycastUtils.overBlock(candidate, pos)
                 } else {
-                    overBlock(candidate, pos, direction)
+                    RaycastUtils.overBlock(candidate, pos, direction)
                 }
                 if (matches) {
                     return@runSafeOrElse candidate
@@ -630,9 +630,9 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
             for (pitch in -90 until 90) {
                 val candidate = Rotation(yaw, pitch.toFloat())
                 val matches = if (raytrace == RaytraceMode.Normal) {
-                    overBlock(candidate, pos)
+                    RaycastUtils.overBlock(candidate, pos)
                 } else {
-                    overBlock(candidate, pos, direction)
+                    RaycastUtils.overBlock(candidate, pos, direction)
                 }
                 if (matches) {
                     return@runSafeOrElse candidate

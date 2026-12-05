@@ -19,9 +19,10 @@ object RaycastUtils {
      * @param vec3 射线终点
      * @return 判断结果
      */
-    fun NonNullContext.canSeePointFrom(eyes: Vec3, vec3: Vec3): Boolean {
-        return level.clip(
-            ClipContext(eyes, vec3, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player)
+    context(nn: NonNullContext)
+    fun canSeePointFrom(eyes: Vec3, vec3: Vec3): Boolean {
+        return nn.level.clip(
+            ClipContext(eyes, vec3, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, nn.player)
         ).type == HitResult.Type.MISS
     }
 
@@ -32,7 +33,8 @@ object RaycastUtils {
      * @param range    射线追踪或自适应选点距离
      * @return 操作结果
      */
-    fun NonNullContext.raycast(rotation: Rotation, range: Double): HitResult? {
+    context(nn: NonNullContext)
+    fun raycast(rotation: Rotation, range: Double): HitResult? {
         return raycast(rotation, range, 0.0f)
     }
 
@@ -44,8 +46,9 @@ object RaycastUtils {
      * @param expand   实体包围盒扩大量
      * @return 操作结果
      */
-    fun NonNullContext.raycast(rotation: Rotation, range: Double, expand: Float): HitResult? {
-        return raycast(rotation, range, expand, player)
+    context(nn: NonNullContext)
+    fun raycast(rotation: Rotation, range: Double, expand: Float): HitResult? {
+        return raycast(rotation, range, expand, nn.player)
     }
 
     /**
@@ -57,11 +60,12 @@ object RaycastUtils {
      * @param entity   实体
      * @return 操作结果
      */
-    fun NonNullContext.raycast(rotation: Rotation, range: Double, expand: Float, entity: Entity?): HitResult? {
+    context(nn: NonNullContext)
+    fun raycast(rotation: Rotation, range: Double, expand: Float, entity: Entity?): HitResult? {
         if (entity == null) return null
-        val world = level
+        val world = nn.level
 
-        val partialTicks = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
+        val partialTicks = nn.mc.deltaTracker.getGameTimeDeltaPartialTick(true)
 
         val eyePos = entity.getEyePosition(partialTicks)
         val lookVec = Vec3.directionFromRotation(rotation.pitch, rotation.yaw)
@@ -139,20 +143,21 @@ object RaycastUtils {
      * @param strict   是否要求命中指定方块面
      * @return 判断结果
      */
-    fun NonNullContext.overBlock(rotation: Rotation, dir: Direction, pos: BlockPos, strict: Boolean): Boolean {
+    context(nn: NonNullContext)
+    fun overBlock(rotation: Rotation, dir: Direction, pos: BlockPos, strict: Boolean): Boolean {
         val lookVec = Vec3.directionFromRotation(rotation.pitch, rotation.yaw)
 
-        val eyePos = player.getEyePosition(1.0f)
+        val eyePos = nn.player.getEyePosition(1.0f)
         val reach = 4.5
         val endVec = eyePos.add(lookVec.scale(reach))
 
-        val result: BlockHitResult = level.clip(
+        val result: BlockHitResult = nn.level.clip(
             ClipContext(
                 eyePos,
                 endVec,
                 ClipContext.Block.OUTLINE,
                 ClipContext.Fluid.NONE,
-                player
+                nn.player
             )
         )
 
@@ -167,7 +172,8 @@ object RaycastUtils {
      * @param strict   是否要求命中指定方块面
      * @return 判断结果
      */
-    fun NonNullContext.overBlock(rotation: Rotation, pos: BlockPos, strict: Boolean): Boolean {
+    context(nn: NonNullContext)
+    fun overBlock(rotation: Rotation, pos: BlockPos, strict: Boolean): Boolean {
         return overBlock(rotation, Direction.UP, pos, strict)
     }
 
@@ -178,7 +184,8 @@ object RaycastUtils {
      * @param pos      目标位置
      * @return 判断结果
      */
-    fun NonNullContext.overBlock(rotation: Rotation, pos: BlockPos): Boolean {
+    context(nn: NonNullContext)
+    fun overBlock(rotation: Rotation, pos: BlockPos): Boolean {
         return overBlock(rotation, Direction.UP, pos, false)
     }
 
@@ -190,7 +197,8 @@ object RaycastUtils {
      * @param enumFacing 预期命中的方块面
      * @return 判断结果
      */
-    fun NonNullContext.overBlock(rotation: Rotation, pos: BlockPos, enumFacing: Direction): Boolean {
+    context(nn: NonNullContext)
+    fun overBlock(rotation: Rotation, pos: BlockPos, enumFacing: Direction): Boolean {
         return overBlock(rotation, enumFacing, pos, true)
     }
 
