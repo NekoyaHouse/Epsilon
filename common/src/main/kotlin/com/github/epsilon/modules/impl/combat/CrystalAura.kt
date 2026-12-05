@@ -9,7 +9,7 @@ import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.DamageUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
-import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
+import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -25,6 +25,7 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket
+import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Entity
@@ -41,9 +42,9 @@ import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -392,11 +393,10 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         var attacked = true
 
         if (rotate) {
-            val rotation = RotationUtils.calculate(crystal)
+            val rotation = RotationUtils.calculate(crystal.position())
             RotationManager.setRotations(rotation, rotationSpeed.toDouble(), rotationPriority)
 
-            val hitResult = RotationManager.getHitResult()
-            if (hitResult is EntityHitResult && hitResult.entity == crystal) {
+            if (isRotated(rotation)) {
                 attackCrystal(crystal)
                 breakTimer = breakDelay
             } else {
@@ -538,7 +538,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         if (rotate) {
             val rotation = RotationUtils.calculate(result.location)
             RotationManager.setRotations(rotation, rotationSpeed.toDouble(), rotationPriority)
-            if (RaycastUtils.overBlock(RotationManager.getRotation(), result.blockPos)) {
+            if (isRotated(rotation)) {
                 placeCrystal(result, if (isSupport) supportBlock else null)
                 placeTimer += placeDelay
             }
@@ -546,6 +546,11 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             placeCrystal(result, if (isSupport) supportBlock else null)
             placeTimer += placeDelay
         }
+    }
+
+    private fun NonNullContext.isRotated(target: Rotation): Boolean {
+        val current = RotationManager.getRotation()
+        return abs(Mth.wrapDegrees(target.yaw - current.yaw)) <= rotationSpeed.toFloat()
     }
 
     private fun NonNullContext.getPlaceInfo(blockPos: BlockPos): BlockHitResult {
