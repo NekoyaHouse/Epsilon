@@ -834,12 +834,14 @@ object Render3DScheduler : AlwaysListening {
         builder: LuminImmediateRenderer.Lines, matrix: Matrix4f, pose: PoseStack.Pose, camPos: Vec3,
         command: LineCommand,
     ) {
-        val from = command.from.subtract(camPos)
-        val to = command.to.subtract(camPos)
         vertexLine(
             builder, matrix, pose,
-            from.x.toFloat(), from.y.toFloat(), from.z.toFloat(),
-            to.x.toFloat(), to.y.toFloat(), to.z.toFloat(),
+            (command.from.x - camPos.x).toFloat(),
+            (command.from.y - camPos.y).toFloat(),
+            (command.from.z - camPos.z).toFloat(),
+            (command.to.x - camPos.x).toFloat(),
+            (command.to.y - camPos.y).toFloat(),
+            (command.to.z - camPos.z).toFloat(),
             command.color, thickness = command.thickness
         )
     }

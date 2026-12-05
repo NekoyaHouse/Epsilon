@@ -2,6 +2,7 @@ package com.github.epsilon.modules.impl.render
 
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.Render3DEvent
+import com.github.epsilon.kernel.render.RenderUtils
 import com.github.epsilon.kernel.render.SkeletonRenderer
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.target.TargetManager
@@ -29,6 +30,7 @@ object Skeleton : Module("Skeleton", Category.RENDER) {
                 ) continue
                 if (candidate === player && !self) continue
                 if (candidate === mc.cameraEntity && mc.options.cameraType.isFirstPerson) continue
+                if (!RenderUtils.isEntityInRenderView(candidate)) continue
 
                 val friend = candidate !== player &&
                         (FriendManager.isFriend(candidate) || TargetManager.isSameTeam(candidate))

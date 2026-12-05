@@ -105,7 +105,7 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
                     for (logoutPlayer in logoutCache.values) {
                         if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
                         if (!batching) {
-                            WireframeEntityRenderer.beginBatch(event.poseStack)
+                            WireframeEntityRenderer.beginBatch(event.poseStack, useDebugLines = true)
                             batching = true
                         }
                         logoutPlayer.render(event.poseStack)
