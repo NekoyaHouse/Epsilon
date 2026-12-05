@@ -44,7 +44,6 @@ import kotlin.math.max
 import kotlin.math.min
 
 object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
-
     private enum class AutoSwitchMode {
         Normal,
         Silent,
@@ -210,6 +209,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         }
 
         safeEventHandler<ClientTickEvent.Pre>(EventPriority.HIGH) {
+            // 递减正在放置水晶的等待计时
             if (placing) {
                 if (placingTimer > 0) {
                     placingTimer--
@@ -218,6 +218,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                 }
             }
 
+            // 每秒重置一次攻击次数统计
             if (ticksPassed < 20) {
                 ticksPassed++
             } else {
@@ -225,11 +226,13 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                 attacks = 0
             }
 
+            // 递减最佳目标提示计时，并重新计算本 tick 的最佳目标
             if (bestTargetTimer > 0) {
                 bestTargetTimer--
             }
             bestTargetDamage = 0.0
 
+            // 递减破坏、放置和切换计时
             if (breakTimer > 0) breakTimer--
             if (placeTimer > 0) placeTimer--
             if (switchTimer > 0) switchTimer--
@@ -237,6 +240,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             mainItem = player.mainHandItem.item
             offItem = player.offhandItem.item
 
+            // 更新等待爆炸的水晶；达到存活阈值后从待删除集合中移除
             val iterator = waitingToExplode.keys.iterator()
             while (iterator.hasNext()) {
                 val id = iterator.nextInt()
@@ -250,9 +254,11 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                 }
             }
 
+            // 查找目标
             findTargets()
 
             if (targets.isNotEmpty()) {
+                // 依次尝试破坏和放置
                 doBreakCrystal()
                 doPlaceCrystal()
             }
@@ -299,6 +305,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         var bestDamage = 0f
         var crystal: Entity? = null
 
+        // 查找当前最适合破坏的水晶
         for (entity in level.entitiesForRendering()) {
             val damage = getBreakDamage(entity, true)
             if (damage > bestDamage) {
@@ -307,19 +314,32 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             }
         }
 
+        // 破坏找到的水晶
         if (crystal != null) {
             doBreakCrystal(crystal)
         }
     }
 
     private fun NonNullContext.getBreakDamage(entity: Entity, checkCrystalAge: Boolean): Float {
+        // 检查是否为水晶
         if (entity !is EndCrystal) return 0f
+
+        // 仅破坏由本模块放置的水晶
         if (onlyBreakOwn && !placedCrystals.contains(entity.id)) return 0f
+
+        // 检查该水晶是否已被标记为移除
         if (removed.contains(entity.id)) return 0f
+
+        // 检查已经尝试破坏的次数
         if (attemptedBreaks.get(entity.id) > breakAttempts) return 0f
+
+        // 检查水晶已存在的刻数
         if (checkCrystalAge && entity.tickCount < ticksExisted) return 0f
+
+        // 检查距离
         if (isOutOfRange(entity.position(), entity.blockPosition(), false)) return 0f
 
+        // 检查对自己造成的伤害以及防自杀限制
         scanPos.set(entity.blockPosition()).move(0, -1, 0)
         val selfDamage = DamageUtils.crystalDamage(
             player,
@@ -331,6 +351,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             return 0f
         }
 
+        // 检查对目标的伤害以及炸脸阈值
         val damage = getDamageToTargets(entity.position(), scanPos, true, false)
         val minimumDamage = if (shouldFacePlace()) min(minDamage, 1.5) else minDamage
         if (damage < minimumDamage) return 0f
@@ -343,8 +364,11 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             val weakness = player.getEffect(MobEffects.WEAKNESS)
             val strength = player.getEffect(MobEffects.STRENGTH)
 
+            // 检查力量效果是否足以抵消虚弱
             if (weakness != null && (strength == null || strength.amplifier <= weakness.amplifier)) {
+                // 检查当前手持物品是否已经能够正常造成伤害
                 if (!isValidWeaknessItem(player.mainHandItem, crystal)) {
+                    // 查找可用于破坏水晶的合适物品
                     val item = InvUtils.findInHotbar { stack -> isValidWeaknessItem(stack, crystal) }
                     if (!item.found()) return
 
@@ -355,9 +379,11 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             }
         }
 
+        // 直接攻击水晶；未启用旋转逻辑
         attackCrystal(crystal)
         breakTimer = breakDelay
 
+        // 更新破坏状态，避免在短时间内重复选择同一个水晶。
         removed.add(crystal.id)
         attemptedBreaks.put(crystal.id, attemptedBreaks.get(crystal.id) + 1)
         waitingToExplode.put(crystal.id, 0)
@@ -368,6 +394,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
     }
 
     private fun NonNullContext.attackCrystal(entity: Entity) {
+        // 攻击。
         gameMode.attack(player, entity)
         swingMode.attackSwing(InteractionHand.MAIN_HAND)
         attacks++
@@ -375,7 +402,10 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
 
     private fun NonNullContext.doPlaceCrystal() {
         if (!doPlace || placeTimer > 0) return
+
         if (shouldPause(PauseMode.Place)) return
+
+        // 快捷栏或副手没有末影水晶时直接返回
         if (!InvUtils.findInHotbar(Items.END_CRYSTAL).found()) return
 
         if (autoSwitch != AutoSwitchMode.None) {
@@ -390,10 +420,12 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                 }
             }
             if (noBowSwitch && (mainItem == Items.BOW || offItem == Items.BOW)) return
+            // 自动切换关闭时，只有任一手已经持有水晶才继续
         } else if (mainItem != Items.END_CRYSTAL && offItem != Items.END_CRYSTAL) {
             return
         }
 
+        // 检查多水晶场景，避免重复放置
         for (entity in level.entitiesForRendering()) {
             if (getBreakDamage(entity, false) > 0f) return
         }
@@ -402,6 +434,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         var bestBlockPos: BlockPos? = null
         var isSupport = support != SupportMode.Disabled
 
+        // 初始化放置候选搜索
         val radius = ceil(placeRange).toInt()
         val origin = player.blockPosition()
 
@@ -410,9 +443,12 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                 for (z in origin.z - radius..origin.z + radius) {
                     val candidate = BlockPos(x, y, z)
                     val blockState = level.getBlockState(candidate)
+
+                    // 检查候选方块是否为基岩或黑曜石；支撑模式关闭时直接跳过其他方块
                     val hasBlock = blockState.`is`(Blocks.BEDROCK) || blockState.`is`(Blocks.OBSIDIAN)
                     if (!hasBlock && (!isSupport || !blockState.canBeReplaced())) continue
 
+                    // 检查候选位置上方是否有空气
                     scanPos.set(candidate).move(0, 1, 0)
                     if (!level.getBlockState(scanPos).isAir) continue
 
@@ -421,15 +457,18 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                         if (!level.getBlockState(scanPos).isAir) continue
                     }
 
+                    // 检查放置范围
                     val crystalPos = Vec3(x + 0.5, y + 1.0, z + 0.5)
                     scanPos.set(candidate).move(0, 1, 0)
                     if (isOutOfRange(crystalPos, scanPos, true)) continue
 
+                    // 检查对自己造成的伤害以及防自杀限制
                     val selfDamage = DamageUtils.crystalDamage(player, crystalPos, predictMovement, candidate)
                     if (selfDamage > maxDamage || (antiSuicide && selfDamage >= totalHealth(player))) {
                         continue
                     }
 
+                    // 检查对目标的伤害以及炸脸阈值
                     val damage = getDamageToTargets(
                         crystalPos,
                         candidate,
@@ -439,6 +478,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                     val minimumDamage = if (shouldFacePlace()) min(minDamage, 1.5) else minDamage
                     if (damage < minimumDamage) continue
 
+                    // 检查水晶放置区域是否与实体相交
                     val placementHeight = if (placement112) 1 else 2
                     val box = AABB(
                         x.toDouble(),
@@ -451,6 +491,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
 
                     if (level.getEntities(null as Entity?, box) { entity -> !entity.isSpectator && !removed.contains(entity.id) }.isNotEmpty()) continue
 
+                    // 比较目标伤害，优先选择伤害更高的位置
                     if (damage > bestDamage || (isSupport && hasBlock)) {
                         bestDamage = damage
                         bestBlockPos = candidate
@@ -466,6 +507,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         val supportBlock = bestBlockPos
         if (bestDamage == 0f || supportBlock == null) return
 
+        // 在最佳位置放置水晶
         val result = getPlaceInfo(supportBlock)
         placeCrystal(result, if (isSupport) supportBlock else null)
         placeTimer += placeDelay
@@ -501,6 +543,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
     }
 
     private fun NonNullContext.placeCrystal(result: BlockHitResult, supportBlock: BlockPos?) {
+        // 切换
         val targetItem = if (supportBlock == null) Items.END_CRYSTAL else Items.OBSIDIAN
         val item = InvUtils.findInHotbar(targetItem)
         if (!item.found()) return
@@ -510,7 +553,9 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         }
 
         val hand = item.getHand()
+        // 放置
         if (supportBlock == null) {
+            // 放置水晶
             gameMode.useItemOn(player, hand, result)
             swingMode.interactSwing(hand)
 
@@ -518,6 +563,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             placingTimer = 4
             placingCrystalBlockPos.set(result.blockPos).move(0, 1, 0)
         } else {
+            // 放置支撑方块
             val supportHit = getPlaceInfo(supportBlock)
             gameMode.useItemOn(player, hand, supportHit)
             swingMode.interactSwing(hand)
@@ -528,6 +574,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             }
         }
 
+        // Silent 切换模式下恢复原快捷栏槽位
         if (autoSwitch == AutoSwitchMode.Silent) {
             InvUtils.swapBack()
         }
@@ -537,6 +584,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         if (!facePlace) return false
         if (KeybindUtils.isPressed(forceFacePlace)) return true
 
+        // 检查当前水晶位置是否应对任意目标启用炸脸
         for (target in targets) {
             if (totalHealth(target) <= facePlaceHealth) return true
 
@@ -581,6 +629,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             ),
         )
         val range = if (result.type != HitResult.Type.BLOCK || result.blockPos != blockPos) {
+            // 目标在墙后
             if (place) placeWallsRange else breakWallsRange
         } else {
             if (place) placeRange else breakRange
@@ -627,6 +676,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                     predictMovement,
                     obsidianPos,
                 )
+
                 if (targetDamage > bestTargetDamage) {
                     bestTarget = target
                     bestTargetDamage = targetDamage.toDouble()
@@ -645,6 +695,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         for (entity in level.entitiesForRendering()) {
             if (entity !is LivingEntity) continue
 
+            // 玩家
             if (entity is Player) {
                 if (entity.abilities.instabuild || entity === player) continue
                 if (!entity.isAlive || FriendManager.isFriend(entity) || TargetManager.isSameTeam(entity)) continue
@@ -662,8 +713,12 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                 }
             }
 
+            // 动物、水生动物、怪物、蝙蝠及其他实体
             if (entity.type !in entities) continue
+
+            // 距离足够近，能够造成伤害
             if (entity.distanceToSqr(player) > targetRange * targetRange) continue
+
             targets.add(entity)
         }
     }
@@ -671,5 +726,4 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
     private fun totalHealth(entity: LivingEntity): Float {
         return entity.health + max(0f, entity.absorptionAmount)
     }
-
 }
