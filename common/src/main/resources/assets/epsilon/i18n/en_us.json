@@ -243,6 +243,81 @@
       }
     },
     "modules": {
+      "crystal aura": {
+        "_value": "Crystal Aura",
+        "general": "General",
+        "switch": "Switch",
+        "place": "Place",
+        "face place": "Face Place",
+        "break": "Break",
+        "pause": "Pause",
+        "target range": "Target Range",
+        "predict movement": "Predict Movement",
+        "min damage": "Minimum Damage",
+        "max damage": "Maximum Damage",
+        "anti suicide": "Anti Suicide",
+        "ignore nakeds": "Ignore Nakeds",
+        "entities": "Entities",
+        "swing mode": {
+          "_value": "Swing Mode",
+          "both": "Both",
+          "packet": "Packet",
+          "client": "Client",
+          "none": "None"
+        },
+        "auto switch": {
+          "_value": "Auto Switch",
+          "normal": "Normal",
+          "silent": "Silent",
+          "none": "None"
+        },
+        "switch delay": "Switch Delay",
+        "no gap switch": "No Gap Switch",
+        "no bow switch": "No Bow Switch",
+        "anti weakness": "Anti Weakness",
+        "place delay": "Place Delay",
+        "place range": "Place Range",
+        "walls range": "Walls Range",
+        "1": {
+          "12 placement": "1.12 Placement"
+        },
+        "support": {
+          "_value": "Support",
+          "disabled": "Disabled",
+          "accurate": "Accurate",
+          "fast": "Fast"
+        },
+        "support delay": "Support Delay",
+        "face place health": "Face Place Health",
+        "face place durability": "Face Place Durability",
+        "face place missing armor": "Face Place Missing Armor",
+        "force face place": "Force Face Place",
+        "break delay": "Break Delay",
+        "smart delay": "Smart Delay",
+        "break range": "Break Range",
+        "only own": "Only Own",
+        "break attempts": "Break Attempts",
+        "ticks existed": "Ticks Existed",
+        "attack frequency": "Attack Frequency",
+        "fast break": "Fast Break",
+        "pause on use": {
+          "_value": "Pause On Use",
+          "both": "Both",
+          "place": "Place",
+          "break": "Break",
+          "none": "None"
+        },
+        "pause on mine": {
+          "_value": "Pause On Mine",
+          "both": "Both",
+          "place": "Place",
+          "break": "Break",
+          "none": "None"
+        },
+        "pause on lag": "Pause On Lag",
+        "pause modules": "Pause Modules",
+        "pause health": "Pause Health"
+      },
       "auto mend": {
         "_value": "Auto Mend",
         "status": {

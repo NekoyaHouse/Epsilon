@@ -243,6 +243,81 @@
       }
     },
     "modules": {
+      "crystal aura": {
+        "_value": "水晶光环",
+        "general": "通用",
+        "switch": "切换",
+        "place": "放置",
+        "face place": "贴脸放置",
+        "break": "破坏",
+        "pause": "暂停",
+        "target range": "目标范围",
+        "predict movement": "预测移动",
+        "min damage": "最小伤害",
+        "max damage": "最大伤害",
+        "anti suicide": "防自杀",
+        "ignore nakeds": "忽略裸装玩家",
+        "entities": "实体",
+        "swing mode": {
+          "_value": "挥手模式",
+          "both": "客户端和服务端",
+          "packet": "仅数据包",
+          "client": "仅客户端",
+          "none": "无"
+        },
+        "auto switch": {
+          "_value": "自动切换",
+          "normal": "普通",
+          "silent": "静默",
+          "none": "无"
+        },
+        "switch delay": "切换延迟",
+        "no gap switch": "不在食用金苹果时切换",
+        "no bow switch": "不在持弓时切换",
+        "anti weakness": "反虚弱",
+        "place delay": "放置延迟",
+        "place range": "放置范围",
+        "walls range": "穿墙范围",
+        "1": {
+          "12 placement": "1.12 放置"
+        },
+        "support": {
+          "_value": "支撑",
+          "disabled": "禁用",
+          "accurate": "精确",
+          "fast": "快速"
+        },
+        "support delay": "支撑延迟",
+        "face place health": "贴脸生命阈值",
+        "face place durability": "贴脸耐久阈值",
+        "face place missing armor": "缺少护甲时贴脸",
+        "force face place": "强制贴脸按键",
+        "break delay": "破坏延迟",
+        "smart delay": "智能延迟",
+        "break range": "破坏范围",
+        "only own": "仅破坏自己的水晶",
+        "break attempts": "破坏尝试次数",
+        "ticks existed": "存在刻数",
+        "attack frequency": "攻击频率",
+        "fast break": "快速破坏",
+        "pause on use": {
+          "_value": "使用物品时暂停",
+          "both": "全部",
+          "place": "放置",
+          "break": "破坏",
+          "none": "无"
+        },
+        "pause on mine": {
+          "_value": "挖掘时暂停",
+          "both": "全部",
+          "place": "放置",
+          "break": "破坏",
+          "none": "无"
+        },
+        "pause on lag": "服务器卡顿时暂停",
+        "pause modules": "暂停模块",
+        "pause health": "暂停生命阈值"
+      },
       "auto mend": {
         "_value": "自动修补",
         "status": {

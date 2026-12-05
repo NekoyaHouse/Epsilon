@@ -678,9 +678,9 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
             return@runSafeOrElse FindItemResult(40, offhandStack.count, offhandStack.maxStackSize)
         }
         if (swapMode == SwapMode.InvSwitch) {
-            find { isValidStack(it) }
+            InvUtils.find { isValidStack(it) }
         } else {
-            findInHotbar { isValidStack(it) }
+            InvUtils.findInHotbar { isValidStack(it) }
         }
     }
 
