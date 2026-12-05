@@ -8,12 +8,10 @@ import com.github.epsilon.gui.panel.PanelScreen
 import com.github.epsilon.gui.troll.TrollGuiScreen
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swapBack
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.combat.AutoMend
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.core.component.DataComponents
@@ -66,9 +64,6 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER) {
 
     init {
         safeEventHandler<ClientTickEvent.Pre> {
-            // Let Auto Mend keep repaired pieces unequipped while it works on the remaining armor.
-            if (AutoMend.isManagingArmor) return@safeEventHandler
-
             val screen = mc.gui.screen()
             if (screen != null &&
                 pauseInventory &&
@@ -108,11 +103,11 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER) {
                 if (slot == -1) continue
 
                 if ((armorPiece.prevProtection == -1 || !oldVersion) && slot < 9) {
-                    swap(slot, true)
+                    InvUtils.swap(slot, true)
                     try {
                         gameMode.useItem(player, InteractionHand.MAIN_HAND)
                     } finally {
-                        swapBack()
+                        InvUtils.swapBack()
                     }
                 } else {
                     if (player.isMoving && noMove) return@safeEventHandler

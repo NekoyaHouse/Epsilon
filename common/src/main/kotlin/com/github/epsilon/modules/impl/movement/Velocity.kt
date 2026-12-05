@@ -6,7 +6,7 @@ import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isInBlock
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
@@ -143,7 +143,7 @@ object Velocity : Module("Velocity", Category.MOVEMENT) {
             return
         }
 
-        if (explosion && packet is ClientboundExplodePacket && (!explosionOnlyBlock || isInBlock())) {
+        if (explosion && packet is ClientboundExplodePacket && (!explosionOnlyBlock || PlayerUtils.isInBlock())) {
             event.packet = ClientboundExplodePacket(
                 packet.center,
                 packet.radius,

@@ -6,7 +6,7 @@ import com.github.epsilon.events.impl.FireworkRotationEvent
 import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.TravelEvent
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.runSafe
@@ -124,7 +124,7 @@ class ControlElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
                 useTimedFirework()
             }
 
-            val elytra = find(Items.ELYTRA)
+            val elytra = InvUtils.find(Items.ELYTRA)
 
             if (shouldEatGlide(eating)) {
                 handleEatGlide(elytra)

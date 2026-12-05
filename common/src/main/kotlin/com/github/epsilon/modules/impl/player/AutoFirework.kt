@@ -3,8 +3,7 @@ package com.github.epsilon.modules.impl.player
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.client.KeybindUtils
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -53,13 +52,13 @@ object AutoFirework : Module("Auto Firework", Category.PLAYER) {
                     previousItem = player.mainHandItem
                 }
 
-                val fireworkSlot = findInHotbar(Items.FIREWORK_ROCKET).slot
+                val fireworkSlot = InvUtils.findInHotbar(Items.FIREWORK_ROCKET).slot
                 if (fireworkSlot == -1) {
                     resetState()
                     return@safeEventHandler
                 }
 
-                swap(fireworkSlot, false)
+                InvUtils.swap(fireworkSlot, false)
 
                 if (useDelayCounter < delay) {
                     ++useDelayCounter
@@ -88,7 +87,7 @@ object AutoFirework : Module("Auto Firework", Category.PLAYER) {
         }
 
         if (previousSelectedSlot != -1) {
-            swap(previousSelectedSlot, false)
+            InvUtils.swap(previousSelectedSlot, false)
         }
 
         resetState()

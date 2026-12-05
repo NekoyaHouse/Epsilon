@@ -4,6 +4,7 @@ import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.PacketEvent
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getArmorStack
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getBestArmorScore
@@ -29,7 +30,7 @@ import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getWorstArrow
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getWorstBlock
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getWorstProjectile
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.shouldDisableFeatures
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isEating
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.math.MathUtils
@@ -44,7 +45,6 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.network.protocol.game.*
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.*
-import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 
 object InvManager : Module("Inv Manager", Category.PLAYER) {
 
@@ -211,7 +211,7 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
                 this@InvManager.noMoveTicks++
             }
 
-            if (pauseOnEat && isEating()) {
+            if (pauseOnEat && PlayerUtils.isEating()) {
                 cancelPendingAction()
                 return@safeEventHandler
             }

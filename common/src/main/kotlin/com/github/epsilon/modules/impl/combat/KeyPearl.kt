@@ -7,10 +7,8 @@ import com.github.epsilon.events.impl.KeyPressEvent
 import com.github.epsilon.events.impl.MousePressEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.client.KeybindUtils
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swapBack
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isEating
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
@@ -76,7 +74,7 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
             }
 
             if (activatePressed || freeActivatePressed) {
-                val pearl = findInHotbar(Items.ENDER_PEARL)
+                val pearl = InvUtils.findInHotbar(Items.ENDER_PEARL)
                 if (!pearl.found()) {
                     resetState()
                     return@safeEventHandler
@@ -86,7 +84,7 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
                     return@safeEventHandler
                 }
 
-                if (pauseOnEat && (isEating() || NoSlowdown.isWorking())) {
+                if (pauseOnEat && (PlayerUtils.isEating() || NoSlowdown.isWorking())) {
                     return@safeEventHandler
                 } else {
                     if (NoSlowdown.isWorking()) {
@@ -103,7 +101,7 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
                     Rotation(player.yRot, pitch), 180.0, RotationPriority.Highest
                 )
 
-                swap(pearl.slot, switchBack)
+                InvUtils.swap(pearl.slot, switchBack)
 
                 if (clock < delay) {
                     clock++
@@ -138,7 +136,7 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
             switchClock++
             return
         }
-        swapBack()
+        InvUtils.swapBack()
         resetState()
     }
 

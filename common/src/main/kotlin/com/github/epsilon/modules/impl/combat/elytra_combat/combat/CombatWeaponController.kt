@@ -1,12 +1,7 @@
 package com.github.epsilon.modules.impl.combat.elytra_combat.combat
 
 import com.github.epsilon.kernel.MinecraftWrapper.mc
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.invSwap
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.invSwapBack
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swapBack
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -148,11 +143,11 @@ object CombatWeaponController {
             // 热栏长矛直接切换选中槽，记录原槽位以便恢复。
             if (spear.slot != player.inventory.selectedSlot) {
                 spearSavedHotbarSlot = player.inventory.selectedSlot
-                swap(spear.slot, false)
+                InvUtils.swap(spear.slot, false)
             }
         } else {
             // 背包内长矛需要与当前选中槽做 inventory swap。
-            invSwap(spear.slot)
+            InvUtils.invSwap(spear.slot)
             spearInventorySwapped = true
         }
         gameMode.useItem(player, spear.getHand())
@@ -229,10 +224,10 @@ object CombatWeaponController {
                 gameMode.releaseUsingItem(player)
             }
             if (spearInventorySwapped) {
-                invSwapBack()
+                InvUtils.invSwapBack()
             }
             if (spearSavedHotbarSlot >= 0) {
-                swap(spearSavedHotbarSlot, false)
+                InvUtils.swap(spearSavedHotbarSlot, false)
             }
         }
         spearInventorySwapped = false
@@ -266,7 +261,7 @@ object CombatWeaponController {
             return false
         }
         return runSafeOrFalse {
-            findInHotbar { stack -> NavenInvUtils.isAxe(stack) }.found()
+            InvUtils.findInHotbar { stack -> NavenInvUtils.isAxe(stack) }.found()
         }
     }
 
@@ -275,17 +270,17 @@ object CombatWeaponController {
             return Selection(false, false, null)
         }
 
-        val hotbar = find(predicate, 0, 8).slot
+        val hotbar = InvUtils.find(predicate, 0, 8).slot
         if (hotbar != -1) {
             // 热栏切换使用 silent swap，恢复动作延迟到 Selection.restore。
-            swap(hotbar, true)
-            return Selection(true, true) { swapBack() }
+            InvUtils.swap(hotbar, true)
+            return Selection(true, true) { InvUtils.swapBack() }
         }
 
-        val inventory = find(predicate, 9, 35).slot
+        val inventory = InvUtils.find(predicate, 9, 35).slot
         if (inventory != -1) {
-            invSwap(inventory)
-            return Selection(true, false) { invSwapBack() }
+            InvUtils.invSwap(inventory)
+            return Selection(true, false) { InvUtils.invSwapBack() }
         }
         return null
     }

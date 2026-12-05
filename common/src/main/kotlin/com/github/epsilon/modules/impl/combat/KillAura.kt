@@ -4,7 +4,7 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isEating
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils.raycast
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
@@ -360,7 +360,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         safeEventHandler<PlayerTickEvent.Pre> {
             while (attacks > 0) {
                 attacks--
-                if (pauseOnEat && isEating() || NoSlowdown.isWorking()) return@safeEventHandler
+                if (pauseOnEat && PlayerUtils.isEating() || NoSlowdown.isWorking()) return@safeEventHandler
 
                 val entity = getAttackEntity() ?: return@safeEventHandler
 

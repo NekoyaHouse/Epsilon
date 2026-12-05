@@ -10,11 +10,7 @@ import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.invSwap
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.invSwapBack
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.movement.FallingPlayer
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils.overBlock
@@ -51,7 +47,6 @@ import java.awt.Color
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.roundToInt
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swapBack as restoreHotbarSlot
 
 object Scaffold : Module("Scaffold", Category.MOVEMENT) {
 
@@ -203,7 +198,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
             emergencyPlacementActive = false
             pearlUsePacketSent = false
             if (shouldSwapBack) {
-                runSafe { restoreHotbarSlot() }
+                runSafe { InvUtils.swapBack() }
                 shouldSwapBack = false
             }
         }
@@ -705,14 +700,14 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
             when (swapMode) {
                 SwapMode.Normal -> {
                     val selectedSlot = player.inventory.selectedSlot
-                    swap(blockResult.slot, true)
+                    InvUtils.swap(blockResult.slot, true)
                     if (swapBack && blockResult.slot != selectedSlot) {
                         shouldSwapBack = true
                     }
                 }
 
-                SwapMode.Silent -> swap(blockResult.slot, true)
-                SwapMode.InvSwitch -> invSwap(blockResult.slot)
+                SwapMode.Silent -> InvUtils.swap(blockResult.slot, true)
+                SwapMode.InvSwitch -> InvUtils.invSwap(blockResult.slot)
                 SwapMode.None -> {
                 }
             }
@@ -725,8 +720,8 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
         }
 
         when (swapMode) {
-            SwapMode.Silent -> restoreHotbarSlot()
-            SwapMode.InvSwitch -> invSwapBack()
+            SwapMode.Silent -> InvUtils.swapBack()
+            SwapMode.InvSwitch -> InvUtils.invSwapBack()
             else -> {
             }
         }

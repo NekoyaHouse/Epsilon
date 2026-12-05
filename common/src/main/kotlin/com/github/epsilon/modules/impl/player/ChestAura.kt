@@ -3,7 +3,7 @@ package com.github.epsilon.modules.impl.player
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isEating
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
@@ -140,7 +140,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER) {
     private fun NonNullContext.shouldPause(): Boolean {
         if (Scaffold.isEnabled) return true
         if (KillAura.isEnabled && KillAura.target != null) return true
-        if (pauseOnEat && isEating()) return true
+        if (pauseOnEat && PlayerUtils.isEating()) return true
         if (requireStealer && !Stealer.isEnabled) return true
         return disableInHypixelLobby && isInLobby()
     }

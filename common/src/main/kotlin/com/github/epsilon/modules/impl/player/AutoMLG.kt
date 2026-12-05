@@ -3,9 +3,7 @@ package com.github.epsilon.modules.impl.player
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swapBack
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
@@ -74,7 +72,7 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER) {
             }
 
             if (pendingSwapBack && swapTimer.passedMillise(200L)) {
-                swapBack()
+                InvUtils.swapBack()
                 pendingSwapBack = false
             }
 
@@ -86,7 +84,7 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER) {
                     RotationManager.setRotations(rotation, 180.0, RotationPriority.High)
 
                     if (isFacing(rotation, 2.0f, 2.5f)) {
-                        swap(grimCollectSlot, true)
+                        InvUtils.swap(grimCollectSlot, true)
                         if (useItem()) {
                             SwingMode.Both.interactSwing(InteractionHand.MAIN_HAND)
                             pendingSwapBack = true
@@ -99,13 +97,13 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER) {
                         }
                     }
                 } else {
-                    if (findInHotbar(Items.WATER_BUCKET).found()) {
-                        swapBack()
+                    if (InvUtils.findInHotbar(Items.WATER_BUCKET).found()) {
+                        InvUtils.swapBack()
                         completeMlgCycle()
                         return@safeEventHandler
                     }
 
-                    val bucket = findInHotbar(Items.BUCKET)
+                    val bucket = InvUtils.findInHotbar(Items.BUCKET)
                     if (bucket.found()) {
                         val waterPos = grimFindCollectableWater()
                         if (waterPos != null) {
@@ -133,7 +131,7 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER) {
                 }
 
                 if (shouldInteract && pendingSlot != -1) {
-                    swap(pendingSlot, true)
+                    InvUtils.swap(pendingSlot, true)
                     if (interactTimer.passedMillise(interactDelay.toLong()) && useItem()) {
                         SwingMode.Both.interactSwing(InteractionHand.MAIN_HAND)
                         interactTimer.reset()
@@ -148,7 +146,7 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER) {
             if (isFalling() && !grimShouldCollect) {
                 mlgCompleted = false
 
-                val waterBucket = findInHotbar(Items.WATER_BUCKET)
+                val waterBucket = InvUtils.findInHotbar(Items.WATER_BUCKET)
 
                 if (waterBucket.found()) {
                     val bestPos = getBestPos()

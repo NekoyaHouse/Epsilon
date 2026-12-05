@@ -4,8 +4,7 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isInBlock
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isInWeb
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.managers.TimerManager
 import com.github.epsilon.modules.Category
@@ -47,8 +46,8 @@ object Step : Module("Step", Category.MOVEMENT) {
         }
 
         safeEventHandler<ClientTickEvent.Pre> {
-            if (sneakingPause && player.isCrouching || insideBlockPause && isInBlock() ||
-                player.isInLava || player.isInWater || inWebPause && isInWeb() ||
+            if (sneakingPause && player.isCrouching || insideBlockPause && PlayerUtils.isInBlock() ||
+                player.isInLava || player.isInWater || inWebPause && PlayerUtils.isInWeb() ||
                 !player.onGround() || feetTrapPause && false// TODO:
             ) {
                 player.setStepHeight(0.6f)

@@ -37,7 +37,10 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
 
     private val selection by enumSetting("Selection", SpeedMine.Selection.All)
     private val whitelist by blockListSetting("Whitelist", burrowBlocks, { selection == SpeedMine.Selection.Whitelist })
-    private val blacklist by blockListSetting("Blacklist", listOf(Blocks.COBWEB), { selection == SpeedMine.Selection.Blacklist })
+    private val blacklist by blockListSetting(
+        "Blacklist",
+        listOf(Blocks.COBWEB),
+        { selection == SpeedMine.Selection.Blacklist })
     private val targetRange by doubleSetting("Target Range", 5.0, 0.0..8.0, 0.1)
     private val mineRange by doubleSetting("Mine Range", 4.0, 0.0..6.0, 0.1)
     private val sort by enumSetting("Sort", Sort.ClosestAngle)
@@ -95,7 +98,8 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
             if (enemy == null || !multitask && player.isUsingItem) return@safeEventHandler
 
             // Double Break can start the next block while its delayed slot still shares the primary.
-            val waitingFor = if (mining.doubleBreak) mining.secondary?.takeIf { it != mining.primary } else mining.primary
+            val waitingFor =
+                if (mining.doubleBreak) mining.secondary?.takeIf { it != mining.primary } else mining.primary
             if (wait && waitingFor != null) {
                 val state = level.getBlockState(waitingFor)
                 if (!state.isAir && state.getDestroySpeed(level, waitingFor) >= 0f) return@safeEventHandler
@@ -136,8 +140,8 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
         }
         return level.players().asSequence().filter { enemy ->
             enemy !== player && enemy !== cameraEntity && enemy.isAlive && !enemy.isDeadOrDying &&
-                !enemy.isCreative && !enemy.isSpectator && !FriendManager.isFriend(enemy) &&
-                player.distanceToSqr(enemy) <= targetRange * targetRange
+                    !enemy.isCreative && !enemy.isSpectator && !FriendManager.isFriend(enemy) &&
+                    player.distanceToSqr(enemy) <= targetRange * targetRange
         }.minByOrNull(score)
     }
 
@@ -149,7 +153,16 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
     )
 
     private fun positionsAround(pos: Vec3, radius: Double, height: Double = 0.0): List<BlockPos> =
-        BlockPos.betweenClosed(AABB(pos.x - radius, pos.y, pos.z - radius, pos.x + radius, pos.y + height, pos.z + radius))
+        BlockPos.betweenClosed(
+            AABB(
+                pos.x - radius,
+                pos.y,
+                pos.z - radius,
+                pos.x + radius,
+                pos.y + height,
+                pos.z + radius
+            )
+        )
             .map { it.immutable() }
 
     private fun NonNullContext.mineSurround(enemy: Player, mining: SpeedMine.MiningTargets) {
@@ -201,7 +214,7 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
         val pos = BlockPos.containing(player.x, player.y.roundToInt().toDouble(), player.z)
         val state = level.getBlockState(pos)
         return state.getDestroySpeed(level, pos) < 0f ||
-            state.block in burrowBlocks && breakingBlocks.values.none { it.pos == pos }
+                state.block in burrowBlocks && breakingBlocks.values.none { it.pos == pos }
     }
 
     private fun NonNullContext.bordersSelf(pos: BlockPos): Boolean {
@@ -212,7 +225,7 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
     private fun NonNullContext.tryMineOccupiedBlock(pos: BlockPos): Boolean {
         val state = level.getBlockState(pos)
         return inRange(pos) && !state.isAir && isSelected(pos, state) &&
-            !(friendSync && isFriendMining(pos)) && requestMine(pos)
+                !(friendSync && isFriendMining(pos)) && requestMine(pos)
     }
 
     private fun NonNullContext.isSelected(pos: BlockPos, state: BlockState): Boolean {

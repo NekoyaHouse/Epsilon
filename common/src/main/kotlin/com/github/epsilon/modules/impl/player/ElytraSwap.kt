@@ -4,9 +4,7 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.modules.Category
@@ -76,7 +74,7 @@ object ElytraSwap : Module("Elytra Swap", Category.PLAYER) {
                     Predicate { stack -> stack.`is`(Items.ELYTRA) }
                 }
                 if (!isItemSwapped) {
-                    val targetSlot = findInHotbar(predicate).slot
+                    val targetSlot = InvUtils.findInHotbar(predicate).slot
 
                     if (targetSlot == -1) {
                         if (!moveToSlot) {
@@ -84,7 +82,7 @@ object ElytraSwap : Module("Elytra Swap", Category.PLAYER) {
                             return@safeEventHandler
                         }
 
-                        val invSlot = find(predicate).slot
+                        val invSlot = InvUtils.find(predicate).slot
                         if (invSlot != -1) {
                             var containerSlot = invSlot
                             if (invSlot < 9) containerSlot += 36
@@ -100,7 +98,7 @@ object ElytraSwap : Module("Elytra Swap", Category.PLAYER) {
                         }
                     }
 
-                    swap(targetSlot, false)
+                    InvUtils.swap(targetSlot, false)
                     isItemSwapped = true
                 }
 
@@ -126,7 +124,7 @@ object ElytraSwap : Module("Elytra Swap", Category.PLAYER) {
         }
 
         if (originalSlot != -1) {
-            swap(originalSlot, false)
+            InvUtils.swap(originalSlot, false)
         }
         resetState()
     }

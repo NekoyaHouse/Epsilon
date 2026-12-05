@@ -6,12 +6,7 @@ import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.TravelEvent
 import com.github.epsilon.kernel.MinecraftWrapper
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.invSwap
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.invSwapBack
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
-import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swapBack
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
@@ -120,18 +115,18 @@ abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
 
     protected fun useFirework(): Boolean = runSafeOrFalse {
         val rocket = if (elytraFly.swapMode == ElytraFly.SwapMode.Silent) {
-            findInHotbar(Items.FIREWORK_ROCKET)
+            InvUtils.findInHotbar(Items.FIREWORK_ROCKET)
         } else {
-            find(Items.FIREWORK_ROCKET)
+            InvUtils.find(Items.FIREWORK_ROCKET)
         }
         if (!rocket.found()) return@runSafeOrFalse false
 
         val hand = rocket.getHand()
 
         if (elytraFly.swapMode == ElytraFly.SwapMode.Silent) {
-            swap(rocket.slot, true)
+            InvUtils.swap(rocket.slot, true)
         } else {
-            invSwap(rocket.slot)
+            InvUtils.invSwap(rocket.slot)
         }
 
         val result = gameMode.useItem(player, hand)
@@ -140,9 +135,9 @@ abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
         }
 
         if (elytraFly.swapMode == ElytraFly.SwapMode.Silent) {
-            swapBack()
+            InvUtils.swapBack()
         } else {
-            invSwapBack()
+            InvUtils.invSwapBack()
         }
 
         result.consumesAction()

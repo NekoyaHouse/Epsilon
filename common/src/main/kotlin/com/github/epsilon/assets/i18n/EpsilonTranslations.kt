@@ -164,14 +164,6 @@ object EpsilonTranslations {
         PlatformOnly.CURRENT,
         PlatformOnly.HINT,
         PlatformOnly.CONFIRM,
-        AutoMend.NO_ARMOR,
-        AutoMend.LOW_HEALTH,
-        AutoMend.PLAYERS_NEARBY,
-        AutoMend.LETHAL_CRYSTAL,
-        AutoMend.NO_BOTTLES,
-        AutoMend.FINISHED,
-        AutoMend.NOT_IN_HOLE,
-        AutoMend.NO_SPACE,
         ElytraFly.PITCH40_TAKEOFF_COMPLETE,
         ElytraFly.PITCH40_TOO_CLOSE_TO_LOWER_BOUNDS,
         ElytraFly.PITCH40_NO_USABLE_ELYTRA,
@@ -399,17 +391,6 @@ object EpsilonTranslations {
         val CURRENT: TranslateComponent = create("gui", "platform.current")
         val HINT: TranslateComponent = create("gui", "platform.hint")
         val CONFIRM: TranslateComponent = create("gui", "platform.confirm")
-    }
-
-    object AutoMend {
-        val NO_ARMOR: TranslateComponent = create("modules.auto mend", "status.no_armor")
-        val LOW_HEALTH: TranslateComponent = create("modules.auto mend", "status.low_health")
-        val PLAYERS_NEARBY: TranslateComponent = create("modules.auto mend", "status.players_nearby")
-        val LETHAL_CRYSTAL: TranslateComponent = create("modules.auto mend", "status.lethal_crystal")
-        val NO_BOTTLES: TranslateComponent = create("modules.auto mend", "status.no_bottles")
-        val FINISHED: TranslateComponent = create("modules.auto mend", "status.finished")
-        val NOT_IN_HOLE: TranslateComponent = create("modules.auto mend", "status.not_in_hole")
-        val NO_SPACE: TranslateComponent = create("modules.auto mend", "status.no_space")
     }
 
     object ElytraFly {

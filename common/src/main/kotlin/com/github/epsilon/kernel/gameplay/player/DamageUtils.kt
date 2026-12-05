@@ -25,7 +25,6 @@ import kotlin.math.floor
 import kotlin.math.sqrt
 
 internal object DamageUtils {
-    val armorSlots = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
 
     fun rawDamage(distance: Double, exposure: Double): Double {
         if (distance > 12.0) return 0.0
