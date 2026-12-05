@@ -243,6 +243,34 @@
       }
     },
     "modules": {
+      "auto mend": {
+        "_value": "Auto Mend",
+        "status": {
+          "no_armor": "%s found no equipped armor with Mending.",
+          "low_health": "%s stopped because your health is too low.",
+          "players_nearby": "%s stopped because another player is too close.",
+          "lethal_crystal": "%s stopped because a nearby end crystal could deal lethal damage.",
+          "no_bottles": "%s found no experience bottles in the hotbar or offhand.",
+          "finished": "%s reached the target durability.",
+          "not_in_hole": "%s stopped because you are outside a hole.",
+          "no_space": "%s needs an empty slot for the repaired armor."
+        },
+        "switch mode": {
+          "_value": "Switch Mode",
+          "normal": "Normal",
+          "silent": "Silent"
+        },
+        "swing hand": "Swing Hand",
+        "take off armor": "Take Off Armor",
+        "min health": "Minimum Health",
+        "target durability": "Target Durability (%)",
+        "take off in hole": "Take Off Only in a Hole",
+        "use crafting slot": "Use Crafting Slots",
+        "slow threshold": "Slowdown Threshold",
+        "fast throw": "Bottles per Burst",
+        "min delay": "Minimum Delay (ms)",
+        "max delay": "Maximum Delay (ms)"
+      },
       "elytra fly": {
         "_value": "Elytra Fly",
         "pitch40_takeoff_complete": "Pitch40 takeoff complete",
@@ -345,6 +373,14 @@
         "gamemode sound": "Sound",
         "gamemode chat message": "Alert"
       },
+      "pop counter": {
+        "message": {
+          "pop_one": "%1$s popped %2$d totem.",
+          "pop": "%1$s popped %2$d totems.",
+          "death_one": "%1$s died after popping %2$d totem.",
+          "death": "%1$s died after popping %2$d totems."
+        }
+      },
       "feet trap": {
         "_value": "Feet Trap",
         "no_block_found": "No block found",
@@ -417,10 +453,10 @@
         "no_block_found": "No selected trap blocks found"
       },
       "auto mine": {
+        "_value": "Auto Mine",
         "packet_mine_required": "Packet Mine must be enabled first",
         "packet_mine_enabled": "Packet Mine has been enabled automatically",
         "packet_mine_disabled": "Packet Mine is disabled, Auto Mine is paused",
-        "_value": "Auto Mine",
         "selection": {
           "_value": "Block Selection",
           "all": "All",
@@ -710,34 +746,6 @@
         "side color": "Side Color",
         "line color": "Line Color"
       },
-      "auto mend": {
-        "_value": "Auto Mend",
-        "switch mode": {
-          "_value": "Switch Mode",
-          "normal": "Normal",
-          "silent": "Silent"
-        },
-        "swing hand": "Swing Hand",
-        "status": {
-          "no_armor": "%s found no equipped armor with Mending.",
-          "low_health": "%s stopped because your health is too low.",
-          "players_nearby": "%s stopped because another player is too close.",
-          "lethal_crystal": "%s stopped because a nearby end crystal could deal lethal damage.",
-          "no_bottles": "%s found no experience bottles in the hotbar or offhand.",
-          "finished": "%s reached the target durability.",
-          "not_in_hole": "%s stopped because you are outside a hole.",
-          "no_space": "%s needs an empty slot for the repaired armor."
-        },
-        "take off armor": "Take Off Armor",
-        "min health": "Minimum Health",
-        "target durability": "Target Durability (%)",
-        "take off in hole": "Take Off Only in a Hole",
-        "use crafting slot": "Use Crafting Slots",
-        "slow threshold": "Slowdown Threshold",
-        "fast throw": "Bottles per Burst",
-        "min delay": "Minimum Delay (ms)",
-        "max delay": "Maximum Delay (ms)"
-      },
       "auto totem": {
         "_value": "Auto Totem",
         "strict": "Strict",
@@ -846,18 +854,6 @@
         "switch delay": "Switch Delay",
         "swing hand": "Swing Hand"
       },
-      "pop counter": {
-        "_value": "Pop Counter",
-        "ignore self": "Ignore Self",
-        "chat": "Chat",
-        "notification hud": "Notification HUD",
-        "message": {
-          "pop_one": "%1$s popped %2$d totem.",
-          "pop": "%1$s popped %2$d totems.",
-          "death_one": "%1$s died after popping %2$d totem.",
-          "death": "%1$s died after popping %2$d totems."
-        }
-      },
       "silent aim": {
         "_value": "Silent Aim",
         "weapon only": "Weapon Only",
@@ -869,198 +865,130 @@
         "range": "Range",
         "fov": "FOV"
       },
-      "zealot crystal++": {
-        "_value": "Zealot Crystal++",
-        "general": "General",
-        "calculation": "Calculation",
-        "force place": "Force Place",
-        "place": "Place",
-        "base place": "Base Place",
-        "break": "Break",
-        "render": "Render",
-        "players": "Players",
-        "mobs": "Hostile Mobs",
-        "animals": "Passive Mobs",
-        "max targets": "Max Targets",
-        "target range": "Target Range",
-        "eating pause": "Pause While Eating",
-        "rotation mode": {
-          "_value": "Rotation Mode",
-          "off": "Off",
-          "silent": "Silent",
-          "persistentsilent": "PersistentSilent",
-          "c03snap": "C03Snap"
+      "speed mine": {
+        "_value": "Speed Mine",
+        "mode": {
+          "_value": "Mode",
+          "damage": "Damage",
+          "packet": "Packet"
         },
-        "yaw speed": "Yaw Speed",
-        "place rotation range": "Place Rotation Tolerance",
-        "break rotation range": "Break Rotation Tolerance",
-        "place rotation bounding box grow": "Place Aim Box Expansion",
-        "update delay": "Calculation Delay (ms)",
-        "global delay": "Calculation Loop Delay (ns)",
-        "assume instant mine": "Assume Instant Mine",
-        "no suicide": "Minimum Remaining Health",
-        "wall range": "Through-Wall Range",
-        "motion predict": "Motion Prediction",
-        "predict ticks": "Prediction Ticks",
-        "damage priority": {
-          "_value": "Damage Priority",
-          "efficient": "Efficient",
-          "aggressive": "Aggressive"
-        },
-        "lethal override": "Prioritize Lethal Damage",
-        "lethal threshold addition": "Lethal Damage Margin",
-        "lethal max self damage": "Max Self Damage for Lethal Hits",
-        "safe max target damage reduction": "Max Target Damage Loss for Safer Hits",
-        "safe min self damage reduction": "Min Self Damage Saved for Safer Hits",
-        "colliding crystal extra self damage threshold": "Colliding Crystal Extra Self Damage Threshold",
-        "force place health": "Low Health Threshold",
-        "force place armor rate": "Low Armor Durability (%)",
-        "force place motion": "Target Speed Threshold",
-        "force place min damage": "Force Place Min Damage",
-        "force place balance": "Force Place Damage Balance",
-        "force place while swording": "Force Place While Holding a Sword",
-        "place mode": {
-          "_value": "Place Mode",
-          "off": "Off",
-          "single": "Single",
-          "multi": "Multi"
-        },
-        "1": {
-          "12 place": "1.12 Place"
-        },
-        "packet place": {
-          "_value": "Packet Place",
-          "off": "Off",
-          "weak": "On Removal",
-          "strong": "On Attack and Removal"
-        },
-        "spam place": "Spam Place",
-        "place switch mode": {
-          "_value": "Place Switch Mode",
-          "off": "Off",
-          "legit": "Keep Selected Slot",
-          "ghost": "Restore Selected Slot"
-        },
-        "place switch bypass": {
-          "_value": "Temporary Crystal Switch Method",
-          "default": "Default",
-          "none": "Select Hotbar Slot",
-          "move": "Move Items",
-          "swap": "Swap Items",
-          "pick": "Pick Hotbar Slot"
-        },
-        "place swing": "Swing on Place",
-        "place side bypass": {
-          "_value": "Placement Face",
-          "up": "Up",
-          "down": "Down",
-          "closest": "Closest"
-        },
-        "place min damage": "Min Place Damage",
-        "place max self damage": "Max Place Self Damage",
-        "place balance": "Place Damage Balance",
-        "place delay": "Place Delay (ms)",
-        "place range": "Place Range",
-        "place range mode": {
-          "_value": "Place Range Origin",
-          "feet": "Feet",
-          "eyes": "Eyes"
-        },
-        "base place enabled": "Place Obsidian Bases",
-        "base place manual key": "Manual Base Place Key",
-        "base place min damage": "Min Target Damage",
-        "base place max self damage": "Max Self Damage",
-        "base place manual min damage gain": "Min Damage Gain While Holding Key",
-        "base place inactive min damage gain": "Min Damage Gain When Inactive",
-        "base place active min damage gain": "Min Damage Gain When Active",
-        "base place range": "Base Place Range",
-        "base place delay": "Base Place Delay (ticks)",
-        "break mode": {
-          "_value": "Break Mode",
-          "off": "Off",
-          "target": "Current Target",
-          "own": "Own Crystals",
-          "smart": "Smart",
-          "all": "All Crystals"
-        },
-        "2b2t": "2B2T",
-        "2b2t factor": "2B2T Minimum Crystal Age (ms)",
-        "packet break": {
-          "_value": "Packet Break",
-          "off": "Off",
-          "target": "Blocking Target Placement",
-          "own": "Own Crystals",
-          "smart": "Smart",
-          "all": "All Crystals"
-        },
-        "id predict": "Entity ID Prediction",
-        "own timeout": "Spawn Confirmation Timeout (ms)",
-        "anti weakness": {
-          "_value": "Anti Weakness",
-          "off": "Off",
-          "legit": "Keep Selected Slot",
-          "ghost": "Restore Selected Slot"
-        },
-        "anti weakness bypass": {
-          "_value": "Temporary Weapon Switch Method",
-          "default": "Default",
-          "none": "Select Hotbar Slot",
-          "move": "Move Items",
-          "swap": "Swap Items",
-          "pick": "Pick Hotbar Slot"
-        },
-        "swap delay": "Swap Delay (ticks)",
-        "break min damage": "Min Break Damage",
-        "break max self damage": "Max Break Self Damage",
-        "break balance": "Break Damage Balance",
-        "break delay": "Break Delay (ms)",
-        "break range": "Break Range",
-        "break range mode": {
-          "_value": "Break Range Origin",
-          "feet": "Feet",
-          "eyes": "Eyes"
-        },
-        "swing mode": {
-          "_value": "Swing Mode",
+        "speed": "Speed",
+        "no delay": "No Delay",
+        "no reset": "Preserve Progress On Tool Change",
+        "no abort": "Keep Mining On Release",
+        "range": "Range",
+        "swing": {
+          "_value": "Swing",
           "both": "Both",
-          "packet": "Server",
+          "packet": "Packet",
           "client": "Client",
           "none": "None"
         },
-        "swing hand": {
-          "_value": "Swing Hand",
-          "auto": "Automatic",
-          "offhand": "Off Hand",
-          "mainhand": "Main Hand"
+        "priority": "Priority",
+        "selection": {
+          "_value": "Selection",
+          "all": "All",
+          "whitelist": "Whitelist",
+          "blacklist": "Blacklist"
         },
-        "crystal render color": "Crystal Render Color",
-        "filled alpha": "Fill Alpha",
-        "outline alpha": "Outline Alpha",
-        "target damage": "Show Target Damage",
-        "self damage": "Show Self Damage",
-        "target chams": {
-          "_value": "Target Chams",
-          "off": "Off",
-          "single": "Selected Target",
-          "multi": "All Targets"
+        "whitelist": "Whitelist",
+        "blacklist": "Blacklist",
+        "swap action": {
+          "_value": "Swap Action",
+          "hotbar": "Hotbar",
+          "inventory": "Inventory",
+          "screen": "Current Container"
         },
-        "chams alpha": "Chams Alpha",
-        "render predict": {
-          "_value": "Show Motion Prediction",
-          "off": "Off",
-          "single": "Selected Target",
-          "multi": "All Targets"
+        "hold": "Hold",
+        "manual": "Manual Tool Selection",
+        "hold ticks": "Hold Ticks",
+        "instant mine": "Instant Mine",
+        "retry ticks": "Retry Ticks",
+        "double break": "Double Break",
+        "mining ticks": "Secondary Hold Ticks",
+        "auto switch": "Auto Switch",
+        "start rotate": "Start Rotate",
+        "end rotate": "End Rotate",
+        "mine air": "Mine Air",
+        "check ground": "Account For Airborne Mining",
+        "check fly": "Account For Elytra Flight",
+        "grim": {
+          "_value": "Grim",
+          "none": "None",
+          "disabler": "Disabler",
+          "newdisabler": "NewDisabler",
+          "strict": "Strict",
+          "time": "Time"
         },
-        "hud info": {
-          "_value": "HUD Info",
-          "off": "Off",
-          "speed": "Crystals per Second",
-          "target": "Target",
-          "damage": "Damage",
-          "calculationtime": "Calculation Time"
+        "desync": {
+          "_value": "Client Prediction",
+          "none": "None",
+          "normal": "Normal",
+          "setair": "Set Air"
         },
-        "moving length": "Move Duration (ms)",
-        "fade length": "Fade Duration (ms)"
+        "no collision": "No Collision",
+        "ignore broken": "Ignore Broken",
+        "strict check": "Block Starts While Paused",
+        "only on ground": "Only On Ground",
+        "pause on flying": "Pause On Flying",
+        "pause in fluid": "Pause In Fluid",
+        "pause on use": "Pause On Use",
+        "pause": "Pause",
+        "cancel": "Cancel",
+        "ender chest": "Ender Chest",
+        "place range": "Place Range",
+        "place rotate": "Place Rotate",
+        "place swap": {
+          "_value": "Place Swap",
+          "hotbar": "Hotbar",
+          "inventory": "Inventory",
+          "screen": "Current Container"
+        },
+        "render": "Render",
+        "box mode": {
+          "_value": "Box Mode",
+          "both": "Both",
+          "fill": "Fill",
+          "outline": "Outline"
+        },
+        "start side": "Start Side",
+        "end side": "End Side",
+        "start line": "Start Line",
+        "end line": "End Line",
+        "easing": {
+          "_value": "Easing",
+          "linear": "Linear",
+          "decelerate": "Decelerate",
+          "smooth_step": "Smooth Step",
+          "ease_in_quad": "Quadratic In",
+          "ease_out_quad": "Quadratic Out",
+          "ease_in_out_quad": "Quadratic In/Out",
+          "ease_in_cubic": "Cubic In",
+          "ease_out_cubic": "Cubic Out",
+          "ease_in_out_cubic": "Cubic In/Out",
+          "ease_in_quart": "Quartic In",
+          "ease_out_quart": "Quartic Out",
+          "ease_in_out_quart": "Quartic In/Out",
+          "ease_in_quint": "Quintic In",
+          "ease_out_quint": "Quintic Out",
+          "ease_in_out_quint": "Quintic In/Out",
+          "ease_in_sine": "Sine In",
+          "ease_out_sine": "Sine Out",
+          "ease_in_out_sine": "Sine In/Out",
+          "ease_in_expo": "Exponential In",
+          "ease_out_expo": "Exponential Out",
+          "ease_in_out_expo": "Exponential In/Out",
+          "ease_in_circ": "Circular In",
+          "ease_out_circ": "Circular Out",
+          "ease_in_out_circ": "Circular In/Out",
+          "sigmoid": "Sigmoid",
+          "ease_out_elastic": "Elastic Out",
+          "ease_in_back": "Back In",
+          "ease_out_back": "Back Out",
+          "dynamic_island": "Dynamic Island"
+        },
+        "block outline": "Block Outline",
+        "box animation": "Box Animation"
       },
       "auto armor": {
         "_value": "Auto Armor",
@@ -1128,6 +1056,16 @@
         "_value": "Auto MLG",
         "interact delay": "Interact Delay",
         "collect delay ticks": "Collect Delay Ticks"
+      },
+      "auto replenish": {
+        "_value": "",
+        "min count": "",
+        "delay": "",
+        "offhand": "",
+        "unstackable": "",
+        "same enchants": "",
+        "search hotbar": "",
+        "excluded items": ""
       },
       "auto tool": {
         "_value": "Auto Tool",
@@ -1277,131 +1215,6 @@
           "off": "Off"
         }
       },
-      "speed mine": {
-        "_value": "Speed Mine",
-        "mode": {
-          "_value": "Mode",
-          "damage": "Damage",
-          "packet": "Packet"
-        },
-        "speed": "Speed",
-        "no delay": "No Delay",
-        "no reset": "Preserve Progress On Tool Change",
-        "no abort": "Keep Mining On Release",
-        "range": "Range",
-        "swing": {
-          "_value": "Swing",
-          "both": "Both",
-          "packet": "Packet",
-          "client": "Client",
-          "none": "None"
-        },
-        "priority": "Priority",
-        "selection": {
-          "_value": "Selection",
-          "all": "All",
-          "whitelist": "Whitelist",
-          "blacklist": "Blacklist"
-        },
-        "whitelist": "Whitelist",
-        "blacklist": "Blacklist",
-        "swap action": {
-          "_value": "Swap Action",
-          "hotbar": "Hotbar",
-          "inventory": "Inventory",
-          "screen": "Current Container"
-        },
-        "hold": "Hold",
-        "manual": "Manual Tool Selection",
-        "hold ticks": "Hold Ticks",
-        "instant mine": "Instant Mine",
-        "retry ticks": "Retry Ticks",
-        "double break": "Double Break",
-        "mining ticks": "Secondary Hold Ticks",
-        "auto switch": "Auto Switch",
-        "start rotate": "Start Rotate",
-        "end rotate": "End Rotate",
-        "mine air": "Mine Air",
-        "check ground": "Account For Airborne Mining",
-        "check fly": "Account For Elytra Flight",
-        "grim": {
-          "_value": "Grim",
-          "none": "None",
-          "disabler": "Disabler",
-          "newdisabler": "NewDisabler",
-          "strict": "Strict",
-          "time": "Time"
-        },
-        "desync": {
-          "_value": "Client Prediction",
-          "none": "None",
-          "normal": "Normal",
-          "setair": "Set Air"
-        },
-        "no collision": "No Collision",
-        "ignore broken": "Ignore Broken",
-        "strict check": "Block Starts While Paused",
-        "only on ground": "Only On Ground",
-        "pause on flying": "Pause On Flying",
-        "pause in fluid": "Pause In Fluid",
-        "pause on use": "Pause On Use",
-        "pause": "Pause",
-        "cancel": "Cancel",
-        "ender chest": "Ender Chest",
-        "place range": "Place Range",
-        "place rotate": "Place Rotate",
-        "place swap": {
-          "_value": "Place Swap",
-          "hotbar": "Hotbar",
-          "inventory": "Inventory",
-          "screen": "Current Container"
-        },
-        "render": "Render",
-        "box mode": {
-          "_value": "Box Mode",
-          "both": "Both",
-          "fill": "Fill",
-          "outline": "Outline"
-        },
-        "start side": "Start Side",
-        "end side": "End Side",
-        "start line": "Start Line",
-        "end line": "End Line",
-        "easing": {
-          "_value": "Easing",
-          "linear": "Linear",
-          "decelerate": "Decelerate",
-          "smooth_step": "Smooth Step",
-          "ease_in_quad": "Quadratic In",
-          "ease_out_quad": "Quadratic Out",
-          "ease_in_out_quad": "Quadratic In/Out",
-          "ease_in_cubic": "Cubic In",
-          "ease_out_cubic": "Cubic Out",
-          "ease_in_out_cubic": "Cubic In/Out",
-          "ease_in_quart": "Quartic In",
-          "ease_out_quart": "Quartic Out",
-          "ease_in_out_quart": "Quartic In/Out",
-          "ease_in_quint": "Quintic In",
-          "ease_out_quint": "Quintic Out",
-          "ease_in_out_quint": "Quintic In/Out",
-          "ease_in_sine": "Sine In",
-          "ease_out_sine": "Sine Out",
-          "ease_in_out_sine": "Sine In/Out",
-          "ease_in_expo": "Exponential In",
-          "ease_out_expo": "Exponential Out",
-          "ease_in_out_expo": "Exponential In/Out",
-          "ease_in_circ": "Circular In",
-          "ease_out_circ": "Circular Out",
-          "ease_in_out_circ": "Circular In/Out",
-          "sigmoid": "Sigmoid",
-          "ease_out_elastic": "Elastic Out",
-          "ease_in_back": "Back In",
-          "ease_out_back": "Back Out",
-          "dynamic_island": "Dynamic Island"
-        },
-        "block outline": "Block Outline",
-        "box animation": "Box Animation"
-      },
       "stealer": {
         "_value": "Stealer",
         "min delay": "Min Delay",
@@ -1538,33 +1351,6 @@
         "bow": "Bow",
         "crossbow": "Crossbow",
         "cobweb": "Cobweb"
-      },
-      "phase": {
-        "_value": "Phase",
-        "mode": {
-          "_value": "Mode",
-          "vanilla": "Vanilla",
-          "pearl": "Pearl",
-          "sunrise": "Sunrise",
-          "forcemine": "ForceMine",
-          "ccclip": "CCClip"
-        },
-        "swap mode": {
-          "_value": "Swap Mode",
-          "silent": "Silent",
-          "invswitch": "Inv Switch"
-        },
-        "pause on eat": "Pause On Eat",
-        "pause on phase": "Pause On Phase",
-        "swing hand": "Swing Hand",
-        "silent": "Silent",
-        "wait break": "Wait Break",
-        "only on ground": "Only On Ground",
-        "auto disable": "Auto Disable",
-        "break timeout": "Break Timeout",
-        "pearl timeout": "Pearl Timeout",
-        "pitch": "Pitch",
-        "strict": "Strict"
       },
       "reverse step": {
         "_value": "Reverse Step",
@@ -1973,6 +1759,36 @@
         "life time": "Life Time",
         "speed": "Speed",
         "scale": "Scale"
+      },
+      "hole esp": {
+        "_value": "Hole ESP",
+        "obby hole": "Obsidian Holes",
+        "2 blocks hole": "Double Holes",
+        "4 blocks hole": "Quad Holes",
+        "trapped hole": "Trapped Holes",
+        "bedrock color": "Bedrock Color",
+        "obby color": "Obsidian Color",
+        "2 blocks color": "Double Hole Color",
+        "4 blocks color": "Quad Hole Color",
+        "trapped color": "Trapped Color",
+        "render mode": {
+          "_value": "Render Mode",
+          "glow": "Glow",
+          "flat": "Flat",
+          "blockhole": "Block Hole",
+          "blockfloor": "Block Floor"
+        },
+        "filled": "Filled",
+        "outline": "Outline",
+        "filled alpha": "Fill Opacity",
+        "outline alpha": "Outline Opacity",
+        "fade in time": "Fade In Time (ms)",
+        "fade out time": "Fade Out Time (ms)",
+        "glow height": "Glow Height",
+        "flat outline": "Flat Outline",
+        "width": "Line Width",
+        "range": "Range",
+        "vertical range": "Vertical Range"
       },
       "item physics": "Item Physics",
       "jump circle": {
@@ -2425,36 +2241,6 @@
         "quartz": "Quartz",
         "water": "Water",
         "lava": "Lava"
-      },
-      "hole esp": {
-        "_value": "Hole ESP",
-        "obby hole": "Obsidian Holes",
-        "2 blocks hole": "Double Holes",
-        "4 blocks hole": "Quad Holes",
-        "trapped hole": "Trapped Holes",
-        "bedrock color": "Bedrock Color",
-        "obby color": "Obsidian Color",
-        "2 blocks color": "Double Hole Color",
-        "4 blocks color": "Quad Hole Color",
-        "trapped color": "Trapped Color",
-        "render mode": {
-          "_value": "Render Mode",
-          "glow": "Glow",
-          "flat": "Flat",
-          "blockhole": "Block Hole",
-          "blockfloor": "Block Floor"
-        },
-        "filled": "Filled",
-        "outline": "Outline",
-        "filled alpha": "Fill Opacity",
-        "outline alpha": "Outline Opacity",
-        "fade in time": "Fade In Time (ms)",
-        "fade out time": "Fade Out Time (ms)",
-        "glow height": "Glow Height",
-        "flat outline": "Flat Outline",
-        "width": "Line Width",
-        "range": "Range",
-        "vertical range": "Vertical Range"
       }
     },
     "elements": {

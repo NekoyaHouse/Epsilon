@@ -72,9 +72,9 @@ public abstract class MixinMinecraft {
         new ClientTickEvent.Pre().post();
     }
 
-    @Inject(method = "runTick", at = @At("HEAD"))
-    private void onClientLoop(boolean advanceGameTime, CallbackInfo ci) {
-        new ClientLoopEvent().post();
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void onPostTick(CallbackInfo info) {
+        new ClientTickEvent.Post().post();
     }
 
     /**
@@ -88,11 +88,6 @@ public abstract class MixinMinecraft {
             FramerateLimiter.limitDisplayFPS(minecraft.getFramerateLimitTracker().getFramerateLimit());
             ci.cancel();
         }
-    }
-
-    @Inject(method = "tick", at = @At("TAIL"))
-    private void onPostTick(CallbackInfo info) {
-        new ClientTickEvent.Post().post();
     }
 
     @ModifyArg(method = "updateTitle", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;setTitle(Ljava/lang/String;)V"))

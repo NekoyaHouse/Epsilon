@@ -125,7 +125,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER) {
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             val packet = event.packet
             if (packet is ClientboundBlockEventPacket) {
                 markContainerOpened(packet.pos)

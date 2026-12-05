@@ -51,7 +51,7 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
             logoutCache.clear()
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             val packet = event.packet
             if (packet is ClientboundPlayerInfoUpdatePacket) {
                 if (packet.actions().contains(Action.ADD_PLAYER)) {

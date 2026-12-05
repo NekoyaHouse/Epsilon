@@ -2,7 +2,7 @@ package com.github.epsilon.modules.impl.player
 
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.shiftClick
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getBestArmorScore
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getBestAxeScore
@@ -68,7 +68,7 @@ object Stealer : Module("Stealer", Category.PLAYER) {
                                             nextDelay.toLong()
                                         )
                                     ) {
-                                        shiftClick(menu.containerId, slotId)
+                                        ClickSlotUtils.shiftClick(menu.containerId, slotId)
                                         timer.reset()
                                         if (nextDelay > 0) {
                                             break

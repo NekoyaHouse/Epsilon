@@ -6,8 +6,8 @@ import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.panel.PanelScreen
 import com.github.epsilon.gui.troll.TrollGuiScreen
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
-import com.github.epsilon.kernel.gameplay.inventory.EnchantmentLookup
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
+import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swapBack
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -129,10 +129,10 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER) {
                         )
                     }
 
-                    click(inventorySlot)
-                    click(armorSlot)
+                    ClickSlotUtils.click(inventorySlot)
+                    ClickSlotUtils.click(armorSlot)
                     if (armorPiece.prevProtection != -1) {
-                        click(inventorySlot)
+                        ClickSlotUtils.click(inventorySlot)
                     }
 
                     connection.send(ServerboundContainerClosePacket(player.inventoryMenu.containerId))
@@ -217,13 +217,13 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER) {
             }
         }
 
-        enchantmentScore += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.PROTECTION) * protectionMultiplier
-        enchantmentScore += EnchantmentLookup.getEnchantmentLevel(
+        enchantmentScore += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.PROTECTION) * protectionMultiplier
+        enchantmentScore += EnchantmentUtils.getEnchantmentLevel(
             stack,
             Enchantments.BLAST_PROTECTION
         ) * blastMultiplier
 
-        if (ignoreCurse && EnchantmentLookup.hasEnchantment(stack, Enchantments.BINDING_CURSE)) {
+        if (ignoreCurse && EnchantmentUtils.hasEnchantment(stack, Enchantments.BINDING_CURSE)) {
             return -999
         }
 

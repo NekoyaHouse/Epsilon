@@ -333,7 +333,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             if (toggleOnTeleport && pearlUsePacketSent && event.packet is ClientboundPlayerPositionPacket) {
                 pearlUsePacketSent = false
                 NotificationManager.error(

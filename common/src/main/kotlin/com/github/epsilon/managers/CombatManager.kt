@@ -26,7 +26,7 @@ object CombatManager : AlwaysListening {
             popCounts.remove(player.uuid)
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain>(alwaysListening = true) { event ->
+        safeEventHandler<PacketEvent.Receive>(alwaysListening = true) { event ->
             val packet = event.packet as? ClientboundEntityEventPacket ?: return@safeEventHandler
             val status = packet.eventId
             if (status != EntityEvent.PROTECTED_FROM_DEATH && status != EntityEvent.DEATH) return@safeEventHandler

@@ -23,7 +23,7 @@ object AutoQueue : Module("Auto Queue", Category.PLAYER) {
     private val questions: JsonObject = loadQuestions()
 
     init {
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             if (mode != Mode.XIN_2B2T) return@safeEventHandler
             val packet = event.packet
             if (packet !is ClientboundSystemChatPacket) return@safeEventHandler

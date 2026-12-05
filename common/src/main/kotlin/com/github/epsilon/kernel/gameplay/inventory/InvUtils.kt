@@ -1,6 +1,6 @@
 package com.github.epsilon.kernel.gameplay.inventory
 
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.swap
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
@@ -149,7 +149,7 @@ object InvUtils {
         else if (slot == 40) containerSlot = 45
 
         val selectedSlot = player.inventory.selectedSlot
-        swap(player.containerMenu.containerId, containerSlot, selectedSlot)
+        ClickSlotUtils.swap(player.containerMenu.containerId, containerSlot, selectedSlot)
         invSlots = intArrayOf(containerSlot, selectedSlot)
     }
 
@@ -160,7 +160,7 @@ object InvUtils {
         val slots = invSlots ?: return
         if (slots.size < 2) return
 
-        swap(player.containerMenu.containerId, slots[0], slots[1])
+        ClickSlotUtils.swap(player.containerMenu.containerId, slots[0], slots[1])
     }
 
 }

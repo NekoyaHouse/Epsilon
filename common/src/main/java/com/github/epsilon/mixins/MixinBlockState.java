@@ -1,6 +1,6 @@
 package com.github.epsilon.mixins;
 
-import com.github.epsilon.modules.impl.combat.SpeedMine;
+import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine;
 import com.github.epsilon.modules.impl.render.NoRender;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;

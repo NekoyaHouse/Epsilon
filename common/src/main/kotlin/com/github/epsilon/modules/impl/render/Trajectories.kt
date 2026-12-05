@@ -4,7 +4,7 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.entity.ProjectileSimulator
-import com.github.epsilon.kernel.gameplay.inventory.EnchantmentLookup
+import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.SettingGroup
@@ -98,10 +98,10 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
                 if (charged == null || charged.isEmpty) continue
 
                 val firework = charged.contains(Items.FIREWORK_ROCKET)
-                val piercing = if (firework) 0 else EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.PIERCING)
+                val piercing = if (firework) 0 else EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.PIERCING)
                 renderCrossbowPath(targetPlayer, partialTick, firework, piercing, 0.0)
 
-                if (EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.MULTISHOT) > 0) {
+                if (EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.MULTISHOT) > 0) {
                     renderCrossbowPath(targetPlayer, partialTick, firework, piercing, MULTISHOT_OFFSET)
                     renderCrossbowPath(targetPlayer, partialTick, firework, piercing, -MULTISHOT_OFFSET)
                 }

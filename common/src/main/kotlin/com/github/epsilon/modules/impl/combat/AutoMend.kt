@@ -6,9 +6,8 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.client.ChatUtils
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.shiftClick
-import com.github.epsilon.kernel.gameplay.inventory.EnchantmentLookup
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
+import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
 import com.github.epsilon.kernel.gameplay.player.DamageUtils
@@ -83,7 +82,7 @@ object AutoMend : Module("Auto Mend", Category.COMBAT) {
             if (bottles.found()) throwBottles(bottles, 1)
         }
 
-        safeEventHandler<ClientLoopEvent> {
+        safeEventHandler<ClientTickEvent.Pre> {
             if (takeOffArmor && !mc.isPaused && !player.isSpectator) {
                 repairArmor()
             }
@@ -91,7 +90,7 @@ object AutoMend : Module("Auto Mend", Category.COMBAT) {
 
         safeEventHandler<ClientEntityEvent.Added> { event ->
             val crystal = event.entity as? EndCrystal ?: return@safeEventHandler
-            if (!takeOffArmor || event.level !== level || crystal.distanceToSqr(player) > 144.0) {
+            if (!takeOffArmor || crystal.distanceToSqr(player) > 144.0) {
                 return@safeEventHandler
             }
             val damage = DamageUtils.damage(level, crystal.position(), player)
@@ -127,7 +126,7 @@ object AutoMend : Module("Auto Mend", Category.COMBAT) {
             .map(menu::getSlot)
             .filter { slot ->
                 val stack = slot.item
-                slot.isActive && stack.isDamageableItem && EnchantmentLookup.hasEnchantment(stack, Enchantments.MENDING)
+                slot.isActive && stack.isDamageableItem && EnchantmentUtils.hasEnchantment(stack, Enchantments.MENDING)
             }
         if (armor.isEmpty()) {
             stop(Text.NO_ARMOR)
@@ -198,11 +197,11 @@ object AutoMend : Module("Auto Mend", Category.COMBAT) {
         val emptyInventorySlot = (InventoryMenu.INV_SLOT_START until InventoryMenu.USE_ROW_SLOT_END)
             .any { !menu.getSlot(it).hasItem() && menu.getSlot(it).mayPlace(stack) }
         if (emptyInventorySlot) {
-            shiftClick(slot.index)
+            ClickSlotUtils.shiftClick(slot.index)
         } else if (useCraftingSlot) {
             val craftingSlot = menu.inputGridSlots.firstOrNull { !it.hasItem() && it.mayPlace(stack) } ?: return false
-            click(slot.index)
-            if (!menu.carried.isEmpty) click(craftingSlot.index)
+            ClickSlotUtils.click(slot.index)
+            if (!menu.carried.isEmpty) ClickSlotUtils.click(craftingSlot.index)
         }
         return !slot.hasItem() && menu.carried.isEmpty
     }

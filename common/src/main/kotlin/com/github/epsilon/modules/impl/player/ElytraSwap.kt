@@ -3,7 +3,7 @@ package com.github.epsilon.modules.impl.player
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.client.KeybindUtils
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.swap
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
@@ -91,7 +91,7 @@ object ElytraSwap : Module("Elytra Swap", Category.PLAYER) {
 
                             val targetHotbarSlot = elytraSlotSetting - 1
 
-                            swap(player.containerMenu.containerId, containerSlot, targetHotbarSlot)
+                            ClickSlotUtils.swap(player.containerMenu.containerId, containerSlot, targetHotbarSlot)
                             swapCounter = 0
                             return@safeEventHandler
                         } else {

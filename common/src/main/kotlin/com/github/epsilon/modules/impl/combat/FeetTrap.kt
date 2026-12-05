@@ -7,7 +7,7 @@ import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.swap
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -210,7 +210,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             when (val packet = event.packet) {
                 is ClientboundPlayerCombatKillPacket -> if (disableOnDeath && packet.playerId() == player.id) toggle()
 
@@ -415,7 +415,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
         val wasSneaking = player.isShiftKeyDown
         val originalInput = player.input.keyPresses
         try {
-            if (inventorySwap) swap(if (slot < 9) slot + 36 else slot, selected)
+            if (inventorySwap) ClickSlotUtils.swap(if (slot < 9) slot + 36 else slot, selected)
             else if (slot in 0..8) player.inventory.selectedSlot = slot
             gameMode.ensureHasSentCarriedItem()
             // Suppress interactive anchors (notably ender chests) without opening their GUI.
@@ -459,7 +459,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
         } finally {
             player.isShiftKeyDown = wasSneaking
             if (!wasSneaking) connection.send(ServerboundPlayerInputPacket(originalInput))
-            if (inventorySwap) swap(if (slot < 9) slot + 36 else slot, selected)
+            if (inventorySwap) ClickSlotUtils.swap(if (slot < 9) slot + 36 else slot, selected)
             player.inventory.selectedSlot = selected
             gameMode.ensureHasSentCarriedItem()
         }

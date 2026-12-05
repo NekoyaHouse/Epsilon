@@ -2,7 +2,7 @@ package com.github.epsilon.modules.impl.player
 
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -96,10 +96,10 @@ object AutoReplenish : Module("Auto Replenish", Category.PLAYER) {
         if (fromSlot == -1) return
 
         val source = menuSlot(fromSlot)
-        click(source)
-        click(menuSlot(slot))
+        ClickSlotUtils.click(source)
+        ClickSlotUtils.click(menuSlot(slot))
         if (!player.inventoryMenu.carried.isEmpty) {
-            click(source)
+            ClickSlotUtils.click(source)
         }
     }
 

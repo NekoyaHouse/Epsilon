@@ -3,16 +3,14 @@ package com.github.epsilon.modules.impl.combat
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientEntityEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.LevelUpdateEvent
 import com.github.epsilon.events.impl.PacketEvent
-import com.github.epsilon.events.impl.RespawnEvent
+import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
-import com.github.epsilon.kernel.gameplay.world.BlockInteraction.getVisibleFace
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.Blink
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -59,13 +57,20 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
     private var target: Player? = null
     private var surroundRequest: SurroundRequest? = null
 
+    override fun getInfo(): String? = target?.name?.string
+
     init {
-        onDisable { clear() }
-        handler<GameLeftEvent> { clear() }
-        handler<LevelUpdateEvent> { clear() }
-        handler<RespawnEvent> { clear() }
-        handler<ClientEntityEvent.Removed> { breakingBlocks.remove(it.entityId) }
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        onDisable {
+            breakingBlocks.clear()
+            target = null
+            surroundRequest = null
+        }
+
+        handler<ClientEntityEvent.Removed> {
+            breakingBlocks.remove(it.entity.id)
+        }
+
+        safeEventHandler<PacketEvent.Receive> { event ->
             val packet = event.packet as? ClientboundBlockDestructionPacket ?: return@safeEventHandler
             if (packet.progress in 0..9) {
                 breakingBlocks[packet.id] = BreakingBlock(packet.pos, player.tickCount + 200)
@@ -73,57 +78,46 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
                 breakingBlocks.remove(packet.id)
             }
         }
-        safeEventHandler<ClientEntityEvent.TickPre> { event ->
-            if (event.level === level) tick()
-        }
-    }
 
-    override fun getInfo(): String? = target?.name?.string
+        safeEventHandler<PlayerTickEvent.Pre> { event ->
+            breakingBlocks.values.removeIf { it.expiresAt <= player.tickCount || level.getBlockState(it.pos).isAir }
+            val mining = SpeedMine.packetMiningTargets(level)
+            if (mining == null || !player.isAlive || player.isSpectator || player.abilities.instabuild) {
+                target = null
+                surroundRequest = null
+                return@safeEventHandler
+            }
+            if (Blink.isEnabled) return@safeEventHandler
 
-    private fun clear() {
-        breakingBlocks.clear()
-        target = null
-        surroundRequest = null
-    }
+            val enemy = findTarget()
+            if (target !== enemy) surroundRequest = null
+            target = enemy
+            if (enemy == null || !multitask && player.isUsingItem) return@safeEventHandler
 
-    private fun NonNullContext.tick() {
-        breakingBlocks.values.removeIf { it.expiresAt <= player.tickCount || level.getBlockState(it.pos).isAir }
-        val mining = SpeedMine.packetMiningTargets(level)
-        if (mining == null || !player.isAlive || player.isSpectator || player.abilities.instabuild) {
-            target = null
-            surroundRequest = null
-            return
-        }
-        if (Blink.isEnabled) return
+            // Double Break can start the next block while its delayed slot still shares the primary.
+            val waitingFor = if (mining.doubleBreak) mining.secondary?.takeIf { it != mining.primary } else mining.primary
+            if (wait && waitingFor != null) {
+                val state = level.getBlockState(waitingFor)
+                if (!state.isAir && state.getDestroySpeed(level, waitingFor) >= 0f) return@safeEventHandler
+            }
 
-        val enemy = findTarget()
-        if (target !== enemy) surroundRequest = null
-        target = enemy
-        if (enemy == null || !multitask && player.isUsingItem) return
-
-        // Double Break can start the next block while its delayed slot still shares the primary.
-        val waitingFor = if (mining.doubleBreak) mining.secondary?.takeIf { it != mining.primary } else mining.primary
-        if (wait && waitingFor != null) {
-            val state = level.getBlockState(waitingFor)
-            if (!state.isAir && state.getDestroySpeed(level, waitingFor) >= 0f) return
-        }
-
-        if (burrow && burrowPositions(enemy.position()).any { it != mining.secondary && tryMineOccupiedBlock(it) }) {
-            surroundRequest = null
-            return
-        }
-        if (face && positionsAround(enemy.position().add(0.0, 1.5, 0.0), 0.25)
-                .any { it != mining.secondary && tryMineOccupiedBlock(it) }
-        ) {
-            surroundRequest = null
-            return
-        }
-        if (surround && (enemy.onGround() || enemy.y == enemy.yo) &&
-            level.getBlockState(enemy.blockPosition()).getDestroySpeed(level, enemy.blockPosition()) >= 0f
-        ) {
-            mineSurround(enemy, mining)
-        } else {
-            surroundRequest = null
+            if (burrow && burrowPositions(enemy.position()).any { it != mining.secondary && tryMineOccupiedBlock(it) }) {
+                surroundRequest = null
+                return@safeEventHandler
+            }
+            if (face && positionsAround(enemy.position().add(0.0, 1.5, 0.0), 0.25)
+                    .any { it != mining.secondary && tryMineOccupiedBlock(it) }
+            ) {
+                surroundRequest = null
+                return@safeEventHandler
+            }
+            if (surround && (enemy.onGround() || enemy.y == enemy.yo) &&
+                level.getBlockState(enemy.blockPosition()).getDestroySpeed(level, enemy.blockPosition()) >= 0f
+            ) {
+                mineSurround(enemy, mining)
+            } else {
+                surroundRequest = null
+            }
         }
     }
 
@@ -241,5 +235,5 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
         pos.distToCenterSqr(player.eyePosition) <= mineRange * mineRange
 
     private fun NonNullContext.requestMine(pos: BlockPos): Boolean =
-        SpeedMine.mine(pos, getVisibleFace(pos), priority)
+        SpeedMine.mine(pos, Direction.getApproximateNearest(player.position().subtract(Vec3.atCenterOf(pos))), priority)
 }

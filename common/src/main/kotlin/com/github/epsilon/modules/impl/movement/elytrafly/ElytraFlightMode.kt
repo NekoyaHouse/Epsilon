@@ -5,7 +5,7 @@ import com.github.epsilon.events.impl.FireworkRotationEvent
 import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.TravelEvent
 import com.github.epsilon.kernel.MinecraftWrapper
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.find
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.invSwap
@@ -73,8 +73,8 @@ abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
             if (!LivingEntity.canGlideUsing(chestStack, EquipmentSlot.CHEST)) return@runSafe
 
             val containerId = player.containerMenu.containerId
-            click(containerId, 6)
-            click(containerId, 6)
+            ClickSlotUtils.click(containerId, 6)
+            ClickSlotUtils.click(containerId, 6)
 
             connection.send(
                 ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING)
@@ -151,9 +151,9 @@ abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
     protected fun swapArmor(containerSlot: Int) {
         runSafe {
             val containerId = player.containerMenu.containerId
-            click(containerId, containerSlot)
-            click(containerId, 6)
-            click(containerId, containerSlot)
+            ClickSlotUtils.click(containerId, containerSlot)
+            ClickSlotUtils.click(containerId, 6)
+            ClickSlotUtils.click(containerId, containerSlot)
         }
     }
 

@@ -102,7 +102,43 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
         }
 
         setAnchorState(HorizontalAnchor.Center, VerticalAnchor.Top, 0.0f, 72.0f)
-        handler<PacketEvent.ReceiveMain> { event -> onPacketReceive(event) }
+
+        handler<PacketEvent.Receive> { event ->
+            val packet: Packet<*> = event.packet
+            when (triggerMode) {
+                TriggerMode.Title -> {
+                    val text: Component? = when (packet) {
+                        is ClientboundSetTitleTextPacket -> packet.text()
+                        is ClientboundSetSubtitleTextPacket -> packet.text()
+                        else -> null
+                    }
+                    if (text != null && matches(text.string, titleTriggers)) {
+                        play(null)
+                    }
+                }
+
+                TriggerMode.Chat -> {
+                    val message: String? = when (packet) {
+                        is ClientboundSystemChatPacket -> if (!packet.overlay()) packet.content().string else null
+                        is ClientboundDisguisedChatPacket -> packet.message().string
+                        is ClientboundPlayerChatPacket -> visiblePlayerChat(packet)
+                        else -> null
+                    }
+                    if (matches(message, chatTriggers)) {
+                        play(null)
+                    }
+                }
+
+                TriggerMode.Kill -> {
+                    if (packet is ClientboundEntityEventPacket && packet.eventId == EntityEvent.DEATH) {
+                        confirmDeathEvent(packet)
+                    }
+                }
+
+                else -> {}
+            }
+        }
+
         safeEventHandler<AttackEntityEvent> { event ->
             val target = event.entity
             if (triggerMode == TriggerMode.Kill && event.player === player && target is Player && target !== player && target.isAlive) {
@@ -196,42 +232,6 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
                 preview
             )
             drawStatusModule(textRenderer, layout, contentAlpha, offset, uiScale, preview)
-        }
-    }
-
-    private fun onPacketReceive(event: PacketEvent.ReceiveMain) {
-        val packet: Packet<*> = event.packet
-        when (triggerMode) {
-            TriggerMode.Title -> {
-                val text: Component? = when (packet) {
-                    is ClientboundSetTitleTextPacket -> packet.text()
-                    is ClientboundSetSubtitleTextPacket -> packet.text()
-                    else -> null
-                }
-                if (text != null && matches(text.string, titleTriggers)) {
-                    play(null)
-                }
-            }
-
-            TriggerMode.Chat -> {
-                val message: String? = when (packet) {
-                    is ClientboundSystemChatPacket -> if (!packet.overlay()) packet.content().string else null
-                    is ClientboundDisguisedChatPacket -> packet.message().string
-                    is ClientboundPlayerChatPacket -> visiblePlayerChat(packet)
-                    else -> null
-                }
-                if (matches(message, chatTriggers)) {
-                    play(null)
-                }
-            }
-
-            TriggerMode.Kill -> {
-                if (packet is ClientboundEntityEventPacket && packet.eventId == EntityEvent.DEATH) {
-                    confirmDeathEvent(packet)
-                }
-            }
-
-            else -> {}
         }
     }
 

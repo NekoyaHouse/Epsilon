@@ -1,7 +1,7 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.events.impl.*;
-import com.github.epsilon.modules.impl.combat.SpeedMine;
+import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine;
 import com.github.epsilon.modules.impl.player.BreakCooldown;
 import com.github.epsilon.modules.impl.player.Disabler;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -45,8 +45,7 @@ public class MixinMultiPlayerGameMode {
 
     @Inject(method = "stopDestroyBlock", at = @At("HEAD"), cancellable = true)
     private void epsilon$preserveMiningProgress(CallbackInfo ci) {
-        if (SpeedMine.INSTANCE.preserveDamage() && SpeedMine.INSTANCE.getNoAbort()
-                && !Minecraft.getInstance().options.keyUse.isDown()) ci.cancel();
+        if (SpeedMine.INSTANCE.preserveDamage() && SpeedMine.INSTANCE.getNoAbort() && !Minecraft.getInstance().options.keyUse.isDown()) ci.cancel();
     }
 
     @WrapOperation(method = "continueDestroyBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getDestroyProgress(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)F"))

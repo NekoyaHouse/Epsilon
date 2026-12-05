@@ -4,6 +4,7 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientEntityEvent
 import com.github.epsilon.events.impl.PacketEvent
+import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.player.SwingMode
@@ -179,7 +180,7 @@ object SelfTrap : Module("Self Trap", Category.COMBAT) {
             }
         }
 
-        safeEventHandler<ClientEntityEvent.TickPre> {
+        safeEventHandler<PlayerTickEvent.Pre> {
             tick++
             placed = 0
             attacked.clear()
@@ -210,7 +211,7 @@ object SelfTrap : Module("Self Trap", Category.COMBAT) {
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             when (val packet = event.packet) {
                 is ClientboundBlockDestructionPacket -> {
                     if (packet.progress in 0..9) {

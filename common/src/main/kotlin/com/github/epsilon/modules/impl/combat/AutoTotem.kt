@@ -2,8 +2,7 @@ package com.github.epsilon.modules.impl.combat
 
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.swap
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getItemCount
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getItemSlot
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -75,15 +74,15 @@ object AutoTotem : Module("Auto Totem", Category.COMBAT) {
         }
 
         if (!strict) {
-            swap(target, 40)
+            ClickSlotUtils.swap(target, 40)
             return
         }
 
-        click(target)
-        click(45)
+        ClickSlotUtils.click(target)
+        ClickSlotUtils.click(45)
 
         if (!player.inventoryMenu.carried.isEmpty) {
-            click(target)
+            ClickSlotUtils.click(target)
         }
     }
 

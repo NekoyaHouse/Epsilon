@@ -44,10 +44,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.network.protocol.game.*
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.*
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click as clickSlot
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.dropAll as dropAllInSlot
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.shiftClick as shiftClickSlot
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.swap as swapSlot
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 
 object InvManager : Module("Inv Manager", Category.PLAYER) {
 
@@ -678,28 +675,28 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
 
     private fun NonNullContext.click(slot: Int): Boolean {
         if (!prepareInventoryAction()) return false
-        clickSlot(slot)
+        ClickSlotUtils.click(slot)
         completeInventoryAction()
         return true
     }
 
     private fun NonNullContext.swap(slot: Int, hotbarSlot: Int): Boolean {
         if (!prepareInventoryAction()) return false
-        swapSlot(slot, hotbarSlot)
+        ClickSlotUtils.swap(slot, hotbarSlot)
         completeInventoryAction()
         return true
     }
 
     private fun NonNullContext.shiftClick(slot: Int): Boolean {
         if (!prepareInventoryAction()) return false
-        shiftClickSlot(slot)
+        ClickSlotUtils.shiftClick(slot)
         completeInventoryAction()
         return true
     }
 
     private fun NonNullContext.dropAll(slot: Int): Boolean {
         if (!prepareInventoryAction()) return false
-        dropAllInSlot(slot)
+        ClickSlotUtils.dropAll(slot)
         completeInventoryAction()
         return true
     }

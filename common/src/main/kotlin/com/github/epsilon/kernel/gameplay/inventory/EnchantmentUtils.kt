@@ -11,12 +11,7 @@ import net.minecraft.world.item.Items
 import net.minecraft.world.item.enchantment.Enchantment
 import net.minecraft.world.item.enchantment.ItemEnchantments
 
-/**
- * 物品附魔读取工具类。
- *
- * 全部为纯函数，不依赖玩家与世界，因此不需要客户端上下文。
- */
-object EnchantmentLookup {
+object EnchantmentUtils {
 
     /**
      * 读取物品的附魔并写入目标映射。

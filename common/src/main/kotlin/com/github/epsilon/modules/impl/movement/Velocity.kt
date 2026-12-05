@@ -11,12 +11,12 @@ import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.network.ClientboundPacketDispatcher
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.KillAura
 import com.github.epsilon.settings.impl.EnumSetting
+import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.common.ClientboundPingPacket
 import net.minecraft.network.protocol.game.*
@@ -74,7 +74,7 @@ object Velocity : Module("Velocity", Category.MOVEMENT) {
             jump = false
         }
 
-        safeEventHandler<PacketEvent.ReceiveNetty> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             when (mode) {
                 Mode.Cancel -> cancelPacket(event)
                 Mode.Reduce -> reducePacket(event)
@@ -135,7 +135,7 @@ object Velocity : Module("Velocity", Category.MOVEMENT) {
         }
     }
 
-    private fun NonNullContext.cancelPacket(event: PacketEvent.ReceiveNetty) {
+    private fun NonNullContext.cancelPacket(event: PacketEvent.Receive) {
         val packet = event.packet
 
         if (serverMotion && packet is ClientboundSetEntityMotionPacket && packet.id == player.id) {
@@ -157,7 +157,7 @@ object Velocity : Module("Velocity", Category.MOVEMENT) {
         }
     }
 
-    private fun NonNullContext.reducePacket(event: PacketEvent.ReceiveNetty) {
+    private fun NonNullContext.reducePacket(event: PacketEvent.Receive) {
         val packet = event.packet
 
         if (packet is ClientboundSetEntityMotionPacket
@@ -194,10 +194,8 @@ object Velocity : Module("Velocity", Category.MOVEMENT) {
     private fun NonNullContext.flush() {
         if (delay) {
             while (!packets.isEmpty()) {
-                val packet = packets.poll()
-                if (packet != null) {
-                    ClientboundPacketDispatcher.replay(packet, connection)
-                }
+                val packet = packets.poll() ?: break
+                (packet as Packet<ClientPacketListener>).handle(connection)
             }
             delay = false
             jump = true

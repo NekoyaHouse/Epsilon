@@ -8,12 +8,12 @@ import com.github.epsilon.events.impl.SendPositionEvent
 import com.github.epsilon.events.impl.SlowdownEvent
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
-import com.github.epsilon.kernel.network.ClientboundPacketDispatcher
 import com.github.epsilon.kernel.network.NetworkUtils
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.core.component.DataComponents
@@ -120,7 +120,7 @@ object NoSlowdown : Module("No Slowdown", Category.MOVEMENT) {
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveNetty> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             if (player.tickCount < 30 || !eating || mode != Mode.GrimBlink) return@safeEventHandler
 
             val packet = event.packet
@@ -238,7 +238,12 @@ object NoSlowdown : Module("No Slowdown", Category.MOVEMENT) {
 
         while (true) {
             val queued = packets.poll() ?: break
-            ClientboundPacketDispatcher.replay(queued, connection)
+            val packet = queued as Packet<ClientPacketListener>
+            if (mc.isSameThread) {
+                packet.handle(connection)
+            } else {
+                mc.packetProcessor().scheduleIfPossible(connection, packet)
+            }
         }
     }
 

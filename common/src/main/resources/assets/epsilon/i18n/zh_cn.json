@@ -243,6 +243,34 @@
       }
     },
     "modules": {
+      "auto mend": {
+        "_value": "自动修补",
+        "status": {
+          "no_armor": "%s未找到已装备的经验修补护甲。",
+          "low_health": "生命值过低，%s已停止。",
+          "players_nearby": "有其他玩家靠得太近，%s已停止。",
+          "lethal_crystal": "附近的末影水晶可能造成致命伤害，%s已停止。",
+          "no_bottles": "快捷栏和副手都没有经验瓶，%s已停止。",
+          "finished": "%s已达到目标耐久。",
+          "not_in_hole": "当前位于洞外，%s已停止。",
+          "no_space": "%s需要空槽存放已修好的护甲。"
+        },
+        "switch mode": {
+          "_value": "切换模式",
+          "normal": "普通",
+          "silent": "静默"
+        },
+        "swing hand": "挥手",
+        "take off armor": "自动脱甲",
+        "min health": "最低生命值",
+        "target durability": "目标耐久（%）",
+        "take off in hole": "仅在洞内脱甲",
+        "use crafting slot": "使用合成槽",
+        "slow threshold": "减速阈值",
+        "fast throw": "连投瓶数",
+        "min delay": "最短间隔（毫秒）",
+        "max delay": "最长间隔（毫秒）"
+      },
       "elytra fly": {
         "_value": "鞘翅飞行",
         "pitch40_takeoff_complete": "Pitch40 起飞完成",
@@ -345,6 +373,14 @@
         "gamemode sound": "音效",
         "gamemode chat message": "警报"
       },
+      "pop counter": {
+        "message": {
+          "pop_one": "%1$s 已触发 %2$d 次不死图腾。",
+          "pop": "%1$s 已触发 %2$d 次不死图腾。",
+          "death_one": "%1$s 在触发 %2$d 次不死图腾后死亡。",
+          "death": "%1$s 在触发 %2$d 次不死图腾后死亡。"
+        }
+      },
       "feet trap": {
         "_value": "脚部包围",
         "no_block_found": "未找到可用方块",
@@ -417,10 +453,10 @@
         "no_block_found": "未找到所选的困人方块"
       },
       "auto mine": {
+        "_value": "自动挖掘",
         "packet_mine_required": "需要先启用数据包挖掘",
         "packet_mine_enabled": "已自动启用数据包挖掘",
         "packet_mine_disabled": "数据包挖掘已关闭，自动挖掘已暂停",
-        "_value": "自动挖掘",
         "selection": {
           "_value": "方块筛选",
           "all": "全部",
@@ -710,34 +746,6 @@
         "side color": "填充颜色",
         "line color": "描边颜色"
       },
-      "auto mend": {
-        "_value": "自动修补",
-        "switch mode": {
-          "_value": "切换模式",
-          "normal": "普通",
-          "silent": "静默"
-        },
-        "swing hand": "挥手",
-        "status": {
-          "no_armor": "%s未找到已装备的经验修补护甲。",
-          "low_health": "生命值过低，%s已停止。",
-          "players_nearby": "有其他玩家靠得太近，%s已停止。",
-          "lethal_crystal": "附近的末影水晶可能造成致命伤害，%s已停止。",
-          "no_bottles": "快捷栏和副手都没有经验瓶，%s已停止。",
-          "finished": "%s已达到目标耐久。",
-          "not_in_hole": "当前位于洞外，%s已停止。",
-          "no_space": "%s需要空槽存放已修好的护甲。"
-        },
-        "take off armor": "自动脱甲",
-        "min health": "最低生命值",
-        "target durability": "目标耐久（%）",
-        "take off in hole": "仅在洞内脱甲",
-        "use crafting slot": "使用合成槽",
-        "slow threshold": "减速阈值",
-        "fast throw": "连投瓶数",
-        "min delay": "最短间隔（毫秒）",
-        "max delay": "最长间隔（毫秒）"
-      },
       "auto totem": {
         "_value": "自动图腾",
         "strict": "严格模式",
@@ -846,18 +854,6 @@
         "switch delay": "切换延迟",
         "swing hand": "挥手"
       },
-      "pop counter": {
-        "_value": "爆图腾计数",
-        "ignore self": "忽略自身",
-        "chat": "聊天栏通知",
-        "notification hud": "HUD 通知",
-        "message": {
-          "pop_one": "%1$s 已触发 %2$d 次不死图腾。",
-          "pop": "%1$s 已触发 %2$d 次不死图腾。",
-          "death_one": "%1$s 在触发 %2$d 次不死图腾后死亡。",
-          "death": "%1$s 在触发 %2$d 次不死图腾后死亡。"
-        }
-      },
       "silent aim": {
         "_value": "静默瞄准",
         "weapon only": "仅武器",
@@ -869,198 +865,130 @@
         "range": "范围",
         "fov": "视野角度"
       },
-      "zealot crystal++": {
-        "_value": "狂暴水晶++",
-        "general": "常规",
-        "calculation": "伤害计算",
-        "force place": "强制放置",
-        "place": "放置",
-        "base place": "基座放置",
-        "break": "引爆",
-        "render": "渲染",
-        "players": "玩家",
-        "mobs": "敌对生物",
-        "animals": "被动生物",
-        "max targets": "最大目标数",
-        "target range": "目标范围",
-        "eating pause": "进食时暂停",
-        "rotation mode": {
-          "_value": "转头模式",
-          "off": "关闭",
-          "silent": "静默转头",
-          "persistentsilent": "持续静默转头",
-          "c03snap": "发包转头（C03Snap）"
+      "speed mine": {
+        "_value": "快速挖掘",
+        "mode": {
+          "_value": "模式",
+          "damage": "进度",
+          "packet": "发包"
         },
-        "yaw speed": "转向速度",
-        "place rotation range": "放置转向容差",
-        "break rotation range": "引爆转向容差",
-        "place rotation bounding box grow": "放置瞄准箱扩张",
-        "update delay": "计算延迟（毫秒）",
-        "global delay": "计算循环延迟（纳秒）",
-        "assume instant mine": "将预判挖除方块视为空气",
-        "no suicide": "最低保留生命值",
-        "wall range": "隔墙距离",
-        "motion predict": "移动预测",
-        "predict ticks": "预测刻数",
-        "damage priority": {
-          "_value": "伤害优先级",
-          "efficient": "伤害收益",
-          "aggressive": "最高目标伤害"
-        },
-        "lethal override": "优先致命伤害",
-        "lethal threshold addition": "致命伤害余量",
-        "lethal max self damage": "致命时最大自伤",
-        "safe max target damage reduction": "安全方案最大伤害损失",
-        "safe min self damage reduction": "安全方案最少自伤减免",
-        "colliding crystal extra self damage threshold": "重叠水晶额外自伤阈值",
-        "force place health": "低生命值阈值",
-        "force place armor rate": "低护甲耐久（%）",
-        "force place motion": "目标速度阈值",
-        "force place min damage": "强制放置最低伤害",
-        "force place balance": "强制放置伤害差",
-        "force place while swording": "持剑时强制放置",
-        "place mode": {
-          "_value": "放置模式",
-          "off": "关闭",
-          "single": "单水晶",
-          "multi": "多水晶"
-        },
-        "1": {
-          "12 place": "1.12 放置"
-        },
-        "packet place": {
-          "_value": "事件触发放置",
-          "off": "关闭",
-          "weak": "移除后放置",
-          "strong": "攻击和移除时放置"
-        },
-        "spam place": "连续尝试放置",
-        "place switch mode": {
-          "_value": "放置切换模式",
-          "off": "关闭",
-          "legit": "保留选中槽位",
-          "ghost": "恢复选中槽位"
-        },
-        "place switch bypass": {
-          "_value": "水晶临时切换方式",
-          "default": "默认",
-          "none": "选择快捷栏槽位",
-          "move": "移动物品",
-          "swap": "交换物品",
-          "pick": "选择可用快捷栏槽位"
-        },
-        "place swing": "放置时挥手",
-        "place side bypass": {
-          "_value": "放置面",
-          "up": "上",
-          "down": "下",
-          "closest": "最近"
-        },
-        "place min damage": "放置最低伤害",
-        "place max self damage": "放置最大自伤",
-        "place balance": "放置伤害差",
-        "place delay": "放置延迟（毫秒）",
-        "place range": "放置距离",
-        "place range mode": {
-          "_value": "放置距离起点",
-          "feet": "脚部",
-          "eyes": "眼部"
-        },
-        "base place enabled": "放置黑曜石基座",
-        "base place manual key": "手动放置基座按键",
-        "base place min damage": "最低目标伤害",
-        "base place max self damage": "最大自伤",
-        "base place manual min damage gain": "按住按键时的最低伤害增益",
-        "base place inactive min damage gain": "水晶操作不活跃时的最低伤害增益",
-        "base place active min damage gain": "水晶操作活跃时的最低伤害增益",
-        "base place range": "基座放置距离",
-        "base place delay": "基座放置延迟（刻）",
-        "break mode": {
-          "_value": "引爆模式",
-          "off": "关闭",
-          "target": "当前目标",
-          "own": "自己的水晶",
-          "smart": "智能",
-          "all": "全部水晶"
-        },
-        "2b2t": "2B2T",
-        "2b2t factor": "2B2T 水晶最短存在时间（毫秒）",
-        "packet break": {
-          "_value": "生成时引爆",
-          "off": "关闭",
-          "target": "阻挡目标放置的水晶",
-          "own": "自己的水晶",
-          "smart": "智能",
-          "all": "全部水晶"
-        },
-        "id predict": "实体 ID 预测",
-        "own timeout": "生成确认超时（毫秒）",
-        "anti weakness": {
-          "_value": "反虚弱",
-          "off": "关闭",
-          "legit": "保留选中槽位",
-          "ghost": "恢复选中槽位"
-        },
-        "anti weakness bypass": {
-          "_value": "武器临时切换方式",
-          "default": "默认",
-          "none": "选择快捷栏槽位",
-          "move": "移动物品",
-          "swap": "交换物品",
-          "pick": "选择可用快捷栏槽位"
-        },
-        "swap delay": "换槽延迟（刻）",
-        "break min damage": "引爆最低伤害",
-        "break max self damage": "引爆最大自伤",
-        "break balance": "引爆伤害差",
-        "break delay": "引爆延迟（毫秒）",
-        "break range": "引爆距离",
-        "break range mode": {
-          "_value": "引爆距离起点",
-          "feet": "脚部",
-          "eyes": "眼部"
-        },
-        "swing mode": {
-          "_value": "挥手模式",
-          "both": "客户端与服务端",
-          "packet": "服务端",
+        "speed": "速度",
+        "no delay": "无挖掘冷却",
+        "no reset": "切换工具保留进度",
+        "no abort": "不取消挖掘",
+        "range": "范围",
+        "swing": {
+          "_value": "挥手",
+          "both": "全部",
+          "packet": "发包",
           "client": "客户端",
-          "none": "无"
+          "none": "关闭"
         },
-        "swing hand": {
-          "_value": "挥手手位",
-          "auto": "自动",
-          "offhand": "副手",
-          "mainhand": "主手"
+        "priority": "优先级",
+        "selection": {
+          "_value": "筛选模式",
+          "all": "全部",
+          "whitelist": "白名单",
+          "blacklist": "黑名单"
         },
-        "crystal render color": "水晶渲染颜色",
-        "filled alpha": "填充透明度",
-        "outline alpha": "轮廓透明度",
-        "target damage": "显示目标伤害",
-        "self damage": "显示自身伤害",
-        "target chams": {
-          "_value": "目标模型高亮",
-          "off": "关闭",
-          "single": "当前目标",
-          "multi": "全部目标"
+        "whitelist": "白名单",
+        "blacklist": "黑名单",
+        "swap action": {
+          "_value": "工具切换",
+          "hotbar": "快捷栏",
+          "inventory": "背包",
+          "screen": "当前容器"
         },
-        "chams alpha": "模型高亮透明度",
-        "render predict": {
-          "_value": "显示移动预测",
-          "off": "关闭",
-          "single": "当前目标",
-          "multi": "全部目标"
+        "hold": "持握",
+        "manual": "手动",
+        "hold ticks": "持握刻数",
+        "instant mine": "瞬间重挖",
+        "retry ticks": "重试刻数",
+        "double break": "双挖掘",
+        "mining ticks": "副目标持握刻数",
+        "auto switch": "副目标自动切换",
+        "start rotate": "开始时转向",
+        "end rotate": "完成时转向",
+        "mine air": "允许空气目标",
+        "check ground": "计算离地惩罚",
+        "check fly": "计算飞行惩罚",
+        "grim": {
+          "_value": "Grim",
+          "none": "关闭",
+          "disabler": "旧发包策略",
+          "newdisabler": "新发包策略",
+          "strict": "严格计时",
+          "time": "起始计时"
         },
-        "hud info": {
-          "_value": "HUD 信息",
-          "off": "关闭",
-          "speed": "每秒引爆水晶数",
-          "target": "目标",
-          "damage": "伤害",
-          "calculationtime": "计算耗时"
+        "desync": {
+          "_value": "客户端预测",
+          "none": "关闭",
+          "normal": "原版破坏预测",
+          "setair": "预测为空气"
         },
-        "moving length": "移动动画时长（毫秒）",
-        "fade length": "淡入淡出时长（毫秒）"
+        "no collision": "移除碰撞",
+        "ignore broken": "忽略已挖方块",
+        "strict check": "暂停时禁止开始",
+        "only on ground": "仅地面",
+        "pause on flying": "鞘翅飞行时暂停",
+        "pause in fluid": "液体中暂停",
+        "pause on use": "使用物品时暂停",
+        "pause": "暂停",
+        "cancel": "取消",
+        "ender chest": "末影箱",
+        "place range": "放置范围",
+        "place rotate": "放置转向",
+        "place swap": {
+          "_value": "放置切换",
+          "hotbar": "快捷栏",
+          "inventory": "背包",
+          "screen": "当前容器"
+        },
+        "render": "渲染",
+        "box mode": {
+          "_value": "方框模式",
+          "both": "全部",
+          "fill": "填充",
+          "outline": "线框"
+        },
+        "start side": "起始填充色",
+        "end side": "完成填充色",
+        "start line": "起始线框色",
+        "end line": "完成线框色",
+        "easing": {
+          "_value": "缓动曲线",
+          "linear": "线性",
+          "decelerate": "减速",
+          "smooth_step": "平滑过渡",
+          "ease_in_quad": "二次缓入",
+          "ease_out_quad": "二次缓出",
+          "ease_in_out_quad": "二次缓入缓出",
+          "ease_in_cubic": "三次缓入",
+          "ease_out_cubic": "三次缓出",
+          "ease_in_out_cubic": "三次缓入缓出",
+          "ease_in_quart": "四次缓入",
+          "ease_out_quart": "四次缓出",
+          "ease_in_out_quart": "四次缓入缓出",
+          "ease_in_quint": "五次缓入",
+          "ease_out_quint": "五次缓出",
+          "ease_in_out_quint": "五次缓入缓出",
+          "ease_in_sine": "正弦缓入",
+          "ease_out_sine": "正弦缓出",
+          "ease_in_out_sine": "正弦缓入缓出",
+          "ease_in_expo": "指数缓入",
+          "ease_out_expo": "指数缓出",
+          "ease_in_out_expo": "指数缓入缓出",
+          "ease_in_circ": "圆形缓入",
+          "ease_out_circ": "圆形缓出",
+          "ease_in_out_circ": "圆形缓入缓出",
+          "sigmoid": "S 型曲线",
+          "ease_out_elastic": "弹性缓出",
+          "ease_in_back": "回退缓入",
+          "ease_out_back": "回退缓出",
+          "dynamic_island": "灵动岛"
+        },
+        "block outline": "使用方块轮廓",
+        "box animation": "方框动画"
       },
       "auto armor": {
         "_value": "自动穿甲",
@@ -1128,6 +1056,16 @@
         "_value": "自动落地水",
         "interact delay": "交互延迟",
         "collect delay ticks": "收水延迟刻数"
+      },
+      "auto replenish": {
+        "_value": "",
+        "min count": "",
+        "delay": "",
+        "offhand": "",
+        "unstackable": "",
+        "same enchants": "",
+        "search hotbar": "",
+        "excluded items": ""
       },
       "auto tool": {
         "_value": "自动工具",
@@ -1277,131 +1215,6 @@
           "off": "关闭"
         }
       },
-      "speed mine": {
-        "_value": "快速挖掘",
-        "mode": {
-          "_value": "模式",
-          "damage": "进度",
-          "packet": "发包"
-        },
-        "speed": "速度",
-        "no delay": "无挖掘冷却",
-        "no reset": "切换工具保留进度",
-        "no abort": "不取消挖掘",
-        "range": "范围",
-        "swing": {
-          "_value": "挥手",
-          "both": "全部",
-          "packet": "发包",
-          "client": "客户端",
-          "none": "关闭"
-        },
-        "priority": "优先级",
-        "selection": {
-          "_value": "筛选模式",
-          "all": "全部",
-          "whitelist": "白名单",
-          "blacklist": "黑名单"
-        },
-        "whitelist": "白名单",
-        "blacklist": "黑名单",
-        "swap action": {
-          "_value": "工具切换",
-          "hotbar": "快捷栏",
-          "inventory": "背包",
-          "screen": "当前容器"
-        },
-        "hold": "持握",
-        "manual": "手动",
-        "hold ticks": "持握刻数",
-        "instant mine": "瞬间重挖",
-        "retry ticks": "重试刻数",
-        "double break": "双挖掘",
-        "mining ticks": "副目标持握刻数",
-        "auto switch": "副目标自动切换",
-        "start rotate": "开始时转向",
-        "end rotate": "完成时转向",
-        "mine air": "允许空气目标",
-        "check ground": "计算离地惩罚",
-        "check fly": "计算飞行惩罚",
-        "grim": {
-          "_value": "Grim",
-          "none": "关闭",
-          "disabler": "旧发包策略",
-          "newdisabler": "新发包策略",
-          "strict": "严格计时",
-          "time": "起始计时"
-        },
-        "desync": {
-          "_value": "客户端预测",
-          "none": "关闭",
-          "normal": "原版破坏预测",
-          "setair": "预测为空气"
-        },
-        "no collision": "移除碰撞",
-        "ignore broken": "忽略已挖方块",
-        "strict check": "暂停时禁止开始",
-        "only on ground": "仅地面",
-        "pause on flying": "鞘翅飞行时暂停",
-        "pause in fluid": "液体中暂停",
-        "pause on use": "使用物品时暂停",
-        "pause": "暂停",
-        "cancel": "取消",
-        "ender chest": "末影箱",
-        "place range": "放置范围",
-        "place rotate": "放置转向",
-        "place swap": {
-          "_value": "放置切换",
-          "hotbar": "快捷栏",
-          "inventory": "背包",
-          "screen": "当前容器"
-        },
-        "render": "渲染",
-        "box mode": {
-          "_value": "方框模式",
-          "both": "全部",
-          "fill": "填充",
-          "outline": "线框"
-        },
-        "start side": "起始填充色",
-        "end side": "完成填充色",
-        "start line": "起始线框色",
-        "end line": "完成线框色",
-        "easing": {
-          "_value": "缓动曲线",
-          "linear": "线性",
-          "decelerate": "减速",
-          "smooth_step": "平滑过渡",
-          "ease_in_quad": "二次缓入",
-          "ease_out_quad": "二次缓出",
-          "ease_in_out_quad": "二次缓入缓出",
-          "ease_in_cubic": "三次缓入",
-          "ease_out_cubic": "三次缓出",
-          "ease_in_out_cubic": "三次缓入缓出",
-          "ease_in_quart": "四次缓入",
-          "ease_out_quart": "四次缓出",
-          "ease_in_out_quart": "四次缓入缓出",
-          "ease_in_quint": "五次缓入",
-          "ease_out_quint": "五次缓出",
-          "ease_in_out_quint": "五次缓入缓出",
-          "ease_in_sine": "正弦缓入",
-          "ease_out_sine": "正弦缓出",
-          "ease_in_out_sine": "正弦缓入缓出",
-          "ease_in_expo": "指数缓入",
-          "ease_out_expo": "指数缓出",
-          "ease_in_out_expo": "指数缓入缓出",
-          "ease_in_circ": "圆形缓入",
-          "ease_out_circ": "圆形缓出",
-          "ease_in_out_circ": "圆形缓入缓出",
-          "sigmoid": "S 型曲线",
-          "ease_out_elastic": "弹性缓出",
-          "ease_in_back": "回退缓入",
-          "ease_out_back": "回退缓出",
-          "dynamic_island": "灵动岛"
-        },
-        "block outline": "使用方块轮廓",
-        "box animation": "方框动画"
-      },
       "stealer": {
         "_value": "小偷",
         "min delay": "最小延迟",
@@ -1538,33 +1351,6 @@
         "bow": "弓",
         "crossbow": "弩",
         "cobweb": "蜘蛛网"
-      },
-      "phase": {
-        "_value": "穿墙",
-        "mode": {
-          "_value": "模式",
-          "vanilla": "原版",
-          "pearl": "珍珠",
-          "sunrise": "Sunrise",
-          "forcemine": "强制挖掘",
-          "ccclip": "CCClip"
-        },
-        "swap mode": {
-          "_value": "切换模式",
-          "silent": "静默",
-          "invswitch": "背包切换"
-        },
-        "pause on eat": "进食时暂停",
-        "pause on phase": "穿墙时暂停",
-        "swing hand": "挥手",
-        "silent": "静默",
-        "wait break": "等待破坏",
-        "only on ground": "仅在地面上",
-        "auto disable": "自动关闭",
-        "break timeout": "破坏超时",
-        "pearl timeout": "珍珠超时",
-        "pitch": "俯仰角",
-        "strict": "严格"
       },
       "reverse step": {
         "_value": "反向踏步",
@@ -1973,6 +1759,36 @@
         "life time": "生命周期",
         "speed": "速度",
         "scale": "缩放"
+      },
+      "hole esp": {
+        "_value": "安全洞透视",
+        "obby hole": "黑曜石洞",
+        "2 blocks hole": "双格洞",
+        "4 blocks hole": "四格洞",
+        "trapped hole": "封顶洞",
+        "bedrock color": "基岩洞颜色",
+        "obby color": "黑曜石洞颜色",
+        "2 blocks color": "双格洞颜色",
+        "4 blocks color": "四格洞颜色",
+        "trapped color": "封顶洞颜色",
+        "render mode": {
+          "_value": "渲染模式",
+          "glow": "渐变",
+          "flat": "平面",
+          "blockhole": "洞内方块",
+          "blockfloor": "洞底方块"
+        },
+        "filled": "填充",
+        "outline": "轮廓",
+        "filled alpha": "填充透明度",
+        "outline alpha": "轮廓透明度",
+        "fade in time": "淡入时长（毫秒）",
+        "fade out time": "淡出时长（毫秒）",
+        "glow height": "渐变高度",
+        "flat outline": "平面轮廓",
+        "width": "线宽",
+        "range": "范围",
+        "vertical range": "垂直范围"
       },
       "item physics": "物品物理",
       "jump circle": {
@@ -2425,36 +2241,6 @@
         "quartz": "石英",
         "water": "水",
         "lava": "岩浆"
-      },
-      "hole esp": {
-        "_value": "安全洞透视",
-        "obby hole": "黑曜石洞",
-        "2 blocks hole": "双格洞",
-        "4 blocks hole": "四格洞",
-        "trapped hole": "封顶洞",
-        "bedrock color": "基岩洞颜色",
-        "obby color": "黑曜石洞颜色",
-        "2 blocks color": "双格洞颜色",
-        "4 blocks color": "四格洞颜色",
-        "trapped color": "封顶洞颜色",
-        "render mode": {
-          "_value": "渲染模式",
-          "glow": "渐变",
-          "flat": "平面",
-          "blockhole": "洞内方块",
-          "blockfloor": "洞底方块"
-        },
-        "filled": "填充",
-        "outline": "轮廓",
-        "filled alpha": "填充透明度",
-        "outline alpha": "轮廓透明度",
-        "fade in time": "淡入时长（毫秒）",
-        "fade out time": "淡出时长（毫秒）",
-        "glow height": "渐变高度",
-        "flat outline": "平面轮廓",
-        "width": "线宽",
-        "range": "范围",
-        "vertical range": "垂直范围"
       }
     },
     "elements": {

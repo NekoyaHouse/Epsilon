@@ -1,4 +1,4 @@
-package com.github.epsilon.kernel.game_utility
+package com.github.epsilon.kernel.gameplay.inventory
 
 import net.minecraft.client.Minecraft
 import net.minecraft.core.RegistryAccess

@@ -7,7 +7,6 @@ import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.SendPositionEvent
 import com.github.epsilon.kernel.gameplay.player.DamageUtils
 import com.github.epsilon.kernel.jvm.runSafe
-import com.github.epsilon.kernel.network.ClientboundPacketDispatcher
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.mojang.authlib.GameProfile
@@ -119,7 +118,8 @@ object FakePlayer : Module("Fake Player", Category.PLAYER) {
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        // TODO: recode
+        safeEventHandler<PacketEvent.Receive> { event ->
             val packet = event.packet as? ClientboundExplodePacket ?: return@safeEventHandler
 
             val fake = fakePlayer
@@ -133,9 +133,7 @@ object FakePlayer : Module("Fake Player", Category.PLAYER) {
                 )
                 if (fake.isDeadOrDying) {
                     fake.health = 10f
-                    ClientboundPacketDispatcher.receive(
-                        ClientboundEntityEventPacket(fake, 35.toByte()), connection
-                    )
+                    mc.execute { ClientboundEntityEventPacket(fake, 35.toByte()).handle(connection) }
                 }
             }
         }

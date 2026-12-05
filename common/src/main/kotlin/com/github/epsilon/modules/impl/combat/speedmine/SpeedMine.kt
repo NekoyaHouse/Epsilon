@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat
+package com.github.epsilon.modules.impl.combat.speedmine
 
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
@@ -6,11 +6,10 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.client.KeybindUtils
-import com.github.epsilon.kernel.gameplay.inventory.EnchantmentLookup
+import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
-import com.github.epsilon.kernel.gameplay.world.MiningProgress
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
@@ -346,7 +345,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
     }
 
     private fun efficiency(stack: ItemStack): Float {
-        val level = EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.EFFICIENCY)
+        val level = EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.EFFICIENCY)
         return if (level > 0) (level * level + 1).toFloat() else 0f
     }
 
