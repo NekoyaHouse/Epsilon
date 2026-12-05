@@ -275,17 +275,12 @@ object ConfigManager {
     }
 
     private fun applyModuleFromDisk(module: Module, configStorageDir: Path) {
-        var file = getModuleFile(configStorageDir, module)
-        // 独立 Lite 文件优先。首次升级时只读取旧文件作为 Lite 的来源，下次保存分别写入两模块。
-        val legacyLiteFallback = module.name == ElytraConfigMigration.LITE_NAME && !Files.exists(file)
-        if (legacyLiteFallback) file = configStorageDir.resolve("epsilon").resolve(ElytraConfigMigration.ORIGINAL_NAME + ".json")
+        val file = getModuleFile(configStorageDir, module)
         if (!Files.exists(file)) return
         try {
             val json = Files.readString(file, StandardCharsets.UTF_8)
             val parsed = JsonParser.parseString(json)
             if (parsed == null || !parsed.isJsonObject) return
-            val oldElytra = ElytraConfigMigration.isLegacy(parsed.asJsonObject)
-            if (legacyLiteFallback && !oldElytra || module.name == ElytraConfigMigration.ORIGINAL_NAME && oldElytra) return
             applyModuleObject(module, parsed.asJsonObject)
         } catch (e: Exception) {
             Constants.LOGGER.error("读取模块配置失败: {}", file, e)

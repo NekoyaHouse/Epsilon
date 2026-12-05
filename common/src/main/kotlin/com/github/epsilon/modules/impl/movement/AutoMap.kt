@@ -1,6 +1,5 @@
 package com.github.epsilon.modules.impl.movement
 
-import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
@@ -13,7 +12,7 @@ import com.github.epsilon.kernel.jvm.runSafeOrFalse
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.movement.elytraflylite.ElytraFlyLite
+import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import com.google.gson.JsonObject
 import net.minecraft.network.chat.Component
 import net.minecraft.util.Mth
@@ -48,8 +47,7 @@ object AutoMap : Module("Auto Map", Category.MOVEMENT) {
     private var spiralRadius = 0.0
     private var dimensionId = ""
 
-    private var restorePitch40State: ElytraFlyLite.Pitch40ControlState? = null
-    private var restoreSlimefunFlight = false
+    private var restorePitch40State: ElytraFly.Pitch40ControlState? = null
     private var activeTakeoffTargetHeight = Double.NaN
     private var takeoffBaseY = Double.NaN
 
@@ -154,7 +152,7 @@ object AutoMap : Module("Auto Map", Category.MOVEMENT) {
     private fun syncFlightControl() {
         captureFlightState()
         updateTakeoffTarget(false)
-        ElytraFlyLite.applyPitch40Control(
+        ElytraFly.applyPitch40Control(
             autoLaunch,
             autoLaunch && takeoffFirework,
             -128.0,
@@ -165,18 +163,15 @@ object AutoMap : Module("Auto Map", Category.MOVEMENT) {
 
     private fun captureFlightState() {
         if (restorePitch40State == null) {
-            restoreSlimefunFlight = ElytraFly.isEnabled
-            restorePitch40State = ElytraFlyLite.capturePitch40ControlState()
+            restorePitch40State = ElytraFly.capturePitch40ControlState()
         }
     }
 
     private fun restoreFlightControl() {
         val state = restorePitch40State
         if (state != null) {
-            ElytraFlyLite.restorePitch40Control(state)
+            ElytraFly.restorePitch40Control(state)
             restorePitch40State = null
-            if (restoreSlimefunFlight) ElytraFly.isEnabled = true
-            restoreSlimefunFlight = false
         }
         activeTakeoffTargetHeight = Double.NaN
         takeoffBaseY = Double.NaN
