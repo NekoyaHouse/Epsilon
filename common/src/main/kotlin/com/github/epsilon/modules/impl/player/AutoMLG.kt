@@ -1,10 +1,11 @@
 package com.github.epsilon.modules.impl.player
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.PlayerTickEvent
+import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swapBack
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
@@ -20,7 +21,6 @@ import com.github.epsilon.modules.impl.movement.Scaffold
 import net.minecraft.core.BlockPos
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
-import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.block.SlabBlock
@@ -34,7 +34,7 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 
-object AutoMLG : Module("Auto MLG", Category.PLAYER, modulePriority = 1000) {
+object AutoMLG : Module("Auto MLG", Category.PLAYER) {
 
     private val interactDelay by intSetting("Interact Delay", 60, 0..300, 5)
     private val collectDelayTicks by intSetting("Collect Delay Ticks", 2, 0..10, 1)
@@ -55,8 +55,6 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER, modulePriority = 1000) {
     private var grimWaitingCollectRotation = false
     private val swapTimer = TimerUtils()
     private var pendingSwapBack = false
-    private var restoreBucketSlot: (() -> Unit)? = null
-    private var selectedBucketSlot = -1
 
     init {
         onEnable {
@@ -64,13 +62,11 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER, modulePriority = 1000) {
         }
 
         onDisable {
-            restoreSlot()
             resetAll()
         }
 
-        // Scaffold detects an emergency earlier in Pre. The landing path needs the use result before movement.
-        safeEventHandler<PlayerTickEvent.Pre>(priority = -500) {
-            if (it.isCancelled || Scaffold.isEmergencyPlacementActive) return@safeEventHandler
+        safeEventHandler<ClientTickEvent.Pre> {
+            if (Scaffold.isEmergencyPlacementActive) return@safeEventHandler
 
             if ((isFalling() || player.isInWater || player.isInLava) && !mlgCompleted) {
                 player.isSprinting = false
@@ -78,7 +74,7 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER, modulePriority = 1000) {
             }
 
             if (pendingSwapBack && swapTimer.passedMillise(200L)) {
-                restoreSlot()
+                swapBack()
                 pendingSwapBack = false
             }
 
@@ -90,7 +86,9 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER, modulePriority = 1000) {
                     RotationManager.setRotations(rotation, 180.0, RotationPriority.High)
 
                     if (isFacing(rotation, 2.0f, 2.5f)) {
-                        if (useBucket(grimCollectSlot)) {
+                        swap(grimCollectSlot, true)
+                        if (useItem()) {
+                            SwingMode.Both.interactSwing(InteractionHand.MAIN_HAND)
                             pendingSwapBack = true
                             swapTimer.reset()
                             completeMlgCycle()
@@ -102,7 +100,7 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER, modulePriority = 1000) {
                     }
                 } else {
                     if (findInHotbar(Items.WATER_BUCKET).found()) {
-                        restoreSlot()
+                        swapBack()
                         completeMlgCycle()
                         return@safeEventHandler
                     }
@@ -135,8 +133,9 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER, modulePriority = 1000) {
                 }
 
                 if (shouldInteract && pendingSlot != -1) {
-                    val ready = interactTimer.passedMillise(interactDelay.toLong())
-                    if (useBucket(pendingSlot, ready)) {
+                    swap(pendingSlot, true)
+                    if (interactTimer.passedMillise(interactDelay.toLong()) && useItem()) {
+                        SwingMode.Both.interactSwing(InteractionHand.MAIN_HAND)
                         interactTimer.reset()
                         quickCollectDelayTicks = collectDelayTicks
                         grimShouldCollect = true
@@ -338,25 +337,9 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER, modulePriority = 1000) {
         return yawDiff <= yawTolerance && pitchDiff <= pitchTolerance
     }
 
-    private fun useBucket(slot: Int, ready: Boolean = true): Boolean = InteractionManager.executeInteractions {
-        if (selectedBucketSlot != slot) {
-            restoreSlot()
-            restoreBucketSlot = beginSwitch(slot, InteractionManager.SwitchMode.Restore) ?: return@executeInteractions false
-            selectedBucketSlot = slot
-        } else {
-            select(slot)
-        }
-        if (!ready) return@executeInteractions false
-        val hand = if (slot == Inventory.SLOT_OFFHAND) InteractionHand.OFF_HAND else InteractionHand.MAIN_HAND
-        val used = use(hand).consumesAction()
-        if (used) SwingMode.Both.interactSwing(hand)
-        used
-    } ?: false
-
-    private fun restoreSlot() {
-        restoreBucketSlot?.invoke()
-        restoreBucketSlot = null
-        selectedBucketSlot = -1
+    private fun NonNullContext.useItem(): Boolean {
+        val result = gameMode.useItem(player, InteractionHand.MAIN_HAND)
+        return result.consumesAction()
     }
 
     private fun resetPending() {

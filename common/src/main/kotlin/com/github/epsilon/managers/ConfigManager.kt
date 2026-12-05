@@ -9,8 +9,6 @@ import com.github.epsilon.kernel.state.mutableStateOf
 import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
-import com.github.epsilon.modules.impl.combat.FeetTrap
-import com.github.epsilon.modules.impl.combat.SelfTrap
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.*
 import com.google.gson.*
@@ -328,7 +326,6 @@ object ConfigManager {
 
         val settingsObj = getObject(moduleObj, "settings")
         if (settingsObj != null) {
-            if (module === FeetTrap || module === SelfTrap) migrateTrapRotationMode(settingsObj)
             for (setting in module.settings) {
                 if (setting.isGlobalSetting) {
                     continue
@@ -347,18 +344,6 @@ object ConfigManager {
         if (moduleObj.has("enabled") && moduleObj.get("enabled").isJsonPrimitive) {
             module.isEnabled = moduleObj.get("enabled").asBoolean
         }
-    }
-
-    /** Maps the old trap rotation modes to their movement packet types when loading older profiles. */
-    private fun migrateTrapRotationMode(settings: JsonObject) {
-        if (settings.has("C03 Mode")) return
-        val legacy = settings.get("Rotation Mode") as? JsonPrimitive ?: return
-        val mode = when {
-            legacy.asString.equals("BBTT", ignoreCase = true) -> InteractionManager.C03Type.Rot
-            legacy.asString.equals("Grim", ignoreCase = true) -> InteractionManager.C03Type.PosRot
-            else -> return
-        }
-        settings.addProperty("C03 Mode", mode.name)
     }
 
     private fun saveModuleToDisk(module: Module, configStorageDir: Path) {

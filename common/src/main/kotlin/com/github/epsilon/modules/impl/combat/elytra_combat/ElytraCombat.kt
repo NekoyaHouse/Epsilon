@@ -1,7 +1,5 @@
 package com.github.epsilon.modules.impl.combat.elytra_combat
 
-import com.github.epsilon.managers.CombatManager
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.Constants
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
@@ -50,8 +48,7 @@ import kotlin.math.roundToInt
  * 模块层只负责目标生命周期、模式调度和事件边界；具体行为由 behavior 状态机生成，
  * 全部飞行结果统一收敛为 [FlightIntent]。
  */
-@CombatManager.CombatModule
-object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 90) {
+object ElytraCombat : Module("Elytra Combat", Category.COMBAT) {
 
     enum class ControlMode {
         /** 通过 yaw/pitch 和 WASD 输入控制，兼容原版滑翔物理。 */
@@ -217,10 +214,7 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
         }
 
         // tick 顺序：刷新目标 → 更新预测快照 → 消费命中 → 行为状态机 → 限速 → 转控制输入。
-        safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH) {
-            // The flight controller needs this intent before the Pre rotation update.
-            InteractionManager.executeInteractions { onPlayerTick() }
-        }
+        safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH) { onPlayerTick() }
 
         // 行为规划出的输入覆盖真实键盘，DirectVelocity 模式仍保留同一套 WASD 反馈。
         handler<KeyboardInputEvent>(EventPriority.HIGH) { onKeyboardInput(it) }
@@ -253,8 +247,6 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT, modulePriority = 
     fun isControllingCombat(): Boolean {
         return isEnabled && this.currentBehavior != null
     }
-
-    override fun isActive(): Boolean = isDrivingFlight()
 
     /** 已选中目标并产出飞行输入时返回 true；待机时不接管 ElytraFly 的烟花决策。 */
     fun isDrivingFlight(): Boolean {

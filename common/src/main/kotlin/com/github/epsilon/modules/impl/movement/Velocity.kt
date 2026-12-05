@@ -1,6 +1,5 @@
 package com.github.epsilon.modules.impl.movement
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
@@ -29,7 +28,7 @@ import java.util.*
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.atan2
 
-object Velocity : Module("Velocity", Category.MOVEMENT, modulePriority = 70) {
+object Velocity : Module("Velocity", Category.MOVEMENT) {
 
     enum class Mode {
         Cancel,
@@ -101,15 +100,13 @@ object Velocity : Module("Velocity", Category.MOVEMENT, modulePriority = 70) {
         }
 
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.LOW) {
-            InteractionManager.recordInteractions {
-                if (attackQueue >= 1) {
-                    val hitResult = RotationManager.getHitResult()
-                    if (hitResult is EntityHitResult && hitResult.entity is Player && hitResult.entity.isAlive) {
-                        attack(hitResult.entity)
-                        SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
-                    }
-                    attackQueue--
+            if (attackQueue >= 1) {
+                val hitResult = RotationManager.getHitResult()
+                if (hitResult is EntityHitResult && hitResult.entity is Player && hitResult.entity.isAlive) {
+                    gameMode.attack(player, hitResult.entity)
+                    SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
                 }
+                attackQueue--
             }
         }
 

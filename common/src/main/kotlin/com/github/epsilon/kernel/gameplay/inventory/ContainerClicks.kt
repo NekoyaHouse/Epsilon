@@ -1,8 +1,6 @@
 package com.github.epsilon.kernel.gameplay.inventory
 
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.managers.InteractionManager
-import com.github.epsilon.managers.InteractionManager.Interactions
 import net.minecraft.world.inventory.ContainerInput
 
 object ContainerClicks {
@@ -15,12 +13,8 @@ object ContainerClicks {
      * @param button      点击按钮编号
      * @param action      容器操作类型
      */
-    private fun NonNullContext.clickSlot(containerId: Int, slot: Int, button: Int, action: ContainerInput) {
-        if (this is Interactions) {
-            clickSlot(containerId, slot, button, action)
-        } else {
-            InteractionManager.executeInteractions { clickSlot(containerId, slot, button, action) }
-        }
+    fun NonNullContext.clickSlot(containerId: Int, slot: Int, button: Int, action: ContainerInput) {
+        gameMode.handleContainerInput(containerId, slot, button, action, player)
     }
 
     /**
@@ -30,7 +24,7 @@ object ContainerClicks {
      * @param button 点击按钮编号
      * @param action 容器操作类型
      */
-    private fun NonNullContext.clickSlot(slot: Int, button: Int, action: ContainerInput) {
+    fun NonNullContext.clickSlot(slot: Int, button: Int, action: ContainerInput) {
         clickSlot(player.inventoryMenu.containerId, slot, button, action)
     }
 
@@ -60,6 +54,27 @@ object ContainerClicks {
      */
     fun NonNullContext.shiftClick(slot: Int) {
         clickSlot(slot, 0, ContainerInput.QUICK_MOVE)
+    }
+
+    /**
+     * 从容器槽位丢出一个物品。
+     */
+    fun NonNullContext.drop(containerId: Int, slot: Int) {
+        clickSlot(containerId, slot, 0, ContainerInput.THROW)
+    }
+
+    /**
+     * 从容器槽位丢出一个物品。
+     */
+    fun NonNullContext.drop(slot: Int) {
+        clickSlot(slot, 0, ContainerInput.THROW)
+    }
+
+    /**
+     * 丢出容器槽位中的整组物品。
+     */
+    fun NonNullContext.dropAll(containerId: Int, slot: Int) {
+        clickSlot(containerId, slot, 1, ContainerInput.THROW)
     }
 
     /**

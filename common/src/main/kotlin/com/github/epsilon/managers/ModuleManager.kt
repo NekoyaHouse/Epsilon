@@ -13,8 +13,6 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.GuiSetting
 import com.github.epsilon.modules.impl.combat.*
-import com.github.epsilon.modules.impl.combat.elytra_combat.ElytraCombat
-import com.github.epsilon.modules.impl.combat.zealot.ZealotCrystal2
 import com.github.epsilon.modules.impl.movement.*
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import com.github.epsilon.modules.impl.player.*
@@ -63,7 +61,6 @@ object ModuleManager : AlwaysListening {
         addModule(SilentAim)
         addModule(SpeedMine)
         addModule(ZealotCrystal2)
-        addModule(ElytraCombat)
 
         // Player
         addModule(AutoArmor)

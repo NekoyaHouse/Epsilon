@@ -1,6 +1,5 @@
 package com.github.epsilon.modules.impl.movement
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
@@ -10,6 +9,7 @@ import com.github.epsilon.events.impl.SlowdownEvent
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.network.ClientboundPacketDispatcher
+import com.github.epsilon.kernel.network.NetworkUtils
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
@@ -53,68 +53,69 @@ object NoSlowdown : Module("No Slowdown", Category.MOVEMENT) {
         onDisable { resetState() }
 
         safeEventHandler<SendPositionEvent> {
-            InteractionManager.executeInteractions {
-                if (mode != Mode.GrimBlink) {
-                    return@executeInteractions
-                }
+            if (mode != Mode.GrimBlink) {
+                return@safeEventHandler
+            }
 
-                if (eating) {
-                    ticks++
-                    if (packets.count { it is ClientboundPingPacket } > 150 && ticks > 1) {
-                        NotificationManager.error(
-                            translatedName,
-                            EpsilonTranslations.Notifications.TRANSACTION_COUNT_TOO_HIGH.getTranslatedName()
+            if (eating) {
+                ticks++
+                if (packets.count { it is ClientboundPingPacket } > 150 && ticks > 1) {
+                    NotificationManager.error(
+                        translatedName,
+                        EpsilonTranslations.Notifications.TRANSACTION_COUNT_TOO_HIGH.getTranslatedName()
+                    )
+                    mc.options.keyUse.isDown = false
+                    resetState()
+                }
+            }
+
+            if (player.isUsingItem && isFoodOrDrink(player.useItem) && !eating) {
+                eating = true
+                ticks = 0
+                val useItem = player.useItem
+                useDuration = useItem.item.getUseDuration(useItem, player)
+            }
+
+            if (eating) {
+                if (ticks == 1) {
+                    NetworkUtils.sendPacketNoEvent(
+                        ServerboundPlayerActionPacket(
+                            ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND,
+                            BlockPos.ZERO,
+                            Direction.DOWN
                         )
-                        mc.options.keyUse.isDown = false
-                        resetState()
-                    }
+                    )
+                    NetworkUtils.sendPacketNoEvent(
+                        ServerboundPlayerActionPacket(
+                            ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM,
+                            BlockPos.ZERO,
+                            Direction.DOWN
+                        )
+                    )
                 }
-
-                if (player.isUsingItem && isFoodOrDrink(player.useItem) && !eating) {
-                    eating = true
+                if (ticks == 2) {
+                    val hand =
+                        if (player.usedItemHand == InteractionHand.OFF_HAND) InteractionHand.MAIN_HAND else InteractionHand.OFF_HAND
+                    connection.send(
+                        ServerboundUseItemPacket(
+                            hand,
+                            level.blockStatePredictionHandler.startPredicting().currentSequence(),
+                            RotationManager.getYaw(),
+                            RotationManager.getPitch()
+                        )
+                    )
+                }
+                if (ticks > useDuration + 3) {
+                    connection.send(
+                        ServerboundPlayerActionPacket(
+                            ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM,
+                            BlockPos.ZERO,
+                            Direction.DOWN
+                        )
+                    )
+                    mc.options.keyUse.isDown = false
                     ticks = 0
-                    val useItem = player.useItem
-                    useDuration = useItem.item.getUseDuration(useItem, player)
-                }
-
-                if (eating) {
-                    if (ticks == 1) {
-                        sendPacket(
-                            ServerboundPlayerActionPacket(
-                                ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND,
-                                BlockPos.ZERO,
-                                Direction.DOWN
-                            ),
-                            bypassEvent = true
-                        )
-                        sendPacket(
-                            ServerboundPlayerActionPacket(
-                                ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM,
-                                BlockPos.ZERO,
-                                Direction.DOWN
-                            ),
-                            bypassEvent = true
-                        )
-                    }
-                    if (ticks == 2) {
-                        val hand =
-                            if (player.usedItemHand == InteractionHand.OFF_HAND) InteractionHand.MAIN_HAND else InteractionHand.OFF_HAND
-                        sendSequenced { sequence ->
-                            ServerboundUseItemPacket(hand, sequence, RotationManager.getYaw(), RotationManager.getPitch())
-                        }
-                    }
-                    if (ticks > useDuration + 3) {
-                        sendPacket(
-                            ServerboundPlayerActionPacket(
-                                ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM,
-                                BlockPos.ZERO,
-                                Direction.DOWN
-                            )
-                        )
-                        mc.options.keyUse.isDown = false
-                        ticks = 0
-                        eating = false
-                    }
+                    eating = false
                 }
             }
         }
@@ -154,16 +155,13 @@ object NoSlowdown : Module("No Slowdown", Category.MOVEMENT) {
                 eating = false
                 ticks = 0
                 flush()
-                InteractionManager.executeInteractions {
-                    sendPacket(
-                        ServerboundPlayerActionPacket(
-                            ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND,
-                            BlockPos.ZERO,
-                            Direction.DOWN
-                        ),
-                        bypassEvent = true
+                NetworkUtils.sendPacketNoEvent(
+                    ServerboundPlayerActionPacket(
+                        ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND,
+                        BlockPos.ZERO,
+                        Direction.DOWN
                     )
-                }
+                )
             }
         }
 
@@ -188,7 +186,7 @@ object NoSlowdown : Module("No Slowdown", Category.MOVEMENT) {
     fun stop() {
         runSafe {
             mc.options.keyUse.isDown = false
-            InteractionManager.executeInteractions { releaseUse() }
+            gameMode.releaseUsingItem(player)
         }
     }
 

@@ -1,6 +1,5 @@
 package com.github.epsilon.modules.impl.combat
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
@@ -15,7 +14,7 @@ import com.github.epsilon.modules.Module
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
 
-object AutoTotem : Module("Auto Totem", Category.COMBAT, modulePriority = 2000) {
+object AutoTotem : Module("Auto Totem", Category.COMBAT) {
 
     private val strict by boolSetting("Strict", true)
     private val health by doubleSetting("Health", 16.0, 0.0..36.0, 0.5)
@@ -31,12 +30,12 @@ object AutoTotem : Module("Auto Totem", Category.COMBAT, modulePriority = 2000) 
                 return@safeEventHandler
             }
 
-            InteractionManager.recordInteractions {
-                if (shouldHoldTotem() && !player.offhandItem.`is`(Items.TOTEM_OF_UNDYING)) {
-                    val currentSlot = getItemSlot(Items.TOTEM_OF_UNDYING)
-                    if (currentSlot != -1) moveItemToOffhand(currentSlot)
-                }
+            val slot = getItemSlot(Items.TOTEM_OF_UNDYING)
+            if (slot == -1) {
+                return@safeEventHandler
             }
+
+            moveItemToOffhand(slot)
         }
     }
 

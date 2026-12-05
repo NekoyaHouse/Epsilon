@@ -1,7 +1,5 @@
 package com.github.epsilon.modules.impl.combat
 
-import com.github.epsilon.managers.CombatManager
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
@@ -39,8 +37,7 @@ import net.minecraft.world.phys.HitResult
 import java.awt.Color
 import kotlin.math.abs
 
-@CombatManager.CombatModule
-object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
+object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     private enum class Mode {
         OnePointEight,
@@ -361,19 +358,17 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
         }
 
         safeEventHandler<PlayerTickEvent.Pre> {
-            InteractionManager.recordInteractions {
-                while (attacks > 0) {
-                    attacks--
-                    if (pauseOnEat && isEating() || NoSlowdown.isWorking()) return@recordInteractions
+            while (attacks > 0) {
+                attacks--
+                if (pauseOnEat && isEating() || NoSlowdown.isWorking()) return@safeEventHandler
 
-                    val entity = getAttackEntity() ?: return@recordInteractions
+                val entity = getAttackEntity() ?: return@safeEventHandler
 
-                    attack(entity)
+                gameMode.attack(player, entity)
 
-                    if (espMode == ESPMode.Deobf) DeobfESP.markHit(entity)
+                if (espMode == ESPMode.Deobf) DeobfESP.markHit(entity)
 
-                    SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
-                }
+                SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
             }
         }
 
@@ -455,8 +450,6 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
     override fun getInfo(): String? {
         return target?.name?.string
     }
-
-    override fun isActive(): Boolean = isEnabled && target?.isAlive == true
 
     private fun NonNullContext.getAttackEntity(): Entity? {
         if (throughWalls) {

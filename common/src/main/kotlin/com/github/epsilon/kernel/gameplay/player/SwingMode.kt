@@ -1,8 +1,7 @@
 package com.github.epsilon.kernel.gameplay.player
 
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.managers.InteractionManager
-import com.github.epsilon.managers.InteractionManager.Interactions
+import net.minecraft.network.protocol.game.ServerboundPunchPacket
 import net.minecraft.world.InteractionHand
 
 enum class SwingMode {
@@ -27,26 +26,19 @@ enum class SwingMode {
      */
     None;
 
-    internal val client: Boolean get() = this == Client || this == Both
+    private fun client(): Boolean = this == Client || this == Both
 
-    internal val server: Boolean get() = this == Packet || this == Both
+    private fun server(): Boolean = this == Packet || this == Both
 
     context(nn: NonNullContext)
     fun attackSwing(hand: InteractionHand) {
-        nn.playSwing(hand, attack = true)
+        if (client()) nn.player.swing(hand, nn.player.getItemInHand(hand).attackAnimation, false)
+        if (server()) nn.connection.send(ServerboundPunchPacket.INSTANCE)
     }
 
     context(nn: NonNullContext)
     fun interactSwing(hand: InteractionHand) {
-        nn.playSwing(hand, attack = false)
-    }
-
-    private fun NonNullContext.playSwing(hand: InteractionHand, attack: Boolean) {
-        if (this is Interactions) {
-            swing(hand, this@SwingMode, attack)
-        } else {
-            InteractionManager.executeInteractions { swing(hand, this@SwingMode, attack) }
-        }
+        if (client()) nn.player.swing(hand, nn.player.getItemInHand(hand).interactAnimation, false)
     }
 
     companion object {

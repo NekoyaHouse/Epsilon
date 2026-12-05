@@ -1,6 +1,5 @@
 package com.github.epsilon.modules.impl.movement
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
@@ -16,7 +15,7 @@ import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 import net.minecraft.world.entity.ai.attributes.Attributes
 
-object Step : Module("Step", Category.MOVEMENT, modulePriority = 200) {
+object Step : Module("Step", Category.MOVEMENT) {
 
     private enum class Mode {
         Vanilla,
@@ -60,36 +59,34 @@ object Step : Module("Step", Category.MOVEMENT, modulePriority = 200) {
         }
 
         safeEventHandler<PlayerTickEvent.Pre> {
-            InteractionManager.recordInteractions {
-                if (timer && packets <= 0) {
-                    TimerManager.reset()
-                    timer = false
+            if (timer && packets <= 0) {
+                TimerManager.reset()
+                timer = false
+            }
+            val strict = mode == Mode.NCP
+            if (mode == Mode.OldNCP || strict) {
+                val stepHeight = player.y - player.yo
+                if (stepHeight <= 0.75 || stepHeight > height) {
+                    return@safeEventHandler
                 }
-                val strict = mode == Mode.NCP
-                if (mode == Mode.OldNCP || strict) {
-                    val stepHeight = player.y - player.yo
-                    if (stepHeight <= 0.75 || stepHeight > height) {
-                        return@recordInteractions
-                    }
 
-                    val offsets = getOffset(stepHeight)
-                    if (offsets != null && offsets.size > 1) {
-                        if (useTimer) {
-                            TimerManager.set(getTimer(stepHeight).toFloat())
-                            timer = true
-                            packets = 2
-                        }
-                        for (offset in offsets) {
-                            sendPacket(
-                                ServerboundMovePlayerPacket.Pos(
-                                    player.xo,
-                                    player.yo + offset,
-                                    player.zo,
-                                    false,
-                                    player.horizontalCollision
-                                )
+                val offsets = getOffset(stepHeight)
+                if (offsets != null && offsets.size > 1) {
+                    if (useTimer) {
+                        TimerManager.set(getTimer(stepHeight).toFloat())
+                        timer = true
+                        packets = 2
+                    }
+                    for (offset in offsets) {
+                        connection.send(
+                            ServerboundMovePlayerPacket.Pos(
+                                player.xo,
+                                player.yo + offset,
+                                player.zo,
+                                false,
+                                player.horizontalCollision
                             )
-                        }
+                        )
                     }
                 }
             }

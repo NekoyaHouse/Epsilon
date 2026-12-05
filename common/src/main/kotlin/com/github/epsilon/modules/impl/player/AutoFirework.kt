@@ -1,17 +1,18 @@
 package com.github.epsilon.modules.impl.player
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils.findInHotbar
-import com.github.epsilon.managers.InteractionManager.Interactions
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils.swap
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
-object AutoFirework : Module("Auto Firework", Category.PLAYER, modulePriority = 350) {
+object AutoFirework : Module("Auto Firework", Category.PLAYER) {
 
     private val activateKey by keybindSetting("Activate Key", -1)
     private val delay by intSetting("Delay", 0, 0..20, 1)
@@ -33,63 +34,61 @@ object AutoFirework : Module("Auto Firework", Category.PLAYER, modulePriority = 
         }
 
         safeEventHandler<PlayerTickEvent.Pre> {
-            InteractionManager.recordInteractions {
-                val pressed = KeybindUtils.isPressed(activateKey)
-                if (!pressed) {
-                    isKeyDown = false
+            val pressed = KeybindUtils.isPressed(activateKey)
+            if (!pressed) {
+                isKeyDown = false
+            }
+
+            if (cooldownCounter > 0) {
+                --cooldownCounter
+                return@safeEventHandler
+            }
+
+            if (pressed) {
+                if (isKeyDown && previousSelectedSlot == -1) return@safeEventHandler
+                isKeyDown = true
+
+                if (previousSelectedSlot == -1) {
+                    previousSelectedSlot = player.inventory.selectedSlot
+                    previousItem = player.mainHandItem
                 }
 
-                if (cooldownCounter > 0) {
-                    --cooldownCounter
-                    return@recordInteractions
+                val fireworkSlot = findInHotbar(Items.FIREWORK_ROCKET).slot
+                if (fireworkSlot == -1) {
+                    resetState()
+                    return@safeEventHandler
                 }
 
-                if (pressed) {
-                    if (isKeyDown && previousSelectedSlot == -1) return@recordInteractions
-                    isKeyDown = true
+                swap(fireworkSlot, false)
 
-                    if (previousSelectedSlot == -1) {
-                        previousSelectedSlot = player.inventory.selectedSlot
-                        previousItem = player.mainHandItem
-                    }
+                if (useDelayCounter < delay) {
+                    ++useDelayCounter
+                    return@safeEventHandler
+                }
 
-                    val firework = findInHotbar(Items.FIREWORK_ROCKET)
-                    if (!firework.found()) {
+                if (!hasUsedFirework) {
+                    gameMode.useItem(player, InteractionHand.MAIN_HAND)
+                    hasUsedFirework = true
+                    if (!switchBack) {
                         resetState()
-                        return@recordInteractions
                     }
+                }
 
-                    select(firework.slot, sync = false)
-
-                    if (useDelayCounter < delay) {
-                        ++useDelayCounter
-                        return@recordInteractions
-                    }
-
-                    if (!hasUsedFirework) {
-                        use(firework.getHand())
-                        hasUsedFirework = true
-                        if (!switchBack) {
-                            resetState()
-                        }
-                    }
-
-                    if (hasUsedFirework && switchBack) {
-                        handleSwitchBack()
-                    }
+                if (hasUsedFirework && switchBack) {
+                    handleSwitchBack()
                 }
             }
         }
     }
 
-    private fun Interactions.handleSwitchBack() {
+    private fun NonNullContext.handleSwitchBack() {
         if (switchDelayCounter < switchDelay) {
             ++switchDelayCounter
             return
         }
 
         if (previousSelectedSlot != -1) {
-            select(previousSelectedSlot, sync = false)
+            swap(previousSelectedSlot, false)
         }
 
         resetState()

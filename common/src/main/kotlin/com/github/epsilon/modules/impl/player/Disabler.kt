@@ -1,8 +1,9 @@
 package com.github.epsilon.modules.impl.player
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
+import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.kernel.network.NetworkUtils
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.ViaVersionComparison
@@ -33,15 +34,14 @@ object Disabler : Module("Disabler", Category.PLAYER) {
     }
 
     fun handleClickSlot(oPlayer: Player, action: Runnable) {
-        val handled = InteractionManager.executeInteractions {
+        val handled = runSafe {
             if (!isEnabled || !multiActionsC || oPlayer !== player || !player.wasSprinting) {
                 action.run()
-                return@executeInteractions true
+                return@runSafe true
             }
 
-            sendPacket(
-                ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.STOP_SPRINTING),
-                bypassEvent = true
+            NetworkUtils.sendPacketNoEvent(
+                ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.STOP_SPRINTING)
             )
             player.wasSprinting = false
 
@@ -49,9 +49,8 @@ object Disabler : Module("Disabler", Category.PLAYER) {
                 action.run()
             } finally {
                 if (player.isSprinting && !player.wasSprinting) {
-                    sendPacket(
-                        ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_SPRINTING),
-                        bypassEvent = true
+                    NetworkUtils.sendPacketNoEvent(
+                        ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_SPRINTING)
                     )
                     player.wasSprinting = true
                 }
