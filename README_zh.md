@@ -38,7 +38,6 @@
 ## 🙏 鸣谢
 
 感谢以下项目。第三方代码归属信息详见 [NOTICE](NOTICE.md)。
-- [Meteor Client](https://github.com/MeteorDevelopment/meteor-client)
 - [LeavesHack](https://github.com/MrBZBZ/LeavesHack)
 - [ThunderHack-Recode](https://github.com/Pan4ur/ThunderHack-Recode)
 

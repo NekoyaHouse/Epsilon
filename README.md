@@ -38,7 +38,6 @@ See [Lumin Graphics README](common/src/main/kotlin/com/github/epsilon/graphics/R
 ## 🙏 Credits
 
 Special thanks to the following projects. See [NOTICE](NOTICE.md) for third-party code attributions.
-- [Meteor Client](https://github.com/MeteorDevelopment/meteor-client)
 - [LeavesHack](https://github.com/MrBZBZ/LeavesHack)
 - [ThunderHack-Recode](https://github.com/Pan4ur/ThunderHack-Recode)
 

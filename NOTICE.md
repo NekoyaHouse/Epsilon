@@ -13,16 +13,6 @@ projects.
 - Fabric and NeoForge bundle msdfgen-java. Its license is in the bundled JAR and in
   `assets/epsilon/licenses/msdfgen.txt`.
 
-## Meteor Client
-
-- Repository: [MeteorDevelopment/meteor-client](https://github.com/MeteorDevelopment/meteor-client)
-- License: GNU General Public License v3.0
-- Copyright: Copyright (c) 2021 Meteor Development.
-- Used in Epsilon: ESP-related functionality.
-
-The original code has been modified and adapted for Epsilon's module,
-rendering, event, and multi-loader architecture.
-
 ## LeavesHack
 
 - Repository: [MrBZBZ/LeavesHack](https://github.com/MrBZBZ/LeavesHack)
