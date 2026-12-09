@@ -16,6 +16,7 @@ import org.joml.Vector3f
 import java.awt.Color
 
 object SkeletonRenderer {
+    private const val DEBUG_LINE_DISTANCE = 32.0
 
     fun render(player: AbstractClientPlayer, color: Color, lineWidth: Float) {
         val dispatcher = mc.entityRenderDispatcher
@@ -89,6 +90,4 @@ object SkeletonRenderer {
             Render3DScheduler.addLine(from, to, color, lineWidth)
         }
     }
-
-    private const val DEBUG_LINE_DISTANCE = 64.0
 }
