@@ -205,13 +205,13 @@ class ClientSettingTextField(private val maxLength: Int) {
  */
 fun UiScope.ClientSettingTextField(
     field: ClientSettingTextField, mouseX: Int, mouseY: Int,
-    placeholder: String, textScale: Float, trailingHint: String?,
+    placeholder: String, fontSize: Float, trailingHint: String?,
 ) {
     val hovered = origin.contains(mouseX.toDouble(), mouseY.toDouble())
     animate(field.hoverAnimation, hovered)
     val focusProgress = animate(field.focusAnimation, field.focused)
     val textInset = 10.0f
-    val textHeight = metrics.textHeight(textScale)
+    val textHeight = metrics.textHeight(fontSize)
     val textX = textInset
     val textY = (height - textHeight) / 2.0f
 
@@ -222,19 +222,19 @@ fun UiScope.ClientSettingTextField(
     Input(
         UiRect(0.0f, 0.0f, width, height), field.focused, if (hovered) 0.6f else 0.0f,
         focusProgress, MD3Theme.PRIMARY, 1.0f,
-        textInset, display, textScale, textColor,
+        textInset, display, fontSize, textColor,
         null, null,
         if (field.focused) minOf(field.cursor, field.text.length) else null,
         if (field.focused) MD3Theme.TEXT_PRIMARY else null,
         if (showTrailing) trailingHint else null,
-        0.56f,
+        5.9f,
         if (showTrailing) MD3Theme.TEXT_MUTED else null
     )
 
     if (field.focused) {
         val safeCursor = minOf(field.cursor, field.text.length)
         // IME 光标位置需要绝对坐标：行局部坐标加回作用域原点
-        val caretX = origin.x + textX + metrics.textWidth(field.text.substring(0, safeCursor), textScale)
+        val caretX = origin.x + textX + metrics.textWidth(field.text.substring(0, safeCursor), fontSize)
         IMEFocusHelper.updateCursorPos(caretX, origin.y + textY)
     }
 }

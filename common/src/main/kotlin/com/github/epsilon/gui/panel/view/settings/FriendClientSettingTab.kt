@@ -132,13 +132,13 @@ class FriendClientSettingTab(
                 }
 
                 if (friends.isEmpty()) {
-                    val hintScale = 0.58f
+                    val hintFontSize = 6.2f
                     val hint = EpsilonTranslations.Gui.FRIEND_EMPTY.getTranslatedName()
-                    val hintWidth = metrics.textWidth(hint, hintScale)
+                    val hintWidth = metrics.textWidth(hint, hintFontSize)
                     val hintX = (listViewport.width - hintWidth) / 2.0f
                     val hintY = state.getFriendScroll() + listViewport.height / 2.0f -
-                            metrics.textHeight(hintScale) / 2.0f
-                    Text(hint, hintX, hintY, hintScale, MD3Theme.TEXT_MUTED)
+                            metrics.textHeight(hintFontSize) / 2.0f
+                    Text(hint, hintX, hintY, hintFontSize, MD3Theme.TEXT_MUTED)
                 }
             }
         }
@@ -250,23 +250,23 @@ class FriendClientSettingTab(
         val avatarY = (bounds.height - avatarSize) / 2.0f
         RoundRect(avatarX, avatarY, avatarSize, avatarSize, avatarSize / 2.0f, MD3Theme.SECONDARY_CONTAINER)
         val initial = if (name.isEmpty()) "?" else name.substring(0, 1).uppercase()
-        val initialScale = 0.54f
-        val initialWidth = metrics.textWidth(initial, initialScale)
-        val initialHeight = metrics.textHeight(initialScale)
+        val initialFontSize = 5.7f
+        val initialWidth = metrics.textWidth(initial, initialFontSize)
+        val initialHeight = metrics.textHeight(initialFontSize)
         Text(
             initial,
             avatarX + (avatarSize - initialWidth) / 2.0f,
             avatarY + (avatarSize - initialHeight) / 2.0f,
-            initialScale,
+            initialFontSize,
             MD3Theme.ON_SECONDARY_CONTAINER
         )
 
-        val nameScale = 0.66f
+        val nameFontSize = 7.0f
         val nameX = avatarX + avatarSize + 8.0f
-        val nameY = (bounds.height - metrics.textHeight(nameScale)) / 2.0f
-        Text(name, nameX, nameY, nameScale, MD3Theme.TEXT_PRIMARY)
+        val nameY = (bounds.height - metrics.textHeight(nameFontSize)) / 2.0f
+        Text(name, nameX, nameY, nameFontSize, MD3Theme.TEXT_PRIMARY)
 
-        IconButton(removeBounds.relativeTo(bounds), "✕", 0.50f, MD3Theme.ERROR, removeHoverProgress)
+        IconButton(removeBounds.relativeTo(bounds), "✕", 5.3f, MD3Theme.ERROR, removeHoverProgress)
     }
 
     private fun getListViewport(bounds: UiRect): UiRect {
@@ -316,7 +316,7 @@ class FriendClientSettingTab(
         private const val FRIEND_ROW_HEIGHT = 30.0f
         private const val FRIEND_INPUT_HEIGHT = 28.0f
         private const val FRIEND_INPUT_BOTTOM_MARGIN = 4.0f
-        private const val FRIEND_INPUT_FIELD_SCALE = 0.8f
+        private const val FRIEND_INPUT_FIELD_SCALE = 8.5f
         private const val MAX_FRIEND_NAME_LENGTH = 32
 
     }

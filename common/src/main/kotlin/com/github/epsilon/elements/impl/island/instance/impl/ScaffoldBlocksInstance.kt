@@ -208,7 +208,7 @@ class ScaffoldBlocksInstance(
         private const val GAP = 6f
         private const val RING_SIZE = 26f
         private const val RING_STROKE = 2.5f
-        private const val TEXT_SCALE = 0.78f
+        private const val TEXT_SCALE = 8.3f
         private const val DIGIT_ROLL_STEP = 9f
         private const val SPIN_DEGREES_PER_SECOND = 240f
 

@@ -11,6 +11,7 @@ import java.util.concurrent.CompletionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.roundToInt
 
 class TtfFontLoader : IFontLoader {
 
@@ -20,10 +21,10 @@ class TtfFontLoader : IFontLoader {
 
     // ASCII 是 GUI/HUD 文本的主路径，用数组避免 Character 装箱和 HashMap 查找。
     private val asciiGlyphMap = arrayOfNulls<GlyphDescriptor>(ASCII_LIMIT)
-    private val asciiAdvanceMap = IntArray(ASCII_LIMIT)
+    private val asciiAdvanceMap = FloatArray(ASCII_LIMIT) { Float.NaN }
     private val asciiPendingGlyphs = BooleanArray(ASCII_LIMIT)
     private val glyphMap = HashMap<Int, GlyphDescriptor>()
-    private val advanceMap = HashMap<Int, Int>()
+    private val advanceMap = HashMap<Int, Float>()
     private val pendingGlyphs = HashMap<Int, CompletableFuture<TtfGlyph>>()
     private val deferredReadyGlyphs = LinkedHashSet<Int>()
     private val atlases = ArrayList<TtfGlyphAtlas>()
@@ -43,13 +44,11 @@ class TtfFontLoader : IFontLoader {
     private var atlasRevision = 0L
 
     constructor(ttfFile: Identifier) {
-        this.fontFile = TtfFontFile(ttfFile, FONT_PIXEL_HEIGHT + MSDF_PADDING * 2, MSDF_PADDING)
-        asciiAdvanceMap.fill(ADVANCE_UNSET)
+        this.fontFile = TtfFontFile(ttfFile, ATLAS_EM_SIZE, MSDF_PADDING)
     }
 
     constructor(ttfFile: Path) {
-        this.fontFile = TtfFontFile(ttfFile, FONT_PIXEL_HEIGHT + MSDF_PADDING * 2, MSDF_PADDING)
-        asciiAdvanceMap.fill(ADVANCE_UNSET)
+        this.fontFile = TtfFontFile(ttfFile, ATLAS_EM_SIZE, MSDF_PADDING)
     }
 
     fun getRenderScale(): Float {
@@ -92,11 +91,11 @@ class TtfFontLoader : IFontLoader {
         appendGlyph(codepoint, glyph)
     }
 
-    fun getAdvance(ch: Char): Int {
+    fun getAdvance(ch: Char): Float {
         return getAdvance(ch.code)
     }
 
-    fun getAdvance(codepoint: Int): Int {
+    fun getAdvance(codepoint: Int): Float {
         val glyph = getGlyph(codepoint)
         if (glyph != null) {
             return glyph.advance
@@ -104,7 +103,7 @@ class TtfFontLoader : IFontLoader {
 
         if (isAscii(codepoint)) {
             var advance = asciiAdvanceMap[codepoint]
-            if (advance != ADVANCE_UNSET) {
+            if (!advance.isNaN()) {
                 return advance
             }
 
@@ -267,7 +266,7 @@ class TtfFontLoader : IFontLoader {
         val advance = getAdvance(codepoint)
         return GlyphDescriptor(
             fallbackAtlas!!, fallbackUv!!, fallbackWidth, fallbackHeight,
-            (advance - fallbackWidth).floorDiv(2), fallbackYOffset, advance
+            ((advance - fallbackWidth) * 0.5f).roundToInt(), fallbackYOffset, advance
         )
     }
 
@@ -335,7 +334,7 @@ class TtfFontLoader : IFontLoader {
         glyphMap.clear()
         advanceMap.clear()
         asciiGlyphMap.fill(null)
-        asciiAdvanceMap.fill(ADVANCE_UNSET)
+        asciiAdvanceMap.fill(Float.NaN)
         asciiPendingGlyphs.fill(false)
         fallbackAtlas = null
         fallbackUv = null
@@ -414,9 +413,8 @@ class TtfFontLoader : IFontLoader {
     companion object {
 
         private const val ASCII_LIMIT = 128
-        private const val FONT_PIXEL_HEIGHT = 40
+        private const val ATLAS_EM_SIZE = 32.0f
         private const val MSDF_PADDING = 16
-        private const val ADVANCE_UNSET = Int.MIN_VALUE
         private const val DEFAULT_MAX_GLYPH_UPLOADS_PER_FRAME = 8
         private val WORKER_ID = AtomicInteger()
         private val GLYPH_WORKER: ExecutorService = Executors.newSingleThreadExecutor { runnable ->

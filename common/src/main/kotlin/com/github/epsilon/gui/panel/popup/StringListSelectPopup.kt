@@ -92,13 +92,14 @@ class StringListSelectPopup(
                 MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_LOW, 255)
             )
 
-            val titleY = centeredTextY(6.0f, TITLE_HEIGHT, 0.68f)
-            val summaryScale = 0.52f
+            val titleFontSize = 7.2f
+            val titleY = centeredTextY(6.0f, TITLE_HEIGHT, titleFontSize)
+            val summaryFontSize = 5.5f
             val summary = setting.value.size.toString() + EpsilonTranslations.Gui.LIST_ENTRIES.getTranslatedName()
-            Text(setting.displayName, PADDING, titleY, 0.68f, MD3Theme.TEXT_PRIMARY)
+            Text(setting.displayName, PADDING, titleY, titleFontSize, MD3Theme.TEXT_PRIMARY)
             Text(
-                summary, animatedBounds.width - PADDING - metrics.textWidth(summary, summaryScale),
-                centeredTextY(6.0f, TITLE_HEIGHT, summaryScale), summaryScale, MD3Theme.TEXT_MUTED
+                summary, animatedBounds.width - PADDING - metrics.textWidth(summary, summaryFontSize),
+                centeredTextY(6.0f, TITLE_HEIGHT, summaryFontSize), summaryFontSize, MD3Theme.TEXT_MUTED
             )
 
             val placeholder =
@@ -115,7 +116,7 @@ class StringListSelectPopup(
                 Input(
                     UiRect(0.0f, 0.0f, localInputBounds.width, localInputBounds.height), inputFocused, 1.0f,
                     0.0f, Color(0, 0, 0, 0), 0.0f,
-                    8.0f, placeholder, 0.54f,
+                    8.0f, placeholder, 5.7f,
                     if (input.isEmpty()) MD3Theme.TEXT_MUTED else MD3Theme.TEXT_PRIMARY,
                     null, null,
                     if (inputFocused) input.length else null, MD3Theme.PRIMARY, null, 0.0f, null
@@ -228,7 +229,8 @@ class StringListSelectPopup(
 
             val bgHover = if (hovered) 0.45f else 0.0f
             val actionAreaWidth = ACTION_WIDTH * 3.0f + ACTION_GAP * 2.0f
-            val display = trim(entry, 0.50f, rowBounds.width - actionAreaWidth - 14.0f)
+            val itemFontSize = 5.3f
+            val display = trim(entry, itemFontSize, rowBounds.width - actionAreaWidth - 14.0f)
             val localRowBounds = rowBounds.relativeTo(origin)
             // 逐项缓存：只有悬停/排序状态或行位置变化的行才重新捕获节点。
 
@@ -239,7 +241,7 @@ class StringListSelectPopup(
                         MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, bgHover)
                     )
                     Text(
-                        display, 6.0f, centeredTextY(0.0f, rowBounds.height, 0.50f), 0.50f,
+                        display, 6.0f, centeredTextY(0.0f, rowBounds.height, itemFontSize), itemFontSize,
                         MD3Theme.ON_SECONDARY_CONTAINER
                     )
                     Interaction("up", upBounds.relativeTo(rowBounds), enabled = canMoveUp) {
@@ -265,7 +267,7 @@ class StringListSelectPopup(
     }
 
     private fun UiScope.drawAction(bounds: UiRect, label: String, enabled: Boolean, hovered: Boolean) {
-        val textScale = 0.50f
+        val fontSize = 5.3f
         if (enabled && hovered) {
             RoundRect(
                 bounds.x, bounds.y, bounds.width, bounds.height, 4.0f,
@@ -274,9 +276,9 @@ class StringListSelectPopup(
         }
         Text(
             label,
-            bounds.x + (bounds.width - metrics.textWidth(label, textScale)) / 2.0f,
-            centeredTextY(bounds.y, bounds.height, textScale),
-            textScale,
+            bounds.x + (bounds.width - metrics.textWidth(label, fontSize)) / 2.0f,
+            centeredTextY(bounds.y, bounds.height, fontSize),
+            fontSize,
             if (enabled) MD3Theme.ON_SECONDARY_CONTAINER else MD3Theme.withAlpha(MD3Theme.ON_SECONDARY_CONTAINER, 80)
         )
     }
@@ -335,14 +337,20 @@ class StringListSelectPopup(
         }
     }
 
-    private fun trim(value: String?, scale: Float, maxWidth: Float): String {
-        if (value.isNullOrEmpty()) return ""
-        val maxChars = maxOf(3, (maxWidth / (5.0f * scale)).toInt())
-        return if (value.length <= maxChars) value else value.substring(0, maxOf(0, maxChars - 3)) + "..."
+    private fun UiScope.trim(value: String?, fontSize: Float, maxWidth: Float): String {
+        if (value.isNullOrEmpty() || maxWidth <= 0.0f) return ""
+        if (metrics.textWidth(value, fontSize) <= maxWidth) return value
+        val ellipsis = "..."
+        if (metrics.textWidth(ellipsis, fontSize) >= maxWidth) return ellipsis
+        for (length in value.length - 1 downTo 0) {
+            val candidate = value.substring(0, length) + ellipsis
+            if (metrics.textWidth(candidate, fontSize) <= maxWidth) return candidate
+        }
+        return ellipsis
     }
 
-    private fun UiScope.centeredTextY(boxY: Float, boxHeight: Float, scale: Float): Float {
-        return boxY + (boxHeight - metrics.textHeight(scale)) * 0.5f
+    private fun UiScope.centeredTextY(boxY: Float, boxHeight: Float, fontSize: Float): Float {
+        return boxY + (boxHeight - metrics.textHeight(fontSize)) * 0.5f
     }
 
     override fun close() {

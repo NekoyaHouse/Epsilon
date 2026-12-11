@@ -509,16 +509,18 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val restingMenuX = layoutWidth - rightMargin - menuWidth - menuCenterCorrectionX
         val menuX = restingMenuX + exit * 34.1f * scale
         val titleCenterX = restingMenuX + menuWidth * 0.53f
-        val titleScale = 8.6025f * scale
+        val titleBlurBase = 8.6025f * scale
+        val titleFontSize = 89.3f * scale
         val metrics = scene.scheduler().textMetrics()
-        val titleWidth = metrics.getWidth(clientName, titleScale, StaticFontLoader.CINZEL_DECORATIVE)
-        val titleHeight = metrics.getHeight(titleScale, StaticFontLoader.CINZEL_DECORATIVE)
+        val titleWidth = metrics.getWidth(clientName, titleFontSize, StaticFontLoader.CINZEL_DECORATIVE)
+        val titleHeight = metrics.getHeight(titleFontSize, StaticFontLoader.CINZEL_DECORATIVE)
         val titleX = titleCenterX - titleWidth * 0.5f + (1.0f - titleProgress) * 18.6f * scale + exit * 27.9f * scale
         val titleBaseY = maxOf(37.2f * scale, layoutHeight * 0.095f)
         val titleY = titleBaseY + (1.0f - titleProgress) * 4.65f * scale
-        val subtitleScale = 1.705f * scale
+        val subtitleBlurBase = 1.705f * scale
+        val subtitleFontSize = 18.1f * scale
         val subtitle = "COLUMBINA / " + Constants.VERSION
-        val subtitleWidth = metrics.getWidth(subtitle, subtitleScale)
+        val subtitleWidth = metrics.getWidth(subtitle, subtitleFontSize)
         val subtitleX =
             titleCenterX - subtitleWidth * 0.5f + (1.0f - subtitleProgress) * 18.6f * scale + exit * 27.9f * scale
         val subtitleBaseY = titleBaseY + titleHeight - 6.2f * scale
@@ -566,18 +568,18 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
 
                     content.layer(MenuZ.Glow) { layer ->
                         layer.blurredText(
-                            clientName, titleX, titleY, titleScale, titleOuterGlow, titleScale * 2.0f, 3,
+                            clientName, titleX, titleY, titleFontSize, titleOuterGlow, titleBlurBase * 2.0f, 3,
                             StaticFontLoader.CINZEL_DECORATIVE
                         )
                         layer.blurredText(
-                            clientName, titleX, titleY, titleScale, titleInnerGlow, titleScale * 0.90f, 4,
+                            clientName, titleX, titleY, titleFontSize, titleInnerGlow, titleBlurBase * 0.90f, 4,
                             StaticFontLoader.CINZEL_DECORATIVE
                         )
                         layer.gradientText(
                             clientName,
                             titleX,
                             titleY,
-                            titleScale,
+                            titleFontSize,
                             titleStart,
                             titleEnd,
                             StaticFontLoader.CINZEL_DECORATIVE
@@ -586,12 +588,12 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                             subtitle,
                             subtitleX,
                             subtitleY,
-                            subtitleScale,
-                            subtitleScale * 1.25f,
+                            subtitleFontSize,
+                            subtitleBlurBase * 1.25f,
                             2,
                             subtitleGlow
                         )
-                        layer.gradientText(subtitle, subtitleX, subtitleY, subtitleScale, subtitleStart, subtitleEnd)
+                        layer.gradientText(subtitle, subtitleX, subtitleY, subtitleFontSize, subtitleStart, subtitleEnd)
                     }
 
                     for (index in entries.indices) {
@@ -646,24 +648,26 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                             applyAlpha(Color(191, 215, 247), itemVisibility * 0.56f), hover
                         )
                         val numberShadow = applyAlpha(Color(3, 7, 20), itemVisibility * (0.30f + hover * 0.06f))
-                        val labelScale = (2.976f + hover * 0.124f) * scale
-                        val textHeight = metrics.getHeight(labelScale)
+                        val labelBlurBase = (2.976f + hover * 0.124f) * scale
+                        val labelFontSize = (31.6f + hover * 1.3f) * scale
+                        val textHeight = metrics.getHeight(labelFontSize)
                         val textY = rowY + (rowHeight - textHeight) * 0.5f
-                        val numberScale = (1.829f + hover * 0.0775f) * scale
-                        val numberHeight = metrics.getHeight(numberScale)
+                        val numberBlurBase = (1.829f + hover * 0.0775f) * scale
+                        val numberFontSize = (19.4f + hover * 0.8f) * scale
+                        val numberHeight = metrics.getHeight(numberFontSize)
                         val numberY = rowY + (rowHeight - numberHeight) * 0.5f
                         val numberShadowBlur = 4.65f * scale
 
                         val numberLabel = "0" + (index + 1)
                         val labelText = localizedTitle(entry.title)
                         val labelX = animatedRowX + 46.5f * scale
-                        val labelWidth = metrics.getWidth(labelText, labelScale)
+                        val labelWidth = metrics.getWidth(labelText, labelFontSize)
                         content.layer(MenuZ.Glow) { layer ->
                             layer.blurredText(
                                 numberLabel,
                                 animatedRowX,
                                 numberY + 1.55f * scale,
-                                numberScale,
+                                numberFontSize,
                                 numberShadowBlur,
                                 1,
                                 numberShadow
@@ -672,14 +676,29 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                                 numberLabel,
                                 animatedRowX,
                                 numberY,
-                                numberScale,
-                                numberScale * 0.85f,
+                                numberFontSize,
+                                numberBlurBase * 0.85f,
                                 1,
                                 numberGlow
                             )
-                            layer.gradientText(numberLabel, animatedRowX, numberY, numberScale, numberStart, numberEnd)
-                            layer.blurredText(labelText, labelX, textY, labelScale, labelScale * 1.35f, 1, labelGlow)
-                            layer.gradientText(labelText, labelX, textY, labelScale, labelStart, labelEnd)
+                            layer.gradientText(
+                                numberLabel,
+                                animatedRowX,
+                                numberY,
+                                numberFontSize,
+                                numberStart,
+                                numberEnd
+                            )
+                            layer.blurredText(
+                                labelText,
+                                labelX,
+                                textY,
+                                labelFontSize,
+                                labelBlurBase * 1.35f,
+                                1,
+                                labelGlow
+                            )
+                            layer.gradientText(labelText, labelX, textY, labelFontSize, labelStart, labelEnd)
                             if (hover > 0.001f) {
                                 layer.roundRect(
                                     labelX, rowY + rowHeight - 2.3f * scale,
@@ -694,13 +713,14 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                     val footerY = layoutHeight - maxOf(27.9f * scale, layoutHeight * 0.045f)
                     val user = this.minecraft.user.name
                     content.layer(MenuZ.Glow) { layer ->
-                        val userWidth = metrics.getWidth(user, 1.55f * scale)
+                        val userFontSize = 16.4f * scale
+                        val userWidth = metrics.getWidth(user, userFontSize)
                         val userX = layoutWidth - rightMargin - userWidth + 50.0f * scale - menuCenterCorrectionX
                         layer.blurredText(
-                            user, userX, footerY - 6.2f * scale, 1.55f * scale, 3.1f * scale, 2,
+                            user, userX, footerY - 6.2f * scale, userFontSize, 3.1f * scale, 2,
                             applyAlpha(secondary, 0.42f)
                         )
-                        layer.text(user, userX, footerY - 6.2f * scale, 1.55f * scale, secondary)
+                        layer.text(user, userX, footerY - 6.2f * scale, userFontSize, secondary)
                     }
                 }
             }
@@ -729,8 +749,8 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val logoScale = 1.5f
         val titleX = maxOf(18.6f * scale, layoutWidth / 15.0f)
         val titleY = maxOf(12.4f * scale, titleX * 0.5f)
-        val titleScale = 3.658f * logoScale * scale
-        val subtitleScale = 0.961f * logoScale * scale
+        val titleFontSize = 43.3f * logoScale * scale
+        val subtitleFontSize = 10.2f * logoScale * scale
         val titleSubtitleGap = 18.6f * logoScale * scale
         val titleAccentGap = 9.3f * logoScale * scale
         val titleAccentWidth = 105.4f * logoScale * scale
@@ -744,7 +764,7 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val subtitle = Constants.VERSION
 
         val metrics = scene.scheduler().textMetrics()
-        val titleHeight = metrics.getHeight(titleScale, StaticFontLoader.JURA_LIGHT)
+        val titleHeight = metrics.getHeight(titleFontSize, StaticFontLoader.JURA_LIGHT)
         val subtitleY = titleY + titleHeight + titleSubtitleGap
 
         // Classic 菜单入口在左下角纵向排列：文字在上、横条在下，与标题左对齐。
@@ -756,8 +776,8 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val buttonHitPaddingTop = 12.4f * scale
         val buttonRevealDistance = 34.1f * scale
         val buttonHoverShiftX = 6.2f * scale
-        val preferredButtonTextScale = 2.55f * scale
-        val buttonTextHeight = metrics.getHeight(preferredButtonTextScale)
+        val preferredButtonFontSize = 27.0f * scale
+        val buttonTextHeight = metrics.getHeight(preferredButtonFontSize)
         val buttonTextToLineGap = 5.0f * scale
         val buttonListHeight = maxOf(0, entries.size - 1) * buttonStride +
                 buttonTextHeight + buttonTextToLineGap + buttonLineHeight
@@ -795,8 +815,8 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                         )
                     }
                     content.layer(MenuZ.Content) { layer ->
-                        layer.text(title, titleX, titleY, titleScale, titleColor, StaticFontLoader.JURA_LIGHT)
-                        layer.text(subtitle, titleX, subtitleY, subtitleScale, subtitleColor)
+                        layer.text(title, titleX, titleY, titleFontSize, titleColor, StaticFontLoader.JURA_LIGHT)
+                        layer.text(subtitle, titleX, subtitleY, subtitleFontSize, subtitleColor)
                     }
                     for (index in entries.indices) {
                         val entry = entries[index]
@@ -849,18 +869,18 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                         }
 
                         val label = localizedTitle(entry.title)
-                        val labelWidth = metrics.getWidth(label, preferredButtonTextScale)
-                        val buttonTextScale = if (labelWidth > buttonWidth && labelWidth > 0.0f) {
-                            preferredButtonTextScale * buttonWidth / labelWidth
+                        val labelWidth = metrics.getWidth(label, preferredButtonFontSize)
+                        val buttonFontSize = if (labelWidth > buttonWidth && labelWidth > 0.0f) {
+                            preferredButtonFontSize * buttonWidth / labelWidth
                         } else {
-                            preferredButtonTextScale
+                            preferredButtonFontSize
                         }
                         content.layer(MenuZ.Content) { layer ->
                             layer.text(
                                 label,
                                 hoveredX,
                                 buttonY,
-                                buttonTextScale,
+                                buttonFontSize,
                                 labelColor
                             )
                         }
@@ -1078,20 +1098,20 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val contentInset = 20.15f * scale
         val maxBubbleWidth = (348.75f * scale).coerceIn(161.2f * scale, width * 0.44f)
         val availableTextWidth = maxOf(1.0f, maxBubbleWidth - contentInset * 2.0f)
-        val nameScale = 0.961f * scale
-        val messageScale = fitTextScale(farewell, 1.054f * scale, availableTextWidth)
+        val nameFontSize = 11.4f * scale
+        val messageFontSize = fitFontSize(farewell, 11.2f * scale, availableTextWidth)
         val bubbleWidth = minOf(
             maxBubbleWidth,
             maxOf(
-                metrics.getWidth(name, nameScale, StaticFontLoader.JURA_LIGHT),
-                metrics.getWidth(farewell, messageScale)
+                metrics.getWidth(name, nameFontSize, StaticFontLoader.JURA_LIGHT),
+                metrics.getWidth(farewell, messageFontSize)
             ) + contentInset * 2.0f
         )
         val topPadding = 11.625f * scale
         val rowGap = 3.875f * scale
         val bottomPadding = 13.95f * scale
-        val nameHeight = metrics.getHeight(nameScale, StaticFontLoader.JURA_LIGHT)
-        val messageHeight = metrics.getHeight(messageScale)
+        val nameHeight = metrics.getHeight(nameFontSize, StaticFontLoader.JURA_LIGHT)
+        val messageHeight = metrics.getHeight(messageFontSize)
         val bubbleHeight = topPadding + nameHeight + rowGap + messageHeight + bottomPadding
         val bubbleX = (imageX - bubbleWidth * 0.72f).coerceIn(18.6f * scale, width - bubbleWidth - 18.6f * scale)
         val bubbleY = imageY + imageHeight * 0.22f + (1.0f - bubbleIn) * 18.6f * scale
@@ -1128,8 +1148,8 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
             )
         }
         scope.layer(ReisaZ.BubbleText) { layer ->
-            layer.text(name, textX, nameY, nameScale, nameColor, StaticFontLoader.JURA_LIGHT)
-            layer.text(farewell, textX, messageY, messageScale, textColor)
+            layer.text(name, textX, nameY, nameFontSize, nameColor, StaticFontLoader.JURA_LIGHT)
+            layer.text(farewell, textX, messageY, messageFontSize, textColor)
         }
     }
 
@@ -1343,17 +1363,17 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val maxBubbleWidth = (317.75f * scale).coerceIn(148.8f * scale, width * 0.40f)
         val minBubbleWidth = minOf(224.75f * scale, maxBubbleWidth)
         val availableTextWidth = maxOf(1.0f, maxBubbleWidth - contentInset * 2.0f)
-        val nameScale = 0.961f * scale
-        val messageScale = fitTextScale(greeting, 1.054f * scale, availableTextWidth)
-        val nameWidth = metrics.getWidth(name, nameScale, StaticFontLoader.JURA_LIGHT)
-        val messageWidth = metrics.getWidth(greeting, messageScale)
+        val nameFontSize = 11.4f * scale
+        val messageFontSize = fitFontSize(greeting, 11.2f * scale, availableTextWidth)
+        val nameWidth = metrics.getWidth(name, nameFontSize, StaticFontLoader.JURA_LIGHT)
+        val messageWidth = metrics.getWidth(greeting, messageFontSize)
         val bubbleWidth =
             (maxOf(nameWidth, messageWidth) + contentInset * 2.0f).coerceIn(minBubbleWidth, maxBubbleWidth)
         val topPadding = 11.625f * scale
         val rowGap = 3.875f * scale
         val bottomPadding = 12.4f * scale
-        val nameHeight = metrics.getHeight(nameScale, StaticFontLoader.JURA_LIGHT)
-        val messageHeight = metrics.getHeight(messageScale)
+        val nameHeight = metrics.getHeight(nameFontSize, StaticFontLoader.JURA_LIGHT)
+        val messageHeight = metrics.getHeight(messageFontSize)
         val bubbleHeight = topPadding + nameHeight + rowGap + messageHeight + bottomPadding
         val bubbleX = (imageX - bubbleWidth * 0.72f).coerceIn(18.6f * scale, width - bubbleWidth - 18.6f * scale)
         val bubbleY = imageY + imageHeight * 0.23f + (1.0f - bubbleIn) * 18.6f * scale - bubbleExit * 15.5f * scale
@@ -1384,14 +1404,14 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
             )
         }
         scope.layer(ReisaZ.BubbleText) { layer ->
-            layer.text(name, textX, nameY, nameScale, nameColor, StaticFontLoader.JURA_LIGHT)
-            layer.text(greeting, textX, messageY, messageScale, textColor)
+            layer.text(name, textX, nameY, nameFontSize, nameColor, StaticFontLoader.JURA_LIGHT)
+            layer.text(greeting, textX, messageY, messageFontSize, textColor)
         }
     }
 
-    private fun fitTextScale(text: String, preferredScale: Float, maxWidth: Float): Float {
-        val textWidth = scene.scheduler().textMetrics().getWidth(text, preferredScale)
-        return if (textWidth > maxWidth && textWidth > 0.0f) preferredScale * maxWidth / textWidth else preferredScale
+    private fun fitFontSize(text: String, preferredFontSize: Float, maxWidth: Float): Float {
+        val textWidth = scene.scheduler().textMetrics().getWidth(text, preferredFontSize)
+        return if (textWidth > maxWidth && textWidth > 0.0f) preferredFontSize * maxWidth / textWidth else preferredFontSize
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {

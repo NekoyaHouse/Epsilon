@@ -195,21 +195,21 @@ internal class CanvasItemAtlas(private val metrics: TextRenderer) : AutoCloseabl
         }
         if (stack.count != 1 || item.countText != null) {
             val text = item.countText ?: stack.count.toString()
-            val textScale = size * 0.6f
-            val width = metrics.getWidth(text, textScale)
+            val fontSize = size * 6.4f
+            val width = metrics.getWidth(text, fontSize)
             val x = item.bounds.x + 17f * size - width
             val y = item.bounds.y + 9f * size
-            val bounds = Render2DBounds.of(x, y, width, metrics.getHeight(textScale))
+            val bounds = Render2DBounds.of(x, y, width, metrics.getHeight(fontSize))
             output.add(
                 Render2DCommand.Text(
                     item.layer, item.sequence, bounds.copy(x = x + size, y = y + size), item.scissor,
-                    text, x + size, y + size, textScale, Color(0, 0, 0, item.color.alpha), null, 0f, 0f, 0f
+                    text, x + size, y + size, fontSize, Color(0, 0, 0, item.color.alpha), null, 0f, 0f, 0f
                 )
             )
             output.add(
                 Render2DCommand.Text(
                     item.layer, item.sequence, bounds, item.scissor,
-                    text, x, y, textScale, item.color, null, 0f, 0f, 0f
+                    text, x, y, fontSize, item.color, null, 0f, 0f, 0f
                 )
             )
         }

@@ -20,18 +20,18 @@ object DropdownTheme {
     const val GROUP_CARD_RADIUS = 8.0f
     const val GROUP_CARD_MIN_WIDTH = 42.0f
     const val GROUP_DEPTH_LIMIT = 3
-    const val GROUP_HEADER_TEXT_SCALE = 0.52f
+    const val GROUP_HEADER_TEXT_SCALE = 5.5f
     const val GROUP_COUNT_CHIP_HEIGHT = 11.0f
     const val GROUP_COUNT_CHIP_PADDING = 6.0f
-    const val GROUP_COUNT_TEXT_SCALE = 0.42f
+    const val GROUP_COUNT_TEXT_SCALE = 4.5f
 
     const val MODULE_HEIGHT = 19.0f
     const val MODULE_PADDING_X = 7.0f
-    const val MODULE_TEXT_SCALE = 0.7f
+    const val MODULE_TEXT_SCALE = 7.4f
 
     const val SETTING_PADDING_X = 6.0f
     const val SETTING_HEIGHT = 16.0f
-    const val SETTING_TEXT_SCALE = 0.65f
+    const val SETTING_TEXT_SCALE = 6.9f
     const val SETTING_GAP = 3.0f
     const val SETTING_INDENT = 5.0f
 
@@ -61,8 +61,8 @@ object DropdownTheme {
     const val ANIM_EXPAND = 220L
     const val ANIM_GROUP = 180L
 
-    const val HEADER_TEXT_SCALE = 0.82f
-    const val HEADER_ICON_SCALE = 0.86f
+    const val HEADER_TEXT_SCALE = 8.7f
+    const val HEADER_ICON_SCALE = 10.0f
 
     fun panelBackground(): Color {
         return MD3Theme.SURFACE_CONTAINER

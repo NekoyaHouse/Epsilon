@@ -259,7 +259,7 @@ class IntSettingRow(private val intSetting: IntSetting) : SettingRow<IntSetting>
 
     companion object {
 
-        private const val FIELD_TEXT_SCALE = 0.60f
+        private const val FIELD_TEXT_SCALE = 6.4f
         private const val FIELD_TEXT_PADDING = 5.0f
 
     }
@@ -272,8 +272,8 @@ class IntSettingRow(private val intSetting: IntSetting) : SettingRow<IntSetting>
 fun UiScope.IntSettingRow(row: IntSettingRow, hoverProgress: Float) {
     val setting = row.getSetting()
     row.textMetrics = metrics
-    val labelScale = 0.68f
-    val labelY = (height - metrics.textHeight(labelScale)) / 2.0f
+    val labelFontSize = 7.2f
+    val labelY = (height - metrics.textHeight(labelFontSize)) / 2.0f
     row.hoverAnimation.run(if (row.isDragging()) 1.0f else hoverProgress)
     row.pressAnimation.run(if (row.isDragging()) 1.0f else 0.0f)
     row.indicatorAnimation.run(if (row.isDragging() || hoverProgress > 0.01f) 1.0f else 0.0f)
@@ -283,7 +283,7 @@ fun UiScope.IntSettingRow(row: IntSettingRow, hoverProgress: Float) {
     val indicatorProgress = row.indicatorAnimation.value
 
     RowSurface(animatedHover)
-    Text(setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelScale, MD3Theme.TEXT_PRIMARY)
+    Text(setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelFontSize, MD3Theme.TEXT_PRIMARY)
 
     val trackBounds = row.localTrackBounds(width)
     val fieldBounds = row.localFieldBounds(width)
@@ -303,8 +303,8 @@ fun UiScope.IntSettingRow(row: IntSettingRow, hoverProgress: Float) {
 
     if (indicatorProgress > 0.01f) {
         val label = row.formatValue()
-        val textScale = 0.62f
-        val bubbleWidth = metrics.textWidth(label, textScale) + 16.0f
+        val fontSize = 6.6f
+        val bubbleWidth = metrics.textWidth(label, fontSize) + 16.0f
         val bubbleHeight = 18.0f
         val bubbleX = handleX + handleWidth / 2.0f - bubbleWidth / 2.0f
         // 数值气泡在旧实现里是行绝对坐标 bounds.y - 22，换成行局部坐标就是 -22
@@ -315,12 +315,12 @@ fun UiScope.IntSettingRow(row: IntSettingRow, hoverProgress: Float) {
                 0.0f, 0.0f, bubbleWidth, bubbleHeight, 9.0f,
                 MD3Theme.withAlpha(MD3Theme.INVERSE_SURFACE, bubbleAlpha)
             )
-            val textWidth = metrics.textWidth(label, textScale)
-            val textHeight = metrics.textHeight(textScale)
+            val textWidth = metrics.textWidth(label, fontSize)
+            val textHeight = metrics.textHeight(fontSize)
             val textX = (bubbleWidth - textWidth) / 2.0f
             val textY = (bubbleHeight - textHeight) / 2.0f
             Text(
-                label, textX, textY, textScale,
+                label, textX, textY, fontSize,
                 MD3Theme.withAlpha(MD3Theme.INVERSE_ON_SURFACE, bubbleAlpha)
             )
         }

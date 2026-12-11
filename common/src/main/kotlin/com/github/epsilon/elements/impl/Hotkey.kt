@@ -82,8 +82,8 @@ object Hotkey : HudModule("Hotkey", 96.0f, ROW_HEIGHT) {
 
             val name = module.translatedName
             val info = if (showSuffix) normalizeInfo(module.getInfo()) else ""
-            val nameWidth = textRenderer.getWidth(name, TEXT_SCALE)
-            val suffixWidth = if (info.isEmpty()) 0.0f else textRenderer.getWidth(" $info", TEXT_SCALE)
+            val nameWidth = textRenderer.getWidth(name, TEXT_FONT_SIZE)
+            val suffixWidth = if (info.isEmpty()) 0.0f else textRenderer.getWidth(" $info", TEXT_FONT_SIZE)
             entries.add(
                 Entry(
                     module, name, info, category.icon, nameWidth, nameWidth + suffixWidth, animation
@@ -147,21 +147,21 @@ object Hotkey : HudModule("Hotkey", 96.0f, ROW_HEIGHT) {
             Shadow(rowX, rowY, ICON_SIZE, animatedHeight, animatedRadius, SHADOW_BLUR, shadowColor)
             Shadow(textBackgroundX, rowY, textBackgroundWidth, animatedHeight, animatedRadius, SHADOW_BLUR, shadowColor)
 
-            val iconHeight = textRenderer.getHeight(ICON_SCALE, StaticFontLoader.ICONS)
-            val iconWidth = textRenderer.getWidth(entry.icon, ICON_SCALE, StaticFontLoader.ICONS)
+            val iconHeight = textRenderer.getHeight(ICON_FONT_SIZE, StaticFontLoader.ICONS)
+            val iconWidth = textRenderer.getWidth(entry.icon, ICON_FONT_SIZE, StaticFontLoader.ICONS)
             val textColor = withAlpha(rowColor, animation)
             Text(
                 entry.icon, rowX + (ICON_SIZE - iconWidth) * 0.5f, rowY + (animatedHeight - iconHeight) * 0.5f,
-                ICON_SCALE, textColor, StaticFontLoader.ICONS
+                ICON_FONT_SIZE, textColor, StaticFontLoader.ICONS
             )
             Text(
                 entry.name, textBackgroundX + TEXT_PADDING,
-                rowY + (animatedHeight - textRenderer.getHeight(TEXT_SCALE)) * 0.5f, TEXT_SCALE, textColor
+                rowY + (animatedHeight - textRenderer.getHeight(TEXT_FONT_SIZE)) * 0.5f, TEXT_FONT_SIZE, textColor
             )
             if (entry.info.isNotEmpty()) {
                 Text(
                     " " + entry.info, textBackgroundX + TEXT_PADDING + entry.nameWidth,
-                    rowY + (animatedHeight - textRenderer.getHeight(TEXT_SCALE)) * 0.5f, TEXT_SCALE,
+                    rowY + (animatedHeight - textRenderer.getHeight(TEXT_FONT_SIZE)) * 0.5f, TEXT_FONT_SIZE,
                     withAlpha(SUFFIX_COLOR, animation)
                 )
             }
@@ -246,8 +246,8 @@ object Hotkey : HudModule("Hotkey", 96.0f, ROW_HEIGHT) {
     private const val ROW_GAP = 2.0f
     private const val TEXT_PADDING = 4.0f
     private const val ICON_TEXT_GAP = 2.0f
-    private const val TEXT_SCALE = 0.65f
-    private const val ICON_SCALE = 0.72f
+    private const val TEXT_FONT_SIZE = 6.9f
+    private const val ICON_FONT_SIZE = 8.4f
     private const val BLUR_STRENGTH = 8.0f
     private const val CORNER_RADIUS = 3.0f
     private const val SHADOW_BLUR = 10.0f

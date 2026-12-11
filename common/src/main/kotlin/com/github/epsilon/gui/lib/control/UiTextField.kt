@@ -27,7 +27,7 @@ class UiTextField(maxLength: Int) {
     private var cursor by mutableStateOf(0)
 
     private var leadingIconGlyph: String? = null
-    private var leadingIconScale = 1.0f
+    private var leadingIconFontSize = 11.7f
 
     init {
         this.maxLength = maxLength
@@ -35,15 +35,15 @@ class UiTextField(maxLength: Int) {
         focusAnimation.startValue = 0.0f
     }
 
-    fun leadingIcon(glyph: String, scale: Float): UiTextField {
+    fun leadingIcon(glyph: String, fontSize: Float): UiTextField {
         this.leadingIconGlyph = glyph
-        this.leadingIconScale = scale
+        this.leadingIconFontSize = fontSize
         return this
     }
 
     fun buildUi(
         scope: UiScope, bounds: UiRect, mouseX: Double, mouseY: Double,
-        textRenderer: TextRenderer, placeholder: String, textScale: Float
+        textRenderer: TextRenderer, placeholder: String, fontSize: Float
     ) {
         val hovered = bounds.contains(mouseX, mouseY)
         val hoverProgress = scope.animate(hoverAnimation, hovered)
@@ -53,11 +53,11 @@ class UiTextField(maxLength: Int) {
         val iconWidth = if (leadingIcon == null) {
             0.0f
         } else {
-            textRenderer.getWidth(leadingIcon, leadingIconScale, StaticFontLoader.ICONS) + ICON_GAP
+            textRenderer.getWidth(leadingIcon, leadingIconFontSize, StaticFontLoader.ICONS) + ICON_GAP
         }
         val textInset = DEFAULT_TEXT_INSET + iconWidth
 
-        val textHeight = textRenderer.getHeight(textScale)
+        val textHeight = textRenderer.getHeight(fontSize)
         val textX = bounds.x + textInset
         val textY = bounds.y + (bounds.height - textHeight) / 2.0f
 
@@ -68,23 +68,23 @@ class UiTextField(maxLength: Int) {
         scope.Input(
             bounds, focused, hoverProgress,
             focusProgress, MD3Theme.PRIMARY, 1.0f,
-            textInset, display, textScale, textColor,
+            textInset, display, fontSize, textColor,
             null, null,
             if (focused) safeCursor() else null, if (focused) MD3Theme.TEXT_PRIMARY else null,
             null, 0.0f, null
         )
 
         if (leadingIcon != null) {
-            val glyphHeight = textRenderer.getHeight(leadingIconScale, StaticFontLoader.ICONS)
+            val glyphHeight = textRenderer.getHeight(leadingIconFontSize, StaticFontLoader.ICONS)
             val iconColor: Color = if (focused) MD3Theme.PRIMARY else MD3Theme.TEXT_MUTED
             scope.Text(
                 leadingIcon, bounds.x + DEFAULT_TEXT_INSET,
-                bounds.y + (bounds.height - glyphHeight) / 2.0f, leadingIconScale, iconColor, StaticFontLoader.ICONS
+                bounds.y + (bounds.height - glyphHeight) / 2.0f, leadingIconFontSize, iconColor, StaticFontLoader.ICONS
             )
         }
 
         if (focused) {
-            val caretX = textX + textRenderer.getWidth(textStore.substring(0, safeCursor()), textScale)
+            val caretX = textX + textRenderer.getWidth(textStore.substring(0, safeCursor()), fontSize)
             IMEFocusHelper.updateCursorPos(caretX, textY)
         }
     }

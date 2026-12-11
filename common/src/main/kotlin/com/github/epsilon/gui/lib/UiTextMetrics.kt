@@ -9,12 +9,12 @@ import com.github.epsilon.graphics.text.ttf.TtfFontLoader
  */
 interface UiTextMetrics {
 
-    fun textWidth(text: String, scale: Float): Float
+    fun textWidth(text: String, fontSize: Float): Float
 
-    fun textWidth(text: String, scale: Float, fontLoader: TtfFontLoader): Float
+    fun textWidth(text: String, fontSize: Float, fontLoader: TtfFontLoader): Float
 
-    fun textHeight(scale: Float): Float
+    fun textHeight(fontSize: Float): Float
 
-    fun textHeight(scale: Float, fontLoader: TtfFontLoader): Float
+    fun textHeight(fontSize: Float, fontLoader: TtfFontLoader): Float
 
 }

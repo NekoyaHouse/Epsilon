@@ -11,8 +11,8 @@ internal fun UiScope.isHovered(mouseX: Int, mouseY: Int, bounds: UiRect = size):
 
 object TrollTheme {
 
-    const val TEXT_SCALE = 0.975f
-    const val VALUE_SCALE = 0.735f
+    const val TEXT_SCALE = 10.3f
+    const val VALUE_SCALE = 7.8f
 
     fun primary(): Color {
         return GuiSetting.primaryColor

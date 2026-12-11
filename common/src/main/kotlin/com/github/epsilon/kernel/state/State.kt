@@ -159,6 +159,7 @@ object StateTracking {
 
 private class StateCell<T>(initial: T) : MutableState<T> {
     private val source = StateSource()
+
     @Volatile
     private var current = initial
 

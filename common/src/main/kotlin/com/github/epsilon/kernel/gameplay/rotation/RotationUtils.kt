@@ -1,7 +1,6 @@
 package com.github.epsilon.kernel.gameplay.rotation
 
 import com.github.epsilon.kernel.MinecraftWrapper.mc
-import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.RotationManager
 import net.minecraft.core.BlockPos

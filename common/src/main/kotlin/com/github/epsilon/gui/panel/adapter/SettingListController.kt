@@ -141,7 +141,7 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
         Positioned(local.x, local.y, local.width, local.height) {
             Text(
                 setting.displayName + " · " + setting.viaRequirement!!.displayName(),
-                MD3Theme.ROW_CONTENT_INSET, 5.0f, 0.68f, MD3Theme.TEXT_MUTED
+                MD3Theme.ROW_CONTENT_INSET, 5.0f, 7.2f, MD3Theme.TEXT_MUTED
             )
         }
     }
@@ -313,13 +313,13 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
                 )
             }
 
-            val labelScale = 0.66f
-            val label = trimToWidth(section.title(), labelScale, headerBounds.width - 74.0f, metrics)
-            val labelY = localHeader.y + (GROUP_HEADER_HEIGHT - metrics.textHeight(labelScale)) / 2.0f
+            val labelFontSize = 7.0f
+            val label = trimToWidth(section.title(), labelFontSize, headerBounds.width - 74.0f, metrics)
+            val labelY = localHeader.y + (GROUP_HEADER_HEIGHT - metrics.textHeight(labelFontSize)) / 2.0f
 
             val countLabel = section.totalSettingCount().toString()
-            val countScale = 0.46f
-            val countWidth = metrics.textWidth(countLabel, countScale) + 10.0f
+            val countFontSize = 4.9f
+            val countWidth = metrics.textWidth(countLabel, countFontSize) + 10.0f
             val countX = localHeader.x + localHeader.width - MD3Theme.ROW_TRAILING_INSET - 20.0f - countWidth
             val countY = localHeader.y + (GROUP_HEADER_HEIGHT - GROUP_COUNT_CHIP_HEIGHT) / 2.0f
             RoundRect(
@@ -335,10 +335,10 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
                 MD3Theme.lerp(MD3Theme.TEXT_MUTED, MD3Theme.PRIMARY, hoverProgress)
             )
             labels = HeaderLabels(
-                localGroup, label, localHeader.x + MD3Theme.ROW_CONTENT_INSET + 2.0f, labelY, labelScale, countLabel,
-                countX + (countWidth - metrics.textWidth(countLabel, countScale)) / 2.0f,
-                countY + (GROUP_COUNT_CHIP_HEIGHT - metrics.textHeight(countScale)) / 2.0f,
-                countScale
+                localGroup, label, localHeader.x + MD3Theme.ROW_CONTENT_INSET + 2.0f, labelY, labelFontSize, countLabel,
+                countX + (countWidth - metrics.textWidth(countLabel, countFontSize)) / 2.0f,
+                countY + (GROUP_COUNT_CHIP_HEIGHT - metrics.textHeight(countFontSize)) / 2.0f,
+                countFontSize
             )
         }
         return checkNotNull(labels)

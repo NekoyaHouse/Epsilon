@@ -185,11 +185,11 @@ class AkarinNotification(private val owner: Notifications) {
     }
 
     private fun titleScale(scale: Float, fontScale: Float): Float {
-        return maxOf(0.25f, fontScale * 0.95f * scale)
+        return maxOf(2.7f, fontScale * 10.1f * scale)
     }
 
     private fun statusScale(scale: Float, fontScale: Float): Float {
-        return maxOf(0.25f, fontScale * scale)
+        return maxOf(2.7f, fontScale * 10.6f * scale)
     }
 
     private fun withAlpha(color: Color, alpha: Int): Color {

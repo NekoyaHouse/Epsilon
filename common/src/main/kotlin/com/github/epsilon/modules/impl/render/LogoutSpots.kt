@@ -147,16 +147,17 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
                 )
                 val projectedAnchor = WorldToScreen.calcWorld2Screen(anchor) ?: continue
 
-                val textScale = WorldToScreen.calcScale(anchor) * 0.4f
-                val padding = 2.0f * textScale
+                val layoutScale = WorldToScreen.calcScale(anchor) * 0.4f
+                val fontSize = layoutScale * 10.6f
+                val padding = 2.0f * layoutScale
                 val text = logoutPlayer.name.string + " " +
                         String.format(
                             Locale.ROOT, "%.1f",
                             logoutPlayer.health + logoutPlayer.absorptionAmount
                         ) + " X: " + logoutPlayer.x.toInt() + " Z: " + logoutPlayer.z.toInt()
 
-                val textWidth = metrics.getWidth(text, textScale)
-                val textHeight = metrics.getHeight(textScale)
+                val textWidth = metrics.getWidth(text, fontSize)
+                val textHeight = metrics.getHeight(fontSize)
                 val boxWidth = textWidth + padding * 2.0f
                 val boxHeight = textHeight + padding * 2.0f
                 if (!projectedAnchor.x.isFinite() || !projectedAnchor.y.isFinite()) {
@@ -165,14 +166,14 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
 
                 val centerX = projectedAnchor.x
                 val boxX = centerX - boxWidth * 0.5f
-                val boxY = projectedAnchor.y - boxHeight - 2.0f * textScale
+                val boxY = projectedAnchor.y - boxHeight - 2.0f * layoutScale
 
                 if (boxX + boxWidth < 0.0f || boxY + boxHeight < 0.0f || boxX > screenWidth || boxY > screenHeight) {
                     continue
                 }
 
                 backgrounds.addRect(boxX, boxY, boxWidth, boxHeight, Color(0, 0, 0, 153))
-                labels.addText(text, boxX + padding, boxY + padding, textScale, Color.WHITE)
+                labels.addText(text, boxX + padding, boxY + padding, fontSize, Color.WHITE)
             }
         }
     }

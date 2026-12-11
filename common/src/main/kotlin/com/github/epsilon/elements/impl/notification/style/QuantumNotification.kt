@@ -155,7 +155,7 @@ class QuantumNotification(private val owner: Notifications) {
         fontScale: Float,
         alpha: Int,
     ) {
-        val titleScale = fitTextScale(metrics, notification.title, fontScale * scale, right - x)
+        val titleScale = fitTextScale(metrics, notification.title, fontScale * 10.6f * scale, right - x)
         val messageScale = fitTextScale(metrics, notification.subTitle, titleScale * 0.86f, right - x)
         val hasMessage = notification.subTitle.isNotEmpty()
         val titleHeight = metrics.getHeight(titleScale)
@@ -334,13 +334,14 @@ class QuantumNotification(private val owner: Notifications) {
             withAlpha(color, (alpha * (0.04f + pulseWave * 0.05f)).roundToInt())
         )
 
-        val iconWidth = metrics.getWidth(IconChars.WARNING_AMBER, renderScale, StaticFontLoader.ICONS)
-        val iconHeight = metrics.getHeight(renderScale, StaticFontLoader.ICONS)
+        val iconFontSize = renderScale * 11.7f
+        val iconWidth = metrics.getWidth(IconChars.WARNING_AMBER, iconFontSize, StaticFontLoader.ICONS)
+        val iconHeight = metrics.getHeight(iconFontSize, StaticFontLoader.ICONS)
         scope.Text(
             IconChars.WARNING_AMBER,
             cx - iconWidth * 0.5f,
             cy - iconHeight * 0.5f,
-            renderScale,
+            iconFontSize,
             color,
             StaticFontLoader.ICONS
         )
@@ -482,7 +483,7 @@ class QuantumNotification(private val owner: Notifications) {
             if (text.isEmpty()) return desiredScale
             val width = metrics.getWidth(text, desiredScale)
             if (width <= availableWidth) return desiredScale
-            return maxOf(0.35f, desiredScale * availableWidth / width)
+            return maxOf(3.7f, desiredScale * availableWidth / width)
         }
 
         private fun quantumColor(mode: NotificationMode, alpha: Int): Color {

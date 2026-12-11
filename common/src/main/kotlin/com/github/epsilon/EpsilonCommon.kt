@@ -17,7 +17,7 @@ object EpsilonCommon {
         HudElementManager.initElements()
 
         // 预热 Managers
-        ExecutorManager.hashCode()
+        AsyncManager.hashCode()
         TargetManager.hashCode()
         HealthManager.hashCode()
         CombatManager.hashCode()

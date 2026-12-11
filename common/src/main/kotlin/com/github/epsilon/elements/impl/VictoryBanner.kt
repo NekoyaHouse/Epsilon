@@ -300,10 +300,10 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
         bannerSubtitle: String,
         uiScale: Float
     ): Layout {
-        val requestedTitleScale = titleScale.toFloat() * uiScale
-        val requestedSubtitleScale = subtitleScale.toFloat() * uiScale
-        val titleWidth = renderer.getWidth(bannerTitle, requestedTitleScale)
-        val subtitleWidth = renderer.getWidth(bannerSubtitle, requestedSubtitleScale)
+        val requestedTitleFontSize = titleScale.toFloat() * BASE_FONT_SIZE * uiScale
+        val requestedSubtitleFontSize = subtitleScale.toFloat() * BASE_FONT_SIZE * uiScale
+        val titleWidth = renderer.getWidth(bannerTitle, requestedTitleFontSize)
+        val subtitleWidth = renderer.getWidth(bannerSubtitle, requestedSubtitleFontSize)
         val desired = maxOf(IDEAL_WIDTH * uiScale, maxOf(titleWidth, subtitleWidth) + 230.0f * uiScale)
         val available = maxOf(1.0f, LuminRenderSystem.getScaledWidth() - 24.0f)
         val width = minOf(available, desired.coerceIn(MIN_WIDTH * uiScale, MAX_WIDTH * uiScale))
@@ -340,23 +340,28 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
         val available = maxOf(80.0f * uiScale, right - left)
 
         val eyebrow = if (preview) "SYSTEM // VISUAL PREVIEW" else "COMBAT // ELIMINATION CONFIRMED"
-        val eyebrowScale = 0.55f * uiScale
-        val fittedTitleScale = fitScale(renderer, bannerTitle, titleScale.toFloat() * uiScale, available, null)
+        val eyebrowFontSize = 5.8f * uiScale
+        val fittedTitleFontSize =
+            fitFontSize(renderer, bannerTitle, titleScale.toFloat() * BASE_FONT_SIZE * uiScale, available, null)
         val hasSubtitle = bannerSubtitle.isNotBlank()
-        val fittedSubtitleScale = fitScale(
-            renderer, bannerSubtitle.uppercase(Locale.ROOT), subtitleScale.toFloat() * uiScale, available, null
+        val fittedSubtitleFontSize = fitFontSize(
+            renderer,
+            bannerSubtitle.uppercase(Locale.ROOT),
+            subtitleScale.toFloat() * BASE_FONT_SIZE * uiScale,
+            available,
+            null
         )
 
-        val eyebrowHeight = renderer.getHeight(eyebrowScale)
-        val titleHeight = renderer.getHeight(fittedTitleScale)
-        val subtitleHeight = if (hasSubtitle) renderer.getHeight(fittedSubtitleScale) else 0.0f
+        val eyebrowHeight = renderer.getHeight(eyebrowFontSize)
+        val titleHeight = renderer.getHeight(fittedTitleFontSize)
+        val subtitleHeight = if (hasSubtitle) renderer.getHeight(fittedSubtitleFontSize) else 0.0f
         val blockHeight =
             eyebrowHeight + 3.0f * uiScale + titleHeight + (if (hasSubtitle) 2.0f * uiScale + subtitleHeight else 0.0f)
         var lineY = (layout.height - blockHeight) * 0.5f + offset
 
-        Text(eyebrow, left, lineY, eyebrowScale, withAlpha(MUTED, alpha))
+        Text(eyebrow, left, lineY, eyebrowFontSize, withAlpha(MUTED, alpha))
         lineY += eyebrowHeight + 2.0f * uiScale
-        Text(bannerTitle, left, lineY, fittedTitleScale, withAlpha(TEXT, alpha))
+        Text(bannerTitle, left, lineY, fittedTitleFontSize, withAlpha(TEXT, alpha))
 
         if (hasSubtitle) {
             lineY += titleHeight + 1.0f * uiScale
@@ -364,7 +369,7 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
                 bannerSubtitle.uppercase(Locale.ROOT),
                 left,
                 lineY,
-                fittedSubtitleScale,
+                fittedSubtitleFontSize,
                 withAlpha(subtitleColor, alpha)
             )
         }
@@ -383,26 +388,26 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
         val moduleX = layout.width - 76.0f * uiScale
         Rect(moduleX, 10.0f * uiScale, uiScale, layout.height - 20.0f * uiScale, withAlpha(HAIRLINE, alpha))
 
-        val numberScale = 1.0f * uiScale
-        val labelScale = 0.8f * uiScale
-        val statusScale = 0.6f * uiScale
-        val numberHeight = renderer.getHeight(numberScale)
-        val labelHeight = renderer.getHeight(labelScale)
-        val statusHeight = renderer.getHeight(statusScale)
+        val numberFontSize = 10.6f * uiScale
+        val labelFontSize = 8.5f * uiScale
+        val statusFontSize = 6.4f * uiScale
+        val numberHeight = renderer.getHeight(numberFontSize)
+        val labelHeight = renderer.getHeight(labelFontSize)
+        val statusHeight = renderer.getHeight(statusFontSize)
         val primaryHeight = maxOf(numberHeight, labelHeight)
         val groupHeight = primaryHeight + 3.0f * uiScale + statusHeight
         val groupY = (layout.height - groupHeight) * 0.5f + offset
 
-        Text("01", moduleX + 9.0f * uiScale, groupY, numberScale, withAlpha(TEXT, alpha))
+        Text("01", moduleX + 9.0f * uiScale, groupY, numberFontSize, withAlpha(TEXT, alpha))
         Text(
             if (preview) "TEST" else "KILL", moduleX + 30.0f * uiScale,
-            groupY + (primaryHeight - labelHeight) * 0.5f, labelScale, withAlpha(accentColor, alpha)
+            groupY + (primaryHeight - labelHeight) * 0.5f, labelFontSize, withAlpha(accentColor, alpha)
         )
         Text(
             "STATUS / OK",
             moduleX + 9.0f * uiScale,
             groupY + primaryHeight + 3.0f * uiScale,
-            statusScale,
+            statusFontSize,
             withAlpha(MUTED, alpha)
         )
     }
@@ -461,6 +466,7 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
     private const val FRAME_OUT_DURATION = 180L
     private const val KILL_CONFIRMATION_WINDOW_MS = 4_000L
 
+    private const val BASE_FONT_SIZE = 10.6f
     private const val MIN_WIDTH = 340.0f
     private const val MAX_WIDTH = 620.0f
 
@@ -486,7 +492,7 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
         return if (value.isNullOrBlank()) "TARGET ELIMINATED" else value
     }
 
-    private fun fitScale(
+    private fun fitFontSize(
         renderer: TextRenderer,
         text: String?,
         requested: Float,
@@ -496,7 +502,7 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
         if (text.isNullOrEmpty()) return requested
         val natural = if (font == null) renderer.getWidth(text, 1.0f) else renderer.getWidth(text, 1.0f, font)
         if (natural <= 0.0f) return requested
-        return (maxWidth / natural).coerceIn(0.1f, requested)
+        return (maxWidth / natural).coerceIn(1.0f, requested)
     }
 
     private fun withAlpha(color: Color?, alphaMultiplier: Float): Color {

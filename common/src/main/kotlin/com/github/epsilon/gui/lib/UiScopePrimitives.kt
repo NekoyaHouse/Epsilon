@@ -175,65 +175,65 @@ fun UiScope.Outline(
 // 文本
 // ---------------------------------------------------------------------------
 
-fun UiScope.Text(text: String, x: Float, y: Float, scale: Float, color: Color) {
-    tree.text(text, x, y, scale, color)
+fun UiScope.Text(text: String, x: Float, y: Float, fontSize: Float, color: Color) {
+    tree.text(text, x, y, fontSize, color)
 }
 
-fun UiScope.Text(text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader?) {
-    tree.text(text, x, y, scale, color, fontLoader)
+fun UiScope.Text(text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?) {
+    tree.text(text, x, y, fontSize, color, fontLoader)
 }
 
-fun UiScope.TextWithShadow(text: String, x: Float, y: Float, scale: Float, color: Color) {
-    tree.textWithShadow(text, x, y, scale, color)
+fun UiScope.TextWithShadow(text: String, x: Float, y: Float, fontSize: Float, color: Color) {
+    tree.textWithShadow(text, x, y, fontSize, color)
 }
 
 fun UiScope.TextWithShadow(
-    text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader?,
+    text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?,
 ) {
-    tree.textWithShadow(text, x, y, scale, color, fontLoader)
+    tree.textWithShadow(text, x, y, fontSize, color, fontLoader)
 }
 
-fun UiScope.GradientText(text: String, x: Float, y: Float, scale: Float, startColor: Color, endColor: Color) {
-    tree.gradientText(text, x, y, scale, startColor, endColor)
+fun UiScope.GradientText(text: String, x: Float, y: Float, fontSize: Float, startColor: Color, endColor: Color) {
+    tree.gradientText(text, x, y, fontSize, startColor, endColor)
 }
 
 fun UiScope.GradientText(
-    text: String, x: Float, y: Float, scale: Float, startColor: Color, endColor: Color,
+    text: String, x: Float, y: Float, fontSize: Float, startColor: Color, endColor: Color,
     fontLoader: TtfFontLoader?,
 ) {
-    tree.gradientText(text, x, y, scale, startColor, endColor, fontLoader)
+    tree.gradientText(text, x, y, fontSize, startColor, endColor, fontLoader)
 }
 
 fun UiScope.BlurredText(
-    text: String, x: Float, y: Float, scale: Float, color: Color, blurRadius: Float, intensity: Int,
+    text: String, x: Float, y: Float, fontSize: Float, color: Color, blurRadius: Float, intensity: Int,
 ) {
     // 注意：UiTree 中无 fontLoader 的重载参数顺序是 (blurRadius, intensity, color)
-    tree.blurredText(text, x, y, scale, blurRadius, intensity, color)
+    tree.blurredText(text, x, y, fontSize, blurRadius, intensity, color)
 }
 
 fun UiScope.BlurredText(
-    text: String, x: Float, y: Float, scale: Float, color: Color, blurRadius: Float, intensity: Int,
+    text: String, x: Float, y: Float, fontSize: Float, color: Color, blurRadius: Float, intensity: Int,
     fontLoader: TtfFontLoader?,
 ) {
-    tree.blurredText(text, x, y, scale, color, blurRadius, intensity, fontLoader)
+    tree.blurredText(text, x, y, fontSize, color, blurRadius, intensity, fontLoader)
 }
 
-fun UiScope.GlitchText(text: String, x: Float, y: Float, scale: Float, color: Color, effect: TextGlitchEffect?) {
-    tree.glitchText(text, x, y, scale, color, effect)
+fun UiScope.GlitchText(text: String, x: Float, y: Float, fontSize: Float, color: Color, effect: TextGlitchEffect?) {
+    tree.glitchText(text, x, y, fontSize, color, effect)
 }
 
 fun UiScope.GlitchText(
-    text: String, x: Float, y: Float, scale: Float, color: Color, effect: TextGlitchEffect?,
+    text: String, x: Float, y: Float, fontSize: Float, color: Color, effect: TextGlitchEffect?,
     fontLoader: TtfFontLoader?,
 ) {
-    tree.glitchText(text, x, y, scale, color, effect, fontLoader)
+    tree.glitchText(text, x, y, fontSize, color, effect, fontLoader)
 }
 
 fun UiScope.RotatedText(
-    text: String, x: Float, y: Float, scale: Float, color: Color,
+    text: String, x: Float, y: Float, fontSize: Float, color: Color,
     originX: Float, originY: Float, rotationDegrees: Float,
 ) {
-    tree.rotatedText(text, x, y, scale, color, originX, originY, rotationDegrees)
+    tree.rotatedText(text, x, y, fontSize, color, originX, originY, rotationDegrees)
 }
 
 /** 旋转纹理，旋转原点同样是相对坐标。 */
@@ -257,14 +257,14 @@ fun UiScope.RotatedRoundedTexture(
     )
 }
 
-fun UiScope.MarqueeText(text: String, x: Float, y: Float, scale: Float, color: Color, clip: UiRect) {
-    tree.marqueeText(text, x, y, scale, color, clip)
+fun UiScope.MarqueeText(text: String, x: Float, y: Float, fontSize: Float, color: Color, clip: UiRect) {
+    tree.marqueeText(text, x, y, fontSize, color, clip)
 }
 
 fun UiScope.MarqueeText(
-    text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader?, clip: UiRect,
+    text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?, clip: UiRect,
 ) {
-    tree.marqueeText(text, x, y, scale, color, fontLoader, clip)
+    tree.marqueeText(text, x, y, fontSize, color, fontLoader, clip)
 }
 
 // ---------------------------------------------------------------------------

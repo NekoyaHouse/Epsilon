@@ -15,7 +15,8 @@ import com.github.epsilon.settings.impl.RegistryListSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.MouseButtonEvent
 
-private const val CHIP_TEXT_SCALE = 0.58f
+private const val CHIP_FONT_SIZE = 6.2f
+private const val CHIP_ICON_FONT_SIZE = 6.8f
 private const val CHIP_HORIZONTAL_PADDING = 8.0f
 private const val CHIP_TRAILING_SLOT = 12.0f
 private const val CHIP_MAX_WIDTH = 94.0f
@@ -33,18 +34,18 @@ class RegistryListSettingRow(private val registrySetting: RegistryListSetting<*>
  */
 fun UiScope.RegistryListSettingRow(row: RegistryListSettingRow, hoverProgress: Float) {
     val setting = row.getSetting()
-    val labelScale = 0.68f
-    val labelY = (height - metrics.textHeight(labelScale)) / 2.0f
+    val labelFontSize = 7.2f
+    val labelY = (height - metrics.textHeight(labelFontSize)) / 2.0f
     val summary = setting.size().toString() + RegistryListUi.labelText(setting.registryType)
 
     RowSurface(hoverProgress)
-    Text(setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelScale, MD3Theme.TEXT_PRIMARY)
+    Text(setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelFontSize, MD3Theme.TEXT_PRIMARY)
 
     val chipBounds = PanelElements.measureLocalAssistChipBounds(
-        metrics, width, height, summary, CHIP_TEXT_SCALE, CHIP_HORIZONTAL_PADDING, CHIP_TRAILING_SLOT, CHIP_MAX_WIDTH
+        metrics, width, height, summary, CHIP_FONT_SIZE, CHIP_HORIZONTAL_PADDING, CHIP_TRAILING_SLOT, CHIP_MAX_WIDTH
     )
     Chip(
-        chipBounds, summary, CHIP_TEXT_SCALE, MD3Theme.SECONDARY_CONTAINER, MD3Theme.ON_SECONDARY_CONTAINER,
-        IconChars.ADD, 0.58f, StaticFontLoader.ICONS
+        chipBounds, summary, CHIP_FONT_SIZE, MD3Theme.SECONDARY_CONTAINER, MD3Theme.ON_SECONDARY_CONTAINER,
+        IconChars.ADD, CHIP_ICON_FONT_SIZE, StaticFontLoader.ICONS
     )
 }

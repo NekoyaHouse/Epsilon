@@ -54,7 +54,7 @@ object QQAvatarManager {
 
         state = State.LOADING
         val requestGeneration = ++generation
-        ExecutorManager.execute { loadAvatar(qq, requestGeneration) }
+        AsyncManager.execute { loadAvatar(qq, requestGeneration) }
     }
 
     fun release() {

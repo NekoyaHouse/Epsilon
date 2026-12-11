@@ -87,7 +87,7 @@ class ClientSettingPanel(
 
             Text(
                 EpsilonTranslations.Gui.CLIENT_SETTINGS.getTranslatedName(), MD3Theme.PANEL_TITLE_INSET,
-                10.0f, 0.78f, MD3Theme.TEXT_PRIMARY
+                10.0f, 8.3f, MD3Theme.TEXT_PRIMARY
             )
             buildTabs()
         }
@@ -112,8 +112,8 @@ class ClientSettingPanel(
         val tabBar = getTabBarRect()
         val localTabBar = tabBar.relativeTo(origin)
         val segmentWidth = tabBar.width / TABS.size
-        val labelScale = 0.62f
-        val textHeight = metrics.textHeight(labelScale)
+        val labelFontSize = 6.6f
+        val textHeight = metrics.textHeight(labelFontSize)
         val indicatorProgress = tabIndicatorAnimation.value
 
         Positioned(localTabBar.x, localTabBar.y, localTabBar.width, localTabBar.height) {
@@ -132,10 +132,10 @@ class ClientSettingPanel(
                 }
 
                 val label = tab.component.getTranslatedName()
-                val textWidth = metrics.textWidth(label, labelScale)
+                val textWidth = metrics.textWidth(label, labelFontSize)
                 val textX = tabBounds.x + (tabBounds.width - textWidth) / 2.0f
                 val textY = (tabBounds.height - TAB_INDICATOR_HEIGHT - textHeight) / 2.0f
-                Text(label, textX, textY, labelScale, if (active) MD3Theme.PRIMARY else MD3Theme.TEXT_MUTED)
+                Text(label, textX, textY, labelFontSize, if (active) MD3Theme.PRIMARY else MD3Theme.TEXT_MUTED)
             }
 
             Rect(0.0f, tabBar.height - 1.0f, tabBar.width, 1.0f, MD3Theme.withAlpha(MD3Theme.OUTLINE, 40))

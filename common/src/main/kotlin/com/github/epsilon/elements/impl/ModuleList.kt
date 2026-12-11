@@ -153,7 +153,8 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     private var frameEntries: List<RenderEntry> = emptyList()
     private var frameLayout: LayoutState = LayoutState(FloatArray(0), 0.0f)
     private var frameBoundsWidth = 0.0f
-    private var frameTextScale = 0.1f
+    private var frameScaleRatio = 0.1f
+    private var frameTextFontSize = 1.06f
     private var frameRightSide = false
     private var frameRows: List<NormalRow> = emptyList()
     private var frameSegmentBatches: List<SegmentBatch> = emptyList()
@@ -195,9 +196,10 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     }
 
     private fun measureSimple(textRenderer: TextRenderer) {
-        val textScale = maxOf(0.1f, fontSize.toFloat() / 16.0f)
-        val entries = collectRenderEntries(textRenderer, textScale, showSuffix)
-        val layout = updateLayout(entries, textRenderer.getHeight(textScale) + lineSpacing.toFloat())
+        val scaleRatio = maxOf(0.1f, fontSize.toFloat() / 16.0f)
+        val textFontSize = scaleRatio * BASE_FONT_SIZE
+        val entries = collectRenderEntries(textRenderer, textFontSize, showSuffix)
+        val layout = updateLayout(entries, textRenderer.getHeight(textFontSize) + lineSpacing.toFloat())
 
         val boundsWidth = maxOf(MIN_BOUNDS, maxDisplayWidth(entries))
         setBounds(boundsWidth, maxOf(MIN_BOUNDS, layout.height))
@@ -205,18 +207,20 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         frameEntries = entries
         frameLayout = layout
         frameBoundsWidth = boundsWidth
-        frameTextScale = textScale
+        frameScaleRatio = scaleRatio
+        frameTextFontSize = textFontSize
         frameRightSide = x + width * 0.5f > LuminRenderSystem.getScaledWidth() * 0.5f
     }
 
     private fun measureNormal(textRenderer: TextRenderer) {
-        val textScale = maxOf(0.1f, fontSize.toFloat() / 16.0f)
-        val textHeight = textRenderer.getHeight(textScale)
+        val scaleRatio = maxOf(0.1f, fontSize.toFloat() / 16.0f)
+        val textFontSize = scaleRatio * BASE_FONT_SIZE
+        val textHeight = textRenderer.getHeight(textFontSize)
         val horizontalPadding = this.horizontalPadding.toFloat()
         val lineHeight = textHeight + this.verticalPadding.toFloat() * 2.0f
-        val lineWidth = this.lineWidth.toFloat() * textScale
+        val lineWidth = this.lineWidth.toFloat() * scaleRatio
 
-        val entries = collectRenderEntries(textRenderer, textScale, showSuffix)
+        val entries = collectRenderEntries(textRenderer, textFontSize, showSuffix)
         val layout = updateLayout(entries, lineHeight)
         val boundsWidth = maxOf(MIN_BOUNDS, maxDisplayWidth(entries) + horizontalPadding * 2.0f + lineWidth)
         setBounds(boundsWidth, maxOf(MIN_BOUNDS, layout.height))
@@ -253,7 +257,8 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
 
         frameEntries = entries
         frameLayout = layout
-        frameTextScale = textScale
+        frameScaleRatio = scaleRatio
+        frameTextFontSize = textFontSize
         frameRightSide = rightSide
         frameRows = rows
         frameSegmentBatches = buildSegmentBatches(rows)
@@ -283,7 +288,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
             val textY = frameLayout.renderY[i]
             val color = withAlpha(resolveColor(i, 100L), animation)
 
-            drawModuleText(entry, textX, textY, frameTextScale, color, animation)
+            drawModuleText(entry, textX, textY, frameTextFontSize, frameScaleRatio, color, animation)
         }
     }
 
@@ -291,7 +296,8 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         val rows = frameRows
         if (rows.isEmpty()) return
         val textHeight = frameTextHeight
-        val textScale = frameTextScale
+        val textFontSize = frameTextFontSize
+        val scaleRatio = frameScaleRatio
 
         val segmentBatches = frameSegmentBatches
         if (blur) renderBlur(segmentBatches)
@@ -309,7 +315,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
 
             val textY = row.backgroundY + (row.backgroundHeight - textHeight) * 0.5f
             drawModuleText(
-                row.entry, row.textX, textY, textScale,
+                row.entry, row.textX, textY, textFontSize, scaleRatio,
                 withAlpha(row.startColor, animation), withAlpha(row.endColor, animation), animation
             )
         }
@@ -417,7 +423,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
 
     private fun collectRenderEntries(
         textRenderer: TextRenderer,
-        textScale: Float,
+        textFontSize: Float,
         showSuffix: Boolean
     ): List<RenderEntry> {
         val entries: MutableList<RenderEntry> = ArrayList()
@@ -428,8 +434,8 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
             val module = animationEntry.key
             val name = module.translatedName
             val info = if (showSuffix) normalizeInfo(module.getInfo()) else ""
-            val nameWidth = textRenderer.getWidth(name, textScale)
-            val suffixWidth = if (info.isEmpty()) 0.0f else textRenderer.getWidth(" $info", textScale)
+            val nameWidth = textRenderer.getWidth(name, textFontSize)
+            val suffixWidth = if (info.isEmpty()) 0.0f else textRenderer.getWidth(" $info", textFontSize)
             entries.add(RenderEntry(module, name, info, nameWidth, nameWidth + suffixWidth, animation))
         }
 
@@ -476,18 +482,20 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         entry: RenderEntry,
         x: Float,
         y: Float,
-        textScale: Float,
+        textFontSize: Float,
+        scaleRatio: Float,
         nameColor: Color,
         animation: Float,
     ) {
-        drawModuleText(entry, x, y, textScale, nameColor, nameColor, animation)
+        drawModuleText(entry, x, y, textFontSize, scaleRatio, nameColor, nameColor, animation)
     }
 
     private fun UiScope.drawModuleText(
         entry: RenderEntry,
         x: Float,
         y: Float,
-        textScale: Float,
+        textFontSize: Float,
+        scaleRatio: Float,
         nameStartColor: Color,
         nameEndColor: Color,
         animation: Float,
@@ -495,26 +503,26 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         val glowRadius = this@ModuleList.glowRadius.toFloat()
         val glowIntensity = this@ModuleList.glowIntensity
         val glowColor = ColorUtils.interpolateColor(nameStartColor, nameEndColor, 0.5f)
-        val shadowOffset = textShadowDepth.toFloat() * maxOf(1.0f, textScale)
+        val shadowOffset = textShadowDepth.toFloat() * maxOf(1.0f, scaleRatio)
         if (textShadow) {
-            Text(entry.name, x + shadowOffset, y + shadowOffset, textScale, darken(glowColor, 0.5f))
+            Text(entry.name, x + shadowOffset, y + shadowOffset, textFontSize, darken(glowColor, 0.5f))
         }
         if (textGlow) {
-            // 注意 UiScope.BlurredText 的参数顺序是 (text, x, y, scale, color, blurRadius, intensity)
-            BlurredText(entry.name, x, y, textScale, glowColor, glowRadius * textScale, glowIntensity)
+            // 注意 UiScope.BlurredText 的参数顺序是 (text, x, y, fontSize, color, blurRadius, intensity)
+            BlurredText(entry.name, x, y, textFontSize, glowColor, glowRadius * scaleRatio, glowIntensity)
         }
-        GradientText(entry.name, x, y, textScale, nameStartColor, nameEndColor)
+        GradientText(entry.name, x, y, textFontSize, nameStartColor, nameEndColor)
         if (entry.info.isNotEmpty()) {
             val text = " " + entry.info
             val textX = x + entry.nameWidth
             val color = withAlpha(Color(170, 170, 170), animation)
             if (textShadow) {
-                Text(text, textX + shadowOffset, y + shadowOffset, textScale, darken(color, 0.5f))
+                Text(text, textX + shadowOffset, y + shadowOffset, textFontSize, darken(color, 0.5f))
             }
             if (textGlow) {
-                BlurredText(text, textX, y, textScale, color, glowRadius * textScale, glowIntensity)
+                BlurredText(text, textX, y, textFontSize, color, glowRadius * scaleRatio, glowIntensity)
             }
-            Text(text, textX, y, textScale, color)
+            Text(text, textX, y, textFontSize, color)
         }
     }
 
@@ -653,6 +661,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     )
 
 
+    private const val BASE_FONT_SIZE = 10.6f
     private const val MAX_SEGMENTS = 64
     private const val MIN_BOUNDS = 20.0f
     private const val MODULE_ANIMATION_DURATION_MS = 200

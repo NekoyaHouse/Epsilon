@@ -84,35 +84,42 @@ object LuminUiRenderer {
             }
 
             is UiTree.TextNode -> {
-                layer.addText(node.text, node.x, node.y, node.scale, node.color, node.fontLoader)
+                layer.addText(node.text, node.x, node.y, node.fontSize, node.color, node.fontLoader)
             }
 
             is UiTree.GradientTextNode -> {
                 layer.addGradientText(
-                    node.text, node.x, node.y, node.scale, node.startColor, node.endColor, node.fontLoader
+                    node.text, node.x, node.y, node.fontSize, node.startColor, node.endColor, node.fontLoader
                 )
             }
 
             is UiTree.BlurTextNode -> {
                 layer.addBlurredText(
-                    node.text, node.x, node.y, node.scale, node.color, node.blurRadius, node.intensity, node.fontLoader
+                    node.text,
+                    node.x,
+                    node.y,
+                    node.fontSize,
+                    node.color,
+                    node.blurRadius,
+                    node.intensity,
+                    node.fontLoader
                 )
             }
 
             is UiTree.GlitchTextNode -> {
-                layer.addGlitchText(node.text, node.x, node.y, node.scale, node.color, node.effect, node.fontLoader)
+                layer.addGlitchText(node.text, node.x, node.y, node.fontSize, node.color, node.effect, node.fontLoader)
             }
 
             is UiTree.RotatedTextNode -> {
                 layer.addRotatedText(
-                    node.text, node.x, node.y, node.scale, node.color, node.fontLoader,
+                    node.text, node.x, node.y, node.fontSize, node.color, node.fontLoader,
                     node.originX, node.originY, node.rotationDegrees
                 )
             }
 
             is UiTree.MarqueeTextNode -> {
                 // 自身裁剪由持久遍历器负责，文本不再延迟到独立缓冲末尾。
-                layer.addText(node.text, node.x, node.y, node.scale, node.color, node.fontLoader)
+                layer.addText(node.text, node.x, node.y, node.fontSize, node.color, node.fontLoader)
             }
 
             is UiTree.ItemNode -> {
@@ -142,7 +149,7 @@ object LuminUiRenderer {
             is UiTree.ButtonNode -> {
                 renderButton(
                     target, node.x, node.y, node.width, node.height, node.radius, node.background,
-                    node.label, node.labelScale, node.labelColor
+                    node.label, node.labelFontSize, node.labelColor
                 )
             }
 
@@ -165,15 +172,18 @@ object LuminUiRenderer {
                 layer.addRoundRect(
                     bounds.x, bounds.y, bounds.width, bounds.height, theme.controlRadius(), node.background
                 )
-                val textY = bounds.y + (bounds.height - metrics.getHeight(node.textScale)) / 2.0f
-                layer.addText(node.label, bounds.x + 8.0f, textY, node.textScale, node.foreground)
+                val textY = bounds.y + (bounds.height - metrics.getHeight(node.textFontSize)) / 2.0f
+                layer.addText(node.label, bounds.x + 8.0f, textY, node.textFontSize, node.foreground)
                 if (!trailingIcon.isNullOrEmpty() && trailingIconFont != null) {
-                    val iconWidth = metrics.getWidth(trailingIcon, node.trailingIconScale, trailingIconFont)
+                    val iconWidth = metrics.getWidth(trailingIcon, node.trailingIconFontSize, trailingIconFont)
                     val iconY =
-                        bounds.y + (bounds.height - metrics.getHeight(node.trailingIconScale, trailingIconFont)) / 2.0f
+                        bounds.y + (bounds.height - metrics.getHeight(
+                            node.trailingIconFontSize,
+                            trailingIconFont
+                        )) / 2.0f
                     layer.addText(
                         trailingIcon, bounds.right() - 8.0f - iconWidth, iconY,
-                        node.trailingIconScale, node.foreground, trailingIconFont
+                        node.trailingIconFontSize, node.foreground, trailingIconFont
                     )
                 }
             }
@@ -192,13 +202,13 @@ object LuminUiRenderer {
                     theme.stateLayer(node.tone, node.hoverProgress, 32)
                 )
                 val labelColor = theme.lerp(theme.textMuted(), node.tone, node.hoverProgress)
-                val labelWidth = metrics.getWidth(node.label, node.scale)
-                val labelHeight = metrics.getHeight(node.scale)
+                val labelWidth = metrics.getWidth(node.label, node.fontSize)
+                val labelHeight = metrics.getHeight(node.fontSize)
                 layer.addText(
                     node.label,
                     bounds.x + (bounds.width - labelWidth) / 2.0f,
                     bounds.y + (bounds.height - labelHeight) / 2.0f,
-                    node.scale,
+                    node.fontSize,
                     labelColor
                 )
             }
@@ -236,18 +246,18 @@ object LuminUiRenderer {
 
     private fun renderButton(
         target: RenderTarget, x: Float, y: Float, width: Float, height: Float, radius: Float,
-        background: Color, label: String, labelScale: Float, labelColor: Color
+        background: Color, label: String, labelFontSize: Float, labelColor: Color
     ) {
         val layer = target.layer
         val metrics = target.textMetrics
         layer.addRoundRect(x, y, width, height, radius, background)
-        val labelWidth = metrics.getWidth(label, labelScale)
-        val labelHeight = metrics.getHeight(labelScale)
+        val labelWidth = metrics.getWidth(label, labelFontSize)
+        val labelHeight = metrics.getHeight(labelFontSize)
         layer.addText(
             label,
             x + (width - labelWidth) / 2.0f,
             y + (height - labelHeight) / 2.0f,
-            labelScale,
+            labelFontSize,
             labelColor
         )
     }
@@ -303,8 +313,8 @@ object LuminUiRenderer {
         val indicatorY = innerY + indicatorInset
         val indicatorHeight = innerHeight - indicatorInset * 2.0f
         val indicatorRadius = maxOf(4.0f, outerRadius - 2.0f)
-        val labelScale = 0.52f
-        val labelY = innerY + (innerHeight - metrics.getHeight(labelScale)) / 2.0f
+        val labelFontSize = 5.5f
+        val labelY = innerY + (innerHeight - metrics.getHeight(labelFontSize)) / 2.0f
         val inactiveLabel = theme.segmentedControlInactiveLabel()
         val activeLabel = theme.segmentedControlActiveLabel()
 
@@ -324,14 +334,14 @@ object LuminUiRenderer {
             indicatorX, indicatorY, indicatorWidth, indicatorHeight, indicatorRadius,
             theme.segmentedControlIndicator()
         )
-        val leadingWidth = metrics.getWidth(leadingLabel, labelScale)
-        val trailingWidth = metrics.getWidth(trailingLabel, labelScale)
+        val leadingWidth = metrics.getWidth(leadingLabel, labelFontSize)
+        val trailingWidth = metrics.getWidth(trailingLabel, labelFontSize)
         layer.addText(
-            leadingLabel, innerX + (segmentWidth - leadingWidth) / 2.0f, labelY, labelScale,
+            leadingLabel, innerX + (segmentWidth - leadingWidth) / 2.0f, labelY, labelFontSize,
             theme.lerp(activeLabel, inactiveLabel, progress)
         )
         layer.addText(
-            trailingLabel, innerX + segmentWidth + (segmentWidth - trailingWidth) / 2.0f, labelY, labelScale,
+            trailingLabel, innerX + segmentWidth + (segmentWidth - trailingWidth) / 2.0f, labelY, labelFontSize,
             theme.lerp(inactiveLabel, activeLabel, progress)
         )
     }
@@ -406,7 +416,7 @@ object LuminUiRenderer {
         val text = element.text
         if (text != null) {
             val textX = bounds.x + element.textInset
-            val textY = bounds.y + (bounds.height - metrics.getHeight(element.textScale)) / 2.0f
+            val textY = bounds.y + (bounds.height - metrics.getHeight(element.textFontSize)) / 2.0f
 
             if (text.isNotEmpty()) {
                 val selection = element.selection
@@ -415,20 +425,20 @@ object LuminUiRenderer {
                     val start = selection.start.coerceIn(0, text.length)
                     val end = selection.end.coerceIn(start, text.length)
                     if (end > start) {
-                        val selectionX = textX + metrics.getWidth(text.substring(0, start), element.textScale)
-                        val selectionWidth = metrics.getWidth(text.substring(start, end), element.textScale)
+                        val selectionX = textX + metrics.getWidth(text.substring(0, start), element.textFontSize)
+                        val selectionWidth = metrics.getWidth(text.substring(start, end), element.textFontSize)
                         layer.addRect(selectionX, bounds.y + 3.0f, selectionWidth, bounds.height - 6.0f, selectionColor)
                     }
                 }
 
-                layer.addText(text, textX, textY, element.textScale, element.textColor)
+                layer.addText(text, textX, textY, element.textFontSize, element.textColor)
             }
 
             val caretIndex = element.caretIndex
             val caretColor = element.caretColor
             if (caretIndex != null && caretColor != null) {
                 val safeCaretIndex = caretIndex.coerceIn(0, text.length)
-                val caretX = textX + metrics.getWidth(text.substring(0, safeCaretIndex), element.textScale)
+                val caretX = textX + metrics.getWidth(text.substring(0, safeCaretIndex), element.textFontSize)
                 layer.addRect(caretX, bounds.y + 4.0f, 1.0f, bounds.height - 8.0f, caretColor)
             }
         }
@@ -436,10 +446,10 @@ object LuminUiRenderer {
         val trailingHint = element.trailingHint
         val trailingHintColor = element.trailingHintColor
         if (!trailingHint.isNullOrBlank() && trailingHintColor != null) {
-            val hintWidth = metrics.getWidth(trailingHint, element.trailingHintScale)
-            val hintY = bounds.y + (bounds.height - metrics.getHeight(element.trailingHintScale)) / 2.0f
+            val hintWidth = metrics.getWidth(trailingHint, element.trailingHintFontSize)
+            val hintY = bounds.y + (bounds.height - metrics.getHeight(element.trailingHintFontSize)) / 2.0f
             val hintX = bounds.right() - element.textInset - hintWidth
-            layer.addText(trailingHint, hintX, hintY, element.trailingHintScale, trailingHintColor)
+            layer.addText(trailingHint, hintX, hintY, element.trailingHintFontSize, trailingHintColor)
         }
     }
 

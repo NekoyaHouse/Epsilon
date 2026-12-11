@@ -141,33 +141,33 @@ class EnumSelectPopup(bounds: UiRect, private val setting: EnumSetting<*>) : Pan
                             localItemBounds.x, localItemBounds.y, localItemBounds.width, localItemBounds.height,
                             8.0f, background
                         )
-                        val textScale = 0.62f
-                        val textHeight = metrics.textHeight(textScale)
+                        val fontSize = 6.6f
+                        val textHeight = metrics.textHeight(fontSize)
                         val textY = localItemBounds.y + (localItemBounds.height - textHeight) / 2.0f
                         if (selected) {
-                            val iconScale = 0.72f
-                            val iconHeight = metrics.textHeight(iconScale, StaticFontLoader.ICONS)
+                            val iconFontSize = 8.4f
+                            val iconHeight = metrics.textHeight(iconFontSize, StaticFontLoader.ICONS)
                             val iconY = localItemBounds.y + (localItemBounds.height - iconHeight) / 2.0f
                             // TODO: 换个更合适的 icon
                             Text(
-                                IconChars.KEYBOARD_ARROW_DOWN, localItemBounds.x + 8.0f, iconY, iconScale,
+                                IconChars.KEYBOARD_ARROW_DOWN, localItemBounds.x + 8.0f, iconY, iconFontSize,
                                 MD3Theme.ON_SECONDARY_CONTAINER, StaticFontLoader.ICONS
                             )
                         }
                         Text(
                             setting.getTranslatedValueByIndex(i),
-                            localItemBounds.x + (if (selected) 22.0f else 10.0f), textY, textScale, textColor
+                            localItemBounds.x + (if (selected) 22.0f else 10.0f), textY, fontSize, textColor
                         )
                         if (!supported) {
                             val badge = EpsilonTranslations.PlatformOnly.BADGE.getTranslatedName()
-                            val badgeScale = 0.52f
+                            val badgeFontSize = 5.5f
                             // assist chip 固定 8px 左内边距，左右各留 8px 才能让文字居中。
-                            val badgeWidth = metrics.textWidth(badge, badgeScale) + 16.0f
+                            val badgeWidth = metrics.textWidth(badge, badgeFontSize) + 16.0f
                             val badgeHeight = 12.0f
                             val badgeX = localItemBounds.right() - badgeWidth - 8.0f
                             val badgeY = localItemBounds.y + (localItemBounds.height - badgeHeight) * 0.5f
                             Chip(
-                                UiRect(badgeX, badgeY, badgeWidth, badgeHeight), badge, badgeScale,
+                                UiRect(badgeX, badgeY, badgeWidth, badgeHeight), badge, badgeFontSize,
                                 MD3Theme.withAlpha(MD3Theme.TERTIARY_CONTAINER, 255),
                                 MD3Theme.ON_TERTIARY_CONTAINER, null, 0.0f, null
                             )

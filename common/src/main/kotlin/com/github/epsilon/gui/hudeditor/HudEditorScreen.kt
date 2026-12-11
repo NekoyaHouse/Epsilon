@@ -363,8 +363,8 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
     private fun drawCanvasChrome() {
         val title = "HUD Editor"
         val subtitle = selectedElement?.translatedName ?: "Select and drag an element"
-        val titleScale = 0.64f
-        val subtitleScale = 0.56f
+        val titleScale = 6.8f
+        val subtitleScale = 5.9f
         val titleW = textMetrics.getWidth(title, titleScale)
         val subW = textMetrics.getWidth(subtitle, subtitleScale)
         val titleH = textMetrics.getHeight(titleScale)
@@ -435,7 +435,7 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
 
     private fun UiScope.drawElementLabel(element: HudModule, frameX: Float, frameY: Float) {
         val label = element.translatedName
-        val scale = 0.48f
+        val scale = 5.1f
         val textW = metrics.textWidth(label, scale)
         val labelW = textW + 10.0f
         val labelY = frameY - LABEL_HEIGHT - 3.0f

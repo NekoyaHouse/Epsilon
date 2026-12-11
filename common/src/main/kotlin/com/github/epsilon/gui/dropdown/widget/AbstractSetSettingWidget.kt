@@ -59,8 +59,8 @@ abstract class AbstractSetSettingWidget<S : Setting<*>>(setting: S) : SettingWid
         val background: Color = MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover * 0.6f)
         val outline: Color = MD3Theme.lerp(MD3Theme.withAlpha(MD3Theme.OUTLINE, 90), MD3Theme.PRIMARY, hover)
         val label = elementCount().toString() + labelText()
-        val labelScale = 0.50f
-        val iconScale = 0.54f
+        val labelScale = 5.3f
+        val iconScale = 5.7f
         val labelY = centeredTextY(metrics, fieldY, FIELD_HEIGHT, labelScale)
         val iconY = centeredTextY(metrics, fieldY, FIELD_HEIGHT, iconScale)
 

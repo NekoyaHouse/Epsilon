@@ -159,9 +159,9 @@ class TargetInstance(
         private const val ICON_RIGHT_PADDING = 12f
         private const val ICON_TOP_OFFSET = 4f
         private const val NAME_ICON_GAP = 4f
-        private const val NAME_SCALE = 1.25f
-        private const val INFO_SCALE = 1.0f
-        private const val HEALTH_SCALE = 0.9f
+        private const val NAME_SCALE = 13.3f
+        private const val INFO_SCALE = 10.6f
+        private const val HEALTH_SCALE = 9.5f
         private const val BAR_HEIGHT = 4f
         private const val HEALTH_ROW_GAP = 6f
         private const val HEALTH_TEXT_INSET = 10f

@@ -217,7 +217,15 @@ class TtfFontFile private constructor(
         }
 
         // advance 只作兜底：TtfFontLoader 对外会换成目标字符自身的步进宽度。
-        return TtfGlyph(msdfPixels, alphaPixels, bitmapWidth, bitmapHeight, xOffset, yOffset, (boxWidth + stroke).toFloat())
+        return TtfGlyph(
+            msdfPixels,
+            alphaPixels,
+            bitmapWidth,
+            bitmapHeight,
+            xOffset,
+            yOffset,
+            (boxWidth + stroke).toFloat()
+        )
     }
 
     @Synchronized

@@ -218,15 +218,15 @@ fun TextRenderer.asUiTextMetrics(): UiTextMetrics = TextRendererMetrics(this)
 
 private data class TextRendererMetrics(private val renderer: TextRenderer) : UiTextMetrics {
 
-    override fun textWidth(text: String, scale: Float): Float = renderer.getWidth(text, scale)
+    override fun textWidth(text: String, fontSize: Float): Float = renderer.getWidth(text, fontSize)
 
-    override fun textWidth(text: String, scale: Float, fontLoader: TtfFontLoader): Float =
-        renderer.getWidth(text, scale, fontLoader)
+    override fun textWidth(text: String, fontSize: Float, fontLoader: TtfFontLoader): Float =
+        renderer.getWidth(text, fontSize, fontLoader)
 
-    override fun textHeight(scale: Float): Float = renderer.getHeight(scale)
+    override fun textHeight(fontSize: Float): Float = renderer.getHeight(fontSize)
 
-    override fun textHeight(scale: Float, fontLoader: TtfFontLoader): Float =
-        renderer.getHeight(scale, fontLoader)
+    override fun textHeight(fontSize: Float, fontLoader: TtfFontLoader): Float =
+        renderer.getHeight(fontSize, fontLoader)
 
 }
 

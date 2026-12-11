@@ -185,9 +185,9 @@ class UiContentBuffer(theme: UiTheme) : AutoCloseable {
             marqueeBatch.render(
                 UiTree.build { scope ->
                     if (font != null) {
-                        scope.text(draw.text, draw.x, draw.y, draw.scale, draw.color, font)
+                        scope.text(draw.text, draw.x, draw.y, draw.fontSize, draw.color, font)
                     } else {
-                        scope.text(draw.text, draw.x, draw.y, draw.scale, draw.color)
+                        scope.text(draw.text, draw.x, draw.y, draw.fontSize, draw.color)
                     }
                 }
             )
@@ -211,7 +211,7 @@ class UiContentBuffer(theme: UiTheme) : AutoCloseable {
         val text: String,
         val x: Float,
         val y: Float,
-        val scale: Float,
+        val fontSize: Float,
         val color: Color,
         val font: TtfFontLoader?,
         val clip: UiRect,

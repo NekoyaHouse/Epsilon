@@ -49,7 +49,7 @@ class FriendDropdownPanel(panelIndex: Int) :
                 addX, fieldY, ADD_BUTTON_WIDTH, FIELD_HEIGHT, DropdownTheme.BUTTON_RADIUS,
                 if (addHovered) MD3Theme.SURFACE_CONTAINER_HIGH else MD3Theme.SURFACE_CONTAINER_LOW
             )
-            val plusScale = 1.0f
+            val plusScale = 10.6f
             val addTextX = addX + (ADD_BUTTON_WIDTH - metrics.textWidth("+", plusScale)) / 2.0f
             val addTextY = fieldY + (FIELD_HEIGHT - metrics.textHeight(plusScale)) / 2.0f
             Text("+", addTextX, addTextY, plusScale, MD3Theme.ON_PRIMARY_CONTAINER)
@@ -59,7 +59,7 @@ class FriendDropdownPanel(panelIndex: Int) :
         var rowY = fieldY + FIELD_HEIGHT + GAP
         if (friends.isEmpty()) {
             val emptyText = EpsilonTranslations.Gui.FRIEND_EMPTY.getTranslatedName()
-            val emptyScale = 0.7f
+            val emptyScale = 7.4f
             val emptyTextX =
                 PADDING + (width - PADDING * 2.0f - metrics.textWidth(emptyText, emptyScale)) / 2.0f
             val emptyTextY = rowY + (ROW_HEIGHT - metrics.textHeight(emptyScale)) / 2.0f
@@ -92,7 +92,7 @@ class FriendDropdownPanel(panelIndex: Int) :
                     currentRowY + (ROW_HEIGHT - metrics.textHeight(DropdownTheme.SETTING_TEXT_SCALE)) / 2.0f,
                     DropdownTheme.SETTING_TEXT_SCALE, MD3Theme.TEXT_PRIMARY
                 )
-                val iconScale = 0.8f
+                val iconScale = 9.3f
                 val removeTextX = removeX + (REMOVE_BUTTON_SIZE - metrics.textWidth(
                     IconChars.CLOSE,
                     iconScale,

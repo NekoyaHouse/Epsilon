@@ -105,10 +105,10 @@ class ModuleDetailPanel(
                 onScroll = ::mouseScrolled,
                 onCancel = { scrollBarDrag.reset() })
 
-            val titleScale = 0.78f
-            val titleHeight = metrics.textHeight(titleScale)
+            val titleFontSize = 8.3f
+            val titleHeight = metrics.textHeight(titleFontSize)
             val titleY = 10.0f + (MD3Theme.CONTROL_HEIGHT - titleHeight) / 2.0f
-            Text(detailTitle, MD3Theme.PANEL_TITLE_INSET, titleY, titleScale, MD3Theme.TEXT_PRIMARY)
+            Text(detailTitle, MD3Theme.PANEL_TITLE_INSET, titleY, titleFontSize, MD3Theme.TEXT_PRIMARY)
         }
 
         if (module == null) {
@@ -418,12 +418,12 @@ class ModuleDetailPanel(
             }
 
             val label = if (listening) "..." else formatCompactKeybind(module.keyBind)
-            val scale = if (label.length >= 3) 0.42f else 0.5f
-            val textWidth = metrics.textWidth(label, scale)
-            val textHeight = metrics.textHeight(scale)
+            val fontSize = if (label.length >= 3) 4.5f else 5.3f
+            val textWidth = metrics.textWidth(label, fontSize)
+            val textHeight = metrics.textHeight(fontSize)
             val textX = (keybindBounds.width - textWidth) / 2.0f
             val textY = (keybindBounds.height - textHeight) / 2.0f
-            Text(label, textX, textY, scale, foreground)
+            Text(label, textX, textY, fontSize, foreground)
         }
     }
 

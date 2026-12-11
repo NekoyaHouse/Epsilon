@@ -377,7 +377,7 @@ object AssetManager {
 
         val job = DownloadJob(ordered)
         activeJob = job
-        ExecutorManager.execute { runJob(job) }
+        AsyncManager.execute { runJob(job) }
         return job
     }
 

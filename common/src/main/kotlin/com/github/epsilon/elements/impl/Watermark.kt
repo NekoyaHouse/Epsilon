@@ -97,28 +97,28 @@ object Watermark : HudModule("Watermark", 0f, 0f, 200f, 28f) {
 
     override fun measure(deltaTracker: DeltaTracker) {
         val textRenderer = textRendererSupplier.get()
-        val scaledScale = scale.toFloat() * 2f
+        val fontSize = fontSize()
         val font = font()
         val text = this.text
-        val totalWidth = textRenderer.getWidth(text, scaledScale, font)
-        val totalHeight = textRenderer.getHeight(scaledScale, font)
+        val totalWidth = textRenderer.getWidth(text, fontSize, font)
+        val totalHeight = textRenderer.getHeight(fontSize, font)
         setBounds(totalWidth, totalHeight)
     }
 
     override fun UiScope.drawUi(deltaTracker: DeltaTracker) {
-        val scaledScale = scale.toFloat() * 2f
+        val fontSize = fontSize()
         when (mode) {
-            Mode.Tradition -> drawTradition(scaledScale)
-            Mode.Glitch -> drawGlitch(scaledScale)
-            Mode.Sakura -> drawSakura(scaledScale)
+            Mode.Tradition -> drawTradition(fontSize)
+            Mode.Glitch -> drawGlitch(fontSize)
+            Mode.Sakura -> drawSakura(fontSize)
         }
     }
 
-    private fun UiScope.drawTradition(scale: Float) {
-        Text(this@Watermark.text, 0.0f, 0.0f, scale, textColor, font())
+    private fun UiScope.drawTradition(fontSize: Float) {
+        Text(this@Watermark.text, 0.0f, 0.0f, fontSize, textColor, font())
     }
 
-    private fun UiScope.drawGlitch(scale: Float) {
+    private fun UiScope.drawGlitch(fontSize: Float) {
         val effect = TextGlitchEffect(
             chromaticX.toFloat(),
             chromaticY.toFloat(),
@@ -131,18 +131,19 @@ object Watermark : HudModule("Watermark", 0f, 0f, 200f, 28f) {
             glitchColor,
             noiseStrength.toFloat()
         )
-        GlitchText(this@Watermark.text, 0.0f, 0.0f, scale, Color.WHITE, effect, font())
+        GlitchText(this@Watermark.text, 0.0f, 0.0f, fontSize, Color.WHITE, effect, font())
     }
 
-    private fun UiScope.drawSakura(scale: Float) {
+    private fun UiScope.drawSakura(fontSize: Float) {
         val text = this@Watermark.text
         val font = font()
         val totalWidth = this@Watermark.width
+        val glowScale = scale.toFloat() * 2.0f
         var textX = 0.0f
 
         for (index in text.indices) {
             val character = text[index].toString()
-            val characterWidth = metrics.textWidth(character, scale, font)
+            val characterWidth = metrics.textWidth(character, fontSize, font)
 
             val color = if (colorMode == ColorMode.Single) {
                 singleColor
@@ -161,15 +162,23 @@ object Watermark : HudModule("Watermark", 0f, 0f, 200f, 28f) {
                 160
             )
 
-            Text(character, textX + 1.0f, 1.0f, scale, shadowColor, font) // shadow
+            Text(character, textX + 1.0f, 1.0f, fontSize, shadowColor, font) // shadow
             if (glow) {
-                // 注意 UiScope.BlurredText 的参数顺序是 (text, x, y, scale, color, blurRadius, intensity)
-                BlurredText(character, textX, 0.0f, scale, color, glowRadius.toFloat() * scale, glowIntensity)
+                // 注意 UiScope.BlurredText 的参数顺序是 (text, x, y, fontSize, color, blurRadius, intensity)
+                BlurredText(character, textX, 0.0f, fontSize, color, glowRadius.toFloat() * glowScale, glowIntensity)
             }
-            Text(character, textX, 0.0f, scale, color, font)
+            Text(character, textX, 0.0f, fontSize, color, font)
 
             textX += characterWidth
         }
+    }
+
+    private fun fontSize(): Float {
+        val base = when (fontMode) {
+            FontMode.Default -> 21.2f
+            FontMode.OsakaChips -> 23.6f
+        }
+        return scale.toFloat() * base
     }
 
     private fun animateColor(start: Color, end: Color, offset: Long): Color {

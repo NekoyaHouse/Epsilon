@@ -121,12 +121,23 @@ object ScaffoldBlock : HudModule("Scaffold Block", 0f, 0f, 84f, 28f) {
         val height = BASE_HEIGHT * scaled
         val radius = cornerRadius.toFloat() * scaled
         val padX = BASE_PAD_X * scaled
-        val labelScale = 0.62f * scaled
+        val numberFontSize = BASE_NUMBER_FONT_SIZE * scaled
+        val labelFontSize = BASE_LABEL_FONT_SIZE * scaled
         val labelGap = BASE_LABEL_GAP * scaled
-        val numberColumnWidth = getNumberColumnWidth(textRenderer, scaled)
-        val labelWidth = textRenderer.getWidth(LABEL, labelScale)
+        val numberColumnWidth = getNumberColumnWidth(textRenderer, numberFontSize)
+        val labelWidth = textRenderer.getWidth(LABEL, labelFontSize)
         val totalWidth = padX * 2.0f + numberColumnWidth + labelGap + labelWidth
-        return Layout(height, radius, padX, scaled, labelScale, labelGap, numberColumnWidth, labelWidth, totalWidth)
+        return Layout(
+            height,
+            radius,
+            padX,
+            numberFontSize,
+            labelFontSize,
+            labelGap,
+            numberColumnWidth,
+            labelWidth,
+            totalWidth
+        )
     }
 
     private fun UiScope.drawBackground(layout: Layout, animation: AnimationState) {
@@ -157,7 +168,7 @@ object ScaffoldBlock : HudModule("Scaffold Block", 0f, 0f, 84f, 28f) {
     private fun UiScope.drawText(textRenderer: TextRenderer, layout: Layout, animation: AnimationState) {
         val centerX = layout.totalWidth / 2.0f
         val numberColumnX = layout.padX
-        val numberY = (layout.height - textRenderer.getHeight(layout.numberScale)) / 2.0f
+        val numberY = (layout.height - textRenderer.getHeight(layout.numberFontSize)) / 2.0f
         val animatedNumberColumnX = Mth.lerp(
             animation.contentProgress, centerX - layout.numberColumnWidth / 2.0f, numberColumnX
         )
@@ -168,24 +179,24 @@ object ScaffoldBlock : HudModule("Scaffold Block", 0f, 0f, 84f, 28f) {
         ClipIf(requiresScissor, animatedX, 0.0f, animatedWidth, layout.height) {
             if (smoothNumber) {
                 drawRollingNumber(
-                    textRenderer, layout.numberScale, animatedNumberColumnX,
+                    textRenderer, layout.numberFontSize, animatedNumberColumnX,
                     layout.numberColumnWidth, numberY, animation.contentAlpha
                 )
             } else {
                 Text(
-                    targetCountText, animatedNumberColumnX, numberY, layout.numberScale,
+                    targetCountText, animatedNumberColumnX, numberY, layout.numberFontSize,
                     withAlpha(textColor, animation.contentAlpha)
                 )
             }
 
             val labelX = numberColumnX + layout.numberColumnWidth + layout.labelGap
             val animatedLabelX = Mth.lerp(animation.contentProgress, centerX - layout.labelWidth / 2.0f, labelX)
-            val labelY = (layout.height - textRenderer.getHeight(layout.labelScale)) / 2.0f
+            val labelY = (layout.height - textRenderer.getHeight(layout.labelFontSize)) / 2.0f
             Text(
                 LABEL,
                 animatedLabelX,
                 labelY,
-                layout.labelScale,
+                layout.labelFontSize,
                 withAlpha(textSecondary, animation.contentAlpha)
             )
         }
@@ -336,8 +347,8 @@ object ScaffoldBlock : HudModule("Scaffold Block", 0f, 0f, 84f, 28f) {
         val height: Float,
         val radius: Float,
         val padX: Float,
-        val numberScale: Float,
-        val labelScale: Float,
+        val numberFontSize: Float,
+        val labelFontSize: Float,
         val labelGap: Float,
         val numberColumnWidth: Float,
         val labelWidth: Float,
@@ -349,6 +360,8 @@ object ScaffoldBlock : HudModule("Scaffold Block", 0f, 0f, 84f, 28f) {
     private const val BASE_HEIGHT = 24.0f
     private const val BASE_PAD_X = 7.0f
     private const val BASE_LABEL_GAP = 2.6f
+    private const val BASE_NUMBER_FONT_SIZE = 10.6f
+    private const val BASE_LABEL_FONT_SIZE = 6.6f
 
     private fun withAlpha(color: Color, alphaMul: Float): Color {
         val alpha = (color.alpha * alphaMul).toInt().coerceIn(0, 255)

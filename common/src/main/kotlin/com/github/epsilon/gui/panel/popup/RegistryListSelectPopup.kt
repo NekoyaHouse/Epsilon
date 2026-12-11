@@ -188,13 +188,14 @@ class RegistryListSelectPopup<T : Any> private constructor(
                 MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_LOW, 255)
             )
 
-            val titleY = centeredTextY(6.0f, TITLE_HEIGHT, 0.68f)
-            val summaryScale = 0.52f
+            val titleFontSize = 7.2f
+            val titleY = centeredTextY(6.0f, TITLE_HEIGHT, titleFontSize)
+            val summaryFontSize = 5.5f
             val summary = setting.value.size.toString() + EpsilonTranslations.Gui.LIST_SELECTED.getTranslatedName()
-            Text(setting.displayName, PADDING, titleY, 0.68f, MD3Theme.TEXT_PRIMARY)
+            Text(setting.displayName, PADDING, titleY, titleFontSize, MD3Theme.TEXT_PRIMARY)
             Text(
-                summary, animatedBounds.width - PADDING - metrics.textWidth(summary, summaryScale),
-                centeredTextY(6.0f, TITLE_HEIGHT, summaryScale), summaryScale, MD3Theme.TEXT_MUTED
+                summary, animatedBounds.width - PADDING - metrics.textWidth(summary, summaryFontSize),
+                centeredTextY(6.0f, TITLE_HEIGHT, summaryFontSize), summaryFontSize, MD3Theme.TEXT_MUTED
             )
             val localSearchBounds = searchBounds.relativeTo(animatedBounds)
             Positioned(localSearchBounds.x, localSearchBounds.y, localSearchBounds.width, localSearchBounds.height) {
@@ -209,7 +210,7 @@ class RegistryListSelectPopup<T : Any> private constructor(
                     UiRect(0.0f, 0.0f, localSearchBounds.width, localSearchBounds.height), inputFocused, 1.0f,
                     0.0f, Color(0, 0, 0, 0), 0.0f,
                     8.0f,
-                    query.ifEmpty { EpsilonTranslations.Gui.LIST_SEARCH.getTranslatedName() }, 0.54f,
+                    query.ifEmpty { EpsilonTranslations.Gui.LIST_SEARCH.getTranslatedName() }, 5.7f,
                     if (query.isEmpty()) MD3Theme.TEXT_MUTED else MD3Theme.TEXT_PRIMARY,
                     null, null,
                     if (inputFocused) query.length else null, MD3Theme.PRIMARY, null, 0.0f, null
@@ -218,11 +219,12 @@ class RegistryListSelectPopup<T : Any> private constructor(
 
             // Category tabs
             if (categories.isNotEmpty()) {
+                val catFontSize = 4.7f
                 var catTabX = leftX
                 for (ci in -1 until categories.size) {
                     val catName =
                         if (ci < 0) EpsilonTranslations.Gui.LIST_ALL.getTranslatedName() else categories[ci].name
-                    val catTextW = metrics.textWidth(catName, 0.44f) + 10.0f
+                    val catTextW = metrics.textWidth(catName, catFontSize) + 10.0f
                     val catSelected = selectedCategory == ci
                     val catBounds = UiRect(catTabX, categoryY, catTextW, CATEGORY_TAB_HEIGHT)
                     Interaction("category" to ci, catBounds.relativeTo(animatedBounds)) {
@@ -236,22 +238,26 @@ class RegistryListSelectPopup<T : Any> private constructor(
                     Text(
                         catName,
                         catBounds.x - animatedBounds.x + 5.0f,
-                        catBounds.y - animatedBounds.y + (catBounds.height - metrics.textHeight(0.44f)) * 0.5f,
-                        0.44f, if (catSelected) MD3Theme.ON_PRIMARY else MD3Theme.TEXT_SECONDARY
+                        catBounds.y - animatedBounds.y + (catBounds.height - metrics.textHeight(catFontSize)) * 0.5f,
+                        catFontSize, if (catSelected) MD3Theme.ON_PRIMARY else MD3Theme.TEXT_SECONDARY
                     )
                     catTabX += catTextW + CATEGORY_TAB_GAP
                 }
             }
 
             val headerY = effectiveViewportY - HEADER_HEIGHT
-            val headerTextY = centeredTextY(headerY, HEADER_HEIGHT, 0.50f)
+            val headerFontSize = 5.3f
+            val headerTextY = centeredTextY(headerY, HEADER_HEIGHT, headerFontSize)
             Text(
                 EpsilonTranslations.Gui.LIST_AVAILABLE.getTranslatedName(),
-                leftX - animatedBounds.x + 4.0f, headerTextY - animatedBounds.y, 0.50f, MD3Theme.TEXT_SECONDARY
+                leftX - animatedBounds.x + 4.0f, headerTextY - animatedBounds.y, headerFontSize, MD3Theme.TEXT_SECONDARY
             )
             Text(
                 EpsilonTranslations.Gui.LIST_SELECTED_HEADER.getTranslatedName(),
-                rightX - animatedBounds.x + 4.0f, headerTextY - animatedBounds.y, 0.50f, MD3Theme.TEXT_SECONDARY
+                rightX - animatedBounds.x + 4.0f,
+                headerTextY - animatedBounds.y,
+                headerFontSize,
+                MD3Theme.TEXT_SECONDARY
             )
 
             val localAvailableViewport = availableViewport.relativeTo(animatedBounds)
@@ -421,8 +427,10 @@ class RegistryListSelectPopup<T : Any> private constructor(
                     textMaxWidth = previewX - rowBounds.x - 12.0f
                 }
             }
-            val display = trim(rawName, 0.50f, textMaxWidth)
-            val textY = centeredTextY(0.0f, rowBounds.height, 0.50f)
+            val itemFontSize = 5.3f
+            val actionFontSize = 5.7f
+            val display = trim(rawName, itemFontSize, textMaxWidth)
+            val textY = centeredTextY(0.0f, rowBounds.height, itemFontSize)
 
             val localRowBounds = rowBounds.relativeTo(origin)
             // 逐项缓存：只有悬停/预览宽度/行位置变化的行才重新捕获节点。
@@ -438,11 +446,11 @@ class RegistryListSelectPopup<T : Any> private constructor(
                             MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER, MD3Theme.SURFACE_CONTAINER_HIGH, bgHover)
                         )
                         Text(
-                            display, 6.0f, textY, 0.50f,
+                            display, 6.0f, textY, itemFontSize,
                             if (hovered) MD3Theme.TEXT_PRIMARY else MD3Theme.TEXT_SECONDARY
                         )
                         Text(
-                            "+", rowBounds.width - 12.0f, textY, 0.54f,
+                            "+", rowBounds.width - 12.0f, textY, actionFontSize,
                             if (hovered) MD3Theme.TEXT_PRIMARY else MD3Theme.TEXT_SECONDARY
                         )
                     } else {
@@ -450,8 +458,8 @@ class RegistryListSelectPopup<T : Any> private constructor(
                             0.0f, 0.0f, rowBounds.width, rowBounds.height, MD3Theme.CONTROL_RADIUS,
                             MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, bgHover)
                         )
-                        Text(display, 6.0f, textY, 0.50f, MD3Theme.ON_SECONDARY_CONTAINER)
-                        Text("-", rowBounds.width - 12.0f, textY, 0.54f, MD3Theme.ON_SECONDARY_CONTAINER)
+                        Text(display, 6.0f, textY, itemFontSize, MD3Theme.ON_SECONDARY_CONTAINER)
+                        Text("-", rowBounds.width - 12.0f, textY, actionFontSize, MD3Theme.ON_SECONDARY_CONTAINER)
                     }
                     if (!previewStack.isEmpty) {
                         Item(
@@ -557,14 +565,20 @@ class RegistryListSelectPopup<T : Any> private constructor(
         }
     }
 
-    private fun trim(value: String?, scale: Float, maxWidth: Float): String {
-        if (value.isNullOrEmpty()) return ""
-        val maxChars = maxOf(3, (maxWidth / (5.0f * scale)).toInt())
-        return if (value.length <= maxChars) value else value.substring(0, maxOf(0, maxChars - 3)) + "..."
+    private fun UiScope.trim(value: String?, fontSize: Float, maxWidth: Float): String {
+        if (value.isNullOrEmpty() || maxWidth <= 0.0f) return ""
+        if (metrics.textWidth(value, fontSize) <= maxWidth) return value
+        val ellipsis = "..."
+        if (metrics.textWidth(ellipsis, fontSize) >= maxWidth) return ellipsis
+        for (length in value.length - 1 downTo 0) {
+            val candidate = value.substring(0, length) + ellipsis
+            if (metrics.textWidth(candidate, fontSize) <= maxWidth) return candidate
+        }
+        return ellipsis
     }
 
-    private fun UiScope.centeredTextY(boxY: Float, boxHeight: Float, scale: Float): Float {
-        return boxY + (boxHeight - metrics.textHeight(scale)) * 0.5f
+    private fun UiScope.centeredTextY(boxY: Float, boxHeight: Float, fontSize: Float): Float {
+        return boxY + (boxHeight - metrics.textHeight(fontSize)) * 0.5f
     }
 
     override fun close() {

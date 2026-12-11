@@ -21,7 +21,7 @@ import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 private const val CHIP_WIDTH = 56.0f
 private const val CHIP_HEIGHT = 18.0f
-private const val CHIP_TEXT_SCALE = 0.52f
+private const val CHIP_FONT_SIZE = 5.5f
 private const val CHIP_RADIUS = 8.0f
 
 class KeybindSettingRow(private val keybindSetting: KeybindSetting) : SettingRow<KeybindSetting>(keybindSetting) {
@@ -105,11 +105,11 @@ class KeybindSettingRow(private val keybindSetting: KeybindSetting) : SettingRow
  */
 fun UiScope.KeybindSettingRow(row: KeybindSettingRow, hoverProgress: Float, mouseX: Int, mouseY: Int) {
     val setting = row.getSetting()
-    val labelScale = 0.68f
-    val labelY = (height - metrics.textHeight(labelScale)) / 2.0f
+    val labelFontSize = 7.2f
+    val labelY = (height - metrics.textHeight(labelFontSize)) / 2.0f
 
     RowSurface(hoverProgress)
-    Text(setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelScale, MD3Theme.TEXT_PRIMARY)
+    Text(setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelFontSize, MD3Theme.TEXT_PRIMARY)
 
     val chipBounds = row.localChipBounds(width, height)
     // 子控件命中测试需要绝对坐标：作用域原点 + 行局部矩形
@@ -141,9 +141,9 @@ fun UiScope.KeybindSettingRow(row: KeybindSettingRow, hoverProgress: Float, mous
     }
 
     val label = if (row.isListening()) "..." else row.formatKeybind(setting.value)
-    val textWidth = metrics.textWidth(label, CHIP_TEXT_SCALE)
-    val textHeight = metrics.textHeight(CHIP_TEXT_SCALE)
+    val textWidth = metrics.textWidth(label, CHIP_FONT_SIZE)
+    val textHeight = metrics.textHeight(CHIP_FONT_SIZE)
     val textX = chipBounds.x + (chipBounds.width - textWidth) / 2.0f
     val textY = chipBounds.y + (chipBounds.height - textHeight) / 2.0f
-    Text(label, textX, textY, CHIP_TEXT_SCALE, foreground)
+    Text(label, textX, textY, CHIP_FONT_SIZE, foreground)
 }

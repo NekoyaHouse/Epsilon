@@ -25,9 +25,11 @@ object SkeletonRenderer {
             else mc.deltaTracker.getGameTimeDeltaPartialTick(true)
         } ?: return
 
-        val state = dispatcher.getRenderer(player).createRenderState(player, partialTick) as? AvatarRenderState ?: return
+        val state =
+            dispatcher.getRenderer(player).createRenderState(player, partialTick) as? AvatarRenderState ?: return
         val avatarRenderer = dispatcher.getRenderer(state)
-        val useDebugLines = player.position().distanceToSqr(mc.gameRenderer.mainCamera().position()) > DEBUG_LINE_DISTANCE * DEBUG_LINE_DISTANCE
+        val useDebugLines = player.position()
+            .distanceToSqr(mc.gameRenderer.mainCamera().position()) > DEBUG_LINE_DISTANCE * DEBUG_LINE_DISTANCE
 
         val origin = Vec3(state.x, state.y, state.z).add(avatarRenderer.getRenderOffset(state))
         val stack = PoseStack()

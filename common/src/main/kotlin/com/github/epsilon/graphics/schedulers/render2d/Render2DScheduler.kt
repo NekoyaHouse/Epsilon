@@ -666,22 +666,22 @@ class Render2DScheduler : IRenderer {
                 if (fontLoader != null) {
                     if (command.rotationDegrees == 0.0f) {
                         renderers.textRenderer().addText(
-                            command.text, command.x, command.y, command.scale, command.color, fontLoader
+                            command.text, command.x, command.y, command.fontSize, command.color, fontLoader
                         )
                     } else {
                         renderers.textRenderer().addRotatedText(
-                            command.text, command.x, command.y, command.scale, command.color, fontLoader,
+                            command.text, command.x, command.y, command.fontSize, command.color, fontLoader,
                             command.originX, command.originY, command.rotationDegrees
                         )
                     }
                 } else {
                     if (command.rotationDegrees == 0.0f) {
                         renderers.textRenderer().addText(
-                            command.text, command.x, command.y, command.scale, command.color
+                            command.text, command.x, command.y, command.fontSize, command.color
                         )
                     } else {
                         renderers.textRenderer().addRotatedText(
-                            command.text, command.x, command.y, command.scale, command.color,
+                            command.text, command.x, command.y, command.fontSize, command.color,
                             command.originX, command.originY, command.rotationDegrees
                         )
                     }
@@ -692,12 +692,12 @@ class Render2DScheduler : IRenderer {
                 val fontLoader = command.fontLoader
                 if (fontLoader != null) {
                     renderers.textRenderer().addGradientText(
-                        command.text, command.x, command.y, command.scale,
+                        command.text, command.x, command.y, command.fontSize,
                         command.startColor, command.endColor, fontLoader
                     )
                 } else {
                     renderers.textRenderer().addGradientText(
-                        command.text, command.x, command.y, command.scale,
+                        command.text, command.x, command.y, command.fontSize,
                         command.startColor, command.endColor
                     )
                 }
@@ -707,12 +707,12 @@ class Render2DScheduler : IRenderer {
                 val fontLoader = command.fontLoader
                 if (fontLoader != null) {
                     renderers.textRenderer().addBlurredText(
-                        command.text, command.x, command.y, command.scale, command.color,
+                        command.text, command.x, command.y, command.fontSize, command.color,
                         command.blurRadius, command.intensity, fontLoader
                     )
                 } else {
                     renderers.textRenderer().addBlurredText(
-                        command.text, command.x, command.y, command.scale, command.color,
+                        command.text, command.x, command.y, command.fontSize, command.color,
                         command.blurRadius, command.intensity
                     )
                 }
@@ -722,12 +722,12 @@ class Render2DScheduler : IRenderer {
                 val fontLoader = command.fontLoader
                 if (fontLoader != null) {
                     renderers.textRenderer().addGlitchText(
-                        command.text, command.x, command.y, command.scale,
+                        command.text, command.x, command.y, command.fontSize,
                         command.color, command.effect, fontLoader
                     )
                 } else {
                     renderers.textRenderer().addGlitchText(
-                        command.text, command.x, command.y, command.scale,
+                        command.text, command.x, command.y, command.fontSize,
                         command.color, command.effect
                     )
                 }
@@ -1024,43 +1024,47 @@ class Render2DScheduler : IRenderer {
             )
         }
 
-        fun addText(text: String, x: Float, y: Float, scale: Float, color: Color) {
-            addText(text, x, y, scale, color, null)
+        fun addText(text: String, x: Float, y: Float, fontSize: Float, color: Color) {
+            addText(text, x, y, fontSize, color, null)
         }
 
-        fun addText(text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader?) {
-            addText(text, x, y, scale, color, fontLoader, x, y, 0.0f)
+        fun addText(text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?) {
+            addText(text, x, y, fontSize, color, fontLoader, x, y, 0.0f)
         }
 
-        fun addGradientText(text: String, x: Float, y: Float, scale: Float, startColor: Color, endColor: Color) {
-            addGradientText(text, x, y, scale, startColor, endColor, null)
+        fun addGradientText(text: String, x: Float, y: Float, fontSize: Float, startColor: Color, endColor: Color) {
+            addGradientText(text, x, y, fontSize, startColor, endColor, null)
         }
 
         fun addGradientText(
-            text: String, x: Float, y: Float, scale: Float, startColor: Color, endColor: Color,
+            text: String, x: Float, y: Float, fontSize: Float, startColor: Color, endColor: Color,
             fontLoader: TtfFontLoader?,
         ) {
             val metrics = scheduler.textMetrics()
             val width =
-                if (fontLoader != null) metrics.getWidth(text, scale, fontLoader) else metrics.getWidth(text, scale)
-            val height = if (fontLoader != null) metrics.getHeight(scale, fontLoader) else metrics.getHeight(scale)
+                if (fontLoader != null) metrics.getWidth(text, fontSize, fontLoader) else metrics.getWidth(
+                    text,
+                    fontSize
+                )
+            val height =
+                if (fontLoader != null) metrics.getHeight(fontSize, fontLoader) else metrics.getHeight(fontSize)
             scheduler.add(
                 Render2DCommand.GradientText(
                     layerIndex, scheduler.nextSequence(), Render2DBounds.of(x, y, width, height), currentScissor,
-                    text, x, y, scale, startColor, endColor, fontLoader
+                    text, x, y, fontSize, startColor, endColor, fontLoader
                 )
             )
         }
 
         fun addBlurredText(
-            text: String, x: Float, y: Float, scale: Float, color: Color,
+            text: String, x: Float, y: Float, fontSize: Float, color: Color,
             blurRadius: Float, intensity: Int,
         ) {
-            addBlurredText(text, x, y, scale, color, blurRadius, intensity, null)
+            addBlurredText(text, x, y, fontSize, color, blurRadius, intensity, null)
         }
 
         fun addBlurredText(
-            text: String, x: Float, y: Float, scale: Float, color: Color,
+            text: String, x: Float, y: Float, fontSize: Float, color: Color,
             blurRadius: Float, intensity: Int, fontLoader: TtfFontLoader?,
         ) {
             if (!JavaFloat.isFinite(blurRadius) || blurRadius <= 0.0f) {
@@ -1069,27 +1073,31 @@ class Render2DScheduler : IRenderer {
             val clampedBlur = minOf(blurRadius, MAX_FONT_BLUR_RADIUS)
             val metrics = scheduler.textMetrics()
             val width =
-                if (fontLoader != null) metrics.getWidth(text, scale, fontLoader) else metrics.getWidth(text, scale)
-            val height = if (fontLoader != null) metrics.getHeight(scale, fontLoader) else metrics.getHeight(scale)
+                if (fontLoader != null) metrics.getWidth(text, fontSize, fontLoader) else metrics.getWidth(
+                    text,
+                    fontSize
+                )
+            val height =
+                if (fontLoader != null) metrics.getHeight(fontSize, fontLoader) else metrics.getHeight(fontSize)
             val padding = clampedBlur + 2.0f
             scheduler.add(
                 Render2DCommand.BlurText(
                     layerIndex, scheduler.nextSequence(),
                     Render2DBounds.of(x - padding, y - padding, width + padding * 2.0f, height + padding * 2.0f),
-                    currentScissor, text, x, y, scale, color, clampedBlur, intensity, fontLoader
+                    currentScissor, text, x, y, fontSize, color, clampedBlur, intensity, fontLoader
                 )
             )
         }
 
         fun addGlitchText(
-            text: String, x: Float, y: Float, scale: Float, color: Color,
+            text: String, x: Float, y: Float, fontSize: Float, color: Color,
             effect: TextGlitchEffect?,
         ) {
-            addGlitchText(text, x, y, scale, color, effect, null)
+            addGlitchText(text, x, y, fontSize, color, effect, null)
         }
 
         fun addGlitchText(
-            text: String, x: Float, y: Float, scale: Float, color: Color,
+            text: String, x: Float, y: Float, fontSize: Float, color: Color,
             effect: TextGlitchEffect?, fontLoader: TtfFontLoader?,
         ) {
             if (text.isEmpty() || color.alpha == 0 || effect == null) {
@@ -1097,8 +1105,12 @@ class Render2DScheduler : IRenderer {
             }
             val metrics = scheduler.textMetrics()
             val width =
-                if (fontLoader != null) metrics.getWidth(text, scale, fontLoader) else metrics.getWidth(text, scale)
-            val height = if (fontLoader != null) metrics.getHeight(scale, fontLoader) else metrics.getHeight(scale)
+                if (fontLoader != null) metrics.getWidth(text, fontSize, fontLoader) else metrics.getWidth(
+                    text,
+                    fontSize
+                )
+            val height =
+                if (fontLoader != null) metrics.getHeight(fontSize, fontLoader) else metrics.getHeight(fontSize)
             val padding = effect.requiredPadding()
             scheduler.add(
                 Render2DCommand.GlitchText(
@@ -1107,33 +1119,37 @@ class Render2DScheduler : IRenderer {
                         x - padding, y - padding,
                         width + padding * 2.0f, height + padding * 2.0f
                     ),
-                    currentScissor, text, x, y, scale, color, effect, fontLoader
+                    currentScissor, text, x, y, fontSize, color, effect, fontLoader
                 )
             )
         }
 
         fun addRotatedText(
-            text: String, x: Float, y: Float, scale: Float, color: Color,
+            text: String, x: Float, y: Float, fontSize: Float, color: Color,
             originX: Float, originY: Float, rotationDegrees: Float,
         ) {
-            addText(text, x, y, scale, color, null, originX, originY, rotationDegrees)
+            addText(text, x, y, fontSize, color, null, originX, originY, rotationDegrees)
         }
 
         fun addRotatedText(
-            text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader?,
+            text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?,
             originX: Float, originY: Float, rotationDegrees: Float,
         ) {
-            addText(text, x, y, scale, color, fontLoader, originX, originY, rotationDegrees)
+            addText(text, x, y, fontSize, color, fontLoader, originX, originY, rotationDegrees)
         }
 
         private fun addText(
-            text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader?,
+            text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?,
             originX: Float, originY: Float, rotationDegrees: Float,
         ) {
             val metrics = scheduler.textMetrics()
             val width =
-                if (fontLoader != null) metrics.getWidth(text, scale, fontLoader) else metrics.getWidth(text, scale)
-            val height = if (fontLoader != null) metrics.getHeight(scale, fontLoader) else metrics.getHeight(scale)
+                if (fontLoader != null) metrics.getWidth(text, fontSize, fontLoader) else metrics.getWidth(
+                    text,
+                    fontSize
+                )
+            val height =
+                if (fontLoader != null) metrics.getHeight(fontSize, fontLoader) else metrics.getHeight(fontSize)
             val bounds = if (rotationDegrees == 0.0f) {
                 Render2DBounds.of(x, y, width, height)
             } else {
@@ -1143,7 +1159,7 @@ class Render2DScheduler : IRenderer {
                 Render2DCommand.Text(
                     layerIndex, scheduler.nextSequence(),
                     bounds, currentScissor,
-                    text, x, y, scale, color, fontLoader, originX, originY, rotationDegrees
+                    text, x, y, fontSize, color, fontLoader, originX, originY, rotationDegrees
                 )
             )
         }

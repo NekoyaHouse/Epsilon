@@ -39,11 +39,11 @@ class ColorSettingRow(private val colorSetting: ColorSetting) : SettingRow<Color
  */
 fun UiScope.ColorSettingRow(row: ColorSettingRow, hoverProgress: Float) {
     val setting = row.getSetting()
-    val labelScale = 0.68f
-    val labelY = (height - metrics.textHeight(labelScale)) / 2.0f
+    val labelFontSize = 7.2f
+    val labelY = (height - metrics.textHeight(labelFontSize)) / 2.0f
 
     RowSurface(hoverProgress)
-    Text(setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelScale, MD3Theme.TEXT_PRIMARY)
+    Text(setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelFontSize, MD3Theme.TEXT_PRIMARY)
 
     val swatchBounds = row.localSwatchBounds(width, height)
     RoundRect(

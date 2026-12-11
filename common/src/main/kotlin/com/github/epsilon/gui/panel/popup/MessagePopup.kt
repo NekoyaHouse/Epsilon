@@ -75,13 +75,13 @@ class MessagePopup(
                 MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_LOW, 255)
             )
 
-            val titleScale = 0.66f
-            val messageScale = 0.56f
-            val detailScale = 0.52f
-            Text(title, 12.0f, 10.0f, titleScale, MD3Theme.TEXT_PRIMARY)
-            Text(message, 12.0f, 25.0f, messageScale, MD3Theme.TEXT_SECONDARY)
+            val titleFontSize = 7.0f
+            val messageFontSize = 5.9f
+            val detailFontSize = 5.5f
+            Text(title, 12.0f, 10.0f, titleFontSize, MD3Theme.TEXT_PRIMARY)
+            Text(message, 12.0f, 25.0f, messageFontSize, MD3Theme.TEXT_SECONDARY)
             if (!detail.isNullOrBlank()) {
-                Text(detail, 12.0f, 38.0f, detailScale, MD3Theme.TEXT_MUTED)
+                Text(detail, 12.0f, 38.0f, detailFontSize, MD3Theme.TEXT_MUTED)
             }
 
             val localButtonBounds = buttonBounds.relativeTo(popupBounds)
@@ -89,7 +89,7 @@ class MessagePopup(
             Button(
                 localButtonBounds, localButtonBounds.height / 2.0f,
                 MD3Theme.lerp(MD3Theme.PRIMARY_CONTAINER, MD3Theme.PRIMARY, hover * 0.35f),
-                buttonLabel, 0.56f, MD3Theme.ON_PRIMARY_CONTAINER
+                buttonLabel, 5.9f, MD3Theme.ON_PRIMARY_CONTAINER
             )
         }
     }

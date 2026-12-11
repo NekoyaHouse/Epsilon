@@ -201,7 +201,9 @@ object Render3DScheduler : AlwaysListening {
             for (command in debugLines) {
                 builder.line(
                     matrix,
-                    (command.from.x - camPos.x).toFloat(), (command.from.y - camPos.y).toFloat(), (command.from.z - camPos.z).toFloat(),
+                    (command.from.x - camPos.x).toFloat(),
+                    (command.from.y - camPos.y).toFloat(),
+                    (command.from.z - camPos.z).toFloat(),
                     (command.to.x - camPos.x).toFloat(),
                     (command.to.y - camPos.y).toFloat(),
                     (command.to.z - camPos.z).toFloat(),

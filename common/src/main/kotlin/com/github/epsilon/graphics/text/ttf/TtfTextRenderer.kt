@@ -25,7 +25,6 @@ import java.util.*
 import kotlin.math.cos
 import kotlin.math.sin
 
-private const val DEFAULT_SCALE = 0.35f
 private const val SPACING = 0f
 private const val STANDARD_STRIDE = 24
 private const val FONT_BLUR_STRIDE = 40
@@ -35,7 +34,6 @@ private const val FONT_BLUR_EXTRA_PADDING = 2.0f
 private const val LAYOUT_FLOATS_PER_GLYPH = 10
 private const val LAYOUT_CACHE_LIMIT = 256
 private const val WIDTH_CACHE_LIMIT = 256
-private const val SPACE_WIDTH = 3.0f
 
 class TtfTextRenderer : ITextRenderer {
 
@@ -53,7 +51,7 @@ class TtfTextRenderer : ITextRenderer {
 
     private val batches: MutableMap<BatchKey, Batch> = LinkedHashMap()
 
-    // 缓存与 scale 无关的布局数据，绘制时只做平移和缩放。
+    // 缓存与 fontSize 无关的 1 em 归一化布局数据，绘制时只做平移和按 fontSize 缩放。
     private var runCursor = 0
     private val layoutCache: MutableMap<LayoutKey, TextLayout> =
         object : LinkedHashMap<LayoutKey, TextLayout>(64, 0.75f, true) {
@@ -91,63 +89,63 @@ class TtfTextRenderer : ITextRenderer {
 
     constructor() : this(64L * 1024)
 
-    override fun addText(text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader) {
-        if (text.isEmpty() || color.alpha == 0) return
+    override fun addText(text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader) {
+        if (text.isEmpty() || color.alpha == 0 || !fontSize.isFinite() || fontSize <= 0.0f) return
 
         fontLoader.prepareChars(text)
-        emitLayout(layoutFor(text, fontLoader), x, y, scale, ARGB.toABGR(color.rgb), 0.0f)
+        emitLayout(layoutFor(text, fontLoader), x, y, fontSize, ARGB.toABGR(color.rgb), 0.0f)
     }
 
     override fun addBlurredText(
-        text: String, x: Float, y: Float, scale: Float, color: Color,
+        text: String, x: Float, y: Float, fontSize: Float, color: Color,
         blurRadius: Float, fontLoader: TtfFontLoader
     ) {
         if (mode != Mode.FONT_BLUR) {
             throw IllegalStateException("Font blur text requires TextRenderer.createFontBlur().")
         }
-        if (text.isEmpty() || color.alpha == 0 || !blurRadius.isFinite() || blurRadius <= 0.0f) return
+        if (text.isEmpty() || color.alpha == 0 || !fontSize.isFinite() || fontSize <= 0.0f || !blurRadius.isFinite() || blurRadius <= 0.0f) return
 
         fontLoader.prepareChars(text)
         val clampedBlur = (blurRadius).coerceIn(0.0f, MAX_FONT_BLUR_RADIUS)
-        emitLayout(layoutFor(text, fontLoader), x, y, scale, ARGB.toABGR(color.rgb), clampedBlur)
+        emitLayout(layoutFor(text, fontLoader), x, y, fontSize, ARGB.toABGR(color.rgb), clampedBlur)
     }
 
     override fun addGlitchText(
-        text: String, x: Float, y: Float, scale: Float, color: Color,
+        text: String, x: Float, y: Float, fontSize: Float, color: Color,
         effect: TextGlitchEffect?, fontLoader: TtfFontLoader
     ) {
         if (mode != Mode.GLITCH) {
             throw IllegalStateException("Glitch text requires TextRenderer.createGlitch().")
         }
-        if (text.isEmpty() || color.alpha == 0 || effect == null) return
+        if (text.isEmpty() || color.alpha == 0 || !fontSize.isFinite() || fontSize <= 0.0f || effect == null) return
 
         fontLoader.prepareChars(text)
-        emitGlitchLayout(layoutFor(text, fontLoader), x, y, scale, ARGB.toABGR(color.rgb), effect)
+        emitGlitchLayout(layoutFor(text, fontLoader), x, y, fontSize, ARGB.toABGR(color.rgb), effect)
     }
 
     override fun addRotatedText(
-        text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader,
+        text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader,
         originX: Float, originY: Float, rotationDegrees: Float
     ) {
-        if (text.isEmpty() || color.alpha == 0) return
+        if (text.isEmpty() || color.alpha == 0 || !fontSize.isFinite() || fontSize <= 0.0f) return
 
         fontLoader.prepareChars(text)
         emitRotatedLayout(
-            layoutFor(text, fontLoader), x, y, scale, ARGB.toABGR(color.rgb),
+            layoutFor(text, fontLoader), x, y, fontSize, ARGB.toABGR(color.rgb),
             originX, originY, rotationDegrees
         )
     }
 
     override fun addGradientText(
-        text: String, x: Float, y: Float, scale: Float, startColor: Color, endColor: Color,
+        text: String, x: Float, y: Float, fontSize: Float, startColor: Color, endColor: Color,
         fontLoader: TtfFontLoader
     ) {
-        if (text.isEmpty() || startColor.alpha == 0 && endColor.alpha == 0) return
+        if (text.isEmpty() || (startColor.alpha == 0 && endColor.alpha == 0) || !fontSize.isFinite() || fontSize <= 0.0f) return
 
         fontLoader.prepareChars(text)
         val layout = layoutFor(text, fontLoader)
         val totalWidth = if (layout.complete) layout.width else baseWidth(text, fontLoader)
-        emitGradientLayout(layout, x, y, scale, totalWidth, startColor.rgb, endColor.rgb)
+        emitGradientLayout(layout, x, y, fontSize, totalWidth, startColor.rgb, endColor.rgb)
     }
 
     private fun layoutFor(text: String, fontLoader: TtfFontLoader): TextLayout {
@@ -166,16 +164,16 @@ class TtfTextRenderer : ITextRenderer {
     }
 
     private fun buildLayout(text: String, fontLoader: TtfFontLoader, revision: Long, atlasRevision: Long): TextLayout {
-        // 坐标统一存 DEFAULT_SCALE 下的基础值，emit 时再乘调用方传入的 scale。
+        // 坐标统一存 1 em（fontSize = 1f）下的归一化值，emit 时再乘调用方传入的 fontSize。
         val runBuilders = ArrayList<LayoutRunBuilder>()
         var xOffset = 0.0f
         var yOffset = 0.0f
         var maxLine = 0.0f
         val fontScale = fontLoader.getRenderScale()
-        val scaledFont = DEFAULT_SCALE * fontScale
-        val ascent = fontLoader.fontFile.pixelAscent * scaledFont
-        val lineHeight = fontLoader.fontFile.fontHeight * scaledFont
-        val spaceWidth = SPACE_WIDTH * fontScale
+        val fontFile = fontLoader.fontFile
+        val unitScale = fontScale / fontFile.atlasEmSize
+        val ascent = fontFile.ascentEm * fontScale
+        val lineHeight = fontFile.fontHeightEm * fontScale
         var complete = true
         var glyphCount = 0
 
@@ -183,14 +181,14 @@ class TtfTextRenderer : ITextRenderer {
         while (i < text.length) {
             val codepoint = Character.codePointAt(text, i)
             i += Character.charCount(codepoint)
-            if (codepoint == ' '.code) {
-                xOffset += spaceWidth
-                continue
-            }
             if (codepoint == '\n'.code) {
                 maxLine = maxOf(maxLine, xOffset)
                 xOffset = 0.0f
                 yOffset += lineHeight
+                continue
+            }
+            if (codepoint == ' '.code || hasNoInk(codepoint)) {
+                xOffset += fontLoader.getAdvance(codepoint) * unitScale + SPACING
                 continue
             }
 
@@ -199,22 +197,24 @@ class TtfTextRenderer : ITextRenderer {
                 // 字形尚未上传（或字体缺失该字形）时用口字形占位框顶上；占位字形同样写入 atlas，
                 // complete 保持 false，真实字形上传推进 glyphRevision 后会重建布局换回真实字形。
                 complete = false
-                glyph = if (hasNoInk(codepoint)) null else fontLoader.getFallbackGlyph(codepoint)
+                glyph = fontLoader.getFallbackGlyph(codepoint)
             }
             if (glyph == null) {
+                xOffset += fontLoader.getAdvance(codepoint) * unitScale + SPACING
                 continue
             }
             val descriptor: GlyphDescriptor = glyph
 
-            val x1 = xOffset + descriptor.xOffset * scaledFont
-            val x2 = x1 + descriptor.width * scaledFont
-            val y1 = yOffset + ascent + descriptor.yOffset * scaledFont
-            val y2 = y1 + descriptor.height * scaledFont
-            val advance = descriptor.advance * scaledFont + SPACING
+            val x1 = xOffset + descriptor.xOffset * unitScale
+            val x2 = x1 + descriptor.width * unitScale
+            val y1 = yOffset + ascent + descriptor.yOffset * unitScale
+            val y2 = y1 + descriptor.height * unitScale
+            val advanceWidth = descriptor.advance * unitScale
+            val advance = advanceWidth + SPACING
 
             (runBuilders.lastOrNull()?.takeIf { it.atlas === descriptor.atlas }
                 ?: LayoutRunBuilder(descriptor.atlas).also { runBuilders.add(it) })
-                .add(x1, y1, x2, y2, descriptor.uv, xOffset, xOffset + descriptor.advance * scaledFont)
+                .add(x1, y1, x2, y2, descriptor.uv, xOffset, xOffset + advanceWidth)
 
             xOffset += advance
             glyphCount++
@@ -230,7 +230,7 @@ class TtfTextRenderer : ITextRenderer {
         return TextLayout(runs.toTypedArray(), glyphCount, maxLine, complete, revision, atlasRevision)
     }
 
-    private fun emitLayout(layout: TextLayout, x: Float, y: Float, scale: Float, argb: Int, blurRadius: Float) {
+    private fun emitLayout(layout: TextLayout, x: Float, y: Float, fontSize: Float, argb: Int, blurRadius: Float) {
         if (layout.glyphCount == 0) return
 
         for (run in layout.runs) {
@@ -239,9 +239,9 @@ class TtfTextRenderer : ITextRenderer {
             val data = run.data
             for (i in 0 until run.glyphCount) {
                 if (mode == Mode.FONT_BLUR) {
-                    writeFontBlurGlyph(p, x, y, scale, data, i * LAYOUT_FLOATS_PER_GLYPH, argb, blurRadius)
+                    writeFontBlurGlyph(p, x, y, fontSize, data, i * LAYOUT_FLOATS_PER_GLYPH, argb, blurRadius)
                 } else {
-                    writeGlyph(p, x, y, scale, data, i * LAYOUT_FLOATS_PER_GLYPH, argb, argb)
+                    writeGlyph(p, x, y, fontSize, data, i * LAYOUT_FLOATS_PER_GLYPH, argb, argb)
                 }
                 p += glyphBytes
             }
@@ -252,7 +252,7 @@ class TtfTextRenderer : ITextRenderer {
         layout: TextLayout,
         x: Float,
         y: Float,
-        scale: Float,
+        fontSize: Float,
         argb: Int,
         effect: TextGlitchEffect
     ) {
@@ -264,14 +264,14 @@ class TtfTextRenderer : ITextRenderer {
             var p = batch.beginWrite(run.glyphCount)
             val data = run.data
             for (i in 0 until run.glyphCount) {
-                writeEffectGlyph(p, x, y, scale, data, i * LAYOUT_FLOATS_PER_GLYPH, argb, padding)
+                writeEffectGlyph(p, x, y, fontSize, data, i * LAYOUT_FLOATS_PER_GLYPH, argb, padding)
                 p += glyphBytes
             }
         }
     }
 
     private fun emitRotatedLayout(
-        layout: TextLayout, x: Float, y: Float, scale: Float, argb: Int,
+        layout: TextLayout, x: Float, y: Float, fontSize: Float, argb: Int,
         originX: Float, originY: Float, rotationDegrees: Float
     ) {
         if (layout.glyphCount == 0) return
@@ -285,7 +285,7 @@ class TtfTextRenderer : ITextRenderer {
             val data = run.data
             for (i in 0 until run.glyphCount) {
                 writeRotatedGlyph(
-                    p, x, y, scale, data, i * LAYOUT_FLOATS_PER_GLYPH, argb, argb,
+                    p, x, y, fontSize, data, i * LAYOUT_FLOATS_PER_GLYPH, argb, argb,
                     originX, originY, cos, sin
                 )
                 p += glyphBytes
@@ -294,21 +294,23 @@ class TtfTextRenderer : ITextRenderer {
     }
 
     private fun emitGradientLayout(
-        layout: TextLayout, x: Float, y: Float, scale: Float, width: Float,
+        layout: TextLayout, x: Float, y: Float, fontSize: Float, width: Float,
         startArgb: Int, endArgb: Int
     ) {
         if (layout.glyphCount == 0) return
 
-        val totalWidth = maxOf(width, 1.0f)
+        val totalWidth = maxOf(width, 1.0e-5f)
         for (run in layout.runs) {
             val batch = batchFor(run.atlas, 0.0f)
             var p = batch.beginWrite(run.glyphCount)
             val data = run.data
             for (i in 0 until run.glyphCount) {
                 val base = i * LAYOUT_FLOATS_PER_GLYPH
-                val leftArgb = ARGB.toABGR(ARGB.srgbLerp(clamp01(data[base + 8] / totalWidth), startArgb, endArgb))
-                val rightArgb = ARGB.toABGR(ARGB.srgbLerp(clamp01(data[base + 9] / totalWidth), startArgb, endArgb))
-                writeGlyph(p, x, y, scale, data, base, leftArgb, rightArgb)
+                val leftArgb =
+                    ARGB.toABGR(ARGB.srgbLerp((data[base + 8] / totalWidth).coerceIn(0.0f, 1.0f), startArgb, endArgb))
+                val rightArgb =
+                    ARGB.toABGR(ARGB.srgbLerp((data[base + 9] / totalWidth).coerceIn(0.0f, 1.0f), startArgb, endArgb))
+                writeGlyph(p, x, y, fontSize, data, base, leftArgb, rightArgb)
                 p += glyphBytes
             }
         }
@@ -341,20 +343,16 @@ class TtfTextRenderer : ITextRenderer {
 
         var maxLine = 0.0f
         var currentLine = 0.0f
-        val fontScale = fontLoader.getRenderScale()
-        val scaledFont = DEFAULT_SCALE * fontScale
-        val spaceWidth = SPACE_WIDTH * fontScale
+        val unitScale = fontLoader.getRenderScale() / fontLoader.fontFile.atlasEmSize
         var i = 0
         while (i < text.length) {
             val codepoint = Character.codePointAt(text, i)
             i += Character.charCount(codepoint)
-            if (codepoint == ' '.code) {
-                currentLine += spaceWidth
-            } else if (codepoint == '\n'.code) {
+            if (codepoint == '\n'.code) {
                 maxLine = maxOf(maxLine, currentLine)
                 currentLine = 0.0f
             } else {
-                currentLine += fontLoader.getAdvance(codepoint) * scaledFont + SPACING
+                currentLine += fontLoader.getAdvance(codepoint) * unitScale + SPACING
             }
         }
 
@@ -512,13 +510,14 @@ class TtfTextRenderer : ITextRenderer {
         widthCache.clear()
     }
 
-    override fun getHeight(scale: Float, fontLoader: TtfFontLoader): Float {
-        return fontLoader.fontFile.fontHeight * DEFAULT_SCALE * fontLoader.getRenderScale() * scale
+    override fun getHeight(fontSize: Float, fontLoader: TtfFontLoader): Float {
+        if (!fontSize.isFinite() || fontSize <= 0.0f) return 0.0f
+        return fontLoader.fontFile.fontHeightEm * fontLoader.getRenderScale() * fontSize
     }
 
-    override fun getWidth(text: String, scale: Float, fontLoader: TtfFontLoader): Float {
-        if (text.isEmpty()) return 0.0f
-        return baseWidth(text, fontLoader) * scale
+    override fun getWidth(text: String, fontSize: Float, fontLoader: TtfFontLoader): Float {
+        if (text.isEmpty() || !fontSize.isFinite() || fontSize <= 0.0f) return 0.0f
+        return baseWidth(text, fontLoader) * fontSize
     }
 
     override fun setScissor(x: Int, y: Int, width: Int, height: Int) {
@@ -665,16 +664,16 @@ private fun writeGlyph(
     p: Long,
     x: Float,
     y: Float,
-    scale: Float,
+    fontSize: Float,
     data: FloatArray,
     base: Int,
     leftArgb: Int,
     rightArgb: Int
 ) {
-    val x1 = x + data[base] * scale
-    val y1 = y + data[base + 1] * scale
-    val x2 = x + data[base + 2] * scale
-    val y2 = y + data[base + 3] * scale
+    val x1 = x + data[base] * fontSize
+    val y1 = y + data[base + 1] * fontSize
+    val x2 = x + data[base + 2] * fontSize
+    val y2 = y + data[base + 3] * fontSize
     val u0 = data[base + 4]
     val v0 = data[base + 5]
     val u1 = data[base + 6]
@@ -687,20 +686,20 @@ private fun writeGlyph(
 }
 
 private fun writeFontBlurGlyph(
-    p: Long, x: Float, y: Float, scale: Float, data: FloatArray, base: Int,
+    p: Long, x: Float, y: Float, fontSize: Float, data: FloatArray, base: Int,
     argb: Int, blurRadius: Float
 ) {
-    writeEffectGlyph(p, x, y, scale, data, base, argb, blurRadius + FONT_BLUR_EXTRA_PADDING)
+    writeEffectGlyph(p, x, y, fontSize, data, base, argb, blurRadius + FONT_BLUR_EXTRA_PADDING)
 }
 
 private fun writeEffectGlyph(
-    p: Long, x: Float, y: Float, scale: Float, data: FloatArray, base: Int,
+    p: Long, x: Float, y: Float, fontSize: Float, data: FloatArray, base: Int,
     argb: Int, padding: Float
 ) {
-    val x1 = x + data[base] * scale
-    val y1 = y + data[base + 1] * scale
-    val x2 = x + data[base + 2] * scale
-    val y2 = y + data[base + 3] * scale
+    val x1 = x + data[base] * fontSize
+    val y1 = y + data[base + 1] * fontSize
+    val x2 = x + data[base + 2] * fontSize
+    val y2 = y + data[base + 3] * fontSize
     val u0 = data[base + 4]
     val v0 = data[base + 5]
     val u1 = data[base + 6]
@@ -743,13 +742,13 @@ private fun writeFontBlurVertex(
 }
 
 private fun writeRotatedGlyph(
-    p: Long, x: Float, y: Float, scale: Float, data: FloatArray, base: Int,
+    p: Long, x: Float, y: Float, fontSize: Float, data: FloatArray, base: Int,
     leftArgb: Int, rightArgb: Int, originX: Float, originY: Float, cos: Float, sin: Float
 ) {
-    val x1 = x + data[base] * scale
-    val y1 = y + data[base + 1] * scale
-    val x2 = x + data[base + 2] * scale
-    val y2 = y + data[base + 3] * scale
+    val x1 = x + data[base] * fontSize
+    val y1 = y + data[base + 1] * fontSize
+    val x2 = x + data[base + 2] * fontSize
+    val y2 = y + data[base + 3] * fontSize
     val u0 = data[base + 4]
     val v0 = data[base + 5]
     val u1 = data[base + 6]
@@ -770,10 +769,6 @@ private fun writeRotatedVertex(
     val rx = originX + dx * cos - dy * sin
     val ry = originY + dx * sin + dy * cos
     BufferUtils.writeUvRectToAddr(p, rx, ry, u, v, color)
-}
-
-private fun clamp01(value: Float): Float {
-    return (value).coerceIn(0.0f, 1.0f)
 }
 
 private fun glitchTime(): Float {

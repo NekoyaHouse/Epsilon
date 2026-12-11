@@ -411,7 +411,7 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
 
     private fun UiScope.drawHints() {
         if (!ClientSetting.dropdownHints) return
-        val scale = 0.62f
+        val scale = 6.6f
         val lineGap = 5.0f
         val lineHeight = metrics.textHeight(scale)
         val hints = arrayOf(

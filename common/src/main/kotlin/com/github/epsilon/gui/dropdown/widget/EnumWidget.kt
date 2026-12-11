@@ -234,7 +234,7 @@ class EnumWidget(setting: EnumSetting<*>) : SettingWidget<EnumSetting<*>>(settin
         )
         if (!supported) {
             val badge = EpsilonTranslations.PlatformOnly.BADGE.getTranslatedName()
-            val badgeScale = 0.48f
+            val badgeScale = 5.1f
             // assist chip 固定 8px 左内边距，左右各留 8px 才能让文字居中。
             val badgeWidth = metrics.textWidth(badge, badgeScale) + 16.0f
             val badgeHeight = 11.0f
@@ -249,7 +249,7 @@ class EnumWidget(setting: EnumSetting<*>) : SettingWidget<EnumSetting<*>>(settin
 
     private fun UiScope.drawPlatformBadge(trailingX: Float) {
         val label = EpsilonTranslations.PlatformOnly.BADGE.getTranslatedName()
-        val scale = 0.5f
+        val scale = 5.3f
         val width = metrics.textWidth(label, scale) + 16.0f
         val height = 12.0f
         val x = maxOf(DropdownTheme.SETTING_PADDING_X, trailingX - width)
@@ -351,14 +351,14 @@ class EnumWidget(setting: EnumSetting<*>) : SettingWidget<EnumSetting<*>>(settin
     companion object {
         private const val FIELD_HEIGHT = 14.0f
         private const val FIELD_RADIUS = 5.0f
-        private const val FIELD_TEXT_SCALE = 0.6f
+        private const val FIELD_TEXT_SCALE = 6.4f
         private const val FIELD_TEXT_PADDING_X = 6.0f
         private const val FIELD_ARROW_SIZE = 3.0f
         private const val LIST_GAP_Y = 3.0f
         private const val LIST_PADDING_Y = 2.0f
         private const val OPTION_HEIGHT = 12.0f
         private const val OPTION_GAP = 1.0f
-        private const val OPTION_TEXT_SCALE = 0.55f
+        private const val OPTION_TEXT_SCALE = 5.8f
     }
 
 }

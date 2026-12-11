@@ -145,7 +145,7 @@ val canvas = scheduler.canvas(0)
 canvas.addRect(10f, 10f, 100f, 24f, Color.WHITE)
 scheduler.flush() // Consumes this submission.
 scheduler.flush() // Draws nothing.
-canvas.addText("Next", 10f, 40f, 1f, Color.WHITE)
+canvas.addText("Next", 10f, 40f, 12f, Color.WHITE)
 scheduler.flush() // New geometry remains valid alongside earlier GPU work.
 ```
 
@@ -164,7 +164,7 @@ scene.LuminUIScene(bounds, key = "list") {
     Clip({ UiRect(0f, 0f, size.width, size.height) }) {
         Transform({ Render2DTransform.translation(0f, -scroll.value) }) {
             Paint({ foreground.value }) {
-                CacheDraw { Text(label.value, 4f, 4f, 0.7f, Color.WHITE) }
+                CacheDraw { Text(label.value, 4f, 4f, 7.4f, Color.WHITE) }
             }
         }
     }

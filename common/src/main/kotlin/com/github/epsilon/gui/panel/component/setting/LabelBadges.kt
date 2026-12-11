@@ -6,7 +6,7 @@ import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.UiScope
 import com.github.epsilon.gui.theme.MD3Theme
 
-private const val CHIP_TEXT_SCALE = 0.54f
+private const val CHIP_FONT_SIZE = 5.7f
 private const val CHIP_HEIGHT = 13.0f
 private const val CHIP_GAP = 6.0f
 
@@ -25,11 +25,11 @@ fun UiScope.PlatformOnlyChip(
     trailing: UiRect,
     label: String = EpsilonTranslations.PlatformOnly.BADGE.getTranslatedName(),
 ) {
-    val width = metrics.textWidth(label, CHIP_TEXT_SCALE) + CHIP_PADDING * 2.0f
+    val width = metrics.textWidth(label, CHIP_FONT_SIZE) + CHIP_PADDING * 2.0f
     val x = maxOf(MD3Theme.ROW_CONTENT_INSET, trailing.x - CHIP_GAP - width)
     val y = trailing.y + (trailing.height - CHIP_HEIGHT) * 0.5f
     Chip(
-        UiRect(x, y, width, CHIP_HEIGHT), label, CHIP_TEXT_SCALE,
+        UiRect(x, y, width, CHIP_HEIGHT), label, CHIP_FONT_SIZE,
         MD3Theme.withAlpha(MD3Theme.TERTIARY_CONTAINER, 255),
         MD3Theme.ON_TERTIARY_CONTAINER, null, 0.0f, null
     )
