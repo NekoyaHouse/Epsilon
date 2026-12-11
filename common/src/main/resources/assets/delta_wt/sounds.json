@@ -1,0 +1,372 @@
+{
+  "entity.player.flash.hit": {
+    "sounds": [
+      "delta_wt:hit"
+    ]
+  },
+  "melee/annihil/annihil_draw": {
+    "sounds": [
+      "delta_wt:melee/annihil/annihil_draw"
+    ]
+  },
+  "melee/annihil/annihil_draw_1": {
+    "sounds": [
+      "delta_wt:melee/annihil/annihil_draw_1"
+    ]
+  },
+  "melee/annihil/annihil_inspect_1": {
+    "sounds": [
+      "delta_wt:melee/annihil/annihil_inspect_1"
+    ]
+  },
+  "melee/annihil/annihil_inspect_2": {
+    "sounds": [
+      "delta_wt:melee/annihil/annihil_inspect_2"
+    ]
+  },
+  "melee/annihil/annihil_melee_1": {
+    "sounds": [
+      "delta_wt:melee/annihil/annihil_melee_1"
+    ]
+  },
+  "melee/annihil/annihil_melee_2": {
+    "sounds": [
+      "delta_wt:melee/annihil/annihil_melee_2"
+    ]
+  },
+  "melee/annihil/annihil_melee_3": {
+    "sounds": [
+      "delta_wt:melee/annihil/annihil_melee_3"
+    ]
+  },
+  "melee/annihil/annihil_rotate_1": {
+    "sounds": [
+      "delta_wt:melee/annihil/annihil_rotate_1"
+    ]
+  },
+  "melee/annihil/annihil_rotate_2": {
+    "sounds": [
+      "delta_wt:melee/annihil/annihil_rotate_2"
+    ]
+  },
+  "melee/annihil/annihil_rotate_3": {
+    "sounds": [
+      "delta_wt:melee/annihil/annihil_rotate_3"
+    ]
+  },
+  "melee/cobra_vanguard/cobra_vanguard_draw": {
+    "sounds": [
+      "delta_wt:melee/cobra_vanguard/cobra_vanguard_draw"
+    ]
+  },
+  "melee/cobra_vanguard/cobra_vanguard_draw_1": {
+    "sounds": [
+      "delta_wt:melee/cobra_vanguard/cobra_vanguard_draw_1"
+    ]
+  },
+  "melee/cobra_vanguard/cobra_vanguard_inspect": {
+    "sounds": [
+      "delta_wt:melee/cobra_vanguard/cobra_vanguard_inspect"
+    ]
+  },
+  "melee/cobra_vanguard/cobra_vanguard_inspect_1": {
+    "sounds": [
+      "delta_wt:melee/cobra_vanguard/cobra_vanguard_inspect_1"
+    ]
+  },
+  "melee/cobra_vanguard/cobra_vanguard_melee_1": {
+    "sounds": [
+      "delta_wt:melee/cobra_vanguard/cobra_vanguard_melee_1"
+    ]
+  },
+  "melee/cobra_vanguard/cobra_vanguard_melee_2": {
+    "sounds": [
+      "delta_wt:melee/cobra_vanguard/cobra_vanguard_melee_2"
+    ]
+  },
+  "melee/cobra_vanguard/cobra_vanguard_melee_3": {
+    "sounds": [
+      "delta_wt:melee/cobra_vanguard/cobra_vanguard_melee_3"
+    ]
+  },
+  "melee/executor/executor_draw": {
+    "sounds": [
+      "delta_wt:melee/executor/executor_draw"
+    ]
+  },
+  "melee/executor/executor_draw_1": {
+    "sounds": [
+      "delta_wt:melee/executor/executor_draw_1"
+    ]
+  },
+  "melee/executor/executor_inspect": {
+    "sounds": [
+      "delta_wt:melee/executor/executor_inspect"
+    ]
+  },
+  "melee/executor/executor_inspect_1": {
+    "sounds": [
+      "delta_wt:melee/executor/executor_inspect_1"
+    ]
+  },
+  "melee/executor/executor_rotate_a": {
+    "sounds": [
+      "delta_wt:melee/executor/executor_rotate_a"
+    ]
+  },
+  "melee/executor/executor_rotate_b": {
+    "sounds": [
+      "delta_wt:melee/executor/executor_rotate_b"
+    ]
+  },
+  "melee/executor/executor_rotate_c": {
+    "sounds": [
+      "delta_wt:melee/executor/executor_rotate_c"
+    ]
+  },
+  "melee/executor/executor_swing_a": {
+    "sounds": [
+      "delta_wt:melee/executor/executor_swing_a"
+    ]
+  },
+  "melee/executor/executor_swing_b": {
+    "sounds": [
+      "delta_wt:melee/executor/executor_swing_b"
+    ]
+  },
+  "melee/executor/executor_swing_c": {
+    "sounds": [
+      "delta_wt:melee/executor/executor_swing_c"
+    ]
+  },
+  "melee/mercy/draw": {
+    "sounds": [
+      "delta_wt:melee/mercy/draw"
+    ]
+  },
+  "melee/mercy/draw_1": {
+    "sounds": [
+      "delta_wt:melee/mercy/draw_1"
+    ]
+  },
+  "melee/mercy/inspect": {
+    "sounds": [
+      "delta_wt:melee/mercy/inspect"
+    ]
+  },
+  "melee/mercy/melee_1": {
+    "sounds": [
+      "delta_wt:melee/mercy/melee_1"
+    ]
+  },
+  "melee/mercy/melee_2": {
+    "sounds": [
+      "delta_wt:melee/mercy/melee_2"
+    ]
+  },
+  "melee/mercy/melee_3": {
+    "sounds": [
+      "delta_wt:melee/mercy/melee_3"
+    ]
+  },
+  "melee/polaris/draw": {
+    "sounds": [
+      "delta_wt:melee/polaris/draw"
+    ]
+  },
+  "melee/polaris/draw_1": {
+    "sounds": [
+      "delta_wt:melee/polaris/draw_1"
+    ]
+  },
+  "melee/polaris/inspect": {
+    "sounds": [
+      "delta_wt:melee/polaris/inspect"
+    ]
+  },
+  "melee/polaris/melee_1": {
+    "sounds": [
+      "delta_wt:melee/polaris/melee_1"
+    ]
+  },
+  "melee/polaris/melee_2": {
+    "sounds": [
+      "delta_wt:melee/polaris/melee_2"
+    ]
+  },
+  "melee/polaris/polaris_rotate_1": {
+    "sounds": [
+      "delta_wt:melee/polaris/polaris_rotate_1"
+    ]
+  },
+  "melee/polaris/polaris_rotate_2": {
+    "sounds": [
+      "delta_wt:melee/polaris/polaris_rotate_2"
+    ]
+  },
+  "melee/polaris/polaris_rotate_3": {
+    "sounds": [
+      "delta_wt:melee/polaris/polaris_rotate_3"
+    ]
+  },
+  "melee/quenching/quenching_inpsect_a": {
+    "sounds": [
+      "delta_wt:melee/quenching/quenching_inpsect_a"
+    ]
+  },
+  "melee/quenching/quenching_raise_a": {
+    "sounds": [
+      "delta_wt:melee/quenching/quenching_raise_a"
+    ]
+  },
+  "melee/quenching/quenching_rotate_a": {
+    "sounds": [
+      "delta_wt:melee/quenching/quenching_rotate_a"
+    ]
+  },
+  "melee/quenching/quenching_rotate_b": {
+    "sounds": [
+      "delta_wt:melee/quenching/quenching_rotate_b"
+    ]
+  },
+  "melee/quenching/quenching_rotate_c": {
+    "sounds": [
+      "delta_wt:melee/quenching/quenching_rotate_c"
+    ]
+  },
+  "melee/quenching/quenching_swing_a": {
+    "sounds": [
+      "delta_wt:melee/quenching/quenching_swing_a"
+    ]
+  },
+  "melee/quenching/quenching_swing_b": {
+    "sounds": [
+      "delta_wt:melee/quenching/quenching_swing_b"
+    ]
+  },
+  "melee/quenching/quenching_swing_c": {
+    "sounds": [
+      "delta_wt:melee/quenching/quenching_swing_c"
+    ]
+  },
+  "melee/shadowkiller/shadowkiller_deploy": {
+    "sounds": [
+      "delta_wt:melee/shadowkiller/shadowkiller_deploy"
+    ]
+  },
+  "melee/shadowkiller/shadowkiller_deploy_1": {
+    "sounds": [
+      "delta_wt:melee/shadowkiller/shadowkiller_deploy_1"
+    ]
+  },
+  "melee/shadowkiller/shadowkiller_inspect": {
+    "sounds": [
+      "delta_wt:melee/shadowkiller/shadowkiller_inspect"
+    ]
+  },
+  "melee/shadowkiller/shadowkiller_miss1": {
+    "sounds": [
+      "delta_wt:melee/shadowkiller/shadowkiller_miss1"
+    ]
+  },
+  "melee/shadowkiller/shadowkiller_miss2": {
+    "sounds": [
+      "delta_wt:melee/shadowkiller/shadowkiller_miss2"
+    ]
+  },
+  "melee/silencefd/draw": {
+    "sounds": [
+      "delta_wt:melee/silencefd/draw"
+    ]
+  },
+  "melee/silencefd/inspect": {
+    "sounds": [
+      "delta_wt:melee/silencefd/inspect"
+    ]
+  },
+  "melee/silencefd/melee_1": {
+    "sounds": [
+      "delta_wt:melee/silencefd/melee_1"
+    ]
+  },
+  "melee/silencefd/melee_2": {
+    "sounds": [
+      "delta_wt:melee/silencefd/melee_2"
+    ]
+  },
+  "melee/thieve_sea/draw": {
+    "sounds": [
+      "delta_wt:melee/thieve_sea/draw"
+    ]
+  },
+  "melee/thieve_sea/draw_1": {
+    "sounds": [
+      "delta_wt:melee/thieve_sea/draw_1"
+    ]
+  },
+  "melee/thieve_sea/inspect": {
+    "sounds": [
+      "delta_wt:melee/thieve_sea/inspect"
+    ]
+  },
+  "melee/thieve_sea/melee_1": {
+    "sounds": [
+      "delta_wt:melee/thieve_sea/melee_1"
+    ]
+  },
+  "melee/thieve_sea/melee_2": {
+    "sounds": [
+      "delta_wt:melee/thieve_sea/melee_2"
+    ]
+  },
+  "melee/thieve_sea/melee_3": {
+    "sounds": [
+      "delta_wt:melee/thieve_sea/melee_3"
+    ]
+  },
+  "melee/treasure_kn/treasure_kn_draw": {
+    "sounds": [
+      "delta_wt:melee/treasure_kn/treasure_kn_draw"
+    ]
+  },
+  "melee/treasure_kn/treasure_kn_draw_1": {
+    "sounds": [
+      "delta_wt:melee/treasure_kn/treasure_kn_draw_1"
+    ]
+  },
+  "melee/treasure_kn/treasure_kn_inspect": {
+    "sounds": [
+      "delta_wt:melee/treasure_kn/treasure_kn_inspect"
+    ]
+  },
+  "melee/treasure_kn/treasure_kn_melee_1": {
+    "sounds": [
+      "delta_wt:melee/treasure_kn/treasure_kn_melee_1"
+    ]
+  },
+  "melee/treasure_kn/treasure_kn_melee_2": {
+    "sounds": [
+      "delta_wt:melee/treasure_kn/treasure_kn_melee_2"
+    ]
+  },
+  "melee/treasure_kn/treasure_kn_melee_3": {
+    "sounds": [
+      "delta_wt:melee/treasure_kn/treasure_kn_melee_3"
+    ]
+  },
+  "melee/treasure_kn/treasure_kn_melee_r_1": {
+    "sounds": [
+      "delta_wt:melee/treasure_kn/treasure_kn_melee_r_1"
+    ]
+  },
+  "melee/treasure_kn/treasure_kn_melee_r_2": {
+    "sounds": [
+      "delta_wt:melee/treasure_kn/treasure_kn_melee_r_2"
+    ]
+  },
+  "melee/treasure_kn/treasure_kn_melee_r_3": {
+    "sounds": [
+      "delta_wt:melee/treasure_kn/treasure_kn_melee_r_3"
+    ]
+  }
+}

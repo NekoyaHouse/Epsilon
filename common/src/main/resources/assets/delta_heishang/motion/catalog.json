@@ -1,0 +1,205 @@
+{
+  "static_idle": {
+    "duration": 1.033333,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2.Knife_H5Z01_fx_1P_Idle_Pose2",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2_W.Knife_H5Z01_fx_1P_Idle_Pose2_W",
+    "samples": 63,
+    "rate": 60.00001935484495
+  },
+  "static_idle_1": {
+    "duration": 0.65,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Pose.Knife_H5Z01_fx_1P_Idle1_Pose",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle_Pose1_W.Knife_H5Z01_fx_1P_Idle_Pose1_W",
+    "samples": 40,
+    "rate": 60.0
+  },
+  "idle": {
+    "duration": 7.333334,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2_Loop.Knife_H5Z01_fx_1P_Idle_Pose2_Loop",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2_W.Knife_H5Z01_fx_1P_Idle_Pose2_W",
+    "samples": 442,
+    "rate": 60.13635816942199
+  },
+  "idle_1": {
+    "duration": 3.666667,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Loop.Knife_H5Z01_fx_1P_Idle1_Loop",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle_Pose1_W.Knife_H5Z01_fx_1P_Idle_Pose1_W",
+    "samples": 222,
+    "rate": 60.27272179338893
+  },
+  "draw": {
+    "duration": 1.3,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_GetWeapon.Knife_H5Z01_fx_1P_GetWeapon",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_GetWeapon_W.Knife_H5Z01_fx_1P_GetWeapon_W",
+    "samples": 79,
+    "rate": 60.0
+  },
+  "draw_1": {
+    "duration": 1.75,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Getweapon.Knife_H5Z01_fx_1P_Idle1_Getweapon",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle_GetWeapon_W.Knife_H5Z01_fx_1P_Idle_GetWeapon_W",
+    "samples": 106,
+    "rate": 60.0
+  },
+  "put_away": {
+    "duration": 0.5,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle2_Putweapon.Knife_H5Z01_fx_1P_Idle2_Putweapon",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2_W.Knife_H5Z01_fx_1P_Idle_Pose2_W",
+    "samples": 31,
+    "rate": 60.0
+  },
+  "put_away_1": {
+    "duration": 0.5,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_PutWeapon.Knife_H5Z01_fx_1P_Idle1_PutWeapon",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle_Pose1_W.Knife_H5Z01_fx_1P_Idle_Pose1_W",
+    "samples": 31,
+    "rate": 60.0
+  },
+  "melee_1": {
+    "duration": 2.0,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Fire01.Knife_H5Z01_fx_1P_Fire01",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_Rec_Fire1.Knife_H5Z01_fx_Rec_Fire1",
+    "samples": 121,
+    "rate": 60.0
+  },
+  "melee_2": {
+    "duration": 2.283333,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Fire02.Knife_H5Z01_fx_1P_Fire02",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_Rec_Fire2.Knife_H5Z01_fx_Rec_Fire2",
+    "samples": 138,
+    "rate": 60.00000875912537
+  },
+  "melee_3": {
+    "duration": 3.583333,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Fire03.Knife_H5Z01_fx_1P_Fire03",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_Rec_Fire3.Knife_H5Z01_fx_Rec_Fire3",
+    "samples": 216,
+    "rate": 60.00000558139587
+  },
+  "melee_1_1": {
+    "duration": 3.5,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Fire1.Knife_H5Z01_fx_1P_Idle1_Fire1",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Fire_Rec.Knife_H5Z01_fx_1P_Idle1_Fire_Rec",
+    "samples": 211,
+    "rate": 60.0
+  },
+  "melee_2_1": {
+    "duration": 2.483333,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Fire1ToIdle2Fire2.Knife_H5Z01_fx_1P_Idle1_Fire1ToIdle2Fire2",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Fire1ToIdle2Fire2_Rec.Knife_H5Z01_fx_1P_Idle1_Fire1ToIdle2Fire2_Rec",
+    "samples": 150,
+    "rate": 60.000008053692355
+  },
+  "inspect": {
+    "duration": 15.6,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Inspect.Knife_H5Z01_fx_1P_Inspect",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Inspect_W.Knife_H5Z01_fx_1P_Inspect_W",
+    "samples": 937,
+    "rate": 60.0
+  },
+  "inspect_1": {
+    "duration": 17.016667,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_Idle1_1P_Inspect.Knife_H5Z01_fx_Idle1_1P_Inspect",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Inspect_W.Knife_H5Z01_fx_1P_Idle1_Inspect_W",
+    "samples": 1023,
+    "rate": 60.05876473929941
+  },
+  "run_start": {
+    "duration": 0.633333,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_WalkToRun2.Knife_H5Z01_fx_1P_WalkToRun2",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2_W.Knife_H5Z01_fx_1P_Idle_Pose2_W",
+    "samples": 39,
+    "rate": 60.000031578963984
+  },
+  "run_start_1": {
+    "duration": 0.633333,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_WalkToRun.Knife_H5Z01_fx_1P_Idle1_WalkToRun",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle_Pose1_W.Knife_H5Z01_fx_1P_Idle_Pose1_W",
+    "samples": 39,
+    "rate": 60.000031578963984
+  },
+  "run": {
+    "duration": 2.4,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Run2_Loop.Knife_H5Z01_fx_1P_Run2_Loop",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2_W.Knife_H5Z01_fx_1P_Idle_Pose2_W",
+    "samples": 145,
+    "rate": 60.0
+  },
+  "run_1": {
+    "duration": 2.383333,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Run_Loop.Knife_H5Z01_fx_1P_Idle1_Run_Loop",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle_Pose1_W.Knife_H5Z01_fx_1P_Idle_Pose1_W",
+    "samples": 144,
+    "rate": 60.00000839160957
+  },
+  "run_hold": {
+    "duration": 2.4,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Run2_Pose.Knife_H5Z01_fx_1P_Run2_Pose",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2_W.Knife_H5Z01_fx_1P_Idle_Pose2_W",
+    "samples": 145,
+    "rate": 60.0
+  },
+  "run_hold_1": {
+    "duration": 2.366667,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Run_Pose.Knife_H5Z01_fx_1P_Idle1_Run_Pose",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle_Pose1_W.Knife_H5Z01_fx_1P_Idle_Pose1_W",
+    "samples": 144,
+    "rate": 60.422526701052576
+  },
+  "run_end": {
+    "duration": 0.666667,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_RunToWalk2.Knife_H5Z01_fx_1P_RunToWalk2",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2_W.Knife_H5Z01_fx_1P_Idle_Pose2_W",
+    "samples": 42,
+    "rate": 61.499969250015376
+  },
+  "run_end_1": {
+    "duration": 0.666667,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_RunToWalk.Knife_H5Z01_fx_1P_Idle1_RunToWalk",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle_Pose1_W.Knife_H5Z01_fx_1P_Idle_Pose1_W",
+    "samples": 42,
+    "rate": 61.499969250015376
+  },
+  "walk_forward": {
+    "duration": 3.666667,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1p_Walk2_Loop.Knife_H5Z01_fx_1P_Walk2_Loop",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2_W.Knife_H5Z01_fx_1P_Idle_Pose2_W",
+    "samples": 222,
+    "rate": 60.27272179338893
+  },
+  "walk_forward_1": {
+    "duration": 3.666667,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Walk_Loop.Knife_H5Z01_fx_1P_Idle1_Walk_Loop",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle_Pose1_W.Knife_H5Z01_fx_1P_Idle_Pose1_W",
+    "samples": 222,
+    "rate": 60.27272179338893
+  },
+  "walk_backward": {
+    "duration": 3.666667,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1p_Walk2_Loop.Knife_H5Z01_fx_1P_Walk2_Loop",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2_W.Knife_H5Z01_fx_1P_Idle_Pose2_W",
+    "samples": 222,
+    "rate": 60.27272179338893
+  },
+  "walk_backward_1": {
+    "duration": 3.666667,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Walk_Loop.Knife_H5Z01_fx_1P_Idle1_Walk_Loop",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle_Pose1_W.Knife_H5Z01_fx_1P_Idle_Pose1_W",
+    "samples": 222,
+    "rate": 60.27272179338893
+  },
+  "walk_sideway": {
+    "duration": 0.666667,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Side_Loop.Knife_H5Z01_fx_1P_Side_Loop",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose2/Knife_H5Z01_fx_1P_Idle_Pose2_W.Knife_H5Z01_fx_1P_Idle_Pose2_W",
+    "samples": 42,
+    "rate": 61.499969250015376
+  },
+  "walk_sideway_1": {
+    "duration": 0.666667,
+    "source_body": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle1_Side_Loop.Knife_H5Z01_fx_1P_Idle1_Side_Loop",
+    "source_weapon": "DeltaForce/Content/Commerical/WeaponAppear/Ma5/H5Z01_fx/Animation/1P/Pose1/Knife_H5Z01_fx_1P_Idle_Pose1_W.Knife_H5Z01_fx_1P_Idle_Pose1_W",
+    "samples": 42,
+    "rate": 61.499969250015376
+  }
+}

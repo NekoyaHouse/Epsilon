@@ -1,0 +1,59 @@
+{
+  "model": "delta_heishang:melee/heishang_geo",
+  "animation": "delta_heishang:melee/heishang",
+  "state_machine": "delta_heishang:heishang_state_machine",
+  "texture": "delta_heishang:melee/knife_h5z01_fx_001",
+  "slot_texture": "delta_heishang:melee/slot/heishang",
+  "transforms": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ]
+    },
+    "thirdperson_lefthand": {
+      "translation": [
+        0,
+        3,
+        0
+      ]
+    },
+    "gui": {
+      "rotation": [
+        0,
+        0,
+        -45
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        90,
+        0
+      ]
+    }
+  }
+}
