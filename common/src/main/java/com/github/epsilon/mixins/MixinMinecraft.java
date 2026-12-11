@@ -77,19 +77,6 @@ public abstract class MixinMinecraft {
         new ClientTickEvent.Post().post();
     }
 
-    /**
-     * 扎啤方块人
-     * RenderPearl 在 Windows 最小化场景下的渲染会有问题，导致 crash
-     */
-    @Inject(method = "renderFrame", at = @At("HEAD"), cancellable = true)
-    private void skipMinimizedFrame(boolean advanceGameTime, CallbackInfo ci) {
-        Minecraft minecraft = (Minecraft) (Object) this;
-        if (minecraft.getWindow().isIconified()) {
-            FramerateLimiter.limitDisplayFPS(minecraft.getFramerateLimitTracker().getFramerateLimit());
-            ci.cancel();
-        }
-    }
-
     @ModifyArg(method = "updateTitle", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;setTitle(Ljava/lang/String;)V"))
     private String onUpdateTitle(String title) {
         ClientSetting.TitleMode mode = ClientSetting.INSTANCE.getCustomTitle();
