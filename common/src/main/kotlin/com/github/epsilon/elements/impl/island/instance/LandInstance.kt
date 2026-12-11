@@ -65,7 +65,7 @@ abstract class LandInstance(
     open fun checkPattern(): Boolean {
         return when (val current = pattern) {
             is CheckPattern -> current.supplier.get()
-            is DelayPattern -> timer.passedMillise(current.delay.toLong())
+            is DelayPattern -> timer.tick(current.delay)
             else -> false
         }
     }

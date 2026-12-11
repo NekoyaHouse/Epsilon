@@ -55,7 +55,7 @@ object AimBot : Module("Aim Bot", Category.COMBAT) {
     private var bowTargetYaw = Float.NaN
     private var bowTargetPitch = Float.NaN
     private var aimTicks = 0
-    private val visibleTime = TickTimer()
+    private val visibleTimer = TickTimer()
 
     init {
         onEnable {
@@ -65,7 +65,7 @@ object AimBot : Module("Aim Bot", Category.COMBAT) {
                 aimTicks = 0
                 bowTargetYaw = Float.NaN
                 bowTargetPitch = Float.NaN
-                visibleTime.reset()
+                visibleTimer.reset()
             }
         }
 
@@ -168,10 +168,10 @@ object AimBot : Module("Aim Bot", Category.COMBAT) {
 
         if (nearestTarget != null) {
             if (!player.hasLineOfSight(nearestTarget) && !ignoreWalls) {
-                visibleTime.reset()
+                visibleTimer.reset()
             }
 
-            if (!visibleTime.passedMillise(reactionTime.toLong())) {
+            if (!visibleTimer.tick(reactionTime)) {
                 rotationYaw = Float.NaN
                 return
             }

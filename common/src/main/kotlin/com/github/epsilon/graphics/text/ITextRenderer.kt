@@ -6,56 +6,56 @@ import java.awt.Color
 
 interface ITextRenderer {
 
-    fun addText(text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader)
+    fun addText(text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader)
 
     fun addBlurredText(
         text: String,
         x: Float,
         y: Float,
-        scale: Float,
+        fontSize: Float,
         color: Color,
         blurRadius: Float,
         fontLoader: TtfFontLoader
     ) {
-        addText(text, x, y, scale, color, fontLoader)
+        addText(text, x, y, fontSize, color, fontLoader)
     }
 
     fun addGlitchText(
         text: String,
         x: Float,
         y: Float,
-        scale: Float,
+        fontSize: Float,
         color: Color,
         effect: TextGlitchEffect?,
         fontLoader: TtfFontLoader
     ) {
-        addText(text, x, y, scale, color, fontLoader)
+        addText(text, x, y, fontSize, color, fontLoader)
     }
 
     fun addRotatedText(
         text: String,
         x: Float,
         y: Float,
-        scale: Float,
+        fontSize: Float,
         color: Color,
         fontLoader: TtfFontLoader,
         originX: Float,
         originY: Float,
         rotationDegrees: Float
     ) {
-        addText(text, x, y, scale, color, fontLoader)
+        addText(text, x, y, fontSize, color, fontLoader)
     }
 
     fun addGradientText(
         text: String,
         x: Float,
         y: Float,
-        scale: Float,
+        fontSize: Float,
         startColor: Color,
         endColor: Color,
         fontLoader: TtfFontLoader
     ) {
-        addText(text, x, y, scale, startColor, fontLoader)
+        addText(text, x, y, fontSize, startColor, fontLoader)
     }
 
     fun draw()
@@ -77,9 +77,9 @@ interface ITextRenderer {
 
     fun close()
 
-    fun getHeight(scale: Float, fontLoader: TtfFontLoader): Float
+    fun getHeight(fontSize: Float, fontLoader: TtfFontLoader): Float
 
-    fun getWidth(text: String, scale: Float, fontLoader: TtfFontLoader): Float
+    fun getWidth(text: String, fontSize: Float, fontLoader: TtfFontLoader): Float
 
     fun setScissor(x: Int, y: Int, width: Int, height: Int) {
     }

@@ -13,6 +13,7 @@ import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.jvm.runSafeOrElse
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
 import com.github.epsilon.kernel.time.TickTimer
+import com.github.epsilon.kernel.time.TimeUnit
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.impl.combat.elytra_combat.ElytraCombat
 import com.github.epsilon.modules.impl.combat.elytra_combat.flight.ElytraDebug
@@ -34,13 +35,13 @@ class ControlElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
     private var eatCompleted = false
     private var eatClimbed = false
     private var climbTicks = 0
-    private val timer = TickTimer()
+    private val timer = TickTimer(TimeUnit.Ticks)
 
     override fun onEnable() {
         hasFirstFirework = false
         shouldJump = false
         pendingFirework = false
-        timer.setMs(917813L)
+        timer.reset(-917813L)
         eatCompleted = false
         eatClimbed = false
         climbTicks = 0
@@ -160,7 +161,7 @@ class ControlElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
             }
             if (!elytraFly.useFireworks) return@runSafe
             if (isEating()) {
-                if (timer.hasDelayed(elytraFly.boostDelay)) {
+                if (timer.tick(elytraFly.boostDelay)) {
                     pendingFirework = true
                 }
                 return@runSafe
@@ -171,7 +172,7 @@ class ControlElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
             } else {
                 elytraFly.boostDelay
             }
-            if (!pendingFirework && !timer.hasDelayed(waitTicks)) {
+            if (!pendingFirework && !timer.tick(waitTicks)) {
                 return@runSafe
             }
             pendingFirework = false

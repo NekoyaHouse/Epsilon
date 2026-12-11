@@ -61,7 +61,7 @@ object BlockESP : Module("Block ESP", Category.RENDER) {
     }
 
     private fun onPlayerTick(event: PlayerTickEvent.Pre) {
-        if (searchTimer.every(1000L) && canContinue) {
+        if (searchTimer.tickAndReset(1000L) && canContinue) {
             CompletableFuture.supplyAsync({ scan() }, searchThread).thenAcceptAsync({ newAABBList ->
                 boxes = newAABBList
                 canContinue = true

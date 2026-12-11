@@ -33,8 +33,8 @@ class NCPElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly) {
         hasElytra = false
         hasTouchedGround = false
         shouldJump = false
-        instantFlyTimer.setMs(TIMER_ARMED_MS)
-        strictTimer.setMs(TIMER_ARMED_MS)
+        instantFlyTimer.reset(-TIMER_ARMED_MS)
+        strictTimer.reset(-TIMER_ARMED_MS)
     }
 
     override fun onDisable() {
@@ -60,7 +60,7 @@ class NCPElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly) {
             hasElytra = canGlide(elytra.found())
 
             // 仅释放本模式设置的临时变速。
-            if (strictTimer.passedMillise(1500L) && !strictTimer.passedMillise(2000L) ||
+            if (strictTimer.tick(1500L) && !strictTimer.tick(2000L) ||
                 timerBoosted && player.isFallFlying && TimerManager.get() == TIMER_BOOST
             ) {
                 releaseTimerBoost()
@@ -84,8 +84,7 @@ class NCPElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly) {
             ) {
                 return@runSafe
             }
-            if (!instantFlyTimer.passedMillise((1000.0 * elytraFly.ncpTimeout).toLong())) return@runSafe
-            instantFlyTimer.reset()
+            if (!instantFlyTimer.tickAndReset((1000.0 * elytraFly.ncpTimeout).toLong())) return@runSafe
 
             if (canStartFallFlying()) {
                 startFallFlying()

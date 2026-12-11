@@ -90,7 +90,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
                     if (packet.id == player.id && velocity) {
                         val packetSpeed = hypot(packet.movement.x, packet.movement.z)
 
-                        this@Speed.lastExp = if (expTimer.passedMillise(coolDown.toLong())) {
+                        this@Speed.lastExp = if (expTimer.tick(coolDown)) {
                             packetSpeed
                         } else {
                             packetSpeed - this@Speed.lastExp
@@ -112,7 +112,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
                         if (player.position().distanceTo(packet.center) < 15) {
                             val knockback = packet.playerKnockback.orElse(Vec3.ZERO)
                             val packetSpeed = hypot(knockback.x, knockback.z)
-                            this@Speed.lastExp = if (expTimer.passedMillise(coolDown.toLong())) {
+                            this@Speed.lastExp = if (expTimer.tick(coolDown)) {
                                 packetSpeed
                             } else {
                                 packetSpeed - this@Speed.lastExp
@@ -194,7 +194,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
                     return@safeEventHandler
                 }
 
-                if (!lagTimer.passedMillise(lagTime.toLong())) {
+                if (!lagTimer.tick(lagTime.toLong())) {
                     return@safeEventHandler
                 }
 
@@ -256,7 +256,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
             }
 
             if (mode == Mode.StrafeStrict) {
-                if (!lagTimer.passedMillise(lagTime.toLong())) {
+                if (!lagTimer.tick(lagTime.toLong())) {
                     return@safeEventHandler
                 }
                 if (strafe == 1) {

@@ -270,8 +270,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 TargetMode.Single -> targetIndex = 0
 
                 TargetMode.Switch -> {
-                    if (switchTimer.passedMillise(switchDelay.toLong())) {
-                        switchTimer.reset()
+                    if (switchTimer.tickAndReset(switchDelay)) {
                         if (++targetIndex >= targets!!.size) {
                             targetIndex = 0
                         }

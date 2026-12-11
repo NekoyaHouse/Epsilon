@@ -76,7 +76,7 @@ object JumpCircle : Module("Jump Circle", Category.RENDER) {
                 }
             }
 
-            circles.removeAll { circle -> circle.timer.passedMillise(if (easeOut) 5000L else 6000L) }
+            circles.removeAll { circle -> circle.timer.tick(if (easeOut) 5000L else 6000L) }
         }
 
         handler<Render3DEvent> { event ->
@@ -99,8 +99,9 @@ object JumpCircle : Module("Jump Circle", Category.RENDER) {
     private fun shouldTrack(player: Player): Boolean = player.isAlive && (!onlySelf || player === mc.player)
 
     private fun renderCircle(poseStack: PoseStack, renderer: LuminImmediateRenderer.PosTexColorQuads, circle: Circle) {
-        val colorAnim = circle.timer.getMs().toFloat() / 6000f
-        val sizeProgress = 1f - (circle.timer.getMs() * (if (easeOut) 2f else 1f)) / 5000f
+        val elapsed = System.currentTimeMillis() - circle.timer.time
+        val colorAnim = elapsed.toFloat() / 6000f
+        val sizeProgress = 1f - (elapsed * (if (easeOut) 2f else 1f)) / 5000f
         val sizeAnim = circleScale.toFloat() - (sizeProgress.toDouble()).pow(4.0).toFloat()
 
         val camera: Camera = mc.gameRenderer.mainCamera()

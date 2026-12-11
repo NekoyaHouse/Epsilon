@@ -177,7 +177,7 @@ object Xray : Module("Xray", Category.RENDER) {
                 return@safeEventHandler
             }
 
-            if (delayTimer.every(delay.toLong())) {
+            if (delayTimer.tickAndReset(delay)) {
                 val pos = toCheck.removeAt(
                     if (toCheck.size - 1 <= 1) 0 else ThreadLocalRandom.current().nextInt(0, toCheck.size - 1)
                 )

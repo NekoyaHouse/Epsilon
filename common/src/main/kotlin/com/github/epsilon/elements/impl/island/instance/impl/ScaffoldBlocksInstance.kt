@@ -64,7 +64,7 @@ class ScaffoldBlocksInstance(
         lastUpdateNs = nowNs
         spinAngleDeg = (spinAngleDeg + SPIN_DEGREES_PER_SECOND * deltaSeconds) % 360f
 
-        if (iconStack.isEmpty || iconRefreshTimer.every(350L)) {
+        if (iconStack.isEmpty || iconRefreshTimer.tickAndReset(350L)) {
             iconStack = iconSupplier.get().copy()
         }
     }

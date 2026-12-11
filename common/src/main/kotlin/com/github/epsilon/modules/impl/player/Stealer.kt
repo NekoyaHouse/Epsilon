@@ -18,6 +18,7 @@ import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.hasItem
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.math.MathUtils
 import com.github.epsilon.kernel.time.TickTimer
+import com.github.epsilon.kernel.time.TimeUnit
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.client.gui.screens.Screen
@@ -53,10 +54,9 @@ object Stealer : Module("Stealer", Category.PLAYER) {
                         val enderChest = Component.translatable("container.enderchest").string
                         if (chestTitle == chest || chestTitle == largeChest || chestTitle == "Chest" || pickEnderChest && chestTitle == enderChest) {
                             val nextDelay = MathUtils.getRandom(minDelay, maxDelay)
-                            if (isChestEmpty(menu) && timer.passedMillise(nextDelay.toLong())) {
-                                if (autoClose && timer.passedMillise(closeDelay.toLong())) {
+                            if (isChestEmpty(menu) && timer.tick(nextDelay)) {
+                                if (autoClose && timer.tickAndReset(closeDelay)) {
                                     player.closeContainer()
-                                    timer.reset()
                                 }
                             } else {
                                 val slots = (0 until menu.rowCount * 9).toMutableList()
@@ -64,12 +64,11 @@ object Stealer : Module("Stealer", Category.PLAYER) {
 
                                 for (slotId in slots) {
                                     val stack = menu.getSlot(slotId).item
-                                    if (isItemUseful(stack) && isBestItemInChest(menu, stack) && timer.passedMillise(
-                                            nextDelay.toLong()
+                                    if (isItemUseful(stack) && isBestItemInChest(menu, stack) && timer.tickAndReset(
+                                            nextDelay
                                         )
                                     ) {
                                         ClickSlotUtils.shiftClick(menu.containerId, slotId)
-                                        timer.reset()
                                         if (nextDelay > 0) {
                                             break
                                         }
@@ -86,7 +85,7 @@ object Stealer : Module("Stealer", Category.PLAYER) {
     }
 
     fun isWorking(): Boolean {
-        return !timer.hasDelayed(3)
+        return !timer.tick(3, TimeUnit.Ticks)
     }
 
     fun NonNullContext.isItemUseful(stack: ItemStack): Boolean {

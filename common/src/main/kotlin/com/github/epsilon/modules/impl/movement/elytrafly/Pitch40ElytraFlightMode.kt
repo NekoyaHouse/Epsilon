@@ -12,6 +12,7 @@ import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
 import com.github.epsilon.kernel.time.TickTimer
+import com.github.epsilon.kernel.time.TimeUnit
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.managers.RotationManager
 import net.minecraft.world.item.Items
@@ -26,7 +27,7 @@ class Pitch40ElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
     private var packetDelayTicks = 0
     private var completedTakeoffTarget = Double.NaN
     private var pitch = DESCEND_PITCH
-    private val fireworkTimer = TickTimer()
+    private val fireworkTimer = TickTimer(TimeUnit.Ticks)
 
     override fun onEnable() {
         resetState()
@@ -44,7 +45,7 @@ class Pitch40ElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
         packetDelayTicks = 0
         completedTakeoffTarget = Double.NaN
         pitch = DESCEND_PITCH
-        fireworkTimer.setMs(917813L)
+        fireworkTimer.reset(-917813L)
     }
 
     private fun NonNullContext.initializeInWorld() {
@@ -157,7 +158,7 @@ class Pitch40ElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
             }
 
             if (elytraFly.pitch40AutoFirework && player.isFallFlying &&
-                fireworkTimer.hasDelayed(elytraFly.pitch40FireworkCooldown) && useFirework()
+                fireworkTimer.tick(elytraFly.pitch40FireworkCooldown) && useFirework()
             ) {
                 fireworkTimer.reset()
             }

@@ -147,7 +147,7 @@ class TargetInstance(
     }
 
     override val isClosed: Boolean
-        get() = checkPattern() && timer.passedMillise(1200L)
+        get() = checkPattern() && timer.tick(1200L)
 
     private companion object {
 

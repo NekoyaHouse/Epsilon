@@ -664,7 +664,7 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
     }
 
     private fun canExecuteInventoryAction(): Boolean {
-        return !actionConsumed && timer.passedMillise(delayMs.toLong())
+        return !actionConsumed && timer.tick(delayMs)
     }
 
     private fun cancelPendingAction() {

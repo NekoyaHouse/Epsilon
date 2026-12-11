@@ -78,7 +78,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER) {
                 timer.reset()
             }
 
-            if (shouldPause() || !timer.passedMillise(delay.toLong())) return@safeEventHandler
+            if (shouldPause() || !timer.tick(delay)) return@safeEventHandler
 
             if (hasNearbyPlayer()) {
                 if (mc.gui.screen() is AbstractContainerScreen<*>) {

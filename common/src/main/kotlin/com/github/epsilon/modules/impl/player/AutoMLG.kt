@@ -71,7 +71,7 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER) {
                 mc.options.keySprint.isDown = false
             }
 
-            if (pendingSwapBack && swapTimer.passedMillise(200L)) {
+            if (pendingSwapBack && swapTimer.tick(200L)) {
                 InvUtils.swapBack()
                 pendingSwapBack = false
             }
@@ -132,7 +132,7 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER) {
 
                 if (shouldInteract && pendingSlot != -1) {
                     InvUtils.swap(pendingSlot, true)
-                    if (interactTimer.passedMillise(interactDelay.toLong()) && useItem()) {
+                    if (interactTimer.tick(interactDelay) && useItem()) {
                         SwingMode.Both.interactSwing(InteractionHand.MAIN_HAND)
                         interactTimer.reset()
                         quickCollectDelayTicks = collectDelayTicks

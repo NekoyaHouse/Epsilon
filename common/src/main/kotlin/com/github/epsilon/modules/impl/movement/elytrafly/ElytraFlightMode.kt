@@ -54,7 +54,7 @@ abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
     }
 
     open fun armUnbreakingTimer() {
-        unbreakingTimer.setMs(917813L)
+        unbreakingTimer.reset(-917813L)
     }
 
     open fun handleUnbreaking() {
@@ -62,7 +62,7 @@ abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
             if (!elytraFly.unbreaking) return@runSafe
             if (mc.gui.screen() != null) return@runSafe
             if (!player.isFallFlying || player.onGround()) return@runSafe
-            if (!unbreakingTimer.passedMillise(elytraFly.unbreakingDelay.toLong())) return@runSafe
+            if (!unbreakingTimer.tick(elytraFly.unbreakingDelay)) return@runSafe
 
             val chestStack = player.getItemBySlot(EquipmentSlot.CHEST)
             if (!LivingEntity.canGlideUsing(chestStack, EquipmentSlot.CHEST)) return@runSafe
