@@ -9,7 +9,7 @@ import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -47,7 +47,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER) {
     private val turnSpeed by doubleSetting("Turn Speed", 180.0, 0.0..180.0, 0.1)
     private val disableInHypixelLobby by boolSetting("Disable In Hypixel Lobby", false)
 
-    private val timer = TimerUtils()
+    private val timer = TickTimer()
     private val clickedContainers: MutableSet<BlockPos> = HashSet()
     private val playerClickedContainers: MutableSet<BlockPos> = HashSet()
 

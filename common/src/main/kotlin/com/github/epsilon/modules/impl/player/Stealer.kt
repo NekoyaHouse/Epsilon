@@ -17,7 +17,7 @@ import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getItemCount
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.hasItem
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.math.MathUtils
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.client.gui.screens.Screen
@@ -36,7 +36,7 @@ object Stealer : Module("Stealer", Category.PLAYER) {
 
     private var lastTickScreen: Screen? = null
 
-    private val timer = TimerUtils()
+    private val timer = TickTimer()
 
     init {
         safeEventHandler<PlayerTickEvent.Pre> {

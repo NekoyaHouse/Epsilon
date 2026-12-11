@@ -8,7 +8,7 @@ import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.player.SwingMode
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -49,7 +49,7 @@ object Xray : Module("Xray", Category.RENDER) {
     private val water by boolSetting("Water", false)
     private val lava by boolSetting("Lava", false)
 
-    private val delayTimer = TimerUtils()
+    private val delayTimer = TickTimer()
     private val ores: MutableList<BlockPos> = ArrayList()
     private val toCheck: MutableList<BlockPos> = ArrayList()
     private val checked: MutableList<BlockMemory> = ArrayList()

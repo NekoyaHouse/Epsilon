@@ -34,7 +34,7 @@ import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.math.MathUtils
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.KillAura
@@ -144,7 +144,7 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
     private var actionConsumed = false
     private var delayMs = 0
 
-    private val timer = TimerUtils()
+    private val timer = TickTimer()
 
     init {
         onEnable {

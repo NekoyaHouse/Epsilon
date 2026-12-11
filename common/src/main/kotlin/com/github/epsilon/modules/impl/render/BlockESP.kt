@@ -6,7 +6,7 @@ import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.client.ChatUtils
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.core.BlockPos
@@ -33,7 +33,7 @@ object BlockESP : Module("Block ESP", Category.RENDER) {
     private val blurStrength by doubleSetting("Blur Strength", 8.0, 0.0..16.0, 0.5, { blur })
 
     private val searchThread: ExecutorService = Executors.newSingleThreadExecutor()
-    private val searchTimer = TimerUtils()
+    private val searchTimer = TickTimer()
     private var canContinue = false
 
     var boxes: MutableList<AABB> = ArrayList()
