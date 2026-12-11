@@ -79,6 +79,5 @@ class TickTimer(val timeUnit: TimeUnit = TimeUnit.Milliseconds) {
 enum class TimeUnit(val multiplier: Long) {
     Milliseconds(1L),
     Ticks(50L),
-    Seconds(1000L),
-    Minutes(60000L);
+    Seconds(1000L);
 }
