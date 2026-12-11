@@ -7,7 +7,7 @@ import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.render.animation.Animation
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import net.minecraft.world.item.ItemStack
 import java.awt.Color
 import java.util.function.Supplier
@@ -27,7 +27,7 @@ class ScaffoldBlocksInstance(
     private val progress = Animation(Easing.DECELERATE, 100)
     private val countAnim = Animation(Easing.DECELERATE, 560)
 
-    private val iconRefreshTimer = TimerUtils()
+    private val iconRefreshTimer = TickTimer()
     private var iconStack: ItemStack = ItemStack.EMPTY
 
     private var lastUpdateNs: Long = System.nanoTime()

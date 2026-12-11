@@ -3,7 +3,7 @@ package com.github.epsilon.modules.impl.player
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.TimerManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -42,7 +42,7 @@ object Timer : Module("Timer", Category.MOVEMENT) {
     @Volatile
     var lagging = false
 
-    private val timer = TimerUtils()
+    private val timer = TickTimer()
     val packets: Queue<Packet<*>> = ConcurrentLinkedQueue()
 
     init {

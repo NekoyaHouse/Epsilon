@@ -11,7 +11,7 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.managers.RotationManager
 import net.minecraft.world.item.Items
@@ -26,7 +26,7 @@ class Pitch40ElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
     private var packetDelayTicks = 0
     private var completedTakeoffTarget = Double.NaN
     private var pitch = DESCEND_PITCH
-    private val fireworkTimer = TimerUtils()
+    private val fireworkTimer = TickTimer()
 
     override fun onEnable() {
         resetState()

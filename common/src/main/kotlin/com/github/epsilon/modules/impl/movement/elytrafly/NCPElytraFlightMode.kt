@@ -6,7 +6,7 @@ import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.TimerManager
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.MoverType
@@ -26,8 +26,8 @@ class NCPElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly) {
      * 是否由本模式设置了临时变速，只有设置过才负责还原。
      */
     private var timerBoosted = false
-    private val instantFlyTimer = TimerUtils()
-    private val strictTimer = TimerUtils()
+    private val instantFlyTimer = TickTimer()
+    private val strictTimer = TickTimer()
 
     override fun onEnable() {
         hasElytra = false

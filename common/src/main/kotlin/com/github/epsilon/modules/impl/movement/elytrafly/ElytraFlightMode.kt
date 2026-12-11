@@ -10,7 +10,7 @@ import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import net.minecraft.client.Minecraft
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket
 import net.minecraft.world.entity.EquipmentSlot
@@ -20,7 +20,7 @@ import net.minecraft.world.item.Items
 abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
 
     protected val mc: Minecraft get() = MinecraftWrapper.mc
-    private val unbreakingTimer = TimerUtils()
+    private val unbreakingTimer = TickTimer()
 
     open fun onEnable() {
     }

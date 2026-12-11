@@ -1,6 +1,6 @@
 package com.github.epsilon.kernel.time
 
-class TimerUtils {
+class TickTimer {
 
     private var startTime = -1L
 

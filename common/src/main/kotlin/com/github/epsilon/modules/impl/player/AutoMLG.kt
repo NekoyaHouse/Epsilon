@@ -9,7 +9,7 @@ import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
@@ -38,7 +38,7 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER) {
     private val collectDelayTicks by intSetting("Collect Delay Ticks", 2, 0..10, 1)
 
     private var mlgCompleted = true
-    private val interactTimer = TimerUtils()
+    private val interactTimer = TickTimer()
     private var quickCollectDelayTicks = 0
 
     private var shouldInteract = false
@@ -51,7 +51,7 @@ object AutoMLG : Module("Auto MLG", Category.PLAYER) {
     private var grimCollectRotation: Rotation? = null
     private var grimCollectSlot = -1
     private var grimWaitingCollectRotation = false
-    private val swapTimer = TimerUtils()
+    private val swapTimer = TickTimer()
     private var pendingSwapBack = false
 
     init {

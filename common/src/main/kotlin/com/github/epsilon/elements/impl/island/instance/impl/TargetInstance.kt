@@ -7,7 +7,7 @@ import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.jvm.runSafeOrElse
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.HealthManager
 import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.resources.Identifier
@@ -24,7 +24,7 @@ class TargetInstance(
     pattern: LCPattern,
 ) : LandInstance(pattern, 3) {
 
-    private val timer = TimerUtils()
+    private val timer = TickTimer()
 
     private var healthWidth: Float = 0f
     private var healthInitialized: Boolean = false

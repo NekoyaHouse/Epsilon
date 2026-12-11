@@ -6,7 +6,7 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.immediate.LuminImmediateRenderer
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.vertex.PoseStack
@@ -70,7 +70,7 @@ object JumpCircle : Module("Jump Circle", Category.RENDER) {
                     circles.add(
                         Circle(
                             Vec3(candidate.x, floor(candidate.y) + 0.001, candidate.z),
-                            TimerUtils()
+                            TickTimer()
                         )
                     )
                 }
@@ -165,6 +165,6 @@ object JumpCircle : Module("Jump Circle", Category.RENDER) {
         return Color(color.red, color.green, color.blue, alpha)
     }
 
-    private data class Circle(val pos: Vec3, val timer: TimerUtils)
+    private data class Circle(val pos: Vec3, val timer: TickTimer)
 
 }

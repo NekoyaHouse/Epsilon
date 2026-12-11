@@ -8,7 +8,7 @@ import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -70,8 +70,8 @@ object Speed : Module("Speed", Category.MOVEMENT) {
     private var lastExp = 0.0
     private var boost = false
 
-    private val expTimer = TimerUtils()
-    private val lagTimer = TimerUtils()
+    private val expTimer = TickTimer()
+    private val lagTimer = TickTimer()
 
     init {
         onEnable {

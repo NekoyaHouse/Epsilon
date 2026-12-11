@@ -17,7 +17,7 @@ import com.github.epsilon.kernel.render.effect.DeobfESP
 import com.github.epsilon.kernel.render.effect.DeobfESP.render
 import com.github.epsilon.kernel.render.effect.DeobfESP.retainRisingEffects
 import com.github.epsilon.kernel.render.effect.FireflyESP
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.managers.target.TargetManager
 import com.github.epsilon.managers.target.TargetRequest
@@ -214,7 +214,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     private var attacks = 0
     private var lastAttackTime = 0L
 
-    private val switchTimer = TimerUtils()
+    private val switchTimer = TickTimer()
 
     init {
         onDisable {
