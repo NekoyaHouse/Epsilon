@@ -45,7 +45,6 @@
     "MixinFogRenderer",
     "MixinFont",
     "MixinGameRenderer",
-    "MixinGlDebug",
     "MixinGlyphRenderState",
     "MixinGui",
     "MixinGuiGraphicsExtractor",
