@@ -13,6 +13,7 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.math.MathUtils
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
@@ -22,7 +23,6 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
-import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
@@ -34,11 +34,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import java.awt.Color
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.*
 
 object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
 
@@ -59,11 +55,16 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
     private val maxSwitchDelay by intSetting("Max Switch Delay", 80, 0..1000, 5)
     private val blockMode by enumSetting("Block Mode", BlockMode.GlowStone)
     private val strictRaytrace by boolSetting("Strict Raytrace", true)
-    private val renderAimBox by boolSetting("Render Aim Box", true)
-    private val aimBoxSize by intSetting("Aim Box Size", 60, 10..200, 5, { renderAimBox })
+    private val swingHand by boolSetting("Swing Hand", true)
+    private val render by boolSetting("Render", true)
+    private val fade by boolSetting("Fade", true, { render })
+    private val fadeTime by intSetting("Fade Time", 500, 0..3000, 50, { render })
+    private val shrink by boolSetting("Shrink", false, { render })
+    private val sideColor by colorSetting("Side Color", Color(255, 183, 197, 100), visible = { render })
+    private val lineColor by colorSetting("Line Color", Color(255, 105, 180), visible = { render })
+    private val lineWidth by doubleSetting("Line Width", 2.0, 1.0..3.0, 0.5)
 
-    var skip = false
-        private set
+    private var skip = false
 
     private var running = false
     private var step = Step.AIM_PLACE_ANCHOR_GROUND
@@ -73,6 +74,8 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
     private var aimHit: BlockHitResult? = null
     private var anchorPos: BlockPos? = null
     private var glowShieldPos: BlockPos? = null
+
+    private val renderBoxes: MutableList<RenderInfo> = ArrayList()
 
     init {
         onDisable {
@@ -115,22 +118,59 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
             var executed = 0
             while (running && stepTimer.tick(currentDelayMs) && executed < 8) {
                 doOneStep()
+
                 executed++
-                currentDelayMs = nextDelayMs()
+
+                currentDelayMs = MathUtils.getRandom(
+                    minOf(minSwitchDelay, maxSwitchDelay),
+                    maxOf(minSwitchDelay, maxSwitchDelay)
+                )
+
                 stepTimer.reset()
+
                 if (currentDelayMs > 0) break
             }
         }
 
-        safeEventHandler<Render3DEvent> { event ->
-            if (!renderAimBox || !running) return@safeEventHandler
-            val hit = aimHit ?: return@safeEventHandler
+        handler<Render3DEvent>(alwaysListening = true) { event ->
+            if (!render || renderBoxes.isEmpty()) return@handler
 
-            val p = hit.location
-            val s = aimBoxSize / 1000.0
-            val box = AABB(p.x - s, p.y - s, p.z - s, p.x + s, p.y + s, p.z + s)
+            val time = System.currentTimeMillis()
+            val fadeMillis = fadeTime.toLong()
 
-            event.renderer.box(box, Color(255, 80, 80, 40), Color(255, 80, 80, 255))
+            renderBoxes.removeAll { box -> time - box.startTime > fadeMillis }
+
+            for (box in renderBoxes) {
+                val progress = ((time - box.startTime).toFloat() / fadeMillis).coerceIn(0.0f, 1.0f)
+
+                val remainingProgress = (1.0f - Easing.EASE_IN_OUT_EXPO.function.apply(progress)).coerceIn(0.0f, 1.0f)
+                val scale = if (box.shrink) remainingProgress.toDouble() else 1.0
+                val alphaFactor = if (box.fade) remainingProgress else 1.0f
+
+                val boxSideColor = box.sideColor
+                val boxLineColor = box.lineColor
+
+                val side = Color(
+                    boxSideColor.red, boxSideColor.green, boxSideColor.blue,
+                    (boxSideColor.alpha * alphaFactor).toInt()
+                )
+                val line = Color(
+                    boxLineColor.red, boxLineColor.green, boxLineColor.blue,
+                    (boxLineColor.alpha * alphaFactor).toInt()
+                )
+
+                var renderBox = box.aabb
+                if (box.shrink) {
+                    renderBox = AABB.ofSize(
+                        renderBox.center,
+                        renderBox.xsize * scale,
+                        renderBox.ysize * scale,
+                        renderBox.zsize * scale
+                    )
+                }
+
+                event.renderer.box(renderBox, side, line, box.lineWidth)
+            }
         }
     }
 
@@ -140,9 +180,6 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
         if (mc.gui.screen() != null) return
         runSafe { start() }
     }
-
-    private fun nextDelayMs(): Int =
-        MathUtils.getRandom(minOf(minSwitchDelay, maxSwitchDelay), maxOf(minSwitchDelay, maxSwitchDelay))
 
     private fun NonNullContext.start() {
         if (!ensureSlots()) return
@@ -167,7 +204,7 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
 
     private fun NonNullContext.ensureSlots(): Boolean =
         InvUtils.findInHotbarNoOffhand(Items.RESPAWN_ANCHOR).found() &&
-            InvUtils.findInHotbarNoOffhand(Items.GLOWSTONE).found()
+                InvUtils.findInHotbarNoOffhand(Items.GLOWSTONE).found()
 
     private fun NonNullContext.swapToItem(item: Item): Boolean {
         val result = InvUtils.findInHotbarNoOffhand(item)
@@ -268,10 +305,23 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
         return BlockHitResult(Vec3(x, y, z), face, pos, false)
     }
 
-    private fun NonNullContext.interact(hit: BlockHitResult) {
+    private fun NonNullContext.interact(hit: BlockHitResult, renderPos: BlockPos? = null) {
         val result = gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit)
-        if (result is InteractionResult.Success && result.swingSource() == InteractionResult.SwingSource.PREDICTED) {
-            SwingMode.Client.interactSwing(InteractionHand.MAIN_HAND)
+        if (result.consumesAction()) {
+            SwingMode.of(swingHand).interactSwing(InteractionHand.MAIN_HAND)
+            if (render && renderPos != null && result.consumesAction()) {
+                renderBoxes.add(
+                    RenderInfo(
+                        AABB(renderPos),
+                        lineColor,
+                        sideColor,
+                        lineWidth.toFloat(),
+                        System.currentTimeMillis(),
+                        fade,
+                        shrink,
+                    )
+                )
+            }
         }
     }
 
@@ -282,10 +332,9 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
         val explosionPos = Vec3.atCenterOf(anchor)
         val selfPos = self.position()
         val selfBox = self.boundingBox
-        val shieldState = if (blockMode == BlockMode.GlowStone) {
-            Blocks.GLOWSTONE.defaultBlockState()
-        } else {
-            Blocks.OBSIDIAN.defaultBlockState()
+        val shieldState = when (blockMode) {
+            BlockMode.Obsidian -> Blocks.OBSIDIAN.defaultBlockState()
+            BlockMode.GlowStone -> Blocks.GLOWSTONE.defaultBlockState()
         }
 
         val currentDamage = DamageUtils.explosionDamage(
@@ -387,7 +436,7 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
                     stop()
                     return
                 }
-                interact(groundHit)
+                interact(groundHit, anchorPos)
                 step = Step.AIM_CHARGE_ANCHOR
             }
 
@@ -431,14 +480,18 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
                     return
                 }
 
-                val shieldItem = if (blockMode == BlockMode.GlowStone) Items.GLOWSTONE else Items.OBSIDIAN
+                val shieldItem = when (blockMode) {
+                    BlockMode.Obsidian -> Items.OBSIDIAN
+                    BlockMode.GlowStone -> Items.GLOWSTONE
+                }
+
                 if (!swapToItem(shieldItem)) {
                     step = Step.AIM_FINAL_ANCHOR
                     return
                 }
 
                 setAim(groundHit)
-                interact(groundHit)
+                interact(groundHit, shield)
                 step = Step.AIM_FINAL_ANCHOR
             }
 
@@ -655,5 +708,15 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
             r += 0.05
         }
     }
+
+    private data class RenderInfo(
+        val aabb: AABB,
+        val lineColor: Color,
+        val sideColor: Color,
+        val lineWidth: Float,
+        val startTime: Long,
+        val fade: Boolean,
+        val shrink: Boolean,
+    )
 
 }
