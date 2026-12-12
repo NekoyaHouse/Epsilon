@@ -297,7 +297,7 @@
         "play sounds": "播放音效",
         "sound volume": "音量",
         "runtime": {
-          "resource-failure": "近战资源：%s。原物品将保持显示，稍后自动重试。",
+          "resource-failure": "近战资源：%s。原物品将保持显示，请在下载窗口中重试。",
           "retrying": "正在重试",
           "downloading": "正在下载 %d%%"
         }

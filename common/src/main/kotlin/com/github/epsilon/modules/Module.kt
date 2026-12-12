@@ -57,7 +57,6 @@ open class Module(
 
     protected val mc: Minecraft get() = MinecraftWrapper.mc
 
-    private val additionalI18nComponents: MutableList<TranslateComponent> = ArrayList()
     private var defaultHidden = true
     private var defaultEnabled = false
 
@@ -69,33 +68,7 @@ open class Module(
         for (setting in settings) {
             setting.initTranslateComponent(moduleComponent.createChild(setting.name.lowercase()))
         }
-        onI18nInitialized()
     }
-
-    /**
-     * 子类在模块、分组和设置翻译组件就绪后注册运行时文案。
-     *
-     * 模板生成器只遍历已注册的 [TranslateComponent]；需要进入 i18n 的状态、
-     * 通知和提示必须在此阶段创建，而不是等到首次显示时再惰性注册。
-     */
-    protected open fun onI18nInitialized() {
-    }
-
-    /**
-     * 注册模块专属的静态或运行时文案组件。
-     *
-     * [suffix] 相对于模块自身的翻译 key，可包含多级路径；注册后的组件会进入
-     * i18n 空模板，语言重载时也会由翻译管理器统一刷新。
-     */
-    protected fun registerI18nComponent(suffix: String): TranslateComponent {
-        require(suffix.isNotBlank()) { "I18n component suffix cannot be blank" }
-        val component = requireNotNull(translateComponent).createChild(suffix)
-        additionalI18nComponents.add(component)
-        return component
-    }
-
-    internal fun additionalI18nComponents(): List<TranslateComponent> =
-        additionalI18nComponents.toList()
 
     protected fun onEnable(block: () -> Unit) {
         enableCallbacks.add(block)

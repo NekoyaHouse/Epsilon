@@ -68,8 +68,6 @@ public abstract class MixinItemInHandRenderer {
             if (melee.shouldReplace(itemStack)) {
                 melee.renderFirstPerson(
                         playerState,
-                        state,
-                        partialTicks,
                         poseStack,
                         submitNodeCollector,
                         lightCoords

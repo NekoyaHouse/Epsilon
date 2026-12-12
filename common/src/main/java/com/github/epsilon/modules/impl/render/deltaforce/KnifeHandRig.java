@@ -5,16 +5,19 @@ import com.google.gson.JsonObject;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** Camera-space palm anchoring and the original per-clip grip corrections, evaluated locally. */
 public final class KnifeHandRig {
-    public record Frame(Matrix4f weapon, Matrix4f rightWrist, Matrix4f leftWrist, Matrix4f rightForearm, Matrix4f leftForearm) {}
-    private KnifeHandRig() {}
+    public record Frame(Matrix4f weapon, Matrix4f rightWrist, Matrix4f leftWrist, Matrix4f rightForearm,
+                        Matrix4f leftForearm) {
+    }
+
+    private KnifeHandRig() {
+    }
 
     public static Frame sample(KnifeData data, KnifeData.Pose[] hands, String clip, double time, float scale) {
         Matrix4f right = hands[1].matrix(), left = hands[2].matrix();
         Vector3f rightPalm = palm(data, right, true), leftPalm = palm(data, left, false);
         Matrix4f weapon = new Matrix4f().translation(rightPalm).scale(scale)
-            .translate(-rightPalm.x, -rightPalm.y, -rightPalm.z).mul(hands[0].matrix());
+                .translate(-rightPalm.x, -rightPalm.y, -rightPalm.z).mul(hands[0].matrix());
         leftPalm.sub(rightPalm).mul(scale).add(rightPalm);
         rightPalm.add(weapon.transformDirection(adjustment(data.gripAdjustments, weapon, rightPalm, clip, time, true), new Vector3f()));
         leftPalm.add(weapon.transformDirection(adjustment(data.gripAdjustments, weapon, leftPalm, clip, time, false), new Vector3f()));
@@ -31,7 +34,7 @@ public final class KnifeHandRig {
     private static Vector3f palm(KnifeData data, Matrix4f wrist, boolean right) {
         JsonObject side = data.grip.getAsJsonObject(right ? "right" : "left");
         Vector3f offset = right ? new Vector3f(-.07459683f, -.01210031f, .01639169f)
-            : new Vector3f(.07459683f, .01210031f, -.01639187f);
+                : new Vector3f(.07459683f, .01210031f, -.01639187f);
         if (side != null && side.has("palmOffset")) offset = vector(side.getAsJsonArray("palmOffset"));
         return wrist.transformPosition(offset, new Vector3f());
     }
@@ -44,7 +47,7 @@ public final class KnifeHandRig {
         direction.div(length);
         Vector3f corrected = new Vector3f(center).fma(-palmLength, direction);
         return new Matrix4f[]{new Matrix4f(wrist).setTranslation(corrected),
-            new Matrix4f(forearm).setTranslation(new Vector3f(corrected).fma(-length, direction))};
+                new Matrix4f(forearm).setTranslation(new Vector3f(corrected).fma(-length, direction))};
     }
 
     private static Vector3f adjustment(JsonObject settings, Matrix4f weapon, Vector3f palm, String clip, double time, boolean right) {
@@ -82,7 +85,7 @@ public final class KnifeHandRig {
                 }
                 JsonObject a = samples.get(first).getAsJsonObject(), b = samples.get(last).getAsJsonObject();
                 double t0 = a.get("time").getAsDouble(), t1 = b.get("time").getAsDouble();
-                float blend = t1 > t0 ? (float) Math.max(0, Math.min(1, (time - t0) / (t1 - t0))) : 0;
+                float blend = t1 > t0 ? (float) Math.clamp((time - t0) / (t1 - t0), 0, 1) : 0;
                 offset = vector(a.getAsJsonArray("offset")).lerp(vector(b.getAsJsonArray("offset")), blend);
             }
             result.fma(weight, offset);
@@ -90,9 +93,13 @@ public final class KnifeHandRig {
         }
         return result;
     }
+
     private static float smooth(double value) {
-        float v = (float) Math.max(0, Math.min(1, value));
+        float v = (float) Math.clamp(value, 0, 1);
         return v * v * (3 - 2 * v);
     }
-    private static Vector3f vector(JsonArray values) { return new Vector3f(values.get(0).getAsFloat(), values.get(1).getAsFloat(), values.get(2).getAsFloat()); }
+
+    private static Vector3f vector(JsonArray values) {
+        return new Vector3f(values.get(0).getAsFloat(), values.get(1).getAsFloat(), values.get(2).getAsFloat());
+    }
 }

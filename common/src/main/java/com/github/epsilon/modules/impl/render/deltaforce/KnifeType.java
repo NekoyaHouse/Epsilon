@@ -1,6 +1,5 @@
 package com.github.epsilon.modules.impl.render.deltaforce;
 
-/** Stable IDs map the nineteen published cosmetics, including four Executor forms, to signed assets. */
 public enum KnifeType {
     Reshape("w01"),
     TreasureKN("w02"),

@@ -297,7 +297,7 @@
         "play sounds": "Play Sounds",
         "sound volume": "Sound Volume",
         "runtime": {
-          "resource-failure": "Knife resources: %s. The original item stays visible; retrying shortly.",
+          "resource-failure": "Knife resources: %s. The original item stays visible; retry from the download dialog.",
           "retrying": "Retrying",
           "downloading": "Downloading %d%%"
         }

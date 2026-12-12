@@ -202,6 +202,9 @@ object EpsilonTranslations {
         AutoMine.PACKET_MINE_REQUIRED,
         AutoMine.PACKET_MINE_ENABLED,
         AutoMine.PACKET_MINE_DISABLED,
+        DeltaForceMelee.RESOURCE_FAILURE,
+        DeltaForceMelee.RETRYING,
+        DeltaForceMelee.DOWNLOADING,
         Notifications.PREVIEW_TITLE,
         Notifications.PREVIEW_MESSAGE,
         Via.BASE_CANCEL,
@@ -462,6 +465,12 @@ object EpsilonTranslations {
         val PACKET_MINE_REQUIRED: TranslateComponent = create("modules.auto mine", "packet_mine_required")
         val PACKET_MINE_ENABLED: TranslateComponent = create("modules.auto mine", "packet_mine_enabled")
         val PACKET_MINE_DISABLED: TranslateComponent = create("modules.auto mine", "packet_mine_disabled")
+    }
+
+    object DeltaForceMelee {
+        val RESOURCE_FAILURE: TranslateComponent = create("modules.delta force melee", "runtime.resource-failure")
+        val RETRYING: TranslateComponent = create("modules.delta force melee", "runtime.retrying")
+        val DOWNLOADING: TranslateComponent = create("modules.delta force melee", "runtime.downloading")
     }
 
     object Via {

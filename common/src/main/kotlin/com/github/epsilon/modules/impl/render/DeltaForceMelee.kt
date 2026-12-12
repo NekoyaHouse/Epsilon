@@ -1,11 +1,14 @@
 package com.github.epsilon.modules.impl.render
 
-import com.github.epsilon.assets.i18n.TranslateComponent
+import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.events.api.handler
+import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.AttackEntityEvent
 import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.KeyPressEvent
+import com.github.epsilon.gui.screen.DeltaForceMeleeDownloadScreen
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.ConfigManager
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.modules.Category
@@ -20,7 +23,6 @@ import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.renderer.SubmitNodeCollector
-import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState
 import net.minecraft.client.renderer.state.level.PlayerRenderState
 import net.minecraft.tags.ItemTags
 import net.minecraft.world.InteractionHand
@@ -28,19 +30,18 @@ import net.minecraft.world.entity.HumanoidArm
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import java.net.URI
-import java.util.concurrent.CancellationException
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import java.util.concurrent.ThreadLocalRandom
+import java.util.concurrent.*
 
-/**
- * Local cosmetic renderer backed by signed, on-demand Delta Force knife assets.
- *
- * Remote packages contain only bounded model, texture and audio data. Animation playback,
- * skinning, hand posing and resource-integrity checks run in the compiled client.
- */
 object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
+
+    enum class ResourceState {
+        Missing,
+        Checking,
+        Downloading,
+        Preparing,
+        Ready,
+        Failed,
+    }
 
     enum class ReplaceMode {
         Swords,
@@ -119,41 +120,49 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
         { playSounds },
     ).group(audioGroup)
 
-    private lateinit var resourceFailureText: TranslateComponent
-    private lateinit var retryingText: TranslateComponent
-    private lateinit var downloadingText: TranslateComponent
-
     private var store: KnifeAssetStore? = null
-    private var loading: CompletableFuture<KnifeRenderer>? = null
+    private var loading: CompletableFuture<KnifeRenderer?>? = null
     private var renderer: KnifeRenderer? = null
     private var reportedFailure = false
+
+    @Volatile
+    private var resourceState = ResourceState.Missing
+
+    @Volatile
+    private var resourceError = ""
     private var holding = false
     private var swinging = false
     private var slot = -1
     private var lastAttack = 0L
-    private var retryAt = 0L
     private var selectionVersion = 0
+    private var promptPending = false
 
     init {
         onEnable {
-            resetRuntime()
-            begin()
+            inspectCachedResource()
         }
+
         onDisable {
+            promptPending = false
             resetRuntime()
         }
 
-        handler<ClientTickEvent.Pre> {
+        safeEventHandler<ClientTickEvent.Pre> {
+            pumpResource()
+            openDownloadPromptIfNeeded()
             updateTick()
         }
-        handler<AttackEntityEvent> {
-            if (mc.player != null && matches(mc.player!!.mainHandItem) && ready()) attack()
+
+        safeEventHandler<AttackEntityEvent> {
+            if (matches(player.mainHandItem) && pumpResource()) attack()
         }
+
         handler<GameLeftEvent> {
             renderer?.stopSounds()
             holding = false
             swinging = false
         }
+
         handler<KeyPressEvent> { event ->
             if (event.action == InputConstants.PRESS &&
                 event.getKey() == inspectKey &&
@@ -164,65 +173,151 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
         }
     }
 
-    override fun onI18nInitialized() {
-        resourceFailureText = registerI18nComponent("runtime.resource-failure")
-        retryingText = registerI18nComponent("runtime.retrying")
-        downloadingText = registerI18nComponent("runtime.downloading")
-    }
-
     private fun offset(name: String): com.github.epsilon.settings.impl.DoubleSetting =
         doubleSetting(name, 0.0, -1.0..1.0, 0.01).group(visualGroup)
 
-    private fun begin() {
-        if (!isEnabled || loading != null || System.nanoTime() < retryAt) return
+    private fun inspectCachedResource() {
+        if (!isEnabled) return
+        resetRuntime()
+        resourceState = ResourceState.Checking
         try {
-            if (store == null) {
-                store = KnifeAssetStore(
-                    ConfigManager.configDir.resolve("assets").resolve("knife-cache"),
-                    URI.create("${KnifeAssetStore.DEFAULT_BASE_URL.trimEnd('/')}/api/v1/knife-assets/"),
-                )
-            }
-
+            val currentStore = KnifeAssetStore(
+                ConfigManager.configDir.resolve("assets").resolve("knife-cache"),
+                URI.create("${KnifeAssetStore.DEFAULT_BASE_URL.trimEnd('/')}/api/v1/knife-assets/"),
+            )
+            store = currentStore
             val type = knife
             val angel = annihilAngel
             val version = selectionVersion
-            val currentStore = requireNotNull(store)
+            loading = CompletableFuture.supplyAsync({
+                if (selectionVersion != version) return@supplyAsync null
+                val directory = currentStore.cached(type) ?: return@supplyAsync null
+                if (selectionVersion != version) return@supplyAsync null
+                resourceState = ResourceState.Preparing
+                val data = KnifeData(directory, type.id, angel)
+                if (selectionVersion != version) return@supplyAsync null
+                KnifeRenderer(data)
+            }, prepareExecutor)
+        } catch (error: Exception) {
+            resourceError = error.message ?: error.javaClass.simpleName
+            resourceState = ResourceState.Missing
+            promptPending = true
+        }
+    }
+
+    fun startResourceDownload() {
+        if (!isEnabled || resourceState == ResourceState.Ready) return
+        resetRuntime()
+        resourceState = ResourceState.Downloading
+        reportedFailure = false
+        try {
+            val currentStore = KnifeAssetStore(
+                ConfigManager.configDir.resolve("assets").resolve("knife-cache"),
+                URI.create("${KnifeAssetStore.DEFAULT_BASE_URL.trimEnd('/')}/api/v1/knife-assets/"),
+            )
+            store = currentStore
+            val type = knife
+            val angel = annihilAngel
+            val version = selectionVersion
             currentStore.retry(type)
             loading = currentStore.request(type).thenApplyAsync({ directory ->
                 if (selectionVersion != version) throw CancellationException()
+                resourceState = ResourceState.Preparing
                 val data = KnifeData(directory, type.id, angel)
                 if (selectionVersion != version) throw CancellationException()
                 KnifeRenderer(data)
             }, prepareExecutor)
-            reportedFailure = false
         } catch (error: Exception) {
             fail(error)
         }
     }
 
+    fun cancelResourceDownload() {
+        promptPending = false
+        resetRuntime()
+    }
+
+    fun declineResourcePrompt() {
+        promptPending = false
+        if (resourceState != ResourceState.Ready) {
+            resetRuntime()
+            if (isEnabled) isEnabled = false
+        }
+    }
+
+    fun resourceState(): ResourceState = resourceState
+
+    fun resourceError(): String = resourceError
+
+    fun resourceName(): String = knifeSetting.translatedValue
+
+    fun resourceProgress(): Float {
+        return when (resourceState) {
+            ResourceState.Checking -> 0.0f
+            ResourceState.Downloading -> (store?.progress(knife) ?: 0) / 100.0f
+            ResourceState.Preparing -> renderer?.preparationProgress() ?: 0.0f
+            ResourceState.Ready -> 1.0f
+            else -> 0.0f
+        }
+    }
+
+    private fun openDownloadPromptIfNeeded() {
+        if (!promptPending || !isEnabled || resourceState == ResourceState.Ready) return
+        if (mc.gui.screen() === DeltaForceMeleeDownloadScreen) {
+            promptPending = false
+            return
+        }
+        DeltaForceMeleeDownloadScreen.show(mc.gui.screen())
+    }
+
     private fun fail(error: Throwable) {
+        var reason = error
+        while (reason.cause != null) reason = reason.cause!!
+        resourceError = reason.message ?: reason.javaClass.simpleName
+        resourceState = ResourceState.Failed
+        promptPending = isEnabled
         if (!reportedFailure) {
-            var reason = error
-            while (reason.cause != null) reason = reason.cause!!
-            val detail = reason.message ?: reason.javaClass.simpleName
-            val message = resourceFailureText.getTranslatedName()
-            NotificationManager.warning(translatedName, String.format(message, detail))
+            val message = EpsilonTranslations.DeltaForceMelee.RESOURCE_FAILURE.getTranslatedName()
+            NotificationManager.warning(translatedName, String.format(message, resourceError))
             reportedFailure = true
         }
-        retryAt = System.nanoTime() + 30_000_000_000L
         loading = null
     }
 
-    private fun ready(): Boolean {
+    private fun pumpResource(): Boolean {
+        if (resourceState == ResourceState.Ready && renderer != null) return true
         return try {
-            renderer?.let { return it.prepareFrame() }
-            begin()
+            val existing = renderer
+            if (existing != null) {
+                if (existing.prepareFrame()) {
+                    resourceState = ResourceState.Ready
+                    return true
+                }
+                resourceState = ResourceState.Preparing
+                return false
+            }
             val current = loading
             if (current == null || !current.isDone) return false
             val prepared = current.join()
-            renderer = prepared
-            holding = false
-            prepared.prepareFrame()
+            if (prepared == null) {
+                loading = null
+                resourceState = ResourceState.Missing
+                promptPending = isEnabled
+                return false
+            }
+            prepared.also {
+                renderer = it
+                loading = null
+                resourceState = ResourceState.Preparing
+                holding = false
+            }
+            if (prepared.prepareFrame()) {
+                resourceState = ResourceState.Ready
+                true
+            } else {
+                resourceState = ResourceState.Preparing
+                false
+            }
         } catch (error: Exception) {
             renderer?.close()
             renderer = null
@@ -232,15 +327,17 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
     }
 
     private fun selectionChanged() {
-        resetRuntime()
-        if (isEnabled) begin()
+        if (isEnabled) inspectCachedResource()
     }
 
     private fun resetRuntime() {
         selectionVersion++
+        loading?.cancel(true)
         loading?.thenAccept { value ->
-            mc.execute { value.close() }
+            value?.let { mc.execute { it.close() } }
         }
+        store?.close()
+        store = null
         renderer?.close()
         loading = null
         renderer = null
@@ -248,8 +345,9 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
         swinging = false
         slot = -1
         lastAttack = 0L
-        retryAt = 0L
         reportedFailure = false
+        resourceState = ResourceState.Missing
+        resourceError = ""
     }
 
     private fun matches(stack: ItemStack?): Boolean {
@@ -258,17 +356,19 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
             ReplaceMode.Swords -> stack.`is`(ItemTags.SWORDS)
             ReplaceMode.SwordsAndAxes ->
                 stack.`is`(ItemTags.SWORDS) || stack.`is`(ItemTags.AXES)
+
             ReplaceMode.AllMelee ->
                 stack.`is`(ItemTags.SWORDS) ||
-                    stack.`is`(ItemTags.AXES) ||
-                    stack.`is`(Items.MACE) ||
-                    stack.`is`(Items.TRIDENT)
+                        stack.`is`(ItemTags.AXES) ||
+                        stack.`is`(Items.MACE) ||
+                        stack.`is`(Items.TRIDENT)
+
             ReplaceMode.CustomItems -> customItems.contains(stack.item)
         }
     }
 
     fun shouldReplace(stack: ItemStack?): Boolean =
-        isEnabled && matches(stack) && ready()
+        isEnabled && matches(stack) && pumpResource()
 
     fun shouldHideOffhand(mainHand: ItemStack?): Boolean =
         hideOffhand && shouldReplace(mainHand)
@@ -280,14 +380,11 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
 
     fun shouldReplaceThirdPerson(player: AbstractClientPlayer?, stack: ItemStack?): Boolean =
         thirdPerson &&
-            player != null &&
-            (otherPlayers || player === mc.player) &&
-            shouldReplace(stack)
+                player != null &&
+                (otherPlayers || player === mc.player) &&
+                shouldReplace(stack)
 
-    private fun updateTick() {
-        val player = mc.player ?: return
-        if (mc.level == null) return
-
+    private fun NonNullContext.updateTick() {
         val nowHolding = matches(player.mainHandItem)
         val selected = player.inventory.selectedSlot
         if (!nowHolding) {
@@ -298,7 +395,7 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
             return
         }
 
-        if (!ready()) return
+        if (!pumpResource()) return
         val currentRenderer = renderer ?: return
         if (!holding || slot != selected) {
             currentRenderer.equip(sheathed, special())
@@ -323,15 +420,13 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
 
     private fun inspect() {
         val player = mc.player ?: return
-        if (isEnabled && matches(player.mainHandItem) && ready()) {
+        if (isEnabled && matches(player.mainHandItem) && pumpResource()) {
             renderer?.inspect(sheathed, special())
         }
     }
 
     fun renderFirstPerson(
         playerState: PlayerRenderState,
-        state: FirstPersonHandsAndItemsRenderState,
-        tickProgress: Float,
         matrices: PoseStack,
         queue: SubmitNodeCollector,
         light: Int,
@@ -374,15 +469,25 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
     }
 
     override fun getInfo(): String {
-        if (renderer != null) return knifeSetting.translatedValue
-        if (reportedFailure) {
-            return retryingText.getTranslatedName()
+        return when (resourceState) {
+            ResourceState.Ready -> knifeSetting.translatedValue
+            ResourceState.Checking ->
+                EpsilonTranslations.Resources.JOB_PREPARING.getTranslatedName()
+
+            ResourceState.Failed ->
+                EpsilonTranslations.Resources.DOWNLOAD_FAILED_TITLE.getTranslatedName()
+
+            ResourceState.Preparing ->
+                EpsilonTranslations.Resources.JOB_PREPARING.getTranslatedName()
+
+            ResourceState.Downloading -> String.format(
+                EpsilonTranslations.DeltaForceMelee.DOWNLOADING.getTranslatedName(),
+                (resourceProgress() * 100).toInt(),
+            )
+
+            ResourceState.Missing ->
+                EpsilonTranslations.Resources.STATUS_MISSING.getTranslatedName()
         }
-        val progress = store?.progress(knife) ?: 0
-        return String.format(
-            downloadingText.getTranslatedName(),
-            progress,
-        )
     }
 
     override fun resetCustomState() {

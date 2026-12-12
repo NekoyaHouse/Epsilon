@@ -3,27 +3,22 @@ package com.github.epsilon.modules.impl.render.deltaforce;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.client.sounds.AudioStream;
-import net.minecraft.client.sounds.JOrbisAudioStream;
-import net.minecraft.client.sounds.LoopingAudioStream;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.client.sounds.*;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
-/** Streams verified local OGG files through Minecraft's audio engine without reloading resource packs. */
 final class KnifeSound extends AbstractTickableSoundInstance implements LocalAudioStreamProvider {
     private final Path file;
 
     KnifeSound(String knife, String sample, Path file, float gain) {
         super(SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("epsilon", "knife/" + knife + "/" + sample)),
-            SoundSource.UI, SoundInstance.createUnseededRandom());
+                SoundSource.UI, SoundInstance.createUnseededRandom());
         this.file = file;
         volume = gain;
         pitch = 1;
@@ -58,7 +53,17 @@ final class KnifeSound extends AbstractTickableSoundInstance implements LocalAud
         });
     }
 
-    void cancel() { volume = 0; stop(); }
-    @Override public boolean canPlaySound() { return !isStopped(); }
-    @Override public void tick() {}
+    void cancel() {
+        volume = 0;
+        stop();
+    }
+
+    @Override
+    public boolean canPlaySound() {
+        return !isStopped();
+    }
+
+    @Override
+    public void tick() {
+    }
 }

@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.render.deltaforce;
 
+import com.github.epsilon.Constants;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -8,7 +9,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.textures.FilterMode;
-import com.github.epsilon.Constants;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -28,17 +28,12 @@ import org.joml.Vector3f;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.github.epsilon.kernel.MinecraftWrapper.mc;
 
-/** All knife playback is local; the remote packages contain only bounded model/audio/image data. */
 public final class KnifeRenderer implements AutoCloseable {
     private static final AtomicInteger GENERATION = new AtomicInteger();
     private static final int FULL_BRIGHT = 0x00f000f0;
@@ -57,20 +52,23 @@ public final class KnifeRenderer implements AutoCloseable {
     private int combo;
     private boolean closed;
 
-    /** Called on the asset worker: PNG decoding never runs on the render thread. */
     public KnifeRenderer(KnifeData data) throws IOException {
         this.data = data;
         try {
             List<KnifeData.Model> models = new ArrayList<>(List.of(data.firstPerson, data.world));
             data.props.forEach(p -> models.add(p.model()));
-            for (KnifeData.Model model : models) for (KnifeData.Mesh mesh : model.meshes()) {
-                Path base = data.texture(mesh.material());
-                if (base == null) throw new IOException("Missing knife material: " + mesh.material());
-                baseTextures.put(mesh.material(), base);
-                decode(base);
-                Path emission = data.textures.resolve("shaderpack/.builtin/" + mesh.material() + "_fx.png");
-                if (Files.isRegularFile(emission)) { decode(emission); glow.put(mesh.material(), emission); }
-            }
+            for (KnifeData.Model model : models)
+                for (KnifeData.Mesh mesh : model.meshes()) {
+                    Path base = data.texture(mesh.material());
+                    if (base == null) throw new IOException("Missing knife material: " + mesh.material());
+                    baseTextures.put(mesh.material(), base);
+                    decode(base);
+                    Path emission = data.textures.resolve("shaderpack/.builtin/" + mesh.material() + "_fx.png");
+                    if (Files.isRegularFile(emission)) {
+                        decode(emission);
+                        glow.put(mesh.material(), emission);
+                    }
+                }
         } catch (Exception e) {
             pending.values().forEach(NativeImage::close);
             pending.clear();
@@ -85,12 +83,14 @@ public final class KnifeRenderer implements AutoCloseable {
             if (header.readLong() != 0x89504e470d0a1a0aL) throw new IOException("Invalid PNG signature");
             header.skipNBytes(8);
             int width = header.readInt(), height = header.readInt();
-            if (width < 1 || height < 1 || width > 4096 || height > 4096) throw new IOException("Knife texture dimensions outside limits");
+            if (width < 1 || height < 1 || width > 4096 || height > 4096)
+                throw new IOException("Knife texture dimensions outside limits");
         }
-        try (var input = Files.newInputStream(path)) { pending.put(path, NativeImage.read(input)); }
+        try (var input = Files.newInputStream(path)) {
+            pending.put(path, NativeImage.read(input));
+        }
     }
 
-    /** Amortize GPU uploads, keeping the vanilla item visible until all materials are ready. */
     public boolean prepareFrame() {
         if (closed) return false;
         if (pending.isEmpty()) return true;
@@ -99,14 +99,20 @@ public final class KnifeRenderer implements AutoCloseable {
         lastUpload = now;
         var entry = pending.entrySet().iterator().next();
         Identifier id = Identifier.fromNamespaceAndPath(
-            Constants.MOD_ID,
-            "knife-cache/" + data.id + "/" + generation + "/" + textures.size()
+                Constants.MOD_ID,
+                "knife-cache/" + data.id + "/" + generation + "/" + textures.size()
         );
         DynamicTexture texture = new LinearTexture("Nanoka knife " + data.id, entry.getValue());
         mc.getTextureManager().register(id, texture);
         textures.put(entry.getKey(), id);
         pending.remove(entry.getKey());
         return pending.isEmpty();
+    }
+
+    public float preparationProgress() {
+        if (closed) return 0.0F;
+        int total = textures.size() + pending.size();
+        return total == 0 ? 1.0F : textures.size() / (float) total;
     }
 
     private static final class LinearTexture extends DynamicTexture {
@@ -116,12 +122,19 @@ public final class KnifeRenderer implements AutoCloseable {
         }
     }
 
-    public void equip(boolean sheathed, boolean special) { action(special && data.hands.containsKey("equip_special") ? "equip_special" : "equip", sheathed); }
-    public void inspect(boolean sheathed, boolean special) { action(special && data.hands.containsKey("inspect_special") ? "inspect_special" : "inspect", sheathed); }
+    public void equip(boolean sheathed, boolean special) {
+        action(special && data.hands.containsKey("equip_special") ? "equip_special" : "equip", sheathed);
+    }
+
+    public void inspect(boolean sheathed, boolean special) {
+        action(special && data.hands.containsKey("inspect_special") ? "inspect_special" : "inspect", sheathed);
+    }
+
     public void attack(boolean sheathed) {
         int count = 0;
         while (data.hands.containsKey(data.resolveClip("attack" + (count + 1), sheathed))
-            && !data.resolveClip("attack" + (count + 1), sheathed).equals(data.resolveClip("idle", sheathed)) && count < 8) count++;
+                && !data.resolveClip("attack" + (count + 1), sheathed).equals(data.resolveClip("idle", sheathed)) && count < 8)
+            count++;
         if (count == 0) return;
         action("attack" + (combo++ % count + 1), sheathed);
     }
@@ -162,7 +175,10 @@ public final class KnifeRenderer implements AutoCloseable {
             mainTime += dt;
             KnifeData.Track hand = data.hands.get(mainAction);
             double duration = hand == null ? 0 : hand.duration();
-            if (mainTime >= duration) { mainAction = null; mainTime = 0; }
+            if (mainTime >= duration) {
+                mainAction = null;
+                mainTime = 0;
+            }
         }
         String next;
         if (mainAction != null) next = mainAction;
@@ -181,12 +197,15 @@ public final class KnifeRenderer implements AutoCloseable {
         mechanical(bones);
         float blend = Math.min(1, (now - blendStart) / 120_000_000f);
         if (smooth && blend < 1) {
-            if (blendBones != null && blendBones.length == bones.length) for (int i = 0; i < bones.length; i++) bones[i] = blendBones[i].mix(bones[i], blend);
-            if (blendHands != null) for (int i = 0; i < hands.length; i++) hands[i] = blendHands[i].mix(hands[i], blend);
+            if (blendBones != null && blendBones.length == bones.length)
+                for (int i = 0; i < bones.length; i++) bones[i] = blendBones[i].mix(bones[i], blend);
+            if (blendHands != null)
+                for (int i = 0; i < hands.length; i++) hands[i] = blendHands[i].mix(hands[i], blend);
         }
         previousBones = bones;
         previousHands = hands;
-        if (audio && mainAction != null) updateAudio(gain); else if (!audio) stopSounds();
+        if (audio && mainAction != null) updateAudio(gain);
+        else if (!audio) stopSounds();
         float weaponFov = data.playback.has("weaponFov") ? data.playback.get("weaponFov").getAsFloat() : 85;
         float projectionScale = (float) (Math.tan(Math.toRadians(70) / 2) / Math.tan(Math.toRadians(weaponFov) / 2));
         Matrix4f parent = new Matrix4f(stack.last().pose()).scale(projectionScale, projectionScale, 1).scale(-1, 1, -1);
@@ -203,7 +222,8 @@ public final class KnifeRenderer implements AutoCloseable {
         if (showHands && avatar != null && !avatar.isInvisible && avatar.skin != null) {
             renderHand(avatar, true, rig.rightWrist(), rig.rightForearm(), parent, queue, light, handScale);
             float leftScale = data.gripAdjustments.has("leftHandScale") ? data.gripAdjustments.get("leftHandScale").getAsFloat() : 1;
-            if (mc.player.getOffhandItem().isEmpty()) renderHand(avatar, false, rig.leftWrist(), rig.leftForearm(), parent, queue, light, handScale * leftScale);
+            if (mc.player.getOffhandItem().isEmpty())
+                renderHand(avatar, false, rig.leftWrist(), rig.leftForearm(), parent, queue, light, handScale * leftScale);
         }
     }
 
@@ -222,7 +242,9 @@ public final class KnifeRenderer implements AutoCloseable {
             }
         }
         for (JsonElement name : data.mechanism.getAsJsonArray("bones")) {
-            for (int i = 0; i < poses.length; i++) if (data.firstPerson.bones()[i].name().equals(name.getAsString())) poses[i] = track.sample(phase, i, true);
+            for (int i = 0; i < poses.length; i++)
+                if (data.firstPerson.bones()[i].name().equals(name.getAsString()))
+                    poses[i] = track.sample(phase, i, true);
         }
     }
 
@@ -248,7 +270,8 @@ public final class KnifeRenderer implements AutoCloseable {
             }
             if (marker.has("end") && clipTime >= marker.get("end").getAsDouble()) {
                 KnifeSound instance = sounds.remove(i);
-                if (instance != null && (!marker.has("stopOnSequenceExit") || marker.get("stopOnSequenceExit").getAsBoolean())) instance.cancel();
+                if (instance != null && (!marker.has("stopOnSequenceExit") || marker.get("stopOnSequenceExit").getAsBoolean()))
+                    instance.cancel();
             }
         }
         activeSounds.removeIf(KnifeSound::isStopped);
@@ -258,7 +281,7 @@ public final class KnifeRenderer implements AutoCloseable {
     public void thirdPerson(HumanoidArm arm, PoseStack stack, SubmitNodeCollector queue, int light, float scale, boolean effects) {
         if (!prepareFrame()) return;
         Matrix4f parent = new Matrix4f(stack.last().pose()).rotateX((float) Math.PI / 2)
-            .scale(arm == HumanoidArm.LEFT ? -scale : scale, scale, scale).translate(0, -.06f, 0);
+                .scale(arm == HumanoidArm.LEFT ? -scale : scale, scale, scale).translate(0, -.06f, 0);
         submit(data.world, data.world.skin(data.worldAnimations.get("idle"), 0, false), parent, queue, light, effects);
     }
 
@@ -274,7 +297,8 @@ public final class KnifeRenderer implements AutoCloseable {
             int vertices = mesh.positions().length / 3;
             float[] snapshot = new float[vertices * 8];
             for (int v = 0; v < vertices; v++) {
-                p.zero(); n.zero();
+                p.zero();
+                n.zero();
                 for (int joint = 0; joint < 4; joint++) {
                     float weight = mesh.weights()[v * 4 + joint];
                     if (weight <= 0) continue;
@@ -286,11 +310,17 @@ public final class KnifeRenderer implements AutoCloseable {
                 }
                 parent.transformPosition(p);
                 parentNormal.transform(n);
-                if (n.lengthSquared() > 1e-12f) n.normalize(); else n.set(0, 1, 0);
+                if (n.lengthSquared() > 1e-12f) n.normalize();
+                else n.set(0, 1, 0);
                 int out = v * 8;
-                snapshot[out] = p.x; snapshot[out + 1] = p.y; snapshot[out + 2] = p.z;
-                snapshot[out + 3] = n.x; snapshot[out + 4] = n.y; snapshot[out + 5] = n.z;
-                snapshot[out + 6] = mesh.uv()[v * 2]; snapshot[out + 7] = mesh.uv()[v * 2 + 1];
+                snapshot[out] = p.x;
+                snapshot[out + 1] = p.y;
+                snapshot[out + 2] = p.z;
+                snapshot[out + 3] = n.x;
+                snapshot[out + 4] = n.y;
+                snapshot[out + 5] = n.z;
+                snapshot[out + 6] = mesh.uv()[v * 2];
+                snapshot[out + 7] = mesh.uv()[v * 2 + 1];
             }
             Identifier texture = textures.get(baseTextures.get(mesh.material()));
             if (texture == null) continue;
@@ -298,7 +328,8 @@ public final class KnifeRenderer implements AutoCloseable {
             geometry(queue, renderType, snapshot, mesh.indices(), mesh.material().contains("screen") ? FULL_BRIGHT : light);
             if (effects && glow.containsKey(mesh.material())) {
                 Identifier emission = textures.get(glow.get(mesh.material()));
-                if (emission != null) geometry(queue, RenderTypes.entityTranslucentEmissive(emission), snapshot, mesh.indices(), FULL_BRIGHT);
+                if (emission != null)
+                    geometry(queue, RenderTypes.entityTranslucentEmissive(emission), snapshot, mesh.indices(), FULL_BRIGHT);
             }
         }
     }
@@ -313,6 +344,7 @@ public final class KnifeRenderer implements AutoCloseable {
             }
         });
     }
+
     private static void vertex(VertexConsumer consumer, float[] data, int i, int light) {
         consumer.addVertex(data[i], data[i + 1], data[i + 2], -1, data[i + 6], data[i + 7], OverlayTexture.NO_OVERLAY, light, data[i + 3], data[i + 4], data[i + 5]);
     }
@@ -320,7 +352,8 @@ public final class KnifeRenderer implements AutoCloseable {
     private void renderHand(AvatarRenderState state, boolean sourceRight, Matrix4f wrist, Matrix4f forearm,
                             Matrix4f parent, SubmitNodeCollector queue, int light, float width) {
         AvatarRenderer<?> renderer = mc.getEntityRenderDispatcher().getRenderer(state);
-        if (renderer == null || !(renderer.getModel() instanceof PlayerModel model) || state.skin.body() == null) return;
+        if (renderer == null || !(renderer.getModel() instanceof PlayerModel model) || state.skin.body() == null)
+            return;
         boolean right = sourceRight == (mc.player.getMainArm() == HumanoidArm.RIGHT);
         float palm = KnifeHandRig.palmLength(data, sourceRight);
         Matrix4f fit = armTransform(wrist, forearm, sourceRight, state.skin.model() == PlayerModelType.SLIM, palm, width);
@@ -330,11 +363,13 @@ public final class KnifeRenderer implements AutoCloseable {
         stack.last().normal().set(transform.normal(new Matrix3f()));
         ModelPart arm = right ? model.rightArm : model.leftArm;
         ModelPart sleeve = right ? model.rightSleeve : model.leftSleeve;
-        arm.resetPose(); arm.visible = true; arm.zRot = right ? .1f : -.1f;
-        sleeve.resetPose(); sleeve.visible = right ? state.showRightSleeve : state.showLeftSleeve;
+        arm.resetPose();
+        arm.visible = true;
+        arm.zRot = right ? .1f : -.1f;
+        sleeve.resetPose();
+        sleeve.visible = right ? state.showRightSleeve : state.showLeftSleeve;
         RenderType type = RenderTypes.entityTranslucent(state.skin.body().texturePath());
         queue.submitModelPart(arm, stack, type, light, OverlayTexture.NO_OVERLAY, null);
-        // The current player arm model already includes its sleeve as a child.
     }
 
     private static Matrix4f armTransform(Matrix4f wrist, Matrix4f forearm, boolean right, boolean slim, float palm, float width) {
@@ -349,11 +384,11 @@ public final class KnifeRenderer implements AutoCloseable {
         Vector3f side = new Vector3f(up).cross(forward).normalize();
         forward.set(side).cross(up).normalize();
         Matrix4f orientation = new Matrix4f().m00(side.x).m01(side.y).m02(side.z)
-            .m10(up.x).m11(up.y).m12(up.z).m20(forward.x).m21(forward.y).m22(forward.z);
+                .m10(up.x).m11(up.y).m12(up.z).m20(forward.x).m21(forward.y).m22(forward.z);
         float scale = (length + palm) / .75f;
         float direction = right ? -1 : 1, angle = -direction * .1f;
         Vector3f pivot = new Vector3f(direction * (slim ? .5f : 1) / 16, -.125f + length / scale, 0)
-            .rotateZ(angle).add(direction * 5 / 16, .125f, 0);
+                .rotateZ(angle).add(direction * 5 / 16, .125f, 0);
         return new Matrix4f().translation(hand).mul(orientation).scale(width, 1, width).rotateZ(-angle).scale(scale).translate(-pivot.x, -pivot.y, -pivot.z);
     }
 

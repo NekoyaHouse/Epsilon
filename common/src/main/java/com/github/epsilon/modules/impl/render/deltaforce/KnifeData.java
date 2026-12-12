@@ -11,25 +11,28 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
-/** Bounded, Minecraft-independent readers for the restored RBM1/RBA1/RBH2 data formats. */
 public final class KnifeData {
-    public record Bone(String name, int parent, Pose bind, Matrix4f inverseBind) {}
-    public record Mesh(String material, float[] positions, float[] normals, float[] uv, int[] joints, float[] weights, int[] indices) {}
+    public record Bone(String name, int parent, Pose bind, Matrix4f inverseBind) {
+    }
+
+    public record Mesh(String material, float[] positions, float[] normals, float[] uv, int[] joints, float[] weights,
+                       int[] indices) {
+    }
+
     public record Model(Bone[] bones, int[] order, List<Mesh> meshes) {
         public Matrix4f[] skin(Track clip, double time, boolean loop) {
             return skin(poses(clip, time, loop));
         }
+
         public Pose[] poses(Track clip, double time, boolean loop) {
             Pose[] result = new Pose[bones.length];
-            for (int i = 0; i < bones.length; i++) result[i] = clip != null && clip.bones == bones.length ? clip.sample(time, i, loop) : bones[i].bind;
+            for (int i = 0; i < bones.length; i++)
+                result[i] = clip != null && clip.bones == bones.length ? clip.sample(time, i, loop) : bones[i].bind;
             return result;
         }
+
         public Matrix4f[] skin(Pose[] poses) {
             Matrix4f[] global = new Matrix4f[bones.length];
             Matrix4f[] result = new Matrix4f[bones.length];
@@ -42,24 +45,31 @@ public final class KnifeData {
             return result;
         }
     }
+
     public record Pose(Vector3f position, Quaternionf rotation, Vector3f scale) {
-        public Matrix4f matrix() { return new Matrix4f().translationRotateScale(position, rotation, scale); }
+        public Matrix4f matrix() {
+            return new Matrix4f().translationRotateScale(position, rotation, scale);
+        }
+
         public Pose mix(Pose other, float weight) {
             return new Pose(new Vector3f(position).lerp(other.position, weight),
-                new Quaternionf(rotation).slerp(other.rotation, weight).normalize(), new Vector3f(scale).lerp(other.scale, weight));
+                    new Quaternionf(rotation).slerp(other.rotation, weight).normalize(), new Vector3f(scale).lerp(other.scale, weight));
         }
+
         static Pose read(DataInputStream in) throws IOException {
             Vector3f p = vector(in);
             Quaternionf q = new Quaternionf(number(in), number(in), number(in), number(in));
             if (q.lengthSquared() < 1e-12f) throw new IOException("Zero bone rotation");
             return new Pose(p, q.normalize(), vector(in));
         }
+
         static Pose from(Matrix4f matrix) throws IOException {
             Vector3f scale = matrix.getScale(new Vector3f());
-            if (Math.min(Math.abs(scale.x), Math.min(Math.abs(scale.y), Math.abs(scale.z))) < 1e-9f) throw new IOException("Singular hand matrix");
+            if (Math.min(Math.abs(scale.x), Math.min(Math.abs(scale.y), Math.abs(scale.z))) < 1e-9f)
+                throw new IOException("Singular hand matrix");
             if (matrix.determinant3x3() < 0) scale.x = -scale.x;
             Quaternionf rotation = new Matrix4f(matrix).scale(1 / scale.x, 1 / scale.y, 1 / scale.z)
-                .getUnnormalizedRotation(new Quaternionf()).normalize();
+                    .getUnnormalizedRotation(new Quaternionf()).normalize();
             return new Pose(matrix.getTranslation(new Vector3f()), rotation, scale);
         }
     }
@@ -68,25 +78,36 @@ public final class KnifeData {
         public final float rate;
         public final int frames, bones;
         private final float[] poses;
+
         Track(float rate, int frames, int bones, float[] poses) {
-            this.rate = rate; this.frames = frames; this.bones = bones; this.poses = poses;
+            this.rate = rate;
+            this.frames = frames;
+            this.bones = bones;
+            this.poses = poses;
         }
-        public double duration() { return (frames - 1) / (double) rate; }
+
+        public double duration() {
+            return (frames - 1) / (double) rate;
+        }
+
         public Pose sample(double time, int bone, boolean loop) {
             double duration = duration();
             if (loop && duration > 0) time = Math.max(0, time) % duration;
-            float frame = (float) Math.max(0, Math.min(frames - 1, time * rate));
+            float frame = (float) Math.clamp(frames - 1, 0, time * rate);
             int from = (int) frame, to = Math.min(frames - 1, from + 1);
             return pose((from * bones + bone) * 10).mix(pose((to * bones + bone) * 10), frame - from);
         }
+
         private Pose pose(int offset) {
             return new Pose(new Vector3f(poses[offset], poses[offset + 1], poses[offset + 2]),
-                new Quaternionf(poses[offset + 3], poses[offset + 4], poses[offset + 5], poses[offset + 6]),
-                new Vector3f(poses[offset + 7], poses[offset + 8], poses[offset + 9]));
+                    new Quaternionf(poses[offset + 3], poses[offset + 4], poses[offset + 5], poses[offset + 6]),
+                    new Vector3f(poses[offset + 7], poses[offset + 8], poses[offset + 9]));
         }
     }
 
-    public record Prop(Model model, Map<String, Track> animations, JsonObject clips) {}
+    public record Prop(Model model, Map<String, Track> animations, JsonObject clips) {
+    }
+
     public final Path assetRoot, weaponRoot, textures, sounds;
     public final String id;
     public final Model firstPerson, world;
@@ -172,7 +193,8 @@ public final class KnifeData {
                 if (indexCount % 3 != 0) throw new IOException("Invalid triangle count");
                 float[] p = new float[vertices * 3], n = new float[vertices * 3], uv = new float[vertices * 2], weights = new float[vertices * 4];
                 int[] joints = new int[vertices * 4], indices = new int[indexCount];
-                if ((long) vertices * 56 + (long) indexCount * 4 > in.available()) throw new IOException("Truncated mesh");
+                if ((long) vertices * 56 + (long) indexCount * 4 > in.available())
+                    throw new IOException("Truncated mesh");
                 for (int v = 0; v < vertices; v++) {
                     for (int k = 0; k < 3; k++) p[v * 3 + k] = number(in);
                     for (int k = 0; k < 3; k++) n[v * 3 + k] = number(in);
@@ -225,7 +247,8 @@ public final class KnifeData {
                 if (length * 4 > in.available() || length > 16_000_000) throw new IOException("Truncated animation");
                 float[] poses = new float[(int) length];
                 for (int j = 0; j < poses.length; j++) poses[j] = number(in);
-                if (clips.put(name, new Track(rate, frames, bones, poses)) != null) throw new IOException("Duplicate animation");
+                if (clips.put(name, new Track(rate, frames, bones, poses)) != null)
+                    throw new IOException("Duplicate animation");
             }
             end(in);
             return Map.copyOf(clips);
@@ -244,7 +267,8 @@ public final class KnifeData {
                 if ((long) frames * 320 > in.available()) throw new IOException("Truncated hand animation");
                 float[] poses = new float[frames * 5 * 10];
                 for (int j = 0; j < frames * 5; j++) put(poses, j * 10, Pose.from(matrix(in)));
-                if (clips.put(name, new Track(rate, frames, 5, poses)) != null) throw new IOException("Duplicate hand animation");
+                if (clips.put(name, new Track(rate, frames, 5, poses)) != null)
+                    throw new IOException("Duplicate hand animation");
             }
             end(in);
             return Map.copyOf(clips);
@@ -277,49 +301,74 @@ public final class KnifeData {
     }
 
     private static void put(float[] target, int offset, Pose pose) {
-        target[offset] = pose.position.x; target[offset + 1] = pose.position.y; target[offset + 2] = pose.position.z;
-        target[offset + 3] = pose.rotation.x; target[offset + 4] = pose.rotation.y; target[offset + 5] = pose.rotation.z; target[offset + 6] = pose.rotation.w;
-        target[offset + 7] = pose.scale.x; target[offset + 8] = pose.scale.y; target[offset + 9] = pose.scale.z;
+        target[offset] = pose.position.x;
+        target[offset + 1] = pose.position.y;
+        target[offset + 2] = pose.position.z;
+        target[offset + 3] = pose.rotation.x;
+        target[offset + 4] = pose.rotation.y;
+        target[offset + 5] = pose.rotation.z;
+        target[offset + 6] = pose.rotation.w;
+        target[offset + 7] = pose.scale.x;
+        target[offset + 8] = pose.scale.y;
+        target[offset + 9] = pose.scale.z;
     }
 
     public static JsonObject json(Path path) throws IOException {
         if (!Files.isRegularFile(path)) return new JsonObject();
         if (Files.size(path) > (8 << 20)) throw new IOException("JSON asset too large");
-        try (var reader = Files.newBufferedReader(path)) { return JsonParser.parseReader(reader).getAsJsonObject(); }
+        try (var reader = Files.newBufferedReader(path)) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
+        }
     }
+
     private static DataInputStream input(Path path) throws IOException {
         if (Files.size(path) > (64 << 20)) throw new IOException("Binary asset too large");
-        // A byte array gives exact remaining-byte checks; no GPU or native code is needed here.
         return new DataInputStream(new java.io.ByteArrayInputStream(Files.readAllBytes(path)));
     }
-    private static void magic(DataInputStream in, int magic) throws IOException { if (in.readInt() != magic) throw new IOException("Unsupported knife binary format"); }
-    private static void end(DataInputStream in) throws IOException { if (in.available() != 0) throw new IOException("Unexpected binary tail"); }
+
+    private static void magic(DataInputStream in, int magic) throws IOException {
+        if (in.readInt() != magic) throw new IOException("Unsupported knife binary format");
+    }
+
+    private static void end(DataInputStream in) throws IOException {
+        if (in.available() != 0) throw new IOException("Unexpected binary tail");
+    }
+
     private static int count(DataInputStream in, int min, int max) throws IOException {
         int value = in.readInt();
         if (value < min || value > max) throw new IOException("Binary count outside limits");
         return value;
     }
+
     private static String name(DataInputStream in) throws IOException {
         String value = in.readUTF();
-        if (value.isEmpty() || value.length() > 128 || !value.matches("[A-Za-z0-9_. -]+")) throw new IOException("Invalid binary name");
+        if (value.isEmpty() || value.length() > 128 || !value.matches("[A-Za-z0-9_. -]+"))
+            throw new IOException("Invalid binary name");
         return value;
     }
+
     private static float number(DataInputStream in) throws IOException {
         float value = in.readFloat();
         if (!Float.isFinite(value) || Math.abs(value) > 1_000_000) throw new IOException("Invalid binary number");
         return value;
     }
+
     private static float rate(DataInputStream in) throws IOException {
         float value = number(in);
         if (value <= 0 || value > 2000) throw new IOException("Invalid animation rate");
         return value;
     }
-    private static Vector3f vector(DataInputStream in) throws IOException { return new Vector3f(number(in), number(in), number(in)); }
+
+    private static Vector3f vector(DataInputStream in) throws IOException {
+        return new Vector3f(number(in), number(in), number(in));
+    }
+
     private static Matrix4f matrix(DataInputStream in) throws IOException {
         float[] values = new float[16];
         for (int i = 0; i < 16; i++) values[i] = number(in);
         Matrix4f result = new Matrix4f().set(values);
-        if (Math.abs(values[3]) > 1e-4f || Math.abs(values[7]) > 1e-4f || Math.abs(values[11]) > 1e-4f || Math.abs(values[15] - 1) > 1e-4f) throw new IOException("Non-affine matrix");
+        if (Math.abs(values[3]) > 1e-4f || Math.abs(values[7]) > 1e-4f || Math.abs(values[11]) > 1e-4f || Math.abs(values[15] - 1) > 1e-4f)
+            throw new IOException("Non-affine matrix");
         return result;
     }
 }
