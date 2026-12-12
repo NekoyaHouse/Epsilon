@@ -2399,6 +2399,36 @@
         "min crystal delay": "最小水晶延迟",
         "max crystal delay": "最大水晶延迟",
         "silent rotations": "静默转头"
+      },
+      "auto crystal": {
+        "_value": "自动水晶",
+        "general": "通用",
+        "attack": "攻击",
+        "swing fix": "挥手修复",
+        "on crystal": "手持水晶触发",
+        "on totem": "手持图腾触发",
+        "on sword": "手持剑触发",
+        "anti weakness": "防虚弱",
+        "anti weakness mode": {
+          "_value": "防虚弱模式",
+          "legit": "合法",
+          "silent": "静默",
+          "fast": "快速"
+        },
+        "swap back ms": "切回延迟 (ms)",
+        "on right click": "按住右键触发",
+        "range": "攻击范围",
+        "light speed crystal": "光速水晶",
+        "min attack delay": "最小攻击延迟",
+        "max attack delay": "最大攻击延迟",
+        "min place delay": "最小放置延迟",
+        "max place delay": "最大放置延迟",
+        "break delay": "破坏延迟 (ms)",
+        "place delay": "放置延迟 (ms)",
+        "ignore walls": "穿墙检测",
+        "pause while eating": "进食时暂停",
+        "pause on death": "目标死亡暂停"
+      },
       }
     },
     "elements": {

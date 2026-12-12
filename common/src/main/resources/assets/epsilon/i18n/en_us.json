@@ -2399,6 +2399,36 @@
         "min crystal delay": "Min Crystal Delay",
         "max crystal delay": "Max Crystal Delay",
         "silent rotations": "Silent Rotations"
+      },
+      "auto crystal": {
+        "_value": "Auto Crystal",
+        "general": "General",
+        "attack": "Attack",
+        "swing fix": "Swing Fix",
+        "on crystal": "On Crystal",
+        "on totem": "On Totem",
+        "on sword": "On Sword",
+        "anti weakness": "Anti Weakness",
+        "anti weakness mode": {
+          "_value": "Anti Weakness Mode",
+          "legit": "Legit",
+          "silent": "Silent",
+          "fast": "Fast"
+        },
+        "swap back ms": "Swap Back MS",
+        "on right click": "On Right Click",
+        "range": "Range",
+        "light speed crystal": "Light Speed Crystal",
+        "min attack delay": "Min Attack Delay",
+        "max attack delay": "Max Attack Delay",
+        "min place delay": "Min Place Delay",
+        "max place delay": "Max Place Delay",
+        "break delay": "Break Delay",
+        "place delay": "Place Delay",
+        "ignore walls": "Ignore Walls",
+        "pause while eating": "Pause While Eating",
+        "pause on death": "Pause On Death"
+      },
       }
     },
     "elements": {
