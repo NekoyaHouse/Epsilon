@@ -45,6 +45,8 @@ sourceSets.test {
 
 tasks.test {
     workingDir = layout.buildDirectory.get().asFile
+    // Knife downloader tests use JDK's built-in HTTP fixture server.
+    jvmArgs("--add-modules", "jdk.httpserver")
 }
 
 // MixinExtras 的注解处理器由 javac 执行；启用 kapt 后必须显式保留 javac 注解处理，否则会被关闭。

@@ -101,6 +101,9 @@ object I18NFileGenerator {
         for (setting in module.settings) {
             addSettingKey(root, setting)
         }
+        for (component in module.additionalI18nComponents()) {
+            I18NJson.addTranslation(root, component.getFullKey(), "")
+        }
     }
 
     private fun addSettingGroupKey(root: JsonObject, group: SettingGroup) {
