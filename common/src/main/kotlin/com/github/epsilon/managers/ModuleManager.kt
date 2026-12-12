@@ -65,6 +65,7 @@ object ModuleManager : AlwaysListening {
         addModule(KillAura)
         addModule(KeyPearl)
         addModule(LegitTotem)
+        addModule(SafeAnchor)
         addModule(SilentAim)
         addModule(SpeedMine)
 

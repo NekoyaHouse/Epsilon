@@ -2451,6 +2451,23 @@
         "hotbar totem": "快捷栏补图腾",
         "hotbar slot": "快捷栏槽位",
         "tick delay": "刻延迟"
+      },
+      "safe anchor": {
+        "_value": "安全重生锚",
+        "activate key": "激活按键",
+        "min switch delay": "最小切换延迟 (ms)",
+        "max switch delay": "最大切换延迟 (ms)",
+        "block mode": {
+          "_value": "挡伤方块",
+          "obsidian": "黑曜石",
+          "glowstone": "萤石"
+        },
+        "rotate silent": "静默转头",
+        "strict raytrace": "严格射线检测",
+        "render aim box": "渲染瞄准盒",
+        "aim box size": "瞄准盒大小",
+        "render aim face quad": "渲染瞄准面"
+      },
       }
     },
     "elements": {

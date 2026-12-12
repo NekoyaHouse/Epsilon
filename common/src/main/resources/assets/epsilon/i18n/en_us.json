@@ -2451,6 +2451,23 @@
         "hotbar totem": "Hotbar Totem",
         "hotbar slot": "Hotbar Slot",
         "tick delay": "Tick Delay"
+      },
+      "safe anchor": {
+        "_value": "Safe Anchor",
+        "activate key": "Activate Key",
+        "min switch delay": "Min Switch Delay",
+        "max switch delay": "Max Switch Delay",
+        "block mode": {
+          "_value": "Block Mode",
+          "obsidian": "Obsidian",
+          "glowstone": "Glowstone"
+        },
+        "rotate silent": "Rotate Silent",
+        "strict raytrace": "Strict Raytrace",
+        "render aim box": "Render Aim Box",
+        "aim box size": "Aim Box Size",
+        "render aim face quad": "Render Aim Face Quad"
+      },
       }
     },
     "elements": {

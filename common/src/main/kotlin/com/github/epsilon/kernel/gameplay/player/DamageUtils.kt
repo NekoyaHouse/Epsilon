@@ -188,6 +188,21 @@ object DamageUtils {
         }
 
     context(nn: NonNullContext)
+    fun dualOverrideFactory(
+        anchorPos: BlockPos,
+        shieldPos: BlockPos,
+        shieldState: BlockState,
+    ): RaycastFactory = RaycastFactory { context, blockPos ->
+        val state = when (blockPos) {
+            anchorPos -> Blocks.AIR.defaultBlockState()
+            shieldPos -> shieldState
+            else -> nn.level.getBlockState(blockPos)
+        }
+        if (state.isAir) return@RaycastFactory null
+        state.getCollisionShape(nn.level, blockPos).clip(context.start, context.end, blockPos)
+    }
+
+    context(nn: NonNullContext)
     fun getAttackDamage(attacker: LivingEntity, target: Entity): Float {
         val itemDamage = attacker.getAttributeValue(Attributes.ATTACK_DAMAGE).toFloat()
         val damageSource = attackSource(nn.level, attacker)
