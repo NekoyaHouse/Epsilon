@@ -60,7 +60,8 @@ object WireframeEntityRenderer {
         this.spinSpeed = spinSpeed
         this.floatSpeed = floatSpeed
 
-        val tickDelta = if (nn.level.tickRateManager().isFrozen) 1.0f else mc.gameRenderer.gameRenderState().levelRenderState.worldPartialTicks
+        val tickDelta =
+            if (nn.level.tickRateManager().isFrozen) 1.0f else mc.gameRenderer.gameRenderState().levelRenderState.worldPartialTicks
 
         offsetX = Mth.lerp(tickDelta.toDouble(), entity.xOld, entity.x)
         offsetY = Mth.lerp(tickDelta.toDouble(), entity.yOld, entity.y)

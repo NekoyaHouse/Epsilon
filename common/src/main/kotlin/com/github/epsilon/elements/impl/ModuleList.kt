@@ -144,6 +144,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     private val moduleAnimations: MutableMap<Module, ToggleAnimation> = HashMap()
     private val moduleYPositions: MutableMap<Module, Float> = HashMap()
     private var lastSortedModules: MutableList<Module> = ArrayList()
+    private var lastKnownModuleCount: Int = -1
 
     private val textRendererSupplier: Supplier<TextRenderer> =
         Suppliers.memoize { TextRenderer.create() }
@@ -165,9 +166,12 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         val textRenderer = textRendererSupplier.get()
 
         val modules: List<Module> = ModuleManager.getModules()
-        val liveModules: MutableSet<Module> = HashSet(modules)
-        moduleAnimations.keys.removeAll { module -> !liveModules.contains(module) }
-        moduleYPositions.keys.removeAll { module -> !liveModules.contains(module) }
+        if (lastKnownModuleCount != modules.size || moduleAnimations.size > modules.size) {
+            lastKnownModuleCount = modules.size
+            val liveModules: MutableSet<Module> = HashSet(modules)
+            moduleAnimations.keys.removeAll { module -> !liveModules.contains(module) }
+            moduleYPositions.keys.removeAll { module -> !liveModules.contains(module) }
+        }
 
         val now = System.currentTimeMillis()
         for (module in modules) {

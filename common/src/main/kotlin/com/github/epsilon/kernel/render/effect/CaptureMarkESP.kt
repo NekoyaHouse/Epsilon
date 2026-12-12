@@ -18,7 +18,15 @@ import kotlin.math.sin
 object CaptureMarkESP {
     private val mesh: MeshBuilder by lazy { MeshBuilder(Render3DPipelines.WORLD_TEXTURED) }
 
-    fun render(poseStack: PoseStack, target: LivingEntity, espSize: Double, rotSpeed: Double, waveSpeed: Double, color1: Color, color2: Color, ) {
+    fun render(
+        poseStack: PoseStack,
+        target: LivingEntity,
+        espSize: Double,
+        rotSpeed: Double,
+        waveSpeed: Double,
+        color1: Color,
+        color2: Color
+    ) {
         val timeSeconds = System.nanoTime() * 1.0E-9
         val rotation = (-((timeSeconds * rotSpeed * 60.0) % 360.0)).toFloat()
 

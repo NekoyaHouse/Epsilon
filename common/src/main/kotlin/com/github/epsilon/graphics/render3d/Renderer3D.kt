@@ -170,7 +170,18 @@ class Renderer3D(
         lineWidth: Float = 1.0f,
         excludeDir: Int = 0,
     ) {
-        boxLinesFade(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, bottomColor, topColor, lineWidth, excludeDir)
+        boxLinesFade(
+            box.minX,
+            box.minY,
+            box.minZ,
+            box.maxX,
+            box.maxY,
+            box.maxZ,
+            bottomColor,
+            topColor,
+            lineWidth,
+            excludeDir
+        )
     }
 
     fun boxLinesFade(
@@ -238,20 +249,140 @@ class Renderer3D(
                 line(x1, y2, z1, x2, y2, z1, topColor, topColor, lineWidth)
                 line(x1, y2, z2, x2, y2, z2, topColor, topColor, lineWidth)
             } else {
-                if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.NORTH)) line(x1, y1, z1, x1, y2, z1, bottomColor, topColor, lineWidth)
-                if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.SOUTH)) line(x1, y1, z2, x1, y2, z2, bottomColor, topColor, lineWidth)
-                if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.NORTH)) line(x2, y1, z1, x2, y2, z1, bottomColor, topColor, lineWidth)
-                if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.SOUTH)) line(x2, y1, z2, x2, y2, z2, bottomColor, topColor, lineWidth)
+                if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.NORTH)) line(
+                    x1,
+                    y1,
+                    z1,
+                    x1,
+                    y2,
+                    z1,
+                    bottomColor,
+                    topColor,
+                    lineWidth
+                )
+                if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.SOUTH)) line(
+                    x1,
+                    y1,
+                    z2,
+                    x1,
+                    y2,
+                    z2,
+                    bottomColor,
+                    topColor,
+                    lineWidth
+                )
+                if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.NORTH)) line(
+                    x2,
+                    y1,
+                    z1,
+                    x2,
+                    y2,
+                    z1,
+                    bottomColor,
+                    topColor,
+                    lineWidth
+                )
+                if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.SOUTH)) line(
+                    x2,
+                    y1,
+                    z2,
+                    x2,
+                    y2,
+                    z2,
+                    bottomColor,
+                    topColor,
+                    lineWidth
+                )
 
-                if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.DOWN)) line(x1, y1, z1, x1, y1, z2, bottomColor, bottomColor, lineWidth)
-                if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.DOWN)) line(x2, y1, z1, x2, y1, z2, bottomColor, bottomColor, lineWidth)
-                if (Dir.isNot(excludeDir, Dir.NORTH) && Dir.isNot(excludeDir, Dir.DOWN)) line(x1, y1, z1, x2, y1, z1, bottomColor, bottomColor, lineWidth)
-                if (Dir.isNot(excludeDir, Dir.SOUTH) && Dir.isNot(excludeDir, Dir.DOWN)) line(x1, y1, z2, x2, y1, z2, bottomColor, bottomColor, lineWidth)
+                if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.DOWN)) line(
+                    x1,
+                    y1,
+                    z1,
+                    x1,
+                    y1,
+                    z2,
+                    bottomColor,
+                    bottomColor,
+                    lineWidth
+                )
+                if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.DOWN)) line(
+                    x2,
+                    y1,
+                    z1,
+                    x2,
+                    y1,
+                    z2,
+                    bottomColor,
+                    bottomColor,
+                    lineWidth
+                )
+                if (Dir.isNot(excludeDir, Dir.NORTH) && Dir.isNot(excludeDir, Dir.DOWN)) line(
+                    x1,
+                    y1,
+                    z1,
+                    x2,
+                    y1,
+                    z1,
+                    bottomColor,
+                    bottomColor,
+                    lineWidth
+                )
+                if (Dir.isNot(excludeDir, Dir.SOUTH) && Dir.isNot(excludeDir, Dir.DOWN)) line(
+                    x1,
+                    y1,
+                    z2,
+                    x2,
+                    y1,
+                    z2,
+                    bottomColor,
+                    bottomColor,
+                    lineWidth
+                )
 
-                if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.UP)) line(x1, y2, z1, x1, y2, z2, topColor, topColor, lineWidth)
-                if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.UP)) line(x2, y2, z1, x2, y2, z2, topColor, topColor, lineWidth)
-                if (Dir.isNot(excludeDir, Dir.NORTH) && Dir.isNot(excludeDir, Dir.UP)) line(x1, y2, z1, x2, y2, z1, topColor, topColor, lineWidth)
-                if (Dir.isNot(excludeDir, Dir.SOUTH) && Dir.isNot(excludeDir, Dir.UP)) line(x1, y2, z2, x2, y2, z2, topColor, topColor, lineWidth)
+                if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.UP)) line(
+                    x1,
+                    y2,
+                    z1,
+                    x1,
+                    y2,
+                    z2,
+                    topColor,
+                    topColor,
+                    lineWidth
+                )
+                if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.UP)) line(
+                    x2,
+                    y2,
+                    z1,
+                    x2,
+                    y2,
+                    z2,
+                    topColor,
+                    topColor,
+                    lineWidth
+                )
+                if (Dir.isNot(excludeDir, Dir.NORTH) && Dir.isNot(excludeDir, Dir.UP)) line(
+                    x1,
+                    y2,
+                    z1,
+                    x2,
+                    y2,
+                    z1,
+                    topColor,
+                    topColor,
+                    lineWidth
+                )
+                if (Dir.isNot(excludeDir, Dir.SOUTH) && Dir.isNot(excludeDir, Dir.UP)) line(
+                    x1,
+                    y2,
+                    z2,
+                    x2,
+                    y2,
+                    z2,
+                    topColor,
+                    topColor,
+                    lineWidth
+                )
             }
         }
     }
@@ -592,7 +723,18 @@ class Renderer3D(
         lineWidth: Float = 1.0f,
         excludeDir: Int = 0,
     ) {
-        box(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, sideColor.rgb, lineColor.rgb, lineWidth, excludeDir)
+        box(
+            box.minX,
+            box.minY,
+            box.minZ,
+            box.maxX,
+            box.maxY,
+            box.maxZ,
+            sideColor.rgb,
+            lineColor.rgb,
+            lineWidth,
+            excludeDir
+        )
     }
 
     fun box(

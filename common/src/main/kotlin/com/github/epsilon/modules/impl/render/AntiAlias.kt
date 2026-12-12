@@ -37,9 +37,9 @@ object AntiAlias : Module("Anti Alias", Category.RENDER) {
         }
     }
 
-    fun render(drawAction: Runnable) {
+    fun render(needsDepth: Boolean = true, drawAction: Runnable) {
         if (isEnabled && mode == Mode.SSAA) {
-            OverlayAntiAlias.render(samples.scale, drawAction)
+            OverlayAntiAlias.render(samples.scale, needsDepth, drawAction)
         } else {
             drawAction.run()
         }

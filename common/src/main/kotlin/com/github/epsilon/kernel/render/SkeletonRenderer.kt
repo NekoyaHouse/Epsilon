@@ -3,7 +3,6 @@ package com.github.epsilon.kernel.render
 import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.jvm.runSafe
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.model.geom.ModelPart
 import net.minecraft.client.model.player.PlayerModel
@@ -21,9 +20,11 @@ object SkeletonRenderer {
     context(nn: NonNullContext)
     fun render(renderer: Renderer3D, player: AbstractClientPlayer, color: Color, lineWidth: Float = 1.0f) {
         val dispatcher = mc.entityRenderDispatcher
-        val partialTick = if (nn.level.tickRateManager().isFrozen) 1.0f else mc.deltaTracker.getGameTimeDeltaPartialTick(true)
+        val partialTick =
+            if (nn.level.tickRateManager().isFrozen) 1.0f else mc.deltaTracker.getGameTimeDeltaPartialTick(true)
 
-        val state = dispatcher.getRenderer(player).createRenderState(player, partialTick) as? AvatarRenderState ?: return
+        val state =
+            dispatcher.getRenderer(player).createRenderState(player, partialTick) as? AvatarRenderState ?: return
         val avatarRenderer = dispatcher.getRenderer(state)
 
         val origin = Vec3(state.x, state.y, state.z).add(avatarRenderer.getRenderOffset(state))

@@ -2,6 +2,7 @@ package com.github.epsilon.kernel.state
 
 import java.util.*
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.reflect.KProperty
 
 interface State<out T> {
@@ -12,7 +13,6 @@ interface MutableState<T> : State<T> {
     override var value: T
 }
 
-/** 通知只在观察宿主线程排空；写入线程不访问 UI 的订阅图。 */
 object StateNotifications {
     private val pending = ConcurrentLinkedQueue<() -> Unit>()
 
@@ -36,7 +36,7 @@ internal class StateSource(
     private var queued = false
 
     fun read() {
-        StateTracking.record(this, version)
+        StateTracking.record(this)
     }
 
     fun version(): Long = version
@@ -70,7 +70,6 @@ internal class StateSource(
     }
 }
 
-/** 每次观察先收集，再提交依赖；异常不会破坏上一轮订阅。 */
 class StateObservation(private val onChanged: () -> Unit) : AutoCloseable {
     private var dependencies = emptyMap<StateSource, Long>()
     private var subscriptions = emptySet<StateSource>()
@@ -85,7 +84,6 @@ class StateObservation(private val onChanged: () -> Unit) : AutoCloseable {
     internal fun <T> observeReads(subscribe: Boolean, block: () -> T): T {
         val reads = IdentityHashMap<StateSource, Long>()
         val result = StateTracking.collect(reads, block)
-        // 成功收集后不再修改 reads，订阅可直接复用其 key 视图，无需再复制一份哈希集合。
         val nextSubscriptions = if (subscribe) reads.keys else emptySet()
         for (source in subscriptions) if (source !in nextSubscriptions) source.unsubscribe(listener)
         for (source in nextSubscriptions) if (source !in subscriptions) source.subscribe(listener)
@@ -113,20 +111,27 @@ class StateObservation(private val onChanged: () -> Unit) : AutoCloseable {
 }
 
 object StateTracking {
+    private val activeCollectors = AtomicInteger(0)
     private val reads = ThreadLocal<MutableMap<StateSource, Long>?>()
     private val building = ThreadLocal.withInitial { false }
 
-    internal fun record(source: StateSource, version: Long) {
-        reads.get()?.putIfAbsent(source, version)
+    internal val isTracking: Boolean
+        get() = activeCollectors.get() != 0
+
+    internal fun record(source: StateSource) {
+        if (activeCollectors.get() == 0) return
+        reads.get()?.putIfAbsent(source, source.version)
     }
 
     internal fun <T> collect(target: MutableMap<StateSource, Long>, block: () -> T): T {
         val previous = reads.get()
+        if (previous == null) activeCollectors.incrementAndGet()
         reads.set(target)
         return try {
             block()
         } finally {
             reads.set(previous)
+            if (previous == null) activeCollectors.decrementAndGet()
         }
     }
 
@@ -165,7 +170,7 @@ private class StateCell<T>(initial: T) : MutableState<T> {
 
     override var value: T
         get() {
-            source.read()
+            if (StateTracking.isTracking) source.read()
             return current
         }
         @Synchronized set(value) {

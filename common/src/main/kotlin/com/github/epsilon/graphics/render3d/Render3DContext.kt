@@ -59,8 +59,9 @@ object Render3DContext {
 
             flushBlurBoxes()
 
-            if (!activeRenderer.isEmpty() || !activeDepthRenderer.isEmpty()) {
-                AntiAlias.render {
+            val hasDepthGeometry = !activeDepthRenderer.isEmpty()
+            if (!activeRenderer.isEmpty() || hasDepthGeometry) {
+                AntiAlias.render(needsDepth = hasDepthGeometry) {
                     activeDepthRenderer.render()
                     activeRenderer.render()
                 }
