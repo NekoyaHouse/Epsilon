@@ -1,6 +1,6 @@
-package com.github.epsilon.modules.impl.render.deltaforce;
+package com.github.epsilon.modules.impl.render.deltaforce
 
-public enum KnifeType {
+enum class KnifeType(val id: String) {
     Reshape("w01"),
     TreasureKN("w02"),
     Polaris("w03"),
@@ -21,9 +21,15 @@ public enum KnifeType {
     ExecutorIII("w18"),
     ExecutorIV("w19");
 
-    public final String id;
+    val hasAngelVariant: Boolean
+        get() = this == Annihil
 
-    KnifeType(String id) {
-        this.id = id;
+    val supportsSheathed: Boolean
+        get() = this == Heishang
+
+    companion object {
+        private val byId = entries.associateBy(KnifeType::id)
+
+        fun fromId(id: String): KnifeType? = byId[id]
     }
 }

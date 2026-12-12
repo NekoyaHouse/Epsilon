@@ -6,7 +6,8 @@ import com.github.epsilon.gui.screen.DialogCard.BODY_SCALE
 import com.github.epsilon.gui.screen.DialogCard.CARD_PADDING
 import com.github.epsilon.gui.screen.DialogCard.DialogButton
 import com.github.epsilon.gui.theme.MD3Theme
-import com.github.epsilon.modules.impl.render.DeltaForceMelee
+import com.github.epsilon.modules.impl.render.deltaforce.DeltaForceMelee
+import com.github.epsilon.modules.impl.render.deltaforce.KnifeResourceState
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
@@ -15,8 +16,9 @@ import java.util.*
 import kotlin.math.roundToInt
 
 object DeltaForceMeleeDownloadScreen : Screen(Component.empty()) {
+
     fun show(parent: Screen?) {
-        DialogCard.show(this, parent, Download())
+        DialogCard.show(this, parent, DownloadContent())
     }
 
     override fun added() = DialogCard.added(this)
@@ -35,7 +37,7 @@ object DeltaForceMeleeDownloadScreen : Screen(Component.empty()) {
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean = true
 
-    private class Download : DialogCard.Content() {
+    private class DownloadContent : DialogCard.Content() {
 
         private var continueInBackground = false
 
@@ -56,9 +58,9 @@ object DeltaForceMeleeDownloadScreen : Screen(Component.empty()) {
                 CARD_PADDING,
                 y,
                 BODY_SCALE,
-                if (state == DeltaForceMelee.ResourceState.Ready) MD3Theme.TEXT_PRIMARY
-                else MD3Theme.TEXT_SECONDARY,
+                if (state == KnifeResourceState.Ready) MD3Theme.TEXT_PRIMARY else MD3Theme.TEXT_SECONDARY,
             )
+
             val status = statusText(state, progress)
             val statusWidth = DialogCard.textMetrics().getWidth(status, BODY_SCALE)
             scope.text(
@@ -66,15 +68,11 @@ object DeltaForceMeleeDownloadScreen : Screen(Component.empty()) {
                 cardWidth - CARD_PADDING - statusWidth,
                 y,
                 BODY_SCALE,
-                if (state == DeltaForceMelee.ResourceState.Ready) MD3Theme.TEXT_MUTED
-                else MD3Theme.TEXT_SECONDARY,
+                if (state == KnifeResourceState.Ready) MD3Theme.TEXT_MUTED else MD3Theme.TEXT_SECONDARY,
             )
 
             y += 26.0f
-            if (state == DeltaForceMelee.ResourceState.Checking ||
-                state == DeltaForceMelee.ResourceState.Downloading ||
-                state == DeltaForceMelee.ResourceState.Preparing
-            ) {
+            if (state.isBusy()) {
                 val barWidth = cardWidth - CARD_PADDING * 2.0f
                 scope.roundRect(CARD_PADDING, y, barWidth, 6.0f, 3.0f, MD3Theme.SURFACE_CONTAINER_HIGH)
                 scope.roundRect(
@@ -89,13 +87,12 @@ object DeltaForceMeleeDownloadScreen : Screen(Component.empty()) {
             }
 
             val detail = when (state) {
-                DeltaForceMelee.ResourceState.Failed ->
-                    String.format(
-                        EpsilonTranslations.Resources.FAILED.getTranslatedName(),
-                        DeltaForceMelee.resourceError(),
-                    )
+                KnifeResourceState.Failed -> String.format(
+                    EpsilonTranslations.Resources.FAILED.getTranslatedName(),
+                    DeltaForceMelee.resourceError(),
+                )
 
-                DeltaForceMelee.ResourceState.Ready ->
+                KnifeResourceState.Ready ->
                     EpsilonTranslations.Resources.DOWNLOAD_SUCCESS_MESSAGE.getTranslatedName()
 
                 else -> EpsilonTranslations.Resources.HINT.getTranslatedName()
@@ -106,91 +103,92 @@ object DeltaForceMeleeDownloadScreen : Screen(Component.empty()) {
                 CARD_PADDING,
                 y,
                 detailSize,
-                if (state == DeltaForceMelee.ResourceState.Failed) MD3Theme.ERROR else MD3Theme.TEXT_MUTED,
+                if (state == KnifeResourceState.Failed) MD3Theme.ERROR else MD3Theme.TEXT_MUTED,
             )
         }
 
-        override fun buttons(): List<DialogButton> {
-            return when (DeltaForceMelee.resourceState()) {
-                DeltaForceMelee.ResourceState.Ready -> listOf(
-                    DialogButton(EpsilonTranslations.Resources.BUTTON_DONE.getTranslatedName(), true) {
-                        DeltaForceMeleeDownloadScreen.onClose()
-                    },
-                )
+        override fun buttons(): List<DialogButton> = when (DeltaForceMelee.resourceState()) {
+            KnifeResourceState.Ready -> listOf(
+                DialogButton(EpsilonTranslations.Resources.BUTTON_DONE.getTranslatedName(), true) {
+                    DeltaForceMeleeDownloadScreen.onClose()
+                },
+            )
 
-                DeltaForceMelee.ResourceState.Checking -> listOf(
-                    DialogButton(EpsilonTranslations.Resources.BUTTON_CANCEL.getTranslatedName(), false) {
-                        DeltaForceMeleeDownloadScreen.onClose()
-                    },
-                )
+            KnifeResourceState.Checking -> listOf(
+                DialogButton(EpsilonTranslations.Resources.BUTTON_CANCEL.getTranslatedName(), false) {
+                    DeltaForceMeleeDownloadScreen.onClose()
+                },
+            )
 
-                DeltaForceMelee.ResourceState.Downloading,
-                DeltaForceMelee.ResourceState.Preparing,
-                    -> listOf(
-                    DialogButton(EpsilonTranslations.Resources.BUTTON_STOP.getTranslatedName(), false) {
-                        DeltaForceMelee.cancelResourceDownload()
-                    },
-                    DialogButton(EpsilonTranslations.Resources.BUTTON_BACKGROUND.getTranslatedName(), true) {
-                        continueInBackground = true
-                        DeltaForceMeleeDownloadScreen.onClose()
-                    },
-                )
+            KnifeResourceState.Downloading,
+            KnifeResourceState.Preparing,
+                -> listOf(
+                DialogButton(EpsilonTranslations.Resources.BUTTON_STOP.getTranslatedName(), false) {
+                    DeltaForceMelee.cancelResourceDownload()
+                },
+                DialogButton(EpsilonTranslations.Resources.BUTTON_BACKGROUND.getTranslatedName(), true) {
+                    continueInBackground = true
+                    DeltaForceMeleeDownloadScreen.onClose()
+                },
+            )
 
-                DeltaForceMelee.ResourceState.Failed -> listOf(
-                    DialogButton(EpsilonTranslations.Resources.BUTTON_CLOSE.getTranslatedName(), false) {
-                        DeltaForceMeleeDownloadScreen.onClose()
-                    },
-                    DialogButton(EpsilonTranslations.Resources.BUTTON_RETRY.getTranslatedName(), true) {
-                        DeltaForceMelee.startResourceDownload()
-                    },
-                )
+            KnifeResourceState.Failed -> listOf(
+                DialogButton(EpsilonTranslations.Resources.BUTTON_CLOSE.getTranslatedName(), false) {
+                    DeltaForceMeleeDownloadScreen.onClose()
+                },
+                DialogButton(EpsilonTranslations.Resources.BUTTON_RETRY.getTranslatedName(), true) {
+                    DeltaForceMelee.startResourceDownload()
+                },
+            )
 
-                DeltaForceMelee.ResourceState.Missing -> listOf(
-                    DialogButton(EpsilonTranslations.Resources.BUTTON_CANCEL.getTranslatedName(), false) {
-                        DeltaForceMeleeDownloadScreen.onClose()
-                    },
-                    DialogButton(EpsilonTranslations.Resources.BUTTON_DOWNLOAD.getTranslatedName(), true) {
-                        DeltaForceMelee.startResourceDownload()
-                    },
-                )
-            }
+            KnifeResourceState.Missing -> listOf(
+                DialogButton(EpsilonTranslations.Resources.BUTTON_CANCEL.getTranslatedName(), false) {
+                    DeltaForceMeleeDownloadScreen.onClose()
+                },
+                DialogButton(EpsilonTranslations.Resources.BUTTON_DOWNLOAD.getTranslatedName(), true) {
+                    DeltaForceMelee.startResourceDownload()
+                },
+            )
         }
 
         override fun onClose() {
-            if (!continueInBackground && DeltaForceMelee.resourceState() != DeltaForceMelee.ResourceState.Ready) {
+            if (!continueInBackground && DeltaForceMelee.resourceState() != KnifeResourceState.Ready) {
                 DeltaForceMelee.declineResourcePrompt()
             }
         }
 
-        private fun statusText(state: DeltaForceMelee.ResourceState, progress: Float): String {
+        private fun KnifeResourceState.isBusy(): Boolean =
+            this == KnifeResourceState.Checking ||
+                    this == KnifeResourceState.Downloading ||
+                    this == KnifeResourceState.Preparing
+
+        private fun statusText(state: KnifeResourceState, progress: Float): String {
             val percent = (progress * 100.0f).roundToInt()
             return when (state) {
-                DeltaForceMelee.ResourceState.Missing ->
+                KnifeResourceState.Missing ->
                     EpsilonTranslations.Resources.STATUS_MISSING.getTranslatedName()
 
-                DeltaForceMelee.ResourceState.Checking ->
+                KnifeResourceState.Checking ->
                     EpsilonTranslations.Resources.JOB_PREPARING.getTranslatedName()
 
-                DeltaForceMelee.ResourceState.Downloading ->
-                    String.format(
-                        Locale.ROOT,
-                        "%s %d%%",
-                        EpsilonTranslations.Resources.STATUS_DOWNLOADING.getTranslatedName(),
-                        percent,
-                    )
+                KnifeResourceState.Downloading -> String.format(
+                    Locale.ROOT,
+                    "%s %d%%",
+                    EpsilonTranslations.Resources.STATUS_DOWNLOADING.getTranslatedName(),
+                    percent,
+                )
 
-                DeltaForceMelee.ResourceState.Preparing ->
-                    String.format(
-                        Locale.ROOT,
-                        "%s %d%%",
-                        EpsilonTranslations.Resources.JOB_PREPARING.getTranslatedName(),
-                        percent,
-                    )
+                KnifeResourceState.Preparing -> String.format(
+                    Locale.ROOT,
+                    "%s %d%%",
+                    EpsilonTranslations.Resources.JOB_PREPARING.getTranslatedName(),
+                    percent,
+                )
 
-                DeltaForceMelee.ResourceState.Ready ->
+                KnifeResourceState.Ready ->
                     EpsilonTranslations.Resources.STATUS_READY.getTranslatedName()
 
-                DeltaForceMelee.ResourceState.Failed ->
+                KnifeResourceState.Failed ->
                     EpsilonTranslations.Resources.DOWNLOAD_FAILED_TITLE.getTranslatedName()
             }
         }

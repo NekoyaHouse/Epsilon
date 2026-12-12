@@ -1,7 +1,7 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.interfaces.EntityRenderStateAccessor;
-import com.github.epsilon.modules.impl.render.DeltaForceMelee;
+import com.github.epsilon.modules.impl.render.deltaforce.DeltaForceMelee;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.player.AbstractClientPlayer;

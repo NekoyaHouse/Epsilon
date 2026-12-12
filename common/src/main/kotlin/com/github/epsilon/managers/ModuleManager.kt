@@ -18,6 +18,7 @@ import com.github.epsilon.modules.impl.movement.*
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import com.github.epsilon.modules.impl.player.*
 import com.github.epsilon.modules.impl.render.*
+import com.github.epsilon.modules.impl.render.deltaforce.DeltaForceMelee
 import com.mojang.blaze3d.platform.InputConstants
 
 object ModuleManager : AlwaysListening {
