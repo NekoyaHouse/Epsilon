@@ -1,9 +1,10 @@
 package com.github.epsilon.modules.impl.combat
 
 import com.github.epsilon.events.api.EventPriority
-import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.*
+import com.github.epsilon.events.impl.ClientTickEvent
+import com.github.epsilon.events.impl.PlayerTickEvent
+import com.github.epsilon.events.impl.SendPositionEvent
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
