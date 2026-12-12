@@ -328,14 +328,11 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
     private fun NonNullContext.interactBlock(hit: BlockHitResult) {
         val wasSneaking = player.isShiftKeyDown
         player.isShiftKeyDown = false
-        try {
-            val result = gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit)
-            if (result.consumesAction()) {
-                SwingMode.Both.interactSwing(InteractionHand.MAIN_HAND)
-            }
-        } finally {
-            player.isShiftKeyDown = wasSneaking
+        val result = gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit)
+        if (result.consumesAction()) {
+            SwingMode.Both.interactSwing(InteractionHand.MAIN_HAND)
         }
+        player.isShiftKeyDown = wasSneaking
     }
 
     private fun resetCycle() {
