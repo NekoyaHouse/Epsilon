@@ -159,6 +159,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
     private val shrink by boolSetting("Shrink", false, { render })
     private val sideColor by colorSetting("Side Color", Color(255, 183, 197, 100), visible = { render })
     private val lineColor by colorSetting("Line Color", Color(255, 105, 180), visible = { render })
+    private val lineWidth by doubleSetting("Line Width", 2.0, 1.0..3.0, 0.5)
 
     private var airTicks = 0
     private var yLevel = 0
@@ -239,7 +240,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
                     )
                 }
 
-                event.renderer.box(renderBox, side, line)
+                event.renderer.box(renderBox, side, line, box.lineWidth)
             }
         }
 
@@ -467,6 +468,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
                         AABB(pos.relative(face)),
                         lineColor,
                         sideColor,
+                        lineWidth.toFloat(),
                         System.currentTimeMillis(),
                         fade,
                         shrink
@@ -788,6 +790,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
         val aabb: AABB,
         val lineColor: Color,
         val sideColor: Color,
+        val lineWidth: Float,
         val startTime: Long,
         val fade: Boolean,
         val shrink: Boolean,

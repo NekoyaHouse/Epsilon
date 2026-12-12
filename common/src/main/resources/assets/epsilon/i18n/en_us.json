@@ -243,168 +243,6 @@
       }
     },
     "modules": {
-      "delta force melee": {
-        "_value": "Delta Force Melee",
-        "knife": {
-          "_value": "Knife",
-          "reshape": "Reshape",
-          "treasurekn": "Creed",
-          "polaris": "Polaris",
-          "starfall": "Starfall",
-          "annihil": "Annihil",
-          "heishang": "Heishang",
-          "quenching": "Dragon's Fang",
-          "mercy": "Mercy",
-          "thievesea": "Black Sea",
-          "shadowkiller": "Crimson Owl",
-          "cobravanguard": "Shadow Vanguard",
-          "blackhawk": "Black Hawk",
-          "silencefd": "Tactical Dagger",
-          "elegy": "Elegy",
-          "saw": "Saw",
-          "executor": "Executor I",
-          "executorii": "Executor II",
-          "executoriii": "Executor III",
-          "executoriv": "Executor IV"
-        },
-        "annihil angel variant": "Annihil: Angel Variant",
-        "heishang sheathed": "Heishang: Sheathed",
-        "replace mode": {
-          "_value": "Replace Mode",
-          "swords": "Swords",
-          "swordsandaxes": "Swords and Axes",
-          "allmelee": "All Melee",
-          "customitems": "Custom Items"
-        },
-        "custom items": "Custom Items",
-        "inspect key": "Inspect Key",
-        "special animation probability": "Special Animation Probability",
-        "visual": "Visual",
-        "render hands": "Render Hands",
-        "smooth movement": "Smooth Movement",
-        "hide offhand": "Hide Offhand",
-        "third person": "Third Person",
-        "other players": "Other Players",
-        "sprint animation": "Sprint Animation",
-        "material effects": "Material Effects",
-        "scale": "Scale",
-        "hand scale": "Hand Scale",
-        "offset x": "Offset X",
-        "offset y": "Offset Y",
-        "offset z": "Offset Z",
-        "third person scale": "Third Person Scale",
-        "audio": "Audio",
-        "play sounds": "Play Sounds",
-        "sound volume": "Sound Volume",
-        "runtime": {
-          "resource-failure": "Knife resources: %s. The original item stays visible; retry from the download dialog.",
-          "retrying": "Retrying",
-          "downloading": "Downloading %d%%"
-        }
-      },
-      "crystal aura": {
-        "_value": "Crystal Aura",
-        "general": "General",
-        "switch": "Switch",
-        "place": "Place",
-        "face place": "Face Place",
-        "break": "Break",
-        "pause": "Pause",
-        "target range": "Target Range",
-        "predict movement": "Predict Movement",
-        "min damage": "Minimum Damage",
-        "max damage": "Maximum Damage",
-        "anti suicide": "Anti Suicide",
-        "ignore nakeds": "Ignore Nakeds",
-        "entities": "Entities",
-        "swing mode": {
-          "_value": "Swing Mode",
-          "both": "Both",
-          "packet": "Packet",
-          "client": "Client",
-          "none": "None"
-        },
-        "auto switch": {
-          "_value": "Auto Switch",
-          "normal": "Normal",
-          "silent": "Silent",
-          "none": "None"
-        },
-        "switch delay": "Switch Delay",
-        "no gap switch": "No Gap Switch",
-        "no bow switch": "No Bow Switch",
-        "anti weakness": "Anti Weakness",
-        "place delay": "Place Delay",
-        "place range": "Place Range",
-        "walls range": "Walls Range",
-        "1": {
-          "12 placement": "1.12 Placement"
-        },
-        "support": {
-          "_value": "Support",
-          "disabled": "Disabled",
-          "accurate": "Accurate",
-          "fast": "Fast"
-        },
-        "support delay": "Support Delay",
-        "face place health": "Face Place Health",
-        "face place durability": "Face Place Durability",
-        "face place missing armor": "Face Place Missing Armor",
-        "force face place": "Force Face Place",
-        "break delay": "Break Delay",
-        "smart delay": "Smart Delay",
-        "break range": "Break Range",
-        "only own": "Only Own",
-        "break attempts": "Break Attempts",
-        "ticks existed": "Ticks Existed",
-        "attack frequency": "Attack Frequency",
-        "fast break": "Fast Break",
-        "pause on use": {
-          "_value": "Pause On Use",
-          "both": "Both",
-          "place": "Place",
-          "break": "Break",
-          "none": "None"
-        },
-        "pause on mine": {
-          "_value": "Pause On Mine",
-          "both": "Both",
-          "place": "Place",
-          "break": "Break",
-          "none": "None"
-        },
-        "pause on lag": "Pause On Lag",
-        "pause modules": "Pause Modules",
-        "pause health": "Pause Health"
-      },
-      "auto mend": {
-        "_value": "Auto Mend",
-        "status": {
-          "no_armor": "%s found no equipped armor with Mending.",
-          "low_health": "%s stopped because your health is too low.",
-          "players_nearby": "%s stopped because another player is too close.",
-          "lethal_crystal": "%s stopped because a nearby end crystal could deal lethal damage.",
-          "no_bottles": "%s found no experience bottles in the hotbar or offhand.",
-          "finished": "%s reached the target durability.",
-          "not_in_hole": "%s stopped because you are outside a hole.",
-          "no_space": "%s needs an empty slot for the repaired armor."
-        },
-        "switch mode": {
-          "_value": "Switch Mode",
-          "normal": "Normal",
-          "silent": "Silent"
-        },
-        "swing hand": "Swing Hand",
-        "take off armor": "Take Off Armor",
-        "min health": "Minimum Health",
-        "target durability": "Target Durability (%)",
-        "take off in hole": "Take Off Only in a Hole",
-        "use crafting slot": "Use Crafting Slots",
-        "slow threshold": "Slowdown Threshold",
-        "fast throw": "Bottles per Burst",
-        "min delay": "Minimum Delay (ms)",
-        "max delay": "Maximum Delay (ms)"
-      },
       "elytra fly": {
         "_value": "Elytra Fly",
         "pitch40_takeoff_complete": "Pitch40 takeoff complete",
@@ -581,7 +419,8 @@
         "fade time": "Fade Time",
         "shrink": "Shrink",
         "side color": "Side Color",
-        "line color": "Line Color"
+        "line color": "Line Color",
+        "line width": "Line Width"
       },
       "auto trap": {
         "no_block_found": "No selected trap blocks found"
@@ -617,6 +456,65 @@
         "friend sync": "Friend Sync",
         "multitask": "Mine While Using Items",
         "priority": "Mining Priority"
+      },
+      "delta force melee": {
+        "_value": "Delta Force Melee",
+        "runtime": {
+          "resource-failure": "Knife resources: %s. The original item stays visible; retry from the download dialog.",
+          "retrying": "Retrying",
+          "downloading": "Downloading %d%%"
+        },
+        "visual": "Visual",
+        "audio": "Audio",
+        "knife": {
+          "_value": "Knife",
+          "reshape": "Reshape",
+          "treasurekn": "Creed",
+          "polaris": "Polaris",
+          "starfall": "Starfall",
+          "annihil": "Annihil",
+          "heishang": "Heishang",
+          "quenching": "Dragon's Fang",
+          "mercy": "Mercy",
+          "thievesea": "Black Sea",
+          "shadowkiller": "Crimson Owl",
+          "cobravanguard": "Shadow Vanguard",
+          "blackhawk": "Black Hawk",
+          "silencefd": "Tactical Dagger",
+          "elegy": "Elegy",
+          "saw": "Saw",
+          "executor": "Executor I",
+          "executorii": "Executor II",
+          "executoriii": "Executor III",
+          "executoriv": "Executor IV"
+        },
+        "annihil angel variant": "Annihil: Angel Variant",
+        "heishang sheathed": "Heishang: Sheathed",
+        "replace mode": {
+          "_value": "Replace Mode",
+          "swords": "Swords",
+          "swordsandaxes": "Swords and Axes",
+          "allmelee": "All Melee",
+          "customitems": "Custom Items"
+        },
+        "custom items": "Custom Items",
+        "inspect key": "Inspect Key",
+        "special animation probability": "Special Animation Probability",
+        "render hands": "Render Hands",
+        "smooth movement": "Smooth Movement",
+        "hide offhand": "Hide Offhand",
+        "third person": "Third Person",
+        "other players": "Other Players",
+        "sprint animation": "Sprint Animation",
+        "material effects": "Material Effects",
+        "scale": "Scale",
+        "hand scale": "Hand Scale",
+        "offset x": "Offset X",
+        "offset y": "Offset Y",
+        "offset z": "Offset Z",
+        "third person scale": "Third Person Scale",
+        "play sounds": "Play Sounds",
+        "sound volume": "Sound Volume"
       },
       "client setting": {
         "_value": "Client Setting",
@@ -878,13 +776,135 @@
         "fade time": "Fade Time",
         "shrink": "Shrink",
         "side color": "Side Color",
-        "line color": "Line Color"
+        "line color": "Line Color",
+        "line width": "Line Width"
+      },
+      "auto mend": {
+        "_value": "Auto Mend",
+        "switch mode": {
+          "_value": "Switch Mode",
+          "normal": "Normal",
+          "silent": "Silent"
+        },
+        "swing hand": "Swing Hand"
       },
       "auto totem": {
         "_value": "Auto Totem",
         "strict": "Strict",
         "health": "Health",
         "check gapple": "Check Gapple"
+      },
+      "crystal aura": {
+        "_value": "Crystal Aura",
+        "general": "General",
+        "switch": "Switch",
+        "place": "Place",
+        "face place": "Face Place",
+        "break": "Break",
+        "pause": "Pause",
+        "render": "Render",
+        "target range": "Target Range",
+        "predict movement": "Predict Movement",
+        "min damage": "Minimum Damage",
+        "max damage": "Maximum Damage",
+        "anti suicide": "Anti Suicide",
+        "ignore nakeds": "Ignore Nakeds",
+        "rotate": "Rotate",
+        "rotation speed": "Rotation Speed",
+        "rotation priority": {
+          "_value": "Rotation Priority",
+          "lowest": "Lowest",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "highest": "Highest"
+        },
+        "entities": "Entities",
+        "swing mode": {
+          "_value": "Swing Mode",
+          "both": "Both",
+          "packet": "Packet",
+          "client": "Client",
+          "none": "None"
+        },
+        "auto switch": {
+          "_value": "Auto Switch",
+          "normal": "Normal",
+          "silent": "Silent",
+          "none": "None"
+        },
+        "switch delay": "Switch Delay",
+        "no gap switch": "No Gap Switch",
+        "no bow switch": "No Bow Switch",
+        "anti weakness": "Anti Weakness",
+        "place delay": "Place Delay",
+        "place range": "Place Range",
+        "walls range": "Walls Range",
+        "1": {
+          "12 placement": "1.12 Placement"
+        },
+        "support": {
+          "_value": "Support",
+          "disabled": "Disabled",
+          "accurate": "Accurate",
+          "fast": "Fast"
+        },
+        "support delay": "Support Delay",
+        "face place health": "Face Place Health",
+        "face place durability": "Face Place Durability",
+        "face place missing armor": "Face Place Missing Armor",
+        "force face place": "Force Face Place",
+        "break delay": "Break Delay",
+        "smart delay": "Smart Delay",
+        "break range": "Break Range",
+        "only own": "Only Own",
+        "break attempts": "Break Attempts",
+        "ticks existed": "Ticks Existed",
+        "attack frequency": "Attack Frequency",
+        "fast break": "Fast Break",
+        "pause on use": {
+          "_value": "Pause On Use",
+          "both": "Both",
+          "place": "Place",
+          "break": "Break",
+          "none": "None"
+        },
+        "pause on mine": {
+          "_value": "Pause On Mine",
+          "both": "Both",
+          "place": "Place",
+          "break": "Break",
+          "none": "None"
+        },
+        "pause modules": "Pause Modules",
+        "pause health": "Pause Health",
+        "render mode": {
+          "_value": "Render Mode",
+          "normal": "Normal",
+          "smooth": "Smooth",
+          "fading": "Fading",
+          "gradient": "Gradient",
+          "none": "None"
+        },
+        "render place": "Render Place",
+        "place time": "Place Time",
+        "render break": "Render Break",
+        "break time": "Break Time",
+        "smoothness": "Smoothness",
+        "height": "Height",
+        "render time": "Render Time",
+        "shape mode": {
+          "_value": "Shape Mode",
+          "lines": "Lines",
+          "sides": "Sides",
+          "both": "Both"
+        },
+        "side color": "Side Color",
+        "line color": "Line Color",
+        "line width": "Line Width",
+        "damage": "Damage",
+        "damage color": "Damage Color",
+        "damage scale": "Damage Scale"
       },
       "criticals": "Criticals",
       "kill aura": {
@@ -1544,7 +1564,8 @@
         "fade time": "Fade Time",
         "shrink": "Shrink",
         "side color": "Side Color",
-        "line color": "Line Color"
+        "line color": "Line Color",
+        "line width": "Line Width"
       },
       "speed": {
         "_value": "Speed",
@@ -1948,7 +1969,8 @@
           "box": "Box"
         },
         "side color": "Side Color",
-        "line color": "Line Color"
+        "line color": "Line Color",
+        "line width": "Line Width"
       },
       "motion blur": {
         "_value": "Motion Blur",
@@ -2004,7 +2026,6 @@
         "fire overlay": "Fire Overlay",
         "liquid overlay": "Liquid Overlay",
         "in wall overlay": "In Wall Overlay",
-        "vignette": "Vignette",
         "gui background": "GUI Background",
         "totem animation": "Totem Animation",
         "eating particles": "Eating Particles",
@@ -2303,22 +2324,6 @@
           "roll": "Roll"
         },
         "speed": "Speed"
-      },
-      "tnt timer": {
-        "_value": "TNT Timer",
-        "danger radius": "Danger Radius",
-        "lethal radius": "Lethal Radius",
-        "outer thickness": "Outer Thickness",
-        "inner thickness": "Inner Thickness",
-        "alpha": "Alpha",
-        "segments": "Segments",
-        "sphere rings": "Sphere Rings",
-        "filled sphere": "Filled Sphere",
-        "wireframe sphere": "Wireframe Sphere",
-        "pulse near explosion": "Pulse Near Explosion",
-        "pulse threshold (s)": "Pulse Threshold (s)",
-        "pulse amplitude": "Pulse Amplitude",
-        "pulse speed (hz)": "Pulse Speed (Hz)"
       },
       "trajectories": {
         "_value": "Trajectories",

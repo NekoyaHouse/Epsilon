@@ -1,10 +1,17 @@
 package com.github.epsilon.modules.impl.combat
 
 import com.github.epsilon.events.api.EventPriority
+import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientEntityEvent
 import com.github.epsilon.events.impl.ClientTickEvent
+import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PacketEvent
+import com.github.epsilon.events.impl.Render2DEvent
+import com.github.epsilon.events.impl.Render3DEvent
+import com.github.epsilon.events.impl.RespawnEvent
+import com.github.epsilon.graphics.LuminRenderSystem
+import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.DamageUtils
@@ -13,6 +20,7 @@ import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.kernel.render.WorldToScreen
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.managers.RotationManager
@@ -40,12 +48,16 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
+import java.awt.Color
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
+
     private enum class AutoSwitchMode {
         Normal,
         Silent,
@@ -67,12 +79,30 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         fun matches(process: PauseMode): Boolean = this == process || this == Both
     }
 
+    private enum class RenderMode {
+        Normal,
+        Smooth,
+        Fading,
+        Gradient,
+        None,
+    }
+
+    private enum class ShapeMode {
+        Lines,
+        Sides,
+        Both;
+
+        fun lines(): Boolean = this == Lines || this == Both
+        fun sides(): Boolean = this == Sides || this == Both
+    }
+
     private val sgGeneral = settingGroup("General")
     private val sgSwitch = settingGroup("Switch")
     private val sgPlace = settingGroup("Place")
     private val sgFacePlace = settingGroup("Face Place")
     private val sgBreak = settingGroup("Break")
     private val sgPause = settingGroup("Pause")
+    private val sgRender = settingGroup("Render")
 
     private val targetRange by doubleSetting("Target Range", 10.0, 0.0..16.0, 0.1).group(sgGeneral)
     private val predictMovement by boolSetting("Predict Movement", false).group(sgGeneral)
@@ -156,6 +186,95 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
     private val pauseModules by stringListSetting("Pause Modules", emptyList()).group(sgPause)
     private val pauseHealth by doubleSetting("Pause Health", 5.0, 0.0..36.0, 0.5).group(sgPause)
 
+    private val renderMode by enumSetting("Render Mode", RenderMode.Normal).group(sgRender)
+    private val renderPlace by boolSetting(
+        "Render Place",
+        true,
+        { renderMode == RenderMode.Normal },
+    ).group(sgRender)
+    private val placeRenderTime by intSetting(
+        "Place Time",
+        10,
+        0..20,
+        1,
+        { renderMode == RenderMode.Normal && renderPlace },
+    ).group(sgRender)
+    private val renderBreak by boolSetting(
+        "Render Break",
+        false,
+        { renderMode == RenderMode.Normal },
+    ).group(sgRender)
+    private val breakRenderTime by intSetting(
+        "Break Time",
+        13,
+        0..20,
+        1,
+        { renderMode == RenderMode.Normal && renderBreak },
+    ).group(sgRender)
+    private val smoothness by intSetting(
+        "Smoothness",
+        10,
+        0..20,
+        1,
+        { renderMode == RenderMode.Smooth },
+    ).group(sgRender)
+    private val height by doubleSetting(
+        "Height",
+        0.7,
+        0.0..1.0,
+        0.05,
+        { renderMode == RenderMode.Gradient },
+    ).group(sgRender)
+    private val renderTime by intSetting(
+        "Render Time",
+        10,
+        0..20,
+        1,
+        { renderMode == RenderMode.Smooth || renderMode == RenderMode.Fading || renderMode == RenderMode.Gradient },
+    ).group(sgRender)
+    private val shapeMode by enumSetting(
+        "Shape Mode",
+        ShapeMode.Both,
+        { renderMode != RenderMode.None },
+    ).group(sgRender)
+    private val sideColor by colorSetting(
+        "Side Color",
+        Color(255, 255, 255, 45),
+        true,
+        { shapeMode.sides() && renderMode != RenderMode.None },
+    ).group(sgRender)
+    private val lineColor by colorSetting(
+        "Line Color",
+        Color(255, 255, 255),
+        true,
+        { shapeMode.lines() && renderMode != RenderMode.None },
+    ).group(sgRender)
+    private val lineWidth by doubleSetting(
+        "Line Width",
+        2.0,
+        1.0..3.0,
+        0.5,
+        { shapeMode.lines() && renderMode != RenderMode.None },
+    ).group(sgRender)
+    private val renderDamageText by boolSetting(
+        "Damage",
+        true,
+        { renderMode != RenderMode.None },
+    ).group(sgRender)
+    private val damageColor by colorSetting(
+        "Damage Color",
+        Color(255, 255, 255),
+        true,
+        { renderMode != RenderMode.None && renderDamageText },
+    ).group(sgRender)
+    private val damageTextScale by doubleSetting(
+        "Damage Scale",
+        1.25,
+        1.0..4.0,
+        0.05,
+        { renderMode != RenderMode.None && renderDamageText },
+    ).group(sgRender)
+
     private var mainItem: Item = Items.AIR
     private var offItem: Item = Items.AIR
 
@@ -180,6 +299,16 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
     private var bestTargetDamage = 0.0
     private var bestTargetTimer = 0
 
+    private var placeRenderTimer = 0
+    private var breakRenderTimer = 0
+    private var hasPlaceRenderPos = false
+    private val placeRenderPos = BlockPos.MutableBlockPos()
+    private val breakRenderPos = BlockPos.MutableBlockPos()
+    private var renderBoxOne: AABB? = null
+    private var renderBoxTwo: AABB? = null
+    private var renderDamage = 0.0
+    private val fadingBlocks = ArrayList<FadingBlock>()
+
     override fun getInfo(): String? {
         return if (bestTarget != null && bestTargetTimer > 0) {
             bestTarget?.displayName?.string
@@ -202,6 +331,12 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             bestTarget = null
             bestTargetDamage = 0.0
             bestTargetTimer = 0
+            placeRenderTimer = 0
+            breakRenderTimer = 0
+            hasPlaceRenderPos = false
+            renderBoxOne = null
+            renderBoxTwo = null
+            renderDamage = 0.0
         }
 
         onDisable {
@@ -211,6 +346,32 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             waitingToExplode.clear()
             removed.clear()
             bestTarget = null
+            placeRenderTimer = 0
+            breakRenderTimer = 0
+            hasPlaceRenderPos = false
+            renderBoxOne = null
+            renderBoxTwo = null
+            renderDamage = 0.0
+        }
+
+        handler<GameLeftEvent>(alwaysListening = true) {
+            fadingBlocks.clear()
+        }
+
+        handler<RespawnEvent>(alwaysListening = true) {
+            fadingBlocks.clear()
+        }
+
+        handler<ClientTickEvent.Pre>(alwaysListening = true) {
+            if (fadingBlocks.isEmpty()) return@handler
+            val iterator = fadingBlocks.iterator()
+            while (iterator.hasNext()) {
+                val block = iterator.next()
+                block.ticks--
+                if (block.ticks <= 0) {
+                    iterator.remove()
+                }
+            }
         }
 
         safeEventHandler<ClientTickEvent.Pre>(EventPriority.HIGH) {
@@ -241,6 +402,10 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             if (breakTimer > 0) breakTimer--
             if (placeTimer > 0) placeTimer--
             if (switchTimer > 0) switchTimer--
+
+            // 递减渲染计时
+            if (placeRenderTimer > 0) placeRenderTimer--
+            if (breakRenderTimer > 0) breakRenderTimer--
 
             mainItem = player.mainHandItem.item
             offItem = player.offhandItem.item
@@ -298,6 +463,119 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             if (event.packet is ServerboundSetCarriedItemPacket) {
                 switchTimer = switchDelay
             }
+        }
+
+        safeEventHandler<Render3DEvent>(alwaysListening = true) { event ->
+            renderFadingBlocks(event.renderer)
+
+            if (!isEnabled || renderMode == RenderMode.None) return@safeEventHandler
+
+            when (renderMode) {
+                RenderMode.Normal -> {
+                    val width = lineWidth.toFloat()
+                    if (renderPlace && placeRenderTimer > 0) {
+                        renderBox(event.renderer, AABB(placeRenderPos), sideColor, lineColor, width, shapeMode)
+                    }
+                    if (renderBreak && breakRenderTimer > 0) {
+                        renderBox(event.renderer, AABB(breakRenderPos), sideColor, lineColor, width, shapeMode)
+                    }
+                }
+
+                RenderMode.Smooth -> {
+                    if (placeRenderTimer <= 0) return@safeEventHandler
+
+                    val targetBox = AABB(placeRenderPos)
+                    val currentBox = renderBoxOne ?: targetBox
+                    renderBoxTwo = targetBox
+
+                    val smoothFactor = max(1, smoothness).toDouble()
+                    val offsetX = (targetBox.minX - currentBox.minX) / smoothFactor
+                    val offsetY = (targetBox.minY - currentBox.minY) / smoothFactor
+                    val offsetZ = (targetBox.minZ - currentBox.minZ) / smoothFactor
+
+                    val nextBox = AABB(
+                        currentBox.minX + offsetX,
+                        currentBox.minY + offsetY,
+                        currentBox.minZ + offsetZ,
+                        currentBox.maxX + offsetX,
+                        currentBox.maxY + offsetY,
+                        currentBox.maxZ + offsetZ,
+                    )
+                    renderBoxOne = nextBox
+                    renderBox(event.renderer, nextBox, sideColor, lineColor, lineWidth.toFloat(), shapeMode)
+                }
+
+                RenderMode.Gradient -> {
+                    if (placeRenderTimer <= 0) return@safeEventHandler
+
+                    val x = placeRenderPos.x.toDouble()
+                    val y = (placeRenderPos.y + 1).toDouble()
+                    val z = placeRenderPos.z.toDouble()
+                    val bottomSide = Color(sideColor.red, sideColor.green, sideColor.blue, 0)
+                    val bottomLine = Color(lineColor.red, lineColor.green, lineColor.blue, 0)
+
+                    if (shapeMode.sides()) {
+                        event.renderer.quadHorizontal(x, y, z, x + 1.0, z + 1.0, sideColor)
+                        event.renderer.gradientQuadVertical(x, y, z, x + 1.0, y - height, z, bottomSide, sideColor)
+                        event.renderer.gradientQuadVertical(x, y, z, x, y - height, z + 1.0, bottomSide, sideColor)
+                        event.renderer.gradientQuadVertical(x + 1.0, y, z, x + 1.0, y - height, z + 1.0, bottomSide, sideColor)
+                        event.renderer.gradientQuadVertical(x, y, z + 1.0, x + 1.0, y - height, z + 1.0, bottomSide, sideColor)
+                    }
+
+                    if (shapeMode.lines()) {
+                        val width = lineWidth.toFloat()
+                        event.renderer.line(x, y, z, x + 1.0, y, z, lineColor, width)
+                        event.renderer.line(x, y, z, x, y, z + 1.0, lineColor, width)
+                        event.renderer.line(x + 1.0, y, z, x + 1.0, y, z + 1.0, lineColor, width)
+                        event.renderer.line(x, y, z + 1.0, x + 1.0, y, z + 1.0, lineColor, width)
+
+                        event.renderer.line(x, y, z, x, y - height, z, lineColor, bottomLine, width)
+                        event.renderer.line(x + 1.0, y, z, x + 1.0, y - height, z, lineColor, bottomLine, width)
+                        event.renderer.line(x, y, z + 1.0, x, y - height, z + 1.0, lineColor, bottomLine, width)
+                        event.renderer.line(x + 1.0, y, z + 1.0, x + 1.0, y - height, z + 1.0, lineColor, bottomLine, width)
+                    }
+                }
+
+                RenderMode.Fading, RenderMode.None -> Unit
+            }
+        }
+
+        safeEventHandler<Render2DEvent.Level> { event ->
+            if (renderMode == RenderMode.None || !renderDamageText) return@safeEventHandler
+            if (placeRenderTimer <= 0 && breakRenderTimer <= 0) return@safeEventHandler
+            if (!hasPlaceRenderPos) return@safeEventHandler
+
+            val anchor = if (renderMode == RenderMode.Smooth) {
+                val box = renderBoxOne ?: return@safeEventHandler
+                Vec3(box.minX + 0.5, box.minY + 0.5, box.minZ + 0.5)
+            } else {
+                Vec3(placeRenderPos.x + 0.5, placeRenderPos.y + 0.5, placeRenderPos.z + 0.5)
+            }
+
+            val projected = WorldToScreen.calcWorld2Screen(anchor) ?: return@safeEventHandler
+            if (!projected.x.isFinite() || !projected.y.isFinite()) return@safeEventHandler
+
+            val perspectiveScale = WorldToScreen.calcScale(anchor)
+            if (!perspectiveScale.isFinite() || perspectiveScale <= 0.0f) return@safeEventHandler
+
+            val fontSize = perspectiveScale * damageTextScale.toFloat() * 3.2f
+            val text = String.format(Locale.ROOT, "%.1f", renderDamage)
+            val textWidth = event.textMetrics.getWidth(text, fontSize)
+            val textHeight = event.textMetrics.getHeight(fontSize)
+            val x = projected.x - textWidth * 0.5f
+            val y = projected.y - textHeight * 0.5f
+
+            val screenWidth = LuminRenderSystem.getScaledWidth()
+            val screenHeight = LuminRenderSystem.getScaledHeight()
+            if (x + textWidth < 0.0f || y + textHeight < 0.0f || x > screenWidth || y > screenHeight) {
+                return@safeEventHandler
+            }
+
+            val canvas = event.canvas
+            val shadowOffset = maxOf(0.5f, fontSize * 0.06f)
+            val shadowColor = Color(0, 0, 0, (damageColor.alpha * 0.6f).roundToInt().coerceIn(0, 255))
+            canvas.addText(text, x + shadowOffset, y + shadowOffset, fontSize, shadowColor)
+            canvas.addText(text, x, y, fontSize, damageColor)
         }
     }
 
@@ -408,6 +686,9 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             removed.add(crystal.id)
             attemptedBreaks.put(crystal.id, attemptedBreaks.get(crystal.id) + 1)
             waitingToExplode.put(crystal.id, 0)
+
+            breakRenderPos.set(crystal.blockPosition()).move(0, -1, 0)
+            breakRenderTimer = breakRenderTime
         }
     }
 
@@ -539,11 +820,11 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
             val rotation = RotationUtils.calculate(result.location)
             RotationManager.setRotations(rotation, rotationSpeed.toDouble(), rotationPriority)
             if (isRotated(rotation)) {
-                placeCrystal(result, if (isSupport) supportBlock else null)
+                placeCrystal(result, bestDamage.toDouble(), if (isSupport) supportBlock else null)
                 placeTimer += placeDelay
             }
         } else {
-            placeCrystal(result, if (isSupport) supportBlock else null)
+            placeCrystal(result, bestDamage.toDouble(), if (isSupport) supportBlock else null)
             placeTimer += placeDelay
         }
     }
@@ -588,7 +869,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         return BlockHitResult(location, side, blockPos, false)
     }
 
-    private fun NonNullContext.placeCrystal(result: BlockHitResult, supportBlock: BlockPos?) {
+    private fun NonNullContext.placeCrystal(result: BlockHitResult, damage: Double, supportBlock: BlockPos?) {
         // 切换
         val targetItem = if (supportBlock == null) Items.END_CRYSTAL else Items.OBSIDIAN
         val item = InvUtils.findInHotbar(targetItem)
@@ -609,6 +890,29 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                 placing = true
                 placingTimer = 4
                 placingCrystalBlockPos.set(result.blockPos).move(0, 1, 0)
+
+                placeRenderPos.set(result.blockPos)
+                hasPlaceRenderPos = true
+                renderDamage = damage
+
+                if (renderMode == RenderMode.Normal) {
+                    placeRenderTimer = placeRenderTime
+                } else {
+                    placeRenderTimer = renderTime
+                    if (renderMode == RenderMode.Fading && renderTime > 0) {
+                        fadingBlocks.removeAll { it.pos == placeRenderPos }
+                        fadingBlocks.add(
+                            FadingBlock(
+                                placeRenderPos.immutable(),
+                                sideColor,
+                                lineColor,
+                                lineWidth.toFloat(),
+                                shapeMode,
+                                renderTime,
+                            ),
+                        )
+                    }
+                }
             }
         } else {
             // 放置支撑方块
@@ -619,7 +923,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                 placeTimer += supportDelay
 
                 if (supportDelay == 0) {
-                    placeCrystal(result, null)
+                    placeCrystal(result, damage, null)
                 }
             }
         }
@@ -627,6 +931,43 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         // Silent 切换模式下恢复原快捷栏槽位
         if (autoSwitch == AutoSwitchMode.Silent) {
             InvUtils.swapBack()
+        }
+    }
+
+    private fun renderFadingBlocks(renderer: Renderer3D) {
+        if (fadingBlocks.isEmpty()) return
+
+        val tickDelta = mc.deltaTracker.getGameTimeDeltaPartialTick(true).toDouble()
+        for (block in fadingBlocks) {
+            val factor = ((block.ticks - tickDelta) / block.duration).coerceIn(0.0, 1.0)
+            val side = Color(
+                block.sideColor.red,
+                block.sideColor.green,
+                block.sideColor.blue,
+                (block.sideColor.alpha * factor).roundToInt().coerceIn(0, 255),
+            )
+            val line = Color(
+                block.lineColor.red,
+                block.lineColor.green,
+                block.lineColor.blue,
+                (block.lineColor.alpha * factor).roundToInt().coerceIn(0, 255),
+            )
+            renderBox(renderer, AABB(block.pos), side, line, block.lineWidth, block.shapeMode)
+        }
+    }
+
+    private fun renderBox(
+        renderer: Renderer3D,
+        box: AABB,
+        side: Color,
+        line: Color,
+        lineWidth: Float,
+        mode: ShapeMode,
+    ) {
+        when (mode) {
+            ShapeMode.Both -> renderer.box(box, side, line, lineWidth)
+            ShapeMode.Sides -> renderer.boxSides(box, side)
+            ShapeMode.Lines -> renderer.boxLines(box, line, lineWidth)
         }
     }
 
@@ -776,4 +1117,16 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
     private fun totalHealth(entity: LivingEntity): Float {
         return entity.health + max(0f, entity.absorptionAmount)
     }
+
+    private class FadingBlock(
+        val pos: BlockPos,
+        val sideColor: Color,
+        val lineColor: Color,
+        val lineWidth: Float,
+        val shapeMode: ShapeMode,
+        val duration: Int,
+    ) {
+        var ticks: Int = duration
+    }
+
 }

@@ -103,6 +103,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
     private val shrink by boolSetting("Shrink", false, { render })
     private val sideColor by colorSetting("Side Color", Color(255, 183, 197, 100), visible = { render })
     private val lineColor by colorSetting("Line Color", Color(255, 105, 180), visible = { render })
+    private val lineWidth by doubleSetting("Line Width", 2.0, 1.0..3.0, 0.5)
 
     private val miners = mutableMapOf<Int, Mining>()
     private var localMining: BlockPos? = null
@@ -172,7 +173,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
                     )
                 }
 
-                event.renderer.box(renderBox, side, line)
+                event.renderer.box(renderBox, side, line, box.lineWidth)
             }
         }
 
@@ -446,6 +447,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
                             AABB(pos),
                             lineColor,
                             sideColor,
+                            lineWidth.toFloat(),
                             System.currentTimeMillis(),
                             fade,
                             shrink
@@ -588,6 +590,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
         val aabb: AABB,
         val lineColor: Color,
         val sideColor: Color,
+        val lineWidth: Float,
         val startTime: Long,
         val fade: Boolean,
         val shrink: Boolean,

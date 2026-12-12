@@ -243,168 +243,6 @@
       }
     },
     "modules": {
-      "delta force melee": {
-        "_value": "三角洲近战",
-        "knife": {
-          "_value": "近战武器",
-          "reshape": "重塑",
-          "treasurekn": "信条",
-          "polaris": "北极星",
-          "starfall": "坠星者",
-          "annihil": "暗星",
-          "heishang": "黑伤",
-          "quenching": "龙牙",
-          "mercy": "怜悯",
-          "thievesea": "黑海",
-          "shadowkiller": "赤枭",
-          "cobravanguard": "影锋",
-          "blackhawk": "黑鹰",
-          "silencefd": "战术匕首",
-          "elegy": "挽歌",
-          "saw": "电锯惊魂",
-          "executor": "处刑者（一阶）",
-          "executorii": "处刑者（二阶）",
-          "executoriii": "处刑者（三阶）",
-          "executoriv": "处刑者（四阶）"
-        },
-        "annihil angel variant": "暗星：天使变体",
-        "heishang sheathed": "黑伤：收鞘",
-        "replace mode": {
-          "_value": "替换模式",
-          "swords": "剑",
-          "swordsandaxes": "剑与斧",
-          "allmelee": "全部近战",
-          "customitems": "自定义物品"
-        },
-        "custom items": "自定义物品",
-        "inspect key": "检视按键",
-        "special animation probability": "特殊动画概率",
-        "visual": "视觉",
-        "render hands": "渲染手部",
-        "smooth movement": "平滑动作",
-        "hide offhand": "隐藏副手",
-        "third person": "第三人称",
-        "other players": "其他玩家",
-        "sprint animation": "疾跑动画",
-        "material effects": "材质特效",
-        "scale": "缩放",
-        "hand scale": "手部缩放",
-        "offset x": "横向偏移",
-        "offset y": "纵向偏移",
-        "offset z": "前后偏移",
-        "third person scale": "第三人称缩放",
-        "audio": "音频",
-        "play sounds": "播放音效",
-        "sound volume": "音量",
-        "runtime": {
-          "resource-failure": "近战资源：%s。原物品将保持显示，请在下载窗口中重试。",
-          "retrying": "正在重试",
-          "downloading": "正在下载 %d%%"
-        }
-      },
-      "crystal aura": {
-        "_value": "水晶光环",
-        "general": "通用",
-        "switch": "切换",
-        "place": "放置",
-        "face place": "贴脸放置",
-        "break": "破坏",
-        "pause": "暂停",
-        "target range": "目标范围",
-        "predict movement": "预测移动",
-        "min damage": "最小伤害",
-        "max damage": "最大伤害",
-        "anti suicide": "防自杀",
-        "ignore nakeds": "忽略裸装玩家",
-        "entities": "实体",
-        "swing mode": {
-          "_value": "挥手模式",
-          "both": "客户端和服务端",
-          "packet": "仅数据包",
-          "client": "仅客户端",
-          "none": "无"
-        },
-        "auto switch": {
-          "_value": "自动切换",
-          "normal": "普通",
-          "silent": "静默",
-          "none": "无"
-        },
-        "switch delay": "切换延迟",
-        "no gap switch": "不在食用金苹果时切换",
-        "no bow switch": "不在持弓时切换",
-        "anti weakness": "反虚弱",
-        "place delay": "放置延迟",
-        "place range": "放置范围",
-        "walls range": "穿墙范围",
-        "1": {
-          "12 placement": "1.12 放置"
-        },
-        "support": {
-          "_value": "支撑",
-          "disabled": "禁用",
-          "accurate": "精确",
-          "fast": "快速"
-        },
-        "support delay": "支撑延迟",
-        "face place health": "贴脸生命阈值",
-        "face place durability": "贴脸耐久阈值",
-        "face place missing armor": "缺少护甲时贴脸",
-        "force face place": "强制贴脸按键",
-        "break delay": "破坏延迟",
-        "smart delay": "智能延迟",
-        "break range": "破坏范围",
-        "only own": "仅破坏自己的水晶",
-        "break attempts": "破坏尝试次数",
-        "ticks existed": "存在刻数",
-        "attack frequency": "攻击频率",
-        "fast break": "快速破坏",
-        "pause on use": {
-          "_value": "使用物品时暂停",
-          "both": "全部",
-          "place": "放置",
-          "break": "破坏",
-          "none": "无"
-        },
-        "pause on mine": {
-          "_value": "挖掘时暂停",
-          "both": "全部",
-          "place": "放置",
-          "break": "破坏",
-          "none": "无"
-        },
-        "pause on lag": "服务器卡顿时暂停",
-        "pause modules": "暂停模块",
-        "pause health": "暂停生命阈值"
-      },
-      "auto mend": {
-        "_value": "自动修补",
-        "status": {
-          "no_armor": "%s未找到已装备的经验修补护甲。",
-          "low_health": "生命值过低，%s已停止。",
-          "players_nearby": "有其他玩家靠得太近，%s已停止。",
-          "lethal_crystal": "附近的末影水晶可能造成致命伤害，%s已停止。",
-          "no_bottles": "快捷栏和副手都没有经验瓶，%s已停止。",
-          "finished": "%s已达到目标耐久。",
-          "not_in_hole": "当前位于洞外，%s已停止。",
-          "no_space": "%s需要空槽存放已修好的护甲。"
-        },
-        "switch mode": {
-          "_value": "切换模式",
-          "normal": "普通",
-          "silent": "静默"
-        },
-        "swing hand": "挥手",
-        "take off armor": "自动脱甲",
-        "min health": "最低生命值",
-        "target durability": "目标耐久（%）",
-        "take off in hole": "仅在洞内脱甲",
-        "use crafting slot": "使用合成槽",
-        "slow threshold": "减速阈值",
-        "fast throw": "连投瓶数",
-        "min delay": "最短间隔（毫秒）",
-        "max delay": "最长间隔（毫秒）"
-      },
       "elytra fly": {
         "_value": "鞘翅飞行",
         "pitch40_takeoff_complete": "Pitch40 起飞完成",
@@ -581,7 +419,8 @@
         "fade time": "淡出时间",
         "shrink": "收缩",
         "side color": "填充颜色",
-        "line color": "描边颜色"
+        "line color": "描边颜色",
+        "line width": "描边宽度"
       },
       "auto trap": {
         "no_block_found": "未找到所选的困人方块"
@@ -617,6 +456,65 @@
         "friend sync": "好友同步",
         "multitask": "使用物品时挖掘",
         "priority": "挖掘优先级"
+      },
+      "delta force melee": {
+        "_value": "三角洲近战",
+        "runtime": {
+          "resource-failure": "近战资源：%s。原物品将保持显示，请在下载窗口中重试。",
+          "retrying": "正在重试",
+          "downloading": "正在下载 %d%%"
+        },
+        "visual": "视觉",
+        "audio": "音频",
+        "knife": {
+          "_value": "近战武器",
+          "reshape": "重塑",
+          "treasurekn": "信条",
+          "polaris": "北极星",
+          "starfall": "坠星者",
+          "annihil": "暗星",
+          "heishang": "黑伤",
+          "quenching": "龙牙",
+          "mercy": "怜悯",
+          "thievesea": "黑海",
+          "shadowkiller": "赤枭",
+          "cobravanguard": "影锋",
+          "blackhawk": "黑鹰",
+          "silencefd": "战术匕首",
+          "elegy": "挽歌",
+          "saw": "电锯惊魂",
+          "executor": "处刑者（一阶）",
+          "executorii": "处刑者（二阶）",
+          "executoriii": "处刑者（三阶）",
+          "executoriv": "处刑者（四阶）"
+        },
+        "annihil angel variant": "暗星：天使变体",
+        "heishang sheathed": "黑伤：收鞘",
+        "replace mode": {
+          "_value": "替换模式",
+          "swords": "剑",
+          "swordsandaxes": "剑与斧",
+          "allmelee": "全部近战",
+          "customitems": "自定义物品"
+        },
+        "custom items": "自定义物品",
+        "inspect key": "检视按键",
+        "special animation probability": "特殊动画概率",
+        "render hands": "渲染手部",
+        "smooth movement": "平滑动作",
+        "hide offhand": "隐藏副手",
+        "third person": "第三人称",
+        "other players": "其他玩家",
+        "sprint animation": "疾跑动画",
+        "material effects": "材质特效",
+        "scale": "缩放",
+        "hand scale": "手部缩放",
+        "offset x": "横向偏移",
+        "offset y": "纵向偏移",
+        "offset z": "前后偏移",
+        "third person scale": "第三人称缩放",
+        "play sounds": "播放音效",
+        "sound volume": "音量"
       },
       "client setting": {
         "_value": "客户端设置",
@@ -878,13 +776,135 @@
         "fade time": "淡出时间",
         "shrink": "收缩",
         "side color": "填充颜色",
-        "line color": "描边颜色"
+        "line color": "描边颜色",
+        "line width": "描边宽度"
+      },
+      "auto mend": {
+        "_value": "自动修补",
+        "switch mode": {
+          "_value": "切换模式",
+          "normal": "普通",
+          "silent": "静默"
+        },
+        "swing hand": "挥手"
       },
       "auto totem": {
         "_value": "自动图腾",
         "strict": "严格模式",
         "health": "生命值",
         "check gapple": "检查金苹果"
+      },
+      "crystal aura": {
+        "_value": "水晶光环",
+        "general": "通用",
+        "switch": "切换",
+        "place": "放置",
+        "face place": "贴脸放置",
+        "break": "破坏",
+        "pause": "暂停",
+        "render": "渲染",
+        "target range": "目标范围",
+        "predict movement": "预测移动",
+        "min damage": "最小伤害",
+        "max damage": "最大伤害",
+        "anti suicide": "防自杀",
+        "ignore nakeds": "忽略裸装玩家",
+        "rotate": "转头",
+        "rotation speed": "旋转速度",
+        "rotation priority": {
+          "_value": "旋转优先级",
+          "lowest": "最低",
+          "low": "低",
+          "medium": "中",
+          "high": "高",
+          "highest": "最高"
+        },
+        "entities": "实体",
+        "swing mode": {
+          "_value": "挥手模式",
+          "both": "客户端和服务端",
+          "packet": "仅数据包",
+          "client": "仅客户端",
+          "none": "无"
+        },
+        "auto switch": {
+          "_value": "自动切换",
+          "normal": "普通",
+          "silent": "静默",
+          "none": "无"
+        },
+        "switch delay": "切换延迟",
+        "no gap switch": "不在食用金苹果时切换",
+        "no bow switch": "不在持弓时切换",
+        "anti weakness": "反虚弱",
+        "place delay": "放置延迟",
+        "place range": "放置范围",
+        "walls range": "穿墙范围",
+        "1": {
+          "12 placement": "1.12 放置"
+        },
+        "support": {
+          "_value": "支撑",
+          "disabled": "禁用",
+          "accurate": "精确",
+          "fast": "快速"
+        },
+        "support delay": "支撑延迟",
+        "face place health": "贴脸生命阈值",
+        "face place durability": "贴脸耐久阈值",
+        "face place missing armor": "缺少护甲时贴脸",
+        "force face place": "强制贴脸按键",
+        "break delay": "破坏延迟",
+        "smart delay": "智能延迟",
+        "break range": "破坏范围",
+        "only own": "仅破坏自己的水晶",
+        "break attempts": "破坏尝试次数",
+        "ticks existed": "存在刻数",
+        "attack frequency": "攻击频率",
+        "fast break": "快速破坏",
+        "pause on use": {
+          "_value": "使用物品时暂停",
+          "both": "全部",
+          "place": "放置",
+          "break": "破坏",
+          "none": "无"
+        },
+        "pause on mine": {
+          "_value": "挖掘时暂停",
+          "both": "全部",
+          "place": "放置",
+          "break": "破坏",
+          "none": "无"
+        },
+        "pause modules": "暂停模块",
+        "pause health": "暂停生命阈值",
+        "render mode": {
+          "_value": "渲染模式",
+          "normal": "普通",
+          "smooth": "平滑",
+          "fading": "渐隐",
+          "gradient": "渐变",
+          "none": "无"
+        },
+        "render place": "渲染放置",
+        "place time": "放置渲染时间",
+        "render break": "渲染破坏",
+        "break time": "破坏渲染时间",
+        "smoothness": "平滑度",
+        "height": "高度",
+        "render time": "渲染时间",
+        "shape mode": {
+          "_value": "形状模式",
+          "lines": "仅线条",
+          "sides": "仅填充",
+          "both": "全部"
+        },
+        "side color": "填充颜色",
+        "line color": "线条颜色",
+        "line width": "线条宽度",
+        "damage": "显示伤害",
+        "damage color": "伤害颜色",
+        "damage scale": "伤害缩放"
       },
       "criticals": "刀暴",
       "kill aura": {
@@ -1544,7 +1564,8 @@
         "fade time": "淡出时间",
         "shrink": "收缩",
         "side color": "侧面颜色",
-        "line color": "线条颜色"
+        "line color": "线条颜色",
+        "line width": "线条宽度"
       },
       "speed": {
         "_value": "速度",
@@ -1948,7 +1969,8 @@
           "box": "方框"
         },
         "side color": "侧面颜色",
-        "line color": "线条颜色"
+        "line color": "线条颜色",
+        "line width": "线条宽度"
       },
       "motion blur": {
         "_value": "动态模糊",
@@ -2004,7 +2026,6 @@
         "fire overlay": "火焰遮罩",
         "liquid overlay": "液体遮罩",
         "in wall overlay": "方块内遮罩",
-        "vignette": "暗角",
         "gui background": "GUI 背景",
         "totem animation": "图腾动画",
         "eating particles": "进食粒子",
@@ -2303,22 +2324,6 @@
           "roll": "翻滚"
         },
         "speed": "速度"
-      },
-      "tnt timer": {
-        "_value": "TNT计时器",
-        "danger radius": "危险半径",
-        "lethal radius": "致命半径",
-        "outer thickness": "外圈厚度",
-        "inner thickness": "内圈厚度",
-        "alpha": "透明度",
-        "segments": "分段数",
-        "sphere rings": "球体环数",
-        "filled sphere": "实心球体",
-        "wireframe sphere": "线框球体",
-        "pulse near explosion": "爆炸临近时脉冲",
-        "pulse threshold (s)": "脉冲阈值（秒）",
-        "pulse amplitude": "脉冲幅度",
-        "pulse speed (hz)": "脉冲速度（Hz）"
       },
       "trajectories": {
         "_value": "弹道预测",
