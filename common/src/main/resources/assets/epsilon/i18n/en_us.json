@@ -2437,6 +2437,14 @@
         "advanced": "Advanced",
         "crystal box keep ms": "Crystal Box Keep MS",
         "trigger key": "Trigger Key"
+      },
+      "crystal optimizer": {
+        "_value": "Crystal Optimizer",
+        "remove entities": "Remove Entities",
+        "fast crystal": "Fast Crystal",
+        "chance": "Chance",
+        "stop bobbing": "Stop Bobbing"
+      },
       }
     },
     "elements": {

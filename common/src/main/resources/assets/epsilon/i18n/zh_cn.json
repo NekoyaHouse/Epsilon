@@ -2437,6 +2437,14 @@
         "advanced": "防误触保护",
         "crystal box keep ms": "水晶碰撞箱保留 (ms)",
         "trigger key": "触发按键"
+      },
+      "crystal optimizer": {
+        "_value": "水晶优化",
+        "remove entities": "客户端移除实体",
+        "fast crystal": "快速水晶",
+        "chance": "触发概率",
+        "stop bobbing": "禁止物品晃动"
+      },
       }
     },
     "elements": {

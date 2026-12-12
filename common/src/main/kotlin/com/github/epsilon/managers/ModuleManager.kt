@@ -54,6 +54,7 @@ object ModuleManager : AlwaysListening {
         addModule(AutoCrystal)
         addModule(AutoHitCrystal)
         addModule(CrystalObiAssist)
+        addModule(CrystalOptimizer)
         addModule(SelfTrap)
         addModule(AutoMend)
         addModule(AutoMine)

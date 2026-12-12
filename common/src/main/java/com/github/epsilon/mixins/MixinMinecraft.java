@@ -9,6 +9,7 @@ import com.github.epsilon.kernel.jvm.NonNullContext;
 import com.github.epsilon.managers.sound.SoundKey;
 import com.github.epsilon.managers.sound.SoundManager;
 import com.github.epsilon.modules.impl.ClientSetting;
+import com.github.epsilon.modules.impl.combat.CrystalOptimizer;
 import com.github.epsilon.modules.impl.player.MultiTask;
 import com.github.epsilon.modules.impl.player.UseCooldown;
 import com.github.epsilon.modules.impl.render.FreeCamera;
@@ -22,7 +23,9 @@ import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -41,6 +44,9 @@ public abstract class MixinMinecraft {
 
     @Shadow
     public ClientLevel level;
+
+    @Shadow
+    public HitResult hitResult;
 
     @Shadow
     public abstract Entity getCameraEntity();
@@ -111,6 +117,15 @@ public abstract class MixinMinecraft {
         event.post();
         if (event.isCancelled()) {
             ci.cancel();
+        }
+    }
+
+    @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
+    private void onStartUseItemFastCrystal(CallbackInfo ci) {
+        if (hitResult instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof EndCrystal) {
+            if (CrystalOptimizer.INSTANCE.isFastCrystal()) {
+                ci.cancel();
+            }
         }
     }
 
