@@ -10,6 +10,7 @@ import com.github.epsilon.events.impl.KeyPressEvent
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.render.Shaders
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.group
 import com.github.epsilon.settings.impl.DoubleSetting
@@ -210,6 +211,7 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
             materialEffects = materialEffects,
             weaponScale = scale.toFloat(),
             handScale = handScale.toFloat(),
+            outlineColor = firstPersonOutlineColor(),
         )
         matrices.pushPose()
         matrices.translate(offsetX.toFloat(), offsetY.toFloat(), offsetZ.toFloat())
@@ -222,11 +224,13 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
         matrices: PoseStack,
         queue: SubmitNodeCollector,
         light: Int,
+        outlineColor: Int,
     ) {
         val activeRenderer = resources.renderer ?: return
         val config = ThirdPersonRenderConfig(
             scale = thirdPersonScale.toFloat(),
             materialEffects = materialEffects,
+            outlineColor = outlineColor,
         )
         activeRenderer.renderThirdPerson(arm, matrices, queue, light, config)
     }
@@ -315,6 +319,15 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
 
     private fun rollSpecialAnimation(): Boolean =
         ThreadLocalRandom.current().nextDouble() < specialProbability
+
+    private fun firstPersonOutlineColor(): Int {
+        val shaders = Shaders
+        return if (shaders.isEnabled && shaders.hands) {
+            shaders.getOutlineColor(shaders.handsShader)
+        } else {
+            0
+        }
+    }
 
     private fun triggerAttack() {
         val activeRenderer = resources.renderer ?: return

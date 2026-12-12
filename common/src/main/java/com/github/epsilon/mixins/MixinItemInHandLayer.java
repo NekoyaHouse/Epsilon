@@ -46,7 +46,7 @@ public abstract class MixinItemInHandLayer<S extends ArmedEntityRenderState> {
 
         DeltaForceMelee melee = DeltaForceMelee.INSTANCE;
         if (melee.shouldReplaceThirdPerson(player, stack)) {
-            melee.renderThirdPerson(arm, poseStack, queue, light);
+            melee.renderThirdPerson(arm, poseStack, queue, light, outlineColor);
             return false;
         }
         return true;

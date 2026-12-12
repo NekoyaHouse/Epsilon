@@ -10,9 +10,11 @@ data class FirstPersonRenderConfig(
     val materialEffects: Boolean,
     val weaponScale: Float,
     val handScale: Float,
+    val outlineColor: Int,
 )
 
 data class ThirdPersonRenderConfig(
     val scale: Float,
     val materialEffects: Boolean,
+    val outlineColor: Int,
 )
