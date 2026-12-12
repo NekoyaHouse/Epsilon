@@ -103,7 +103,9 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     private val minDelay by intSetting("Min Delay", 10, 0..100, 1).group(sgGeneral)
     private val maxDelay by intSetting("Max Delay", 10, 0..100, 1).group(sgGeneral)
     private val lockTarget by boolSetting("Lock Target", false).group(sgGeneral)
-    private val lockTargetRange by doubleSetting("Lock Target Range", 6.0, 0.0..10.0, 0.1, { lockTarget }).group(sgGeneral)
+    private val lockTargetRange by doubleSetting("Lock Target Range", 6.0, 0.0..10.0, 0.1, { lockTarget }).group(
+        sgGeneral
+    )
     private val swingMode by enumSetting("Swing Mode", TriggerSwingMode.Legit).group(sgGeneral)
     private val packetMode by enumSetting(
         "Packet Mode",
@@ -172,8 +174,12 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     private val onlyWeapon by boolSetting("Only Weapon", false).group(sgWeapons)
     private val reswapSlot by boolSetting("Re-Swap Slot", true).group(sgWeapons)
     private val resetSlot by intSetting("Reset Slot", 1, 1..9, 1, { reswapSlot }).group(sgWeapons)
-    private val minResetSlotDelay by intSetting("Min Reset Slot Delay", 100, 0..1000, 10, { reswapSlot }).group(sgWeapons)
-    private val maxResetSlotDelay by intSetting("Max Reset Slot Delay", 200, 0..1000, 10, { reswapSlot }).group(sgWeapons)
+    private val minResetSlotDelay by intSetting("Min Reset Slot Delay", 100, 0..1000, 10, { reswapSlot }).group(
+        sgWeapons
+    )
+    private val maxResetSlotDelay by intSetting("Max Reset Slot Delay", 200, 0..1000, 10, { reswapSlot }).group(
+        sgWeapons
+    )
     private val resetToPreviousSlot by boolSetting("Reset To Previous Slot", false, { reswapSlot }).group(sgWeapons)
     private val customItems by boolSetting("Custom Items", true).group(sgWeapons)
     private val allowedItems by itemListSetting(
@@ -245,11 +251,11 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
 
     override fun getInfo(): String =
         (if (smartCrit) "Smart" else "Normal") +
-            if (breachSwap && keybindSwap) {
-                if (doBreachSwap) " - Breach" else " - Standby"
-            } else {
-                ""
-            }
+                if (breachSwap && keybindSwap) {
+                    if (doBreachSwap) " - Breach" else " - Standby"
+                } else {
+                    ""
+                }
 
     init {
         onEnable {
@@ -552,7 +558,8 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
 
     private fun pressLegitAttack() {
         mc.options.keyAttack.isDown = true
-        val pressMs = MathUtils.getRandom(minOf(minPressDuration, maxPressDuration), maxOf(minPressDuration, maxPressDuration))
+        val pressMs =
+            MathUtils.getRandom(minOf(minPressDuration, maxPressDuration), maxOf(minPressDuration, maxPressDuration))
         val releaseTicks = msToTicks(pressMs.toLong())
         if (releaseTicks <= 0) {
             mc.options.keyAttack.isDown = false
@@ -713,7 +720,8 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
 
         if (pendingBreakerTargetId != target.id) {
             pendingBreakerTargetId = target.id
-            val delayMs = MathUtils.getRandom(minOf(minBreakerDelay, maxBreakerDelay), maxOf(minBreakerDelay, maxBreakerDelay))
+            val delayMs =
+                MathUtils.getRandom(minOf(minBreakerDelay, maxBreakerDelay), maxOf(minBreakerDelay, maxBreakerDelay))
             pendingBreakerTicks = maxOf(0, msToTicks(delayMs.toLong()))
         }
 
@@ -1010,21 +1018,21 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
 
     private fun NonNullContext.autoCrit(): Boolean {
         val skipCrit = !smartCrit ||
-            player.abilities.flying ||
-            player.isFallFlying ||
-            player.hasEffect(MobEffects.BLINDNESS) ||
-            player.isSuppressingSlidingDownLadder ||
-            level.getBlockState(BlockPos.containing(player.position())).`is`(Blocks.COBWEB)
+                player.abilities.flying ||
+                player.isFallFlying ||
+                player.hasEffect(MobEffects.BLINDNESS) ||
+                player.isSuppressingSlidingDownLadder ||
+                level.getBlockState(BlockPos.containing(player.position())).`is`(Blocks.COBWEB)
 
         if (player.fallDistance > 1.0 && player.fallDistance < critDistance) {
             return false
         }
 
         val input = mc.options.keyJump.isDown ||
-            mc.options.keyLeft.isDown ||
-            mc.options.keyRight.isDown ||
-            mc.options.keyDown.isDown ||
-            mc.options.keyUp.isDown
+                mc.options.keyLeft.isDown ||
+                mc.options.keyRight.isDown ||
+                mc.options.keyDown.isDown ||
+                mc.options.keyUp.isDown
 
         if (!mc.options.keyJump.isDown && (!onlySpace || !(input && optimizedCrit)) && !autoJump) {
             return true

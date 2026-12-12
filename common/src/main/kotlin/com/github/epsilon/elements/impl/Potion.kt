@@ -24,11 +24,7 @@ import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.effect.MobEffects
 import java.awt.Color
 import java.util.function.Supplier
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.roundToInt
+import kotlin.math.*
 
 /**
  * 药水状态效果 HUD：展示当前玩家的激活状态效果，支持圆弧剩余时间进度环（Arc）、
@@ -256,7 +252,11 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
             PreviewSpec(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION, 1, 0, true),
         )
         return specs.map { spec ->
-            val progress = if (spec.infinite) 1.0f else (spec.durationTicks.toFloat() / spec.maxTicks.toFloat()).coerceIn(0.0f, 1.0f)
+            val progress =
+                if (spec.infinite) 1.0f else (spec.durationTicks.toFloat() / spec.maxTicks.toFloat()).coerceIn(
+                    0.0f,
+                    1.0f
+                )
             EffectSnapshot(
                 effect = spec.effect,
                 displayName = formatEffectTitle(spec.effect, spec.amplifier),
@@ -364,8 +364,10 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
         for (i in states.indices) {
             val state = states[i]
             val nameWidth = textRenderer.getWidth(state.snapshot.displayName, nameFontSize)
-            val durationWidth = if (showDur) textRenderer.getWidth(state.snapshot.durationText, durationFontSize) else 0.0f
-            val cardWidth = maxOf(minWidth, padLeft + ringDiameter + iconTextGap + maxOf(nameWidth, durationWidth) + padRight)
+            val durationWidth =
+                if (showDur) textRenderer.getWidth(state.snapshot.durationText, durationFontSize) else 0.0f
+            val cardWidth =
+                maxOf(minWidth, padLeft + ringDiameter + iconTextGap + maxOf(nameWidth, durationWidth) + padRight)
             widths[i] = cardWidth
             maxCardWidth = maxOf(maxCardWidth, cardWidth)
             totalHeight += (baseCardHeight + gap) * state.visibility

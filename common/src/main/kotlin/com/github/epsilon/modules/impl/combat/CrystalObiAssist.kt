@@ -2,11 +2,7 @@ package com.github.epsilon.modules.impl.combat
 
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.AttackEntityEvent
-import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.events.impl.KeyPressEvent
-import com.github.epsilon.events.impl.MousePressEvent
-import com.github.epsilon.events.impl.UseItemOnEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -142,9 +138,9 @@ object CrystalObiAssist : Module("Crystal Obi Assist", Category.COMBAT) {
 
     private fun isSwitchable(stack: ItemStack): Boolean =
         stack.isEmpty ||
-            stack.`is`(ItemTags.SWORDS) ||
-            stack.`is`(Items.TOTEM_OF_UNDYING) ||
-            stack.`is`(Items.END_CRYSTAL) ||
-            stack.`is`(Items.OBSIDIAN)
+                stack.`is`(ItemTags.SWORDS) ||
+                stack.`is`(Items.TOTEM_OF_UNDYING) ||
+                stack.`is`(Items.END_CRYSTAL) ||
+                stack.`is`(Items.OBSIDIAN)
 
 }

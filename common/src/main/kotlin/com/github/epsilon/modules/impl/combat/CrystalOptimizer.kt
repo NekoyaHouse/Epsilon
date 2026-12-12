@@ -8,7 +8,6 @@ import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.settings.group
 import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.game.ServerboundAttackPacket
 import net.minecraft.world.InteractionHand

@@ -275,8 +275,8 @@ object AutoCrystal : Module("Auto Crystal", Category.COMBAT) {
         if (!onCrystal && !onTotem && !onSword) return true
         val stack = player.mainHandItem
         return (onCrystal && stack.`is`(Items.END_CRYSTAL)) ||
-            (onTotem && stack.`is`(Items.TOTEM_OF_UNDYING)) ||
-            (onSword && stack.`is`(ItemTags.SWORDS))
+                (onTotem && stack.`is`(Items.TOTEM_OF_UNDYING)) ||
+                (onSword && stack.`is`(ItemTags.SWORDS))
     }
 
     private fun NonNullContext.canBreakCrystal(): Boolean {
