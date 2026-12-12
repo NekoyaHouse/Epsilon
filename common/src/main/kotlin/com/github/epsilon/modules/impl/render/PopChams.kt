@@ -1,10 +1,10 @@
 package com.github.epsilon.modules.impl.render
 
-import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.events.impl.TotemPopEvent
 import com.github.epsilon.interfaces.WalkAnimationStateAccessor
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.WireframeEntityRenderer
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Category
@@ -48,15 +48,13 @@ object PopChams : Module("Pop Chams", Category.RENDER) {
             }
         }
 
-        handler<Render3DEvent> { event ->
+        safeEventHandler<Render3DEvent> { event ->
             synchronized(ghosts) {
                 if (ghosts.isEmpty()) {
                     return@synchronized
                 }
 
-                WireframeEntityRenderer.beginBatch(event.poseStack)
                 ghosts.removeAll { ghostPlayer -> ghostPlayer.render(event) }
-                WireframeEntityRenderer.endBatch()
             }
         }
     }
@@ -94,6 +92,7 @@ object PopChams : Module("Pop Chams", Category.RENDER) {
             swing = player.currentSwing
         }
 
+        context(nn: NonNullContext)
         fun render(event: Render3DEvent): Boolean {
             val frameTime = minecraft.deltaTracker.gameTimeDeltaTicks / 20.0f
             timer += frameTime
@@ -121,12 +120,12 @@ object PopChams : Module("Pop Chams", Category.RENDER) {
             val fadeFactor =
                 if (fadeOut) maxOf(0.0, 1.0 - timer / renderTime).toFloat() else 1.0f
 
-            (walkAnimation as WalkAnimationStateAccessor).`epsilon$freeze`(walkPosition, walkSpeed, tickDelta)
+            (walkAnimation as WalkAnimationStateAccessor).freeze(walkPosition, walkSpeed, tickDelta)
 
             val side = withAlpha(sideColor, (alphaSide * fadeFactor).roundToInt())
             val line = withAlpha(lineColor, (alphaLine * fadeFactor).roundToInt())
 
-            WireframeEntityRenderer.render(event.poseStack, this, scale, side, line, 2.0f)
+            WireframeEntityRenderer.render(event, entity = this, scale = scale, sideColor = side, lineColor = line)
             return false
         }
 

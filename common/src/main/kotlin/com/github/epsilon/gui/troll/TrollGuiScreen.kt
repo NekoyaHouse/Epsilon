@@ -2,7 +2,7 @@ package com.github.epsilon.gui.troll
 
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.renderers.TextRenderer
-import com.github.epsilon.graphics.schedulers.render2d.Render2DTransform
+import com.github.epsilon.graphics.schedulers.Render2DTransform
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
@@ -51,7 +51,7 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
     private const val TOGGLE_SIZE = 30.0f
     private const val TOGGLE_GAP = 8.0f
     private const val TOGGLE_MARGIN = 10.0f
-    private const val SEARCH_TEXT_SCALE = 2.0f
+    private const val SEARCH_TEXT_SCALE = 21.2f
     private const val SEARCH_TEXT_MARGIN = 8.0f
     private const val SEARCH_TEXT_FADE_MS = 5000L
 
@@ -427,7 +427,7 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
             val background = if (active) TrollTheme.alpha(TrollTheme.primary(), backgroundAlpha)
             else Color(0, 0, 0, backgroundAlpha)
             Layer(TrollZ.Highlight) { RoundRect(0f, 0f, width, height, width * 0.5f, background) }
-            val iconScale = 0.92f
+            val iconScale = 10.7f
             val iconWidth = metrics.textWidth(icon, iconScale, StaticFontLoader.ICONS)
             val iconHeight = metrics.textHeight(iconScale, StaticFontLoader.ICONS)
             Layer(TrollZ.Content) {

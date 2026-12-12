@@ -1,8 +1,8 @@
 package com.github.epsilon.kernel.render
 
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
+import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.kernel.MinecraftWrapper.mc
-import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.model.geom.ModelPart
 import net.minecraft.client.model.player.PlayerModel
@@ -17,12 +17,11 @@ import java.awt.Color
 
 object SkeletonRenderer {
 
-    fun render(player: AbstractClientPlayer, color: Color, lineWidth: Float) {
+    context(nn: NonNullContext)
+    fun render(renderer: Renderer3D, player: AbstractClientPlayer, color: Color, lineWidth: Float = 1.0f) {
         val dispatcher = mc.entityRenderDispatcher
-        val partialTick = runSafe {
-            if (level.tickRateManager().isFrozen) 1.0f
-            else mc.deltaTracker.getGameTimeDeltaPartialTick(true)
-        } ?: return
+        val partialTick =
+            if (nn.level.tickRateManager().isFrozen) 1.0f else mc.deltaTracker.getGameTimeDeltaPartialTick(true)
 
         val state =
             dispatcher.getRenderer(player).createRenderState(player, partialTick) as? AvatarRenderState ?: return
@@ -45,15 +44,16 @@ object SkeletonRenderer {
         val shoulders = leftShoulder.lerp(rightShoulder, 0.5)
         val hips = leftHip.lerp(rightHip, 0.5)
 
-        line(neck, head, color, lineWidth)
-        line(neck, shoulders, color, lineWidth)
-        line(leftShoulder, rightShoulder, color, lineWidth)
-        line(shoulders, hips, color, lineWidth)
-        line(leftHip, rightHip, color, lineWidth)
-        line(leftShoulder, point(stack, model.leftArm, origin, 0.0f, 10.0f, 0.0f), color, lineWidth)
-        line(rightShoulder, point(stack, model.rightArm, origin, 0.0f, 10.0f, 0.0f), color, lineWidth)
-        line(leftHip, point(stack, model.leftLeg, origin, 0.0f, 12.0f, 0.0f), color, lineWidth)
-        line(rightHip, point(stack, model.rightLeg, origin, 0.0f, 12.0f, 0.0f), color, lineWidth)
+        val argb = color.rgb
+        renderer.line(neck, head, argb, lineWidth)
+        renderer.line(neck, shoulders, argb, lineWidth)
+        renderer.line(leftShoulder, rightShoulder, argb, lineWidth)
+        renderer.line(shoulders, hips, argb, lineWidth)
+        renderer.line(leftHip, rightHip, argb, lineWidth)
+        renderer.line(leftShoulder, point(stack, model.leftArm, origin, 0.0f, 10.0f, 0.0f), argb, lineWidth)
+        renderer.line(rightShoulder, point(stack, model.rightArm, origin, 0.0f, 10.0f, 0.0f), argb, lineWidth)
+        renderer.line(leftHip, point(stack, model.leftLeg, origin, 0.0f, 12.0f, 0.0f), argb, lineWidth)
+        renderer.line(rightHip, point(stack, model.rightLeg, origin, 0.0f, 12.0f, 0.0f), argb, lineWidth)
     }
 
     private fun prepareModelPose(renderer: AvatarRenderer<*>, state: AvatarRenderState, stack: PoseStack) {
@@ -80,10 +80,6 @@ object SkeletonRenderer {
         } finally {
             stack.popPose()
         }
-    }
-
-    private fun line(from: Vec3, to: Vec3, color: Color, lineWidth: Float) {
-        Render3DScheduler.addLine(from, to, color, lineWidth)
     }
 
 }

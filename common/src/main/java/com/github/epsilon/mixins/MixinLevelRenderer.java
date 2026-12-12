@@ -1,7 +1,7 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.events.impl.AfterRender3DEvent;
-import com.github.epsilon.events.impl.Render3DEvent;
+import com.github.epsilon.graphics.render3d.Render3DContext;
 import com.github.epsilon.graphics.shaders.CustomSkyShader;
 import com.github.epsilon.managers.ShaderManager;
 import com.github.epsilon.modules.impl.render.Chams;
@@ -16,7 +16,6 @@ import com.mojang.blaze3d.framegraph.FramePass;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.resource.ResourceHandle;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
@@ -45,10 +44,8 @@ public class MixinLevelRenderer {
     private void onPostRenderLevel(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState, GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky, boolean consistentDepthRequired, CallbackInfo ci) {
         Matrix4fc modelViewMatrix = cameraState.viewRotationMatrix;
         MotionBlur.INSTANCE.captureFrame(cameraState, modelViewMatrix);
-        PoseStack poseStack = new PoseStack();
-        poseStack.mulPose(modelViewMatrix);
 
-        new Render3DEvent(poseStack).post();
+        Render3DContext.INSTANCE.renderWorld(cameraState);
         new AfterRender3DEvent().post();
 
         if (this.currentFrameRendersEntityOutline) {

@@ -548,8 +548,8 @@ class TabListInstance(
     private companion object {
 
         private const val UI_SCALE = 0.7f
-        private const val HEADER_SCALE = 1.15f * UI_SCALE
-        private const val ROW_SCALE = 1.0f * UI_SCALE
+        private const val HEADER_SCALE = 12.2f * UI_SCALE
+        private const val ROW_SCALE = 10.6f * UI_SCALE
         private const val RADIUS = 0.15f
         private const val OUTER_PADDING = 12f * UI_SCALE
         private const val INNER_PADDING = 8f * UI_SCALE

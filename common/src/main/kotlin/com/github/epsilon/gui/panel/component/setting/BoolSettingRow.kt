@@ -47,15 +47,15 @@ class BoolSettingRow(private val boolSetting: BoolSetting) : SettingRow<BoolSett
 fun UiScope.BoolSettingRow(row: BoolSettingRow, hoverProgress: Float) {
     val setting = row.getSetting()
     val supported = setting.isSupported()
-    val labelScale = 0.68f
-    val labelY = (height - metrics.textHeight(labelScale)) / 2.0f
+    val labelFontSize = 7.2f
+    val labelY = (height - metrics.textHeight(labelFontSize)) / 2.0f
     val animatedHover = animate(row.hoverAnimation, if (supported) hoverProgress else 0.0f)
     val toggleProgress = animate(row.toggleAnimation, setting.value)
     val switchBounds = PanelElements.localSwitchBounds(width, height)
 
     RowSurface(if (supported) animatedHover else 0.0f)
     Text(
-        setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelScale,
+        setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelFontSize,
         if (supported) MD3Theme.TEXT_PRIMARY else MD3Theme.TEXT_MUTED
     )
     if (!supported) {

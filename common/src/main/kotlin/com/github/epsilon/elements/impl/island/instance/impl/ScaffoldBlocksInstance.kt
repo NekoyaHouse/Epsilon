@@ -7,7 +7,7 @@ import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.render.animation.Animation
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import net.minecraft.world.item.ItemStack
 import java.awt.Color
 import java.util.function.Supplier
@@ -27,7 +27,7 @@ class ScaffoldBlocksInstance(
     private val progress = Animation(Easing.DECELERATE, 100)
     private val countAnim = Animation(Easing.DECELERATE, 560)
 
-    private val iconRefreshTimer = TimerUtils()
+    private val iconRefreshTimer = TickTimer()
     private var iconStack: ItemStack = ItemStack.EMPTY
 
     private var lastUpdateNs: Long = System.nanoTime()
@@ -64,7 +64,7 @@ class ScaffoldBlocksInstance(
         lastUpdateNs = nowNs
         spinAngleDeg = (spinAngleDeg + SPIN_DEGREES_PER_SECOND * deltaSeconds) % 360f
 
-        if (iconStack.isEmpty || iconRefreshTimer.every(350L)) {
+        if (iconStack.isEmpty || iconRefreshTimer.tickAndReset(350L)) {
             iconStack = iconSupplier.get().copy()
         }
     }
@@ -208,7 +208,7 @@ class ScaffoldBlocksInstance(
         private const val GAP = 6f
         private const val RING_SIZE = 26f
         private const val RING_STROKE = 2.5f
-        private const val TEXT_SCALE = 0.78f
+        private const val TEXT_SCALE = 8.3f
         private const val DIGIT_ROLL_STEP = 9f
         private const val SPIN_DEGREES_PER_SECOND = 240f
 

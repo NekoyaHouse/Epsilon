@@ -140,7 +140,7 @@ class ModuleButton(val module: Module) : Component() {
         val kbHover = keybindHoverAnim.value
 
         val keyText = if (listeningKeybind) "..." else formatCompactKeybind(module.keyBind)
-        val textScale = if (keyText.length >= 3) 0.46f else 0.52f
+        val textScale = if (keyText.length >= 3) 4.9f else 5.5f
         val textW = metrics.textWidth(keyText, textScale)
         val textH = metrics.textHeight(textScale)
 
@@ -225,7 +225,7 @@ class ModuleButton(val module: Module) : Component() {
                 )
             }
             val icon = IconChars.VISIBILITY
-            val scale = 0.58f
+            val scale = 6.8f
             val iconW = metrics.textWidth(icon, scale, StaticFontLoader.ICONS)
             val iconH = metrics.textHeight(scale, StaticFontLoader.ICONS)
             Layer(ROW_ICON) {
@@ -241,7 +241,7 @@ class ModuleButton(val module: Module) : Component() {
             } else {
                 EpsilonTranslations.Module.VISIBLE.getTranslatedName()
             }
-            val hintScale = 0.42f
+            val hintScale = 4.5f
             val hintW = metrics.textWidth(hint, hintScale)
             val hintX = (btnX + (btnW - hintW) * 0.5f).coerceIn(2.0f, width - hintW - 2.0f)
             Text(hint, hintX, DropdownTheme.MODULE_HEIGHT + 1.0f, hintScale, MD3Theme.TEXT_MUTED)

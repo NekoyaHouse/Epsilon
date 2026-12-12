@@ -87,11 +87,11 @@ class CategoryRailPanel(protected val state: PanelState) {
                 val titleProgress = animate(headerTitleAnimation, contentProgress)
                 val subtitleProgress = animate(headerSubtitleAnimation, contentProgress > 0.08f)
                 val dividerProgress = animate(headerDividerAnimation, contentProgress > 0.12f)
-                val titleScale = 0.78f
-                val subtitleScale = 0.52f
-                val itemIconScale = 1.02f
-                val itemLabelScale = 0.62f
-                val itemCountScale = 0.58f
+                val titleFontSize = 8.3f
+                val subtitleFontSize = 5.5f
+                val itemIconFontSize = 11.9f
+                val itemLabelFontSize = 6.6f
+                val itemCountFontSize = 6.2f
 
                 val menuButton = getMenuButtonBounds()
                 val menuHover = animate(menuHoverAnimation, mouseOver(menuButton, mouseX, mouseY))
@@ -110,23 +110,23 @@ class CategoryRailPanel(protected val state: PanelState) {
                 val categoryStartY = getCategoryStartY(bounds)
                 if (titleProgress > 0.02f) {
                     val titleY = 7.0f
-                    val titleHeight = metrics.textHeight(titleScale)
+                    val titleHeight = metrics.textHeight(titleFontSize)
                     val pad = 3.0f
                     val subtitleY = titleY + titleHeight + pad
                     val titleOffset = (1.0f - titleProgress) * 8.0f
                     val subtitleOffset = (1.0f - subtitleProgress) * 10.0f
                     Text(
-                        Constants.NAME, 38.0f + titleOffset, titleY, titleScale,
+                        Constants.NAME, 38.0f + titleOffset, titleY, titleFontSize,
                         MD3Theme.withAlpha(MD3Theme.TEXT_PRIMARY, (255 * titleProgress).toInt())
                     )
                     if (subtitleProgress > 0.02f) {
                         Text(
-                            Constants.VERSION, 38.0f + subtitleOffset, subtitleY, subtitleScale,
+                            Constants.VERSION, 38.0f + subtitleOffset, subtitleY, subtitleFontSize,
                             MD3Theme.withAlpha(MD3Theme.TEXT_SECONDARY, (210 * subtitleProgress).toInt())
                         )
                     }
                     if (dividerProgress > 0.02f) {
-                        val dividerY = subtitleY + metrics.textHeight(subtitleScale) + 4.0f
+                        val dividerY = subtitleY + metrics.textHeight(subtitleFontSize) + 4.0f
                         val dividerBaseX = 7.0f
                         val dividerTargetWidth = width - 14.0f
                         val dividerWidth = dividerTargetWidth * dividerProgress
@@ -211,7 +211,7 @@ class CategoryRailPanel(protected val state: PanelState) {
                     }
                     buildCategoryItem(
                         menuButton, itemRect, category, count, hovered, selected, contentProgress,
-                        itemIconScale, itemLabelScale, itemCountScale
+                        itemIconFontSize, itemLabelFontSize, itemCountFontSize
                     )
                     itemY += CATEGORY_ITEM_SPACING
                 }
@@ -227,7 +227,7 @@ class CategoryRailPanel(protected val state: PanelState) {
                 ) { onClick { state.setClientSettingMode(true); true } }
                 buildSettingsItem(
                     menuButton, settingsRect, settingsHovered, settingsSelected, contentProgress,
-                    settingsHover, itemIconScale, itemLabelScale
+                    settingsHover, itemIconFontSize, itemLabelFontSize
                 )
             }
         }

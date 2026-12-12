@@ -5,10 +5,10 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.MoveEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isInBlock
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -70,8 +70,8 @@ object Speed : Module("Speed", Category.MOVEMENT) {
     private var lastExp = 0.0
     private var boost = false
 
-    private val expTimer = TimerUtils()
-    private val lagTimer = TimerUtils()
+    private val expTimer = TickTimer()
+    private val lagTimer = TickTimer()
 
     init {
         onEnable {
@@ -82,7 +82,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
             stage = 4
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain>(EventPriority.HIGH) { event ->
+        safeEventHandler<PacketEvent.Receive>(EventPriority.HIGH) { event ->
             val packet = event.packet
 
             if (mode == Mode.Strafe) {
@@ -90,7 +90,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
                     if (packet.id == player.id && velocity) {
                         val packetSpeed = hypot(packet.movement.x, packet.movement.z)
 
-                        this@Speed.lastExp = if (expTimer.passedMillise(coolDown.toLong())) {
+                        this@Speed.lastExp = if (expTimer.tick(coolDown)) {
                             packetSpeed
                         } else {
                             packetSpeed - this@Speed.lastExp
@@ -112,7 +112,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
                         if (player.position().distanceTo(packet.center) < 15) {
                             val knockback = packet.playerKnockback.orElse(Vec3.ZERO)
                             val packetSpeed = hypot(knockback.x, knockback.z)
-                            this@Speed.lastExp = if (expTimer.passedMillise(coolDown.toLong())) {
+                            this@Speed.lastExp = if (expTimer.tick(coolDown)) {
                                 packetSpeed
                             } else {
                                 packetSpeed - this@Speed.lastExp
@@ -179,7 +179,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
             if (!inWater && (player.isUnderWater || player.isInWater || player.isInLava) ||
                 player.isPassenger ||
                 player.onClimbable() ||
-                !inBlock && isInBlock() ||
+                !inBlock && PlayerUtils.isInBlock() ||
                 player.abilities.flying ||
                 player.isFallFlying ||
                 !player.isMoving
@@ -194,7 +194,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
                     return@safeEventHandler
                 }
 
-                if (!lagTimer.passedMillise(lagTime.toLong())) {
+                if (!lagTimer.tick(lagTime.toLong())) {
                     return@safeEventHandler
                 }
 
@@ -256,7 +256,7 @@ object Speed : Module("Speed", Category.MOVEMENT) {
             }
 
             if (mode == Mode.StrafeStrict) {
-                if (!lagTimer.passedMillise(lagTime.toLong())) {
+                if (!lagTimer.tick(lagTime.toLong())) {
                     return@safeEventHandler
                 }
                 if (strafe == 1) {

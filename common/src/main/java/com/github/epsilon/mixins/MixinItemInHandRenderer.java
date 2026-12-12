@@ -5,6 +5,7 @@ import com.github.epsilon.events.impl.HeldItemRenderEvent;
 import com.github.epsilon.managers.ShaderManager;
 import com.github.epsilon.modules.impl.render.HandView;
 import com.github.epsilon.modules.impl.render.Shaders;
+import com.github.epsilon.modules.impl.render.deltaforce.DeltaForceMelee;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -42,6 +43,41 @@ public abstract class MixinItemInHandRenderer {
     @Final
     @Shadow
     private Minecraft minecraft;
+
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void epsilon$renderDeltaForceMelee(
+            PlayerRenderState playerState,
+            FirstPersonHandsAndItemsRenderState state,
+            float partialTicks,
+            float xRot,
+            InteractionHand hand,
+            float attack,
+            ItemStack itemStack,
+            float inverseArmHeight,
+            PoseStack poseStack,
+            SubmitNodeCollector submitNodeCollector,
+            int lightCoords,
+            CallbackInfo ci
+    ) {
+        if (state == null || state.isScoping) return;
+
+        DeltaForceMelee melee = DeltaForceMelee.INSTANCE;
+        if (!melee.isEnabled()) return;
+
+        if (hand == InteractionHand.MAIN_HAND) {
+            if (melee.shouldReplace(itemStack)) {
+                melee.renderFirstPerson(
+                        playerState,
+                        poseStack,
+                        submitNodeCollector,
+                        lightCoords
+                );
+                ci.cancel();
+            }
+        } else if (hand == InteractionHand.OFF_HAND && melee.shouldHideOffhand(state.mainHandItem)) {
+            ci.cancel();
+        }
+    }
 
     @Inject(method = "submitHandsWithItems", at = @At("HEAD"))
     private void beginShadersHandCapture(float partialTicks, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState state, CallbackInfo ci) {

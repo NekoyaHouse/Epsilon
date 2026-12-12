@@ -132,15 +132,15 @@ object TargetHUD : HudModule("Target HUD", 0f, 0f, 180f, 80f) {
         frameAnimationScale = animationScale
 
         val textRenderer = textRendererSupplier.get()
-        val nameScale = maxOf(0.45f, nameSize.toFloat() / 14.0f) * panelScale
-        val bodyScale = maxOf(0.4f, nameScale * 0.78f)
+        val nameFontSize = maxOf(4.8f, nameSize.toFloat() * NAME_SIZE_TO_FONT_SIZE) * panelScale
+        val bodyFontSize = maxOf(4.2f, nameFontSize * 0.78f)
         val name = target.name.string
         val healthText = String.format(Locale.ROOT, "Health: %.1f", HealthManager.getHealth(target))
         val distance = runSafeOrElse(0.0f) { player.distanceTo(target) }
         val distanceText = String.format(Locale.ROOT, "Distance: %.1f m", distance)
         val textWidth = maxOf(
-            textRenderer.getWidth(name, nameScale),
-            maxOf(textRenderer.getWidth(healthText, bodyScale), textRenderer.getWidth(distanceText, bodyScale))
+            textRenderer.getWidth(name, nameFontSize),
+            maxOf(textRenderer.getWidth(healthText, bodyFontSize), textRenderer.getWidth(distanceText, bodyFontSize))
         )
         setBounds(maxOf(110.0f * panelScale, textWidth + 40.0f * panelScale), 39.0f * panelScale)
     }
@@ -178,8 +178,8 @@ object TargetHUD : HudModule("Target HUD", 0f, 0f, 180f, 80f) {
         val innerHeight = maxOf(1.0f, panelHeight - pad * 2.0f)
         val contentAreaHeight = maxOf(1.0f, innerHeight - pad - barHeight)
         val headSize = minOf(contentAreaHeight, maxOf(26.0f * panelScale, panelHeight * 0.6f) * 1.05f)
-        val textScale = maxOf(0.45f, nameSize.toFloat() / 14.0f) * panelScale
-        val textHeight = textRenderer.getHeight(textScale)
+        val textFontSize = maxOf(4.8f, nameSize.toFloat() * NAME_SIZE_TO_FONT_SIZE) * panelScale
+        val textHeight = textRenderer.getHeight(textFontSize)
         val contentRowHeight = maxOf(headSize, textHeight)
         val contentBlockHeight = contentRowHeight + pad + barHeight
         val contentStartY = pad + maxOf(0.0f, (innerHeight - contentBlockHeight) / 2.0f)
@@ -193,7 +193,7 @@ object TargetHUD : HudModule("Target HUD", 0f, 0f, 180f, 80f) {
         val healthText = String.format(Locale.ROOT, "%.1f", displayedHealth)
 
         val contentY = headY + 2.0f * panelScale
-        val healthTextWidth = textRenderer.getWidth(healthText, textScale)
+        val healthTextWidth = textRenderer.getWidth(healthText, textFontSize)
         val healthTextX = panelWidth - pad - healthTextWidth
 
         val centerX = panelWidth / 2.0f
@@ -206,7 +206,7 @@ object TargetHUD : HudModule("Target HUD", 0f, 0f, 180f, 80f) {
         val scaledBarHeight = barHeight * animationScale
         val scaledBarRadius = barRadius * animationScale
         val scaledBarOutlineWidth = barOutlineWidth.toFloat() * panelScale * animationScale
-        val scaledTextScale = textScale * animationScale
+        val scaledTextFontSize = textFontSize * animationScale
         val scaledHeadRadius = headSize * 0.23f * animationScale
         val scaledPadX = Mth.lerp(animationScale, centerX, pad)
         val scaledBarY = Mth.lerp(animationScale, centerY, barY)
@@ -284,8 +284,8 @@ object TargetHUD : HudModule("Target HUD", 0f, 0f, 180f, 80f) {
             )
         }
 
-        Text(nameText, scaledTextStartX, scaledContentY, scaledTextScale, withAlpha(textColor, animationScale))
-        Text(healthText, scaledHealthTextX, scaledContentY, scaledTextScale, withAlpha(textColor, animationScale))
+        Text(nameText, scaledTextStartX, scaledContentY, scaledTextFontSize, withAlpha(textColor, animationScale))
+        Text(healthText, scaledHealthTextX, scaledContentY, scaledTextFontSize, withAlpha(textColor, animationScale))
         renderEquipmentItems(
             target, scaledTextStartX,
             Mth.lerp(animationScale, centerY, contentY + textHeight + 2.8f * panelScale),
@@ -313,8 +313,8 @@ object TargetHUD : HudModule("Target HUD", 0f, 0f, 180f, 80f) {
         val headScale = 1.0f - damageProgress * AKRIEN_HEAD_DAMAGE_SCALE_FACTOR
 
         val textRenderer = textRendererSupplier.get()
-        val nameScale = maxOf(0.45f, nameSize.toFloat() / 14.0f) * panelScale
-        val bodyScale = maxOf(0.4f, nameScale * 0.78f)
+        val nameFontSize = maxOf(4.8f, nameSize.toFloat() * NAME_SIZE_TO_FONT_SIZE) * panelScale
+        val bodyFontSize = maxOf(4.2f, nameFontSize * 0.78f)
         val name = target.name.string
         val healthText = String.format(Locale.ROOT, "Health: %.1f", health)
         val distance = runSafeOrElse(0.0f) { player.distanceTo(target) }
@@ -379,30 +379,30 @@ object TargetHUD : HudModule("Target HUD", 0f, 0f, 180f, 80f) {
                 panelX + 3.0f * scaled, panelY + 3.0f * scaled, 25.0f * scaled, 25.0f * scaled,
                 withAlpha(Color(35, 35, 35, 220), animationScale)
             )
-            val questionScale = maxOf(0.72f * panelScale, nameScale * 1.45f) * animationScale
-            val questionWidth = textRenderer.getWidth("?", questionScale)
-            val questionHeight = textRenderer.getHeight(questionScale)
+            val questionFontSize = maxOf(7.6f * panelScale, nameFontSize * 1.45f) * animationScale
+            val questionWidth = textRenderer.getWidth("?", questionFontSize)
+            val questionHeight = textRenderer.getHeight(questionFontSize)
             val questionX = panelX + 3.0f * scaled + (25.0f * scaled - questionWidth) / 2.0f
             val questionY = panelY + 3.0f * scaled + (25.0f * scaled - questionHeight) / 2.0f
-            Text("?", questionX, questionY, questionScale, withAlpha(Color(255, 255, 255, 245), animationScale))
+            Text("?", questionX, questionY, questionFontSize, withAlpha(Color(255, 255, 255, 245), animationScale))
         }
 
         if (animationScale > 0.01f) {
             val textX = panelX + 31.0f * scaled
             val textY = panelY + 2.0f * scaled
-            Text(name, textX, textY, nameScale, withAlpha(Color(255, 255, 255, 250), animationScale))
+            Text(name, textX, textY, nameFontSize, withAlpha(Color(255, 255, 255, 250), animationScale))
             Text(
                 healthText,
                 textX,
                 panelY + 13.0f * scaled,
-                bodyScale,
+                bodyFontSize,
                 withAlpha(Color(228, 228, 228, 238), animationScale)
             )
             Text(
                 distanceText,
                 textX,
                 panelY + 22.0f * scaled,
-                bodyScale,
+                bodyFontSize,
                 withAlpha(Color(175, 175, 175, 225), animationScale)
             )
         }
@@ -553,5 +553,8 @@ object TargetHUD : HudModule("Target HUD", 0f, 0f, 180f, 80f) {
     private const val AKRIEN_HEAD_SIZE = 28.0f
     private const val AKRIEN_HEAD_DAMAGE_SCALE_FACTOR = 0.08f
     private const val EQUIPMENT_ITEM_SCALE = 0.85f
+
+    // 旧公式 (nameSize / 14.0) * 10.6061 对应的 Skija 逻辑字号系数
+    private const val NAME_SIZE_TO_FONT_SIZE = 10.6061f / 14.0f
 
 }

@@ -2,6 +2,7 @@ package com.github.epsilon.modules.impl.render
 
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.Render3DEvent
+import com.github.epsilon.kernel.render.RenderUtils
 import com.github.epsilon.kernel.render.SkeletonRenderer
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.target.TargetManager
@@ -20,7 +21,7 @@ object Skeleton : Module("Skeleton", Category.RENDER) {
     private val friendColor by colorSetting("Friend Color", Color(0x30FF00), visible = { friends })
 
     init {
-        safeEventHandler<Render3DEvent> {
+        safeEventHandler<Render3DEvent> { event ->
             for (candidate in level.players()) {
                 if (!candidate.isAlive || candidate.isSpectator) continue
                 if (candidate.isInvisible && !invisibles) continue
@@ -29,15 +30,17 @@ object Skeleton : Module("Skeleton", Category.RENDER) {
                 ) continue
                 if (candidate === player && !self) continue
                 if (candidate === mc.cameraEntity && mc.options.cameraType.isFirstPerson) continue
+                if (!RenderUtils.isEntityInRenderView(candidate)) continue
 
                 val friend = candidate !== player &&
                         (FriendManager.isFriend(candidate) || TargetManager.isSameTeam(candidate))
                 if (friend && !friends) continue
 
                 SkeletonRenderer.render(
+                    event.renderer,
                     candidate,
                     if (friend) friendColor else color,
-                    lineWidth.toFloat()
+                    lineWidth.toFloat(),
                 )
             }
         }

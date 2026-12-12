@@ -44,8 +44,8 @@ class ModuleRow(private val module: Module, private val rowBounds: UiRect) {
      * 判断快捷键文本是否溢出，需要跑马灯。
      */
     fun hasOverflowingKeybind(metrics: UiTextMetrics): Boolean {
-        val keyScale = 0.6f
-        val keyWidth = metrics.textWidth(formatKeybind(moduleView.module.keyBind), keyScale)
+        val keyFontSize = 6.4f
+        val keyWidth = metrics.textWidth(formatKeybind(moduleView.module.keyBind), keyFontSize)
         return keyWidth > KEYBIND_CLIP_WIDTH + 0.5f
     }
 
@@ -97,12 +97,12 @@ fun UiScope.ModuleRow(
     toggleHover: Float,
 ) {
     val moduleView = row.viewModel()
-    val titleScale = 0.70f
-    val subScale = 0.60f
-    val keyScale = 0.60f
-    val titleHeight = metrics.textHeight(titleScale)
-    val subHeight = metrics.textHeight(subScale)
-    val keyHeight = metrics.textHeight(keyScale)
+    val titleFontSize = 7.4f
+    val subFontSize = 6.4f
+    val keyFontSize = 6.4f
+    val titleHeight = metrics.textHeight(titleFontSize)
+    val subHeight = metrics.textHeight(subFontSize)
+    val keyHeight = metrics.textHeight(keyFontSize)
     val lineGap = 2.0f
     val totalTextHeight = titleHeight + lineGap + subHeight
     val titleY = (height - totalTextHeight) / 2.0f
@@ -116,7 +116,7 @@ fun UiScope.ModuleRow(
     )
     val keyColor = if (MD3Theme.isLightTheme()) MD3Theme.TEXT_SECONDARY else MD3Theme.TEXT_MUTED
     val keybindText = row.keybindText()
-    val keyWidth = metrics.textWidth(keybindText, keyScale)
+    val keyWidth = metrics.textWidth(keybindText, keyFontSize)
     val localToggleBounds = row.localToggleBounds(origin)
     val clipRight = localToggleBounds.x - ModuleRow.KEYBIND_TOGGLE_GAP
     val clipWidth = minOf(keyWidth, ModuleRow.KEYBIND_CLIP_WIDTH)
@@ -135,8 +135,8 @@ fun UiScope.ModuleRow(
         )
     }
 
-    Text(moduleView.displayName, PanelElements.ROW_LABEL_INSET, titleY, titleScale, titleColor)
-    Text(moduleView.module.category!!.getName(), PanelElements.ROW_LABEL_INSET, subY, subScale, subColor)
+    Text(moduleView.displayName, PanelElements.ROW_LABEL_INSET, titleY, titleFontSize, titleColor)
+    Text(moduleView.module.category!!.getName(), PanelElements.ROW_LABEL_INSET, subY, subFontSize, subColor)
 
     // 开关必须压在行表面之上：layer 由作用域携带，图元本身不再接收 layer 参数
     Layer(LayerOffset.Edge) {
@@ -144,10 +144,10 @@ fun UiScope.ModuleRow(
     }
 
     if (keyWidth <= ModuleRow.KEYBIND_CLIP_WIDTH + 0.5f) {
-        Text(keybindText, clipRight - keyWidth, keyY, keyScale, keyColor)
+        Text(keybindText, clipRight - keyWidth, keyY, keyFontSize, keyColor)
     } else {
         val overflow = keyWidth - clipWidth
         val scrollOffset = -overflow * ModuleRow.marqueePhase()
-        MarqueeText(keybindText, clipX + scrollOffset, keyY, keyScale, keyColor, keybindClip)
+        MarqueeText(keybindText, clipX + scrollOffset, keyY, keyFontSize, keyColor, keybindClip)
     }
 }

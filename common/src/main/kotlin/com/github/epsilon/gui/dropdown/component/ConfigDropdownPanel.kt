@@ -80,7 +80,7 @@ class ConfigDropdownPanel(panelIndex: Int) :
                         btnX, btnY, btnW, BUTTON_HEIGHT, DropdownTheme.BUTTON_RADIUS,
                         if (hovered) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH
                     )
-                    val labelScale = 0.48f
+                    val labelScale = 5.1f
                     val labelW = metrics.textWidth(label, labelScale)
                     Text(
                         label, btnX + (btnW - labelW) * 0.5f,
@@ -92,7 +92,7 @@ class ConfigDropdownPanel(panelIndex: Int) :
         currentY += BUTTON_HEIGHT * 3.0f + GAP * 3.0f
 
         if (status.isNotEmpty()) {
-            val statusScale = 0.50f
+            val statusScale = 5.3f
             Text(
                 trimToWidth(status, statusScale, contentW, metrics), contentX,
                 getCenteredTextY(metrics, currentY, ROW_HEIGHT, statusScale), statusScale, MD3Theme.TEXT_MUTED
@@ -103,7 +103,7 @@ class ConfigDropdownPanel(panelIndex: Int) :
         val active = ConfigManager.activeConfigName
         val configs = configsForFrame()
         if (configs.isEmpty()) {
-            val emptyScale = 0.55f
+            val emptyScale = 5.8f
             Text(
                 EpsilonTranslations.Gui.CONFIG_EMPTY.getTranslatedName(), contentX,
                 getCenteredTextY(metrics, currentY, ROW_HEIGHT, emptyScale), emptyScale, MD3Theme.TEXT_MUTED
@@ -152,13 +152,13 @@ class ConfigDropdownPanel(panelIndex: Int) :
                         MD3Theme.SURFACE_CONTAINER_LOW
                     }
                 )
-                val nameScale = 0.56f
+                val nameScale = 5.9f
                 Text(
                     trimToWidth(name, nameScale, contentW - 28.0f, metrics), contentX + 6.0f,
                     getCenteredTextY(metrics, rowY, ROW_HEIGHT, nameScale), nameScale,
                     if (activeRow) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY
                 )
-                val deleteScale = 0.52f
+                val deleteScale = 5.5f
                 Text(
                     "x", deleteX + 5.0f, getCenteredTextY(metrics, rowY + 3.0f, 16.0f, deleteScale), deleteScale,
                     if (deleteHovered) MD3Theme.ERROR else MD3Theme.TEXT_MUTED

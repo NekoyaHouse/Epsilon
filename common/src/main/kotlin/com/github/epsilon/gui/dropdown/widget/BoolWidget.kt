@@ -124,8 +124,7 @@ class BoolWidget(setting: BoolSetting) : SettingWidget<BoolSetting>(setting) {
 
     private fun UiScope.drawPlatformBadge(trailingX: Float) {
         val label = setting.unsupportedLabel
-        val scale = 0.5f
-        // assist chip 固定 8px 左内边距，左右各留 8px 才能让文字居中。
+        val scale = 5.3f
         val width = metrics.textWidth(label, scale) + 16.0f
         val height = 12.0f
         val x = maxOf(DropdownTheme.SETTING_PADDING_X, trailingX - width)

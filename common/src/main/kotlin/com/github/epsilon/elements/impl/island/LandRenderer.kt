@@ -304,8 +304,8 @@ class LandRenderer(
         private const val HORIZONTAL_PADDING = 7.5f
         private const val SEGMENT_GAP = 4.5f
         private const val ICON_TEXT_GAP = 2.0f
-        private const val ICON_SCALE = 1.2f
-        private const val TEXT_SCALE = 0.85f
+        private const val ICON_SCALE = 14.0f
+        private const val TEXT_SCALE = 9.0f
 
     }
 

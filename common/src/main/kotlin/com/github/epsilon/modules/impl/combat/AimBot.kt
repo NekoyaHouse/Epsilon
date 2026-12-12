@@ -7,7 +7,7 @@ import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
@@ -55,7 +55,7 @@ object AimBot : Module("Aim Bot", Category.COMBAT) {
     private var bowTargetYaw = Float.NaN
     private var bowTargetPitch = Float.NaN
     private var aimTicks = 0
-    private val visibleTime = TimerUtils()
+    private val visibleTimer = TickTimer()
 
     init {
         onEnable {
@@ -65,7 +65,7 @@ object AimBot : Module("Aim Bot", Category.COMBAT) {
                 aimTicks = 0
                 bowTargetYaw = Float.NaN
                 bowTargetPitch = Float.NaN
-                visibleTime.reset()
+                visibleTimer.reset()
             }
         }
 
@@ -168,10 +168,10 @@ object AimBot : Module("Aim Bot", Category.COMBAT) {
 
         if (nearestTarget != null) {
             if (!player.hasLineOfSight(nearestTarget) && !ignoreWalls) {
-                visibleTime.reset()
+                visibleTimer.reset()
             }
 
-            if (!visibleTime.passedMillise(reactionTime.toLong())) {
+            if (!visibleTimer.tick(reactionTime)) {
                 rotationYaw = Float.NaN
                 return
             }

@@ -109,11 +109,11 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
                 onCancel = { scrollBarDrag.reset() })
 
             Text(
-                state.getSelectedCategory().getName(), MD3Theme.PANEL_TITLE_INSET, 10.0f, 0.78f,
+                state.getSelectedCategory().getName(), MD3Theme.PANEL_TITLE_INSET, 10.0f, 8.3f,
                 MD3Theme.TEXT_PRIMARY
             )
             Text(
-                EpsilonTranslations.Gui.MODULES.getTranslatedName(), MD3Theme.PANEL_TITLE_INSET, 21.0f, 0.56f,
+                EpsilonTranslations.Gui.MODULES.getTranslatedName(), MD3Theme.PANEL_TITLE_INSET, 21.0f, 5.9f,
                 MD3Theme.TEXT_SECONDARY
             )
             buildSearchField(mouseX, mouseY)
@@ -351,7 +351,7 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
         val query = state.getSearchQuery()
         val showPlaceholder = query.isEmpty() && !searchFocused
         val display = if (showPlaceholder) EpsilonTranslations.Gui.SEARCH.getTranslatedName() else query
-        val scale = 0.52f
+        val fontSize = 5.5f
         val textColor: Color = if (showPlaceholder) {
             MD3Theme.lerp(MD3Theme.TEXT_MUTED, MD3Theme.filledFieldContent(searchFocused), focusProgress)
         } else {
@@ -361,7 +361,7 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
             Input(
                 UiRect(0.0f, 0.0f, localBounds.width, localBounds.height), searchFocused, fieldHover,
                 0.0f, Color(0, 0, 0, 0), 0.0f,
-                8.0f, display, scale, textColor,
+                8.0f, display, fontSize, textColor,
                 null, null,
                 if (searchFocused) searchCursorIndex else null,
                 if (searchFocused) MD3Theme.filledFieldCaret(true) else null,
@@ -371,10 +371,10 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
 
         if (searchFocused) {
             // IME 光标位置需要绝对坐标
-            val textY = searchBounds.y + (searchBounds.height - metrics.textHeight(scale)) / 2.0f
+            val textY = searchBounds.y + (searchBounds.height - metrics.textHeight(fontSize)) / 2.0f
             val textX = searchBounds.x + 8.0f
             val caretX = textX + metrics.textWidth(
-                query.substring(0, minOf(searchCursorIndex, query.length)), scale
+                query.substring(0, minOf(searchCursorIndex, query.length)), fontSize
             )
             IMEFocusHelper.updateCursorPos(caretX, textY)
         }

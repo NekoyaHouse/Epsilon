@@ -57,12 +57,12 @@ object OverlayAntiAlias {
             .build()
     }
 
-    fun render(requestedScale: Int, drawAction: Runnable) {
+    fun render(requestedScale: Int, needsDepth: Boolean = true, drawAction: Runnable) {
         RenderSystem.assertOnRenderThread()
         val previousTarget = LuminRenderSystem.getActiveTarget()
         val destination = LuminRenderSystem.resolveColorView()
-        val sourceDepth = LuminRenderSystem.resolveDepthView()
-        if (destination == null || sourceDepth == null || destination.texture().format != GpuFormat.RGBA8_UNORM) {
+        val sourceDepth = if (needsDepth) LuminRenderSystem.resolveDepthView() else null
+        if (destination == null || (needsDepth && sourceDepth == null) || destination.texture().format != GpuFormat.RGBA8_UNORM) {
             drawAction.run()
             return
         }
@@ -85,7 +85,9 @@ object OverlayAntiAlias {
             existingOverlay
         }
         currentOverlay.clear()
-        resampleDepth(sourceDepth, scale)
+        if (needsDepth) {
+            resampleDepth(sourceDepth!!, scale)
+        }
 
         LuminRenderSystem.setActiveTarget(currentOverlay)
         try {

@@ -21,7 +21,7 @@ public class MixinWalkAnimationState implements WalkAnimationStateAccessor {
     private float positionScale;
 
     @Override
-    public void epsilon$freeze(float position, float speed, float partialTicks) {
+    public void freeze(float position, float speed, float partialTicks) {
         this.speedOld = speed;
         this.speed = speed;
         this.positionScale = 1.0f;

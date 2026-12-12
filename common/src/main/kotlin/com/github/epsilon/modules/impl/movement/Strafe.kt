@@ -4,7 +4,7 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.MoveEvent
 import com.github.epsilon.kernel.gameplay.movement.MovementUtils.forward
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isInBlock
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.world.effect.MobEffects
@@ -18,7 +18,7 @@ object Strafe : Module("Strafe", Category.MOVEMENT) {
     init {
         safeEventHandler<MoveEvent> { event ->
             if (player.isCrouching || player.isFallFlying || player.isInLava ||
-                isInBlock() || player.isInWater || player.abilities.flying ||
+                PlayerUtils.isInBlock() || player.isInWater || player.abilities.flying ||
                 Flight.isEnabled || Speed.isEnabled
             ) {
                 return@safeEventHandler

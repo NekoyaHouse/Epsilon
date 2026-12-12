@@ -134,9 +134,9 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
         var rowY = layout.paddingY + layout.headerHeight + layout.headerBodyGap
         if (rows.isEmpty()) {
             val emptyText = EpsilonTranslations.PlayerInfo.EMPTY.getTranslatedName()
-            val emptyX = (layout.panelWidth - textRenderer.getWidth(emptyText, layout.textScale)) * 0.5f
-            val emptyY = rowY + (layout.rowHeight - textRenderer.getHeight(layout.textScale)) * 0.5f
-            Text(emptyText, emptyX, emptyY, layout.textScale, withAlpha(textColor, 0.72f))
+            val emptyX = (layout.panelWidth - textRenderer.getWidth(emptyText, layout.textFontSize)) * 0.5f
+            val emptyY = rowY + (layout.rowHeight - textRenderer.getHeight(layout.textFontSize)) * 0.5f
+            Text(emptyText, emptyX, emptyY, layout.textFontSize, withAlpha(textColor, 0.72f))
             return
         }
 
@@ -205,8 +205,8 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
 
     private fun createLayout(textRenderer: TextRenderer, rows: List<PlayerRow>): Layout {
         val scale = this.scale.toFloat()
-        val headerScale = HEADER_SCALE * scale
-        val textScale = TEXT_SCALE * scale
+        val headerFontSize = HEADER_FONT_SIZE * scale
+        val textFontSize = TEXT_FONT_SIZE * scale
         val paddingX = PANEL_PADDING_X * scale
         val paddingY = PANEL_PADDING_Y * scale
         val rowHeight = ROW_HEIGHT * scale
@@ -216,29 +216,30 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
         val headerBodyGap = HEADER_BODY_GAP * scale
 
         var distanceWidth =
-            textRenderer.getWidth(EpsilonTranslations.PlayerInfo.DISTANCE.getTranslatedName(), headerScale)
-        var healthWidth = textRenderer.getWidth(EpsilonTranslations.PlayerInfo.HEALTH.getTranslatedName(), headerScale)
-        var popsWidth = textRenderer.getWidth(EpsilonTranslations.PlayerInfo.POPS.getTranslatedName(), headerScale)
+            textRenderer.getWidth(EpsilonTranslations.PlayerInfo.DISTANCE.getTranslatedName(), headerFontSize)
+        var healthWidth =
+            textRenderer.getWidth(EpsilonTranslations.PlayerInfo.HEALTH.getTranslatedName(), headerFontSize)
+        var popsWidth = textRenderer.getWidth(EpsilonTranslations.PlayerInfo.POPS.getTranslatedName(), headerFontSize)
         var directionWidth =
-            textRenderer.getWidth(EpsilonTranslations.PlayerInfo.DIRECTION.getTranslatedName(), headerScale)
+            textRenderer.getWidth(EpsilonTranslations.PlayerInfo.DIRECTION.getTranslatedName(), headerFontSize)
 
         for (row in rows) {
-            distanceWidth = maxOf(distanceWidth, textRenderer.getWidth(row.distance, textScale))
-            healthWidth = maxOf(healthWidth, textRenderer.getWidth(row.health, textScale))
-            popsWidth = maxOf(popsWidth, textRenderer.getWidth(row.pops, textScale))
-            directionWidth = maxOf(directionWidth, textRenderer.getWidth(row.direction, textScale))
+            distanceWidth = maxOf(distanceWidth, textRenderer.getWidth(row.distance, textFontSize))
+            healthWidth = maxOf(healthWidth, textRenderer.getWidth(row.health, textFontSize))
+            popsWidth = maxOf(popsWidth, textRenderer.getWidth(row.pops, textFontSize))
+            directionWidth = maxOf(directionWidth, textRenderer.getWidth(row.direction, textFontSize))
         }
 
         val panelWidth = panelWidthSetting.toFloat() * scale
         val tableWidth = panelWidth - paddingX * 2.0f
         val nameWidth =
             maxOf(0.0f, tableWidth - distanceWidth - healthWidth - popsWidth - directionWidth - columnGap * 4.0f)
-        val headerHeight = textRenderer.getHeight(headerScale)
+        val headerHeight = textRenderer.getHeight(headerFontSize)
         val bodyHeight = maxOf(1, rows.size) * rowHeight
         val panelHeight = paddingY * 2.0f + headerHeight + headerBodyGap + bodyHeight
 
         return Layout(
-            scale, headerScale, textScale, paddingX, paddingY, rowHeight, headSize, headTextGap,
+            scale, headerFontSize, textFontSize, paddingX, paddingY, rowHeight, headSize, headTextGap,
             columnGap, headerBodyGap, headerHeight, nameWidth, distanceWidth, healthWidth,
             popsWidth, directionWidth, tableWidth, panelWidth, panelHeight
         )
@@ -250,15 +251,15 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
         val color = headerColor
 
         val playersText = EpsilonTranslations.PlayerInfo.PLAYERS.getTranslatedName()
-        text(playersText, x, y, layout.headerScale, color)
+        text(playersText, x, y, layout.headerFontSize, color)
         x += layout.nameWidth + layout.columnGap
-        text(EpsilonTranslations.PlayerInfo.DISTANCE.getTranslatedName(), x, y, layout.headerScale, color)
+        text(EpsilonTranslations.PlayerInfo.DISTANCE.getTranslatedName(), x, y, layout.headerFontSize, color)
         x += layout.distanceWidth + layout.columnGap
-        text(EpsilonTranslations.PlayerInfo.HEALTH.getTranslatedName(), x, y, layout.headerScale, color)
+        text(EpsilonTranslations.PlayerInfo.HEALTH.getTranslatedName(), x, y, layout.headerFontSize, color)
         x += layout.healthWidth + layout.columnGap
-        text(EpsilonTranslations.PlayerInfo.POPS.getTranslatedName(), x, y, layout.headerScale, color)
+        text(EpsilonTranslations.PlayerInfo.POPS.getTranslatedName(), x, y, layout.headerFontSize, color)
         x += layout.popsWidth + layout.columnGap
-        text(EpsilonTranslations.PlayerInfo.DIRECTION.getTranslatedName(), x, y, layout.headerScale, color)
+        text(EpsilonTranslations.PlayerInfo.DIRECTION.getTranslatedName(), x, y, layout.headerFontSize, color)
     }
 
     private fun UiScope.drawRow(
@@ -268,7 +269,7 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
         rowY: Float,
     ) {
         var x = layout.paddingX
-        val textY = rowY + (layout.rowHeight - textRenderer.getHeight(layout.textScale)) * 0.5f
+        val textY = rowY + (layout.rowHeight - textRenderer.getHeight(layout.textFontSize)) * 0.5f
 
         if (showHeads) {
             val headY = rowY + (layout.rowHeight - layout.headSize) * 0.5f
@@ -277,29 +278,29 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
         }
 
         val nameTextWidth = maxOf(0.0f, layout.nameWidth - layout.headSize - layout.headTextGap)
-        val fullNameWidth = textRenderer.getWidth(row.name, layout.textScale)
+        val fullNameWidth = textRenderer.getWidth(row.name, layout.textFontSize)
         val playerId = row.playerId
         if (nameTextWidth > 0.0f && fullNameWidth > nameTextWidth) {
             val overflow = fullNameWidth - nameTextWidth
             val scrollOffset = getNameScrollOffset(playerId, overflow, layout.scale)
             val nameX = x
             Clip(nameX, rowY, nameTextWidth, layout.rowHeight) {
-                text(row.name, nameX - scrollOffset, textY, layout.textScale, row.nameColor)
+                text(row.name, nameX - scrollOffset, textY, layout.textFontSize, row.nameColor)
             }
         } else {
             nameScrollStartTimes.remove(playerId)
             if (nameTextWidth > 0.0f) {
-                text(row.name, x, textY, layout.textScale, row.nameColor)
+                text(row.name, x, textY, layout.textFontSize, row.nameColor)
             }
         }
         x = layout.paddingX + layout.nameWidth + layout.columnGap
-        text(row.distance, x, textY, layout.textScale, textColor)
+        text(row.distance, x, textY, layout.textFontSize, textColor)
         x += layout.distanceWidth + layout.columnGap
-        text(row.health, x, textY, layout.textScale, row.healthColor)
+        text(row.health, x, textY, layout.textFontSize, row.healthColor)
         x += layout.healthWidth + layout.columnGap
-        text(row.pops, x, textY, layout.textScale, textColor)
+        text(row.pops, x, textY, layout.textFontSize, textColor)
         x += layout.popsWidth + layout.columnGap
-        text(row.direction, x, textY, layout.textScale, textColor)
+        text(row.direction, x, textY, layout.textFontSize, textColor)
     }
 
     private fun resolveNameColor(player: AbstractClientPlayer): Color {
@@ -334,12 +335,12 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
         return overflow - (overflow * phase / travelDurationMs).toFloat()
     }
 
-    private fun UiScope.text(text: String, x: Float, y: Float, scale: Float, color: Color) {
+    private fun UiScope.text(text: String, x: Float, y: Float, fontSize: Float, color: Color) {
         if (textGlow) {
-            // 注意 UiScope.BlurredText 的参数顺序是 (text, x, y, scale, color, blurRadius, intensity)
-            BlurredText(text, x, y, scale, color, glowRadius.toFloat() * scale, glowIntensity)
+            // 注意 UiScope.BlurredText 的参数顺序是 (text, x, y, fontSize, color, blurRadius, intensity)
+            BlurredText(text, x, y, fontSize, color, glowRadius.toFloat() * (fontSize / 10.6f), glowIntensity)
         }
-        Text(text, x, y, scale, color)
+        Text(text, x, y, fontSize, color)
     }
 
     private data class PlayerRow(
@@ -356,8 +357,8 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
 
     private data class Layout(
         val scale: Float,
-        val headerScale: Float,
-        val textScale: Float,
+        val headerFontSize: Float,
+        val textFontSize: Float,
         val paddingX: Float,
         val paddingY: Float,
         val rowHeight: Float,
@@ -379,8 +380,8 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
 
     private const val PANEL_PADDING_X = 8.0f
     private const val PANEL_PADDING_Y = 7.0f
-    private const val HEADER_SCALE = 0.68f
-    private const val TEXT_SCALE = 0.66f
+    private const val HEADER_FONT_SIZE = 7.2f
+    private const val TEXT_FONT_SIZE = 7.0f
     private const val ROW_HEIGHT = 19.0f
     private const val HEAD_SIZE = 14.0f
     private const val HEAD_TEXT_GAP = 5.0f

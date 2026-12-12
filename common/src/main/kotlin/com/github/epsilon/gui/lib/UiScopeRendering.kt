@@ -1,7 +1,7 @@
 package com.github.epsilon.gui.lib
 
-import com.github.epsilon.graphics.schedulers.render2d.Render2DProperties
-import com.github.epsilon.graphics.schedulers.render2d.Render2DTransform
+import com.github.epsilon.graphics.schedulers.Render2DProperties
+import com.github.epsilon.graphics.schedulers.Render2DTransform
 import com.github.epsilon.gui.lib.render.UiPhaseValue
 import com.github.epsilon.gui.lib.render.UiRenderNode
 import java.awt.Color

@@ -95,12 +95,12 @@ class AccountRow(private val account: Account<*>) {
             val available = loginX - textX - 8.0f
 
             val username = account.username
-            val nameScale = 1.0f
+            val nameScale = 10.6f
             val nameHeight = textRenderer.getHeight(nameScale)
             val clippedName = clip(textRenderer, username, nameScale, available)
 
             val secondary = account.type.name
-            val subScale = 0.76f
+            val subScale = 8.1f
             val subHeight = textRenderer.getHeight(subScale)
 
             val lineGap = 3.0f
@@ -114,7 +114,7 @@ class AccountRow(private val account: Account<*>) {
             if (state.current) {
                 val subWidth = textRenderer.getWidth(secondary, subScale)
                 val badge = EpsilonTranslations.Gui.ACCOUNTS_CURRENT.getTranslatedName()
-                val badgeScale = 0.46f
+                val badgeScale = 4.9f
                 val badgeTextWidth = textRenderer.getWidth(badge, badgeScale)
                 val badgeWidth = badgeTextWidth + 10.0f
                 val badgeHeight = subHeight + 4.0f
@@ -145,7 +145,7 @@ class AccountRow(private val account: Account<*>) {
 
         if (state.busy) {
             scope.roundRect(x, y, ACTION_SIZE, ACTION_SIZE, ACTION_SIZE / 2.0f, MD3Theme.PRIMARY)
-            drawGlyph(scope, textRenderer, IconChars.HOURGLASS_EMPTY, x, y, 1.0f, MD3Theme.ON_PRIMARY)
+            drawGlyph(scope, textRenderer, IconChars.HOURGLASS_EMPTY, x, y, ACTION_ICON_FONT_SIZE, MD3Theme.ON_PRIMARY)
             return
         }
 
@@ -158,7 +158,7 @@ class AccountRow(private val account: Account<*>) {
         val fg = if (dimmed) MD3Theme.withAlpha(MD3Theme.ON_PRIMARY, 110) else MD3Theme.ON_PRIMARY
 
         scope.roundRect(x, y, ACTION_SIZE, ACTION_SIZE, ACTION_SIZE / 2.0f, bg)
-        drawGlyph(scope, textRenderer, IconChars.LOGIN, x, y, 1.0f, fg)
+        drawGlyph(scope, textRenderer, IconChars.LOGIN, x, y, ACTION_ICON_FONT_SIZE, fg)
     }
 
     private fun drawDeleteAction(
@@ -175,12 +175,20 @@ class AccountRow(private val account: Account<*>) {
 
         if (confirmingDelete) {
             scope.roundRect(x, y, ACTION_SIZE, ACTION_SIZE, ACTION_SIZE / 2.0f, MD3Theme.ERROR)
-            drawGlyph(scope, textRenderer, IconChars.DELETE, x, y, 1.0f, Color(40, 20, 20))
+            drawGlyph(scope, textRenderer, IconChars.DELETE, x, y, ACTION_ICON_FONT_SIZE, Color(40, 20, 20))
             return
         }
 
         if (state.busy) {
-            drawGlyph(scope, textRenderer, IconChars.DELETE, x, y, 1.0f, MD3Theme.withAlpha(MD3Theme.ERROR, 70))
+            drawGlyph(
+                scope,
+                textRenderer,
+                IconChars.DELETE,
+                x,
+                y,
+                ACTION_ICON_FONT_SIZE,
+                MD3Theme.withAlpha(MD3Theme.ERROR, 70)
+            )
             return
         }
 
@@ -196,7 +204,7 @@ class AccountRow(private val account: Account<*>) {
             IconChars.DELETE,
             x,
             y,
-            1.0f,
+            ACTION_ICON_FONT_SIZE,
             MD3Theme.withAlpha(MD3Theme.ERROR, if (hovered) 255 else 190)
         )
     }
@@ -218,6 +226,7 @@ class AccountRow(private val account: Account<*>) {
         private const val AVATAR_SIZE = 32.0f
         private const val CONTENT_INSET = 12.0f
         private const val ACTION_SIZE = 28.0f
+        private const val ACTION_ICON_FONT_SIZE = 11.7f
         private const val ACTION_GAP = 4.0f
         private const val TRAILING_INSET = 8.0f
         private const val OUTLINE_INSET = 0.5f

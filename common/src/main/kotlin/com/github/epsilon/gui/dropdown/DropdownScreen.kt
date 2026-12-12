@@ -2,7 +2,7 @@ package com.github.epsilon.gui.dropdown
 
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.render2d.Render2DTransform
+import com.github.epsilon.graphics.schedulers.Render2DTransform
 import com.github.epsilon.gui.dropdown.component.*
 import com.github.epsilon.gui.dropdown.widget.DropdownTextField
 import com.github.epsilon.gui.lib.*
@@ -318,7 +318,7 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
             )
             searchField.draw(
                 this, searchX, searchY, searchWidth, searchHeight, contentMouseX, contentMouseY,
-                EpsilonTranslations.Gui.SEARCH.getTranslatedName(), 0.58f
+                EpsilonTranslations.Gui.SEARCH.getTranslatedName(), DropdownTheme.SETTING_TEXT_SCALE
             )
             drawHints()
         }
@@ -411,7 +411,7 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
 
     private fun UiScope.drawHints() {
         if (!ClientSetting.dropdownHints) return
-        val scale = 0.62f
+        val scale = 6.6f
         val lineGap = 5.0f
         val lineHeight = metrics.textHeight(scale)
         val hints = arrayOf(

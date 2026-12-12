@@ -18,8 +18,8 @@ class AccountSortButton {
     }
 
     fun measureWidth(textRenderer: TextRenderer, mode: AccountSortMode): Float {
-        val iconWidth = textRenderer.getWidth(IconChars.SWAP_VERT, 1.0f, StaticFontLoader.ICONS)
-        val labelWidth = textRenderer.getWidth(mode.getLabel(), LABEL_SCALE)
+        val iconWidth = textRenderer.getWidth(IconChars.SWAP_VERT, ICON_FONT_SIZE, StaticFontLoader.ICONS)
+        val labelWidth = textRenderer.getWidth(mode.getLabel(), LABEL_FONT_SIZE)
         return INSET + iconWidth + GAP + labelWidth + INSET
     }
 
@@ -51,24 +51,24 @@ class AccountSortButton {
         }
 
         val fg = MD3Theme.ON_SECONDARY_CONTAINER
-        val iconWidth = textRenderer.getWidth(IconChars.SWAP_VERT, 1.0f, StaticFontLoader.ICONS)
-        val iconHeight = textRenderer.getHeight(1.0f, StaticFontLoader.ICONS)
+        val iconWidth = textRenderer.getWidth(IconChars.SWAP_VERT, ICON_FONT_SIZE, StaticFontLoader.ICONS)
+        val iconHeight = textRenderer.getHeight(ICON_FONT_SIZE, StaticFontLoader.ICONS)
         scope.text(
             IconChars.SWAP_VERT,
             bounds.x + INSET,
             bounds.y + (bounds.height - iconHeight) / 2.0f,
-            1.0f,
+            ICON_FONT_SIZE,
             fg,
             StaticFontLoader.ICONS,
         )
 
         val label = mode.getLabel()
-        val labelHeight = textRenderer.getHeight(LABEL_SCALE)
+        val labelHeight = textRenderer.getHeight(LABEL_FONT_SIZE)
         scope.text(
             label,
             bounds.x + INSET + iconWidth + GAP,
             bounds.y + (bounds.height - labelHeight) / 2.0f,
-            LABEL_SCALE,
+            LABEL_FONT_SIZE,
             fg
         )
     }
@@ -79,7 +79,8 @@ class AccountSortButton {
 
     private companion object {
 
-        private const val LABEL_SCALE = 0.75f
+        private const val ICON_FONT_SIZE = 11.7f
+        private const val LABEL_FONT_SIZE = 8.0f
         private const val INSET = 8.0f
         private const val GAP = 5.0f
 

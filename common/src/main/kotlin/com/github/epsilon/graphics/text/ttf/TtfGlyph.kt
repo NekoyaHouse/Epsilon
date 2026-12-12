@@ -11,5 +11,5 @@ data class TtfGlyph(
     val height: Int,
     val xOffset: Int,
     val yOffset: Int,
-    val advance: Int
+    val advance: Float
 )

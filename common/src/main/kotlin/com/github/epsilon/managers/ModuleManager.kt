@@ -13,13 +13,12 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.GuiSetting
 import com.github.epsilon.modules.impl.combat.*
-import com.github.epsilon.modules.impl.combat.elytra_combat.ElytraCombat
-import com.github.epsilon.modules.impl.combat.zealot.ZealotCrystal2
+import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.*
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
-import com.github.epsilon.modules.impl.movement.elytraflylite.ElytraFlyLite
 import com.github.epsilon.modules.impl.player.*
 import com.github.epsilon.modules.impl.render.*
+import com.github.epsilon.modules.impl.render.deltaforce.DeltaForceMelee
 import com.mojang.blaze3d.platform.InputConstants
 
 object ModuleManager : AlwaysListening {
@@ -52,20 +51,17 @@ object ModuleManager : AlwaysListening {
 
         // Combat
         addModule(AimBot)
-        addModule(AutoAnchor)
         addModule(SelfTrap)
         addModule(AutoMend)
         addModule(AutoMine)
         addModule(AutoTotem)
+        addModule(CrystalAura)
         addModule(Criticals)
         addModule(FeetTrap)
         addModule(KillAura)
         addModule(KeyPearl)
-        addModule(PopCounter)
         addModule(SilentAim)
         addModule(SpeedMine)
-        addModule(ZealotCrystal2)
-        addModule(ElytraCombat)
 
         // Player
         addModule(AutoArmor)
@@ -98,7 +94,6 @@ object ModuleManager : AlwaysListening {
 
         // Movement
         addModule(ElytraFly)
-        addModule(ElytraFlyLite)
         addModule(ElytraGrimAccelerate)
         addModule(Dolphin)
         addModule(AutoSprint)
@@ -135,6 +130,7 @@ object ModuleManager : AlwaysListening {
         addModule(Chams)
         addModule(CrystalChams)
         addModule(CustomSky)
+        addModule(DeltaForceMelee)
         addModule(ESP2D)
         addModule(Filter)
         addModule(FreeCamera)
@@ -158,7 +154,6 @@ object ModuleManager : AlwaysListening {
         addModule(SneakTweak)
         addModule(TitleReplace)
         addModule(TotemAnimation)
-        addModule(TNTTimer)
         addModule(Trajectories)
         addModule(WorldTweaks)
         addModule(Xray)

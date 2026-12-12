@@ -4,7 +4,7 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.renderers.TextRenderer
-import com.github.epsilon.graphics.schedulers.render2d.Render2DScheduler
+import com.github.epsilon.graphics.schedulers.Render2DScheduler
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
@@ -184,12 +184,14 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         val measured = ArrayList<MeasuredSegment>(contents.size)
         var totalWidth = 0.0f
         var tagHeight = 0.0f
+        val textFontSize = renderScale * 10.6f
+        val iconFontSize = renderScale * 11.7f
         for (content in contents) {
-            val textWidth = metrics.getWidth(content.text, renderScale)
-            val textHeight = metrics.getHeight(renderScale)
+            val textWidth = metrics.getWidth(content.text, textFontSize)
+            val textHeight = metrics.getHeight(textFontSize)
             val iconWidth =
-                if (content.icon == null) 0.0f else metrics.getWidth(content.icon, renderScale, StaticFontLoader.ICONS)
-            val iconHeight = if (content.icon == null) 0.0f else metrics.getHeight(renderScale, StaticFontLoader.ICONS)
+                if (content.icon == null) 0.0f else metrics.getWidth(content.icon, iconFontSize, StaticFontLoader.ICONS)
+            val iconHeight = if (content.icon == null) 0.0f else metrics.getHeight(iconFontSize, StaticFontLoader.ICONS)
             val contentWidth = textWidth + iconWidth + (if (content.icon == null) 0.0f else iconGap)
             val width = contentWidth + paddingX * 2.0f
             val height = maxOf(textHeight, iconHeight) + paddingY * 2.0f
@@ -280,7 +282,8 @@ object NameTags : Module("Name Tags", Category.RENDER) {
             for ((index, stack) in equipment.items.withIndex()) {
                 layer.addItem(
                     stack, equipment.x + index * (equipment.size + equipment.gap), equipment.y, equipment.size,
-                    owner = equipment.player, seed = equipment.player.id + index, decorations = true
+                    owner = equipment.player, seed = equipment.player.id + index,
+                    decorations = true, animated = false
                 )
             }
         }
@@ -289,15 +292,17 @@ object NameTags : Module("Name Tags", Category.RENDER) {
     private fun renderSegmentContent(layer: Render2DScheduler.Canvas, segment: SegmentLayout, renderScale: Float) {
         val content = segment.content
         var cursorX = segment.x + segment.paddingX
+        val textFontSize = renderScale * 10.6f
+        val iconFontSize = renderScale * 11.7f
         val textY = segment.y + (segment.height - segment.textHeight) * 0.5f
         val iconY = segment.y + (segment.height - segment.iconHeight) * 0.5f + renderScale
 
         if (content.icon != null && content.iconFirst) {
-            layer.addText(content.icon, cursorX, iconY, renderScale, content.iconColor, StaticFontLoader.ICONS)
+            layer.addText(content.icon, cursorX, iconY, iconFontSize, content.iconColor, StaticFontLoader.ICONS)
             cursorX += segment.iconWidth + segment.iconGap
         }
 
-        layer.addText(content.text, cursorX, textY, renderScale, content.textColor)
+        layer.addText(content.text, cursorX, textY, textFontSize, content.textColor)
         cursorX += segment.textWidth
 
         if (content.icon != null && !content.iconFirst) {
@@ -305,7 +310,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
                 content.icon,
                 cursorX + segment.iconGap,
                 iconY,
-                renderScale,
+                iconFontSize,
                 content.iconColor,
                 StaticFontLoader.ICONS
             )

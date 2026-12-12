@@ -1,11 +1,10 @@
 package com.github.epsilon.modules.impl.player
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.AfterSendPositionEvent
 import com.github.epsilon.events.impl.StartDestroyBlockEvent
-import com.github.epsilon.kernel.gameplay.inventory.EnchantmentLookup
+import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
@@ -30,7 +29,7 @@ object AutoTool : Module("Auto Tool", Category.PLAYER) {
         onDisable {
             runSafe {
                 if (oldSlot != -1) {
-                    InteractionManager.executeInteractions { select(oldSlot, sync = false) }
+                    player.inventory.selectedSlot = oldSlot
                 }
             }
             oldSlot = -1
@@ -48,7 +47,8 @@ object AutoTool : Module("Auto Tool", Category.PLAYER) {
             } else {
                 oldSlot = -1
             }
-            InteractionManager.executeInteractions { select(bestTool) }
+            player.inventory.selectedSlot = bestTool
+            gameMode.ensureHasSentCarriedItem()
         }
 
         safeEventHandler<AfterSendPositionEvent> {
@@ -60,7 +60,7 @@ object AutoTool : Module("Auto Tool", Category.PLAYER) {
             }
 
             if (player.tickCount - lastDestroyTick >= swapBackDelay) {
-                InteractionManager.executeInteractions { select(oldSlot, sync = false) }
+                player.inventory.selectedSlot = oldSlot
                 oldSlot = -1
             }
         }
@@ -82,7 +82,7 @@ object AutoTool : Module("Auto Tool", Category.PLAYER) {
             ) {
                 var strVsBlock = itemStack.item.getDestroySpeed(itemStack, blockState)
                 if (strVsBlock > 1.0F && block !is DropExperienceBlock && block !is RedStoneOreBlock) {
-                    val level = EnchantmentLookup.getEnchantmentLevel(itemStack, Enchantments.EFFICIENCY)
+                    val level = EnchantmentUtils.getEnchantmentLevel(itemStack, Enchantments.EFFICIENCY)
                     if (level > 0) {
                         strVsBlock += (level * level + 1).toFloat()
                     }

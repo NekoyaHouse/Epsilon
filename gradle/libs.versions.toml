@@ -3,32 +3,27 @@ project-java = "25"
 project-minecraft = "26.3"
 project-minecraft-range = "[26.3]"
 project-neoform = "26.3-1"
-project-fabric-api = "0.160.7+26.3"
-project-fabric-loader = "0.19.5"
-project-neoforge = "26.3.0.4-beta"
+project-fabric-api = "0.169.0+26.3"
+project-fabric-loader = "0.20.1"
+project-neoforge = "26.3.0.119"
 project-neoforge-loader-range = "[4,)"
 fabric-loom = "1.15.5"
-neoforged-moddev = "2.0.147"
-buildconfig = "6.0.9"
+neoforged-moddev = "2.0.149"
+buildconfig = "6.1.2"
 foojay-resolver-convention = "1.0.0"
-# Kotlin 运行时（stdlib / kotlinx）通过 jar-in-jar 随 Fabric 与 NeoForge 产物一起分发，
-# 因此这里的 kotlin 版本同时决定 Kotlin 编译器、kotlin-stdlib 与 kotlinx 库的可用语言特性。
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 msdfgen = "0.1.0"
-mixin = "0.8.5"
-mixinextras = "0.5.4"
-asm = "9.8"
-sodium-fabric = "mc26.3-0.9.2-fabric"
-sodium-neoforge = "mc26.3-0.9.2-neoforge"
-iris-fabric = "1.11.6+26.3-fabric"
-# Iris 尚未发布 26.3 的 NeoForge 构建，NeoForge 侧暂时复用 Fabric 产物编译 IrisApi/IrisProgram；
-# 两者 API 包名一致，且该依赖仅参与 compileOnly。Iris 发布 26.3 NeoForge 后应换回 -neoforge 版本。
-iris-neoforge = "1.11.6+26.3-fabric"
+mixin = "0.8.7"
+mixinextras = "0.5.5"
+asm = "9.11.1"
+sodium-fabric = "mc26.3-0.9.3-fabric"
+sodium-neoforge = "mc26.3-0.9.3-neoforge"
+iris-fabric = "1.11.7+26.3-fabric"
+iris-neoforge = "1.11.7+26.3-neoforge"
 
 [libraries]
 minecraft = { module = "com.mojang:minecraft", version.ref = "project-minecraft" }
-# buildSrc 预编译脚本插件在 apply Kotlin 插件时需要 KGP 位于其类路径，版本与 kotlin 保持一致。
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }

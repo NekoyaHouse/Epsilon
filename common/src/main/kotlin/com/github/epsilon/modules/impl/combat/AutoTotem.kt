@@ -1,10 +1,8 @@
 package com.github.epsilon.modules.impl.combat
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.swap
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getItemCount
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getItemSlot
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -15,7 +13,7 @@ import com.github.epsilon.modules.Module
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
 
-object AutoTotem : Module("Auto Totem", Category.COMBAT, modulePriority = 2000) {
+object AutoTotem : Module("Auto Totem", Category.COMBAT) {
 
     private val strict by boolSetting("Strict", true)
     private val health by doubleSetting("Health", 16.0, 0.0..36.0, 0.5)
@@ -31,12 +29,12 @@ object AutoTotem : Module("Auto Totem", Category.COMBAT, modulePriority = 2000) 
                 return@safeEventHandler
             }
 
-            InteractionManager.recordInteractions {
-                if (shouldHoldTotem() && !player.offhandItem.`is`(Items.TOTEM_OF_UNDYING)) {
-                    val currentSlot = getItemSlot(Items.TOTEM_OF_UNDYING)
-                    if (currentSlot != -1) moveItemToOffhand(currentSlot)
-                }
+            val slot = getItemSlot(Items.TOTEM_OF_UNDYING)
+            if (slot == -1) {
+                return@safeEventHandler
             }
+
+            moveItemToOffhand(slot)
         }
     }
 
@@ -76,15 +74,15 @@ object AutoTotem : Module("Auto Totem", Category.COMBAT, modulePriority = 2000) 
         }
 
         if (!strict) {
-            swap(target, 40)
+            ClickSlotUtils.swap(target, 40)
             return
         }
 
-        click(target)
-        click(45)
+        ClickSlotUtils.click(target)
+        ClickSlotUtils.click(45)
 
         if (!player.inventoryMenu.carried.isEmpty) {
-            click(target)
+            ClickSlotUtils.click(target)
         }
     }
 

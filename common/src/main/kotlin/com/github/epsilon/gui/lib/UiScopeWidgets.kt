@@ -13,15 +13,15 @@ import java.awt.Color
 
 fun UiScope.Button(
     x: Float, y: Float, width: Float, height: Float, radius: Float, background: Color,
-    label: String, labelScale: Float, labelColor: Color,
+    label: String, labelFontSize: Float, labelColor: Color,
 ) {
-    tree.button(x, y, width, height, radius, background, label, labelScale, labelColor)
+    tree.button(x, y, width, height, radius, background, label, labelFontSize, labelColor)
 }
 
 fun UiScope.Button(
-    bounds: UiRect, radius: Float, background: Color, label: String, labelScale: Float, labelColor: Color,
+    bounds: UiRect, radius: Float, background: Color, label: String, labelFontSize: Float, labelColor: Color,
 ) {
-    tree.button(bounds, radius, background, label, labelScale, labelColor)
+    tree.button(bounds, radius, background, label, labelFontSize, labelColor)
 }
 
 fun UiScope.Toggle(bounds: UiRect, toggleProgress: Float, hoverProgress: Float) {
@@ -35,26 +35,26 @@ fun UiScope.FilledField(bounds: UiRect, focused: Boolean, hoverProgress: Float) 
 fun UiScope.Input(
     bounds: UiRect, focused: Boolean, hoverProgress: Float,
     focusRingProgress: Float, focusRingColor: Color, focusRingInset: Float,
-    textInset: Float, text: String?, textScale: Float, textColor: Color,
+    textInset: Float, text: String?, textFontSize: Float, textColor: Color,
     selection: UiTree.SelectionRange?, selectionColor: Color?,
     caretIndex: Int?, caretColor: Color?,
-    trailingHint: String?, trailingHintScale: Float, trailingHintColor: Color?,
+    trailingHint: String?, trailingHintFontSize: Float, trailingHintColor: Color?,
 ) {
     tree.input(
         bounds, focused, hoverProgress,
         focusRingProgress, focusRingColor, focusRingInset,
-        textInset, text, textScale, textColor,
+        textInset, text, textFontSize, textColor,
         selection, selectionColor,
         if (caretIndex != null && luminBlink("input-caret")) caretIndex else null, caretColor,
-        trailingHint, trailingHintScale, trailingHintColor
+        trailingHint, trailingHintFontSize, trailingHintColor
     )
 }
 
 fun UiScope.Chip(
-    bounds: UiRect, label: String, textScale: Float, background: Color, foreground: Color,
-    trailingIcon: String?, trailingIconScale: Float, trailingIconFont: TtfFontLoader?,
+    bounds: UiRect, label: String, textFontSize: Float, background: Color, foreground: Color,
+    trailingIcon: String?, trailingIconFontSize: Float, trailingIconFont: TtfFontLoader?,
 ) {
-    tree.chip(bounds, label, textScale, background, foreground, trailingIcon, trailingIconScale, trailingIconFont)
+    tree.chip(bounds, label, textFontSize, background, foreground, trailingIcon, trailingIconFontSize, trailingIconFont)
 }
 
 fun UiScope.Segmented(
@@ -63,8 +63,8 @@ fun UiScope.Segmented(
     tree.segmented(bounds, leadingLabel, trailingLabel, progress, hoverProgress)
 }
 
-fun UiScope.IconButton(bounds: UiRect, label: String, scale: Float, tone: Color, hoverProgress: Float) {
-    tree.iconButton(bounds, label, scale, tone, hoverProgress)
+fun UiScope.IconButton(bounds: UiRect, label: String, fontSize: Float, tone: Color, hoverProgress: Float) {
+    tree.iconButton(bounds, label, fontSize, tone, hoverProgress)
 }
 
 fun UiScope.PopupCard(bounds: UiRect, radius: Float, blurRadius: Float, shadowColor: Color, surfaceColor: Color) {

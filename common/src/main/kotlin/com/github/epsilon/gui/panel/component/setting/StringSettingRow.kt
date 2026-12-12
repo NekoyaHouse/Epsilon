@@ -392,7 +392,7 @@ class StringSettingRow(private val stringSetting: StringSetting) : SettingRow<St
 
     companion object {
 
-        internal const val FIELD_SCALE = 0.60f
+        internal const val FIELD_SCALE = 6.4f
         private const val FIELD_WIDTH = 120.0f
         private const val MAX_LENGTH = 256
 
@@ -406,11 +406,11 @@ class StringSettingRow(private val stringSetting: StringSetting) : SettingRow<St
 fun UiScope.StringSettingRow(row: StringSettingRow, hoverProgress: Float, mouseX: Int, mouseY: Int) {
     val setting = row.getSetting()
     row.textMetrics = metrics
-    val labelScale = 0.68f
-    val labelY = (height - metrics.textHeight(labelScale)) / 2.0f
+    val labelFontSize = 7.2f
+    val labelY = (height - metrics.textHeight(labelFontSize)) / 2.0f
 
     RowSurface(hoverProgress)
-    Text(setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelScale, MD3Theme.TEXT_PRIMARY)
+    Text(setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelFontSize, MD3Theme.TEXT_PRIMARY)
 
     val fieldBounds = row.localFieldBounds(width)
     // 输入框命中测试用绝对坐标：作用域原点 + 行局部矩形

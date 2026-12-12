@@ -13,14 +13,6 @@ import java.util.*
 object EpsilonTranslations {
 
     private val ALL: List<TranslateComponent> = listOf(
-        ElytraCombat.IDLE,
-        ElytraCombat.NONE,
-        ElytraCombat.PULL_UP,
-        ElytraCombat.FOLLOW,
-        ElytraCombat.WAIT_ATTACK,
-        ElytraCombat.CEILING_FOLLOW,
-        ElytraCombat.NEAR_FOLLOW,
-        ElytraCombat.PULL_OVER,
         Keybind.NONE,
         Keybind.TOGGLE,
         Keybind.HOLD,
@@ -172,17 +164,9 @@ object EpsilonTranslations {
         PlatformOnly.CURRENT,
         PlatformOnly.HINT,
         PlatformOnly.CONFIRM,
-        AutoMend.NO_ARMOR,
-        AutoMend.LOW_HEALTH,
-        AutoMend.PLAYERS_NEARBY,
-        AutoMend.LETHAL_CRYSTAL,
-        AutoMend.NO_BOTTLES,
-        AutoMend.FINISHED,
-        AutoMend.NOT_IN_HOLE,
-        AutoMend.NO_SPACE,
-        ElytraFlyLite.PITCH40_TAKEOFF_COMPLETE,
-        ElytraFlyLite.PITCH40_TOO_CLOSE_TO_LOWER_BOUNDS,
-        ElytraFlyLite.PITCH40_NO_USABLE_ELYTRA,
+        ElytraFly.PITCH40_TAKEOFF_COMPLETE,
+        ElytraFly.PITCH40_TOO_CLOSE_TO_LOWER_BOUNDS,
+        ElytraFly.PITCH40_NO_USABLE_ELYTRA,
         PlayerAlarms.JOIN_ALERT_TEXT,
         PlayerAlarms.LEAVE_ALERT_TEXT,
         PlayerAlarms.ENTER_RD_ALERT_TEXT,
@@ -218,6 +202,9 @@ object EpsilonTranslations {
         AutoMine.PACKET_MINE_REQUIRED,
         AutoMine.PACKET_MINE_ENABLED,
         AutoMine.PACKET_MINE_DISABLED,
+        DeltaForceMelee.RESOURCE_FAILURE,
+        DeltaForceMelee.RETRYING,
+        DeltaForceMelee.DOWNLOADING,
         Notifications.PREVIEW_TITLE,
         Notifications.PREVIEW_MESSAGE,
         Via.BASE_CANCEL,
@@ -409,22 +396,11 @@ object EpsilonTranslations {
         val CONFIRM: TranslateComponent = create("gui", "platform.confirm")
     }
 
-    object AutoMend {
-        val NO_ARMOR: TranslateComponent = create("modules.auto mend", "status.no_armor")
-        val LOW_HEALTH: TranslateComponent = create("modules.auto mend", "status.low_health")
-        val PLAYERS_NEARBY: TranslateComponent = create("modules.auto mend", "status.players_nearby")
-        val LETHAL_CRYSTAL: TranslateComponent = create("modules.auto mend", "status.lethal_crystal")
-        val NO_BOTTLES: TranslateComponent = create("modules.auto mend", "status.no_bottles")
-        val FINISHED: TranslateComponent = create("modules.auto mend", "status.finished")
-        val NOT_IN_HOLE: TranslateComponent = create("modules.auto mend", "status.not_in_hole")
-        val NO_SPACE: TranslateComponent = create("modules.auto mend", "status.no_space")
-    }
-
-    object ElytraFlyLite {
-        val PITCH40_TAKEOFF_COMPLETE: TranslateComponent = create("modules.elytra fly lite", "pitch40_takeoff_complete")
+    object ElytraFly {
+        val PITCH40_TAKEOFF_COMPLETE: TranslateComponent = create("modules.elytra fly", "pitch40_takeoff_complete")
         val PITCH40_TOO_CLOSE_TO_LOWER_BOUNDS: TranslateComponent =
-            create("modules.elytra fly lite", "pitch40_too_close_to_lower_bounds")
-        val PITCH40_NO_USABLE_ELYTRA: TranslateComponent = create("modules.elytra fly lite", "pitch40_no_usable_elytra")
+            create("modules.elytra fly", "pitch40_too_close_to_lower_bounds")
+        val PITCH40_NO_USABLE_ELYTRA: TranslateComponent = create("modules.elytra fly", "pitch40_no_usable_elytra")
     }
 
     object PlayerAlarms {
@@ -473,29 +449,6 @@ object EpsilonTranslations {
         val KEY_FRIEND_REMOVED: TranslateComponent = create("notification", "key_friend_removed")
     }
 
-    object ElytraCombat {
-        private const val PREFIX = "modules.elytra combat"
-        val IDLE = create(PREFIX, "state.idle")
-        val NONE = create(PREFIX, "state.none")
-        val PULL_UP = create(PREFIX, "state.pull_up")
-        val FOLLOW = create(PREFIX, "state.follow")
-        val WAIT_ATTACK = create(PREFIX, "state.wait_attack")
-        val CEILING_FOLLOW = create(PREFIX, "state.ceiling_follow")
-        val NEAR_FOLLOW = create(PREFIX, "state.near_follow")
-        val PULL_OVER = create(PREFIX, "state.pull_over")
-
-        fun state(name: String): String = when (name) {
-            "NONE" -> NONE
-            "PULL_UP" -> PULL_UP
-            "FOLLOW" -> FOLLOW
-            "WAIT_ATTACK" -> WAIT_ATTACK
-            "CEILING_FOLLOW" -> CEILING_FOLLOW
-            "NEAR_FOLLOW" -> NEAR_FOLLOW
-            "PULL_OVER" -> PULL_OVER
-            else -> IDLE
-        }.getTranslatedName()
-    }
-
     object FeetTrap {
         val NO_BLOCK_FOUND: TranslateComponent = create("modules.feet trap", "no_block_found")
     }
@@ -512,6 +465,12 @@ object EpsilonTranslations {
         val PACKET_MINE_REQUIRED: TranslateComponent = create("modules.auto mine", "packet_mine_required")
         val PACKET_MINE_ENABLED: TranslateComponent = create("modules.auto mine", "packet_mine_enabled")
         val PACKET_MINE_DISABLED: TranslateComponent = create("modules.auto mine", "packet_mine_disabled")
+    }
+
+    object DeltaForceMelee {
+        val RESOURCE_FAILURE: TranslateComponent = create("modules.delta force melee", "runtime.resource-failure")
+        val RETRYING: TranslateComponent = create("modules.delta force melee", "runtime.retrying")
+        val DOWNLOADING: TranslateComponent = create("modules.delta force melee", "runtime.downloading")
     }
 
     object Via {

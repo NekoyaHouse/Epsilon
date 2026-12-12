@@ -25,7 +25,7 @@ import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.managers.AccountManager
-import com.github.epsilon.managers.ExecutorManager
+import com.github.epsilon.managers.AsyncManager
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.IMEPreeditOverlay
@@ -68,7 +68,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
     private var maxScroll: Float = 0.0f
     private var scrollVelocity: Float = 0.0f
 
-    private val searchField = UiTextField(32).leadingIcon(IconChars.SEARCH, 1.0f)
+    private val searchField = UiTextField(32).leadingIcon(IconChars.SEARCH, 11.7f)
     private val sortButton = AccountSortButton()
     private var sortMode = AccountSortMode.ADDED
     private var focusedIndex: Int = -1
@@ -262,13 +262,13 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
             scope,
             backBtn,
             IconChars.ARROW_BACK,
-            1.0f,
+            11.7f,
             MD3Theme.TEXT_PRIMARY,
             if (backHovered) 0.9f else 0.0f
         )
 
         val title = EpsilonTranslations.Gui.ACCOUNTS_TITLE.getTranslatedName()
-        val titleScale = 1.2f
+        val titleScale = 12.7f
         val titleHeight = textRenderer.getHeight(titleScale)
         scope.text(
             title, panelX + 50.0f, panelY + (HEADER_HEIGHT - titleHeight) / 2.0f,
@@ -277,7 +277,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
 
         val currentName = mc.user.name
         if (currentName.isNotBlank()) {
-            val scale = 0.6f
+            val scale = 6.4f
             val labelWidth = textRenderer.getWidth(currentName, scale)
             val labelY = panelY + (HEADER_HEIGHT - textRenderer.getHeight(scale)) / 2.0f
             scope.text(currentName, panelX + panelW - PAD - labelWidth, labelY, scale, MD3Theme.TEXT_MUTED)
@@ -302,7 +302,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
         }
         searchField.buildUi(
             scope.asUiScope(textRenderer), searchBounds, mouseX.toDouble(), mouseY.toDouble(), textRenderer,
-            EpsilonTranslations.Gui.ACCOUNTS_SEARCH_PLACEHOLDER.getTranslatedName(), 1.0f,
+            EpsilonTranslations.Gui.ACCOUNTS_SEARCH_PLACEHOLDER.getTranslatedName(), 10.6f,
         )
         sortButton.draw(scope, sortBounds, mouseX.toDouble(), mouseY.toDouble(), textRenderer, sortMode)
     }
@@ -367,16 +367,16 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
             EpsilonTranslations.Gui.ACCOUNTS_EMPTY.getTranslatedName()
         }
 
-        val glyphScale = 5.0f
+        val glyphScale = 58.3f
         val glyphWidth = textRenderer.getWidth(glyph, glyphScale, StaticFontLoader.ICONS)
         val glyphHeight = textRenderer.getHeight(glyphScale, StaticFontLoader.ICONS)
 
-        val msgScale = 1.25f
+        val msgScale = 13.3f
         val msgWidth = textRenderer.getWidth(message, msgScale)
         val msgHeight = textRenderer.getHeight(msgScale)
 
         val hint = if (filtered) null else EpsilonTranslations.Gui.ACCOUNTS_EMPTY_HINT.getTranslatedName()
-        val hintScale = 1.0f
+        val hintScale = 10.6f
         val hintHeight = if (hint == null) 0.0f else textRenderer.getHeight(hintScale)
         val hintGap = if (hint == null) 0.0f else 6.0f
 
@@ -427,7 +427,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
             val hovered = rect.contains(mouseX.toDouble(), mouseY.toDouble())
             scope.button(
                 x, addBarY, buttonWidth, buttonHeight, MD3Theme.CONTROL_RADIUS,
-                MD3Theme.SECONDARY_CONTAINER, labels[i], 0.8f, MD3Theme.ON_SECONDARY_CONTAINER,
+                MD3Theme.SECONDARY_CONTAINER, labels[i], 8.5f, MD3Theme.ON_SECONDARY_CONTAINER,
             )
             if (hovered) {
                 scope.roundRect(
@@ -444,7 +444,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
             if (viewport != null) {
                 drawCenteredText(
                     scope, EpsilonTranslations.Gui.ACCOUNTS_WAITING_MICROSOFT.getTranslatedName(),
-                    viewport, MD3Theme.TEXT_SECONDARY, 0.66f,
+                    viewport, MD3Theme.TEXT_SECONDARY, 7.0f,
                 )
             }
             drawFormButtons(scope, false)
@@ -454,7 +454,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
             if (viewport != null) {
                 drawCenteredText(
                     scope, EpsilonTranslations.Gui.ACCOUNTS_MICROSOFT_ERROR.getTranslatedName(),
-                    viewport, MD3Theme.ERROR, 0.66f,
+                    viewport, MD3Theme.ERROR, 7.0f,
                 )
             }
             drawFormButtons(scope, false)
@@ -468,7 +468,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
             else -> ""
         }
         val formTitle = EpsilonTranslations.Gui.ACCOUNTS_ADD.getTranslatedName() + " " + modeLabel
-        scope.text(formTitle, panelX + PAD, formTitleY, 0.95f, MD3Theme.TEXT_PRIMARY)
+        scope.text(formTitle, panelX + PAD, formTitleY, 10.1f, MD3Theme.TEXT_PRIMARY)
 
         val placeholder = when (addMode) {
             AddMode.CRACKED -> EpsilonTranslations.Gui.ACCOUNTS_NAME_PLACEHOLDER.getTranslatedName()
@@ -488,7 +488,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
                 mouseY.toDouble(),
                 textRenderer,
                 placeholder,
-                0.7f
+                7.4f
             )
         }
 
@@ -505,7 +505,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
         scope.asUiScope(textRenderer).Interaction("cancel", cancelBtn) { onClick { exitAddMode(); true } }
         scope.button(
             cancelBtn.x, cancelBtn.y, cancelBtn.width, cancelBtn.height, MD3Theme.CONTROL_RADIUS,
-            Color(0, 0, 0, 0), EpsilonTranslations.Gui.ACCOUNTS_CANCEL.getTranslatedName(), 0.6f, MD3Theme.TEXT_PRIMARY,
+            Color(0, 0, 0, 0), EpsilonTranslations.Gui.ACCOUNTS_CANCEL.getTranslatedName(), 6.4f, MD3Theme.TEXT_PRIMARY,
         )
         scope.outline(
             cancelBtn.x, cancelBtn.y, cancelBtn.width, cancelBtn.height,
@@ -520,7 +520,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
             val fg = if (canAdd) MD3Theme.ON_PRIMARY else MD3Theme.withAlpha(MD3Theme.ON_PRIMARY, 100)
             scope.button(
                 addBtn.x, addBtn.y, addBtn.width, addBtn.height, MD3Theme.CONTROL_RADIUS, bg,
-                EpsilonTranslations.Gui.ACCOUNTS_ADD.getTranslatedName(), 0.6f, fg,
+                EpsilonTranslations.Gui.ACCOUNTS_ADD.getTranslatedName(), 6.4f, fg,
             )
         }
     }
@@ -674,7 +674,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
     private fun login(account: Account<*>) {
         if (!authenticating.compareAndSet(null, account)) return
 
-        ExecutorManager.execute {
+        AsyncManager.execute {
             try {
                 if (account.fetchInfo() && account.login() && account.type != AccountType.Cracked) {
                     account.cache.loadHead()
@@ -733,7 +733,7 @@ object AccountsScreen : Screen(Component.literal("Accounts")) {
     private fun addAccount(account: Account<*>) {
         if (AccountManager.exists(account) || !authenticating.compareAndSet(null, account)) return
 
-        ExecutorManager.execute {
+        AsyncManager.execute {
             try {
                 if (!account.fetchInfo()) return@execute
                 AccountManager.add(account)

@@ -2,9 +2,9 @@ package com.github.epsilon.modules.impl.render
 
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
+import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.kernel.gameplay.entity.ProjectileSimulator
-import com.github.epsilon.kernel.gameplay.inventory.EnchantmentLookup
+import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.SettingGroup
@@ -98,12 +98,12 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
                 if (charged == null || charged.isEmpty) continue
 
                 val firework = charged.contains(Items.FIREWORK_ROCKET)
-                val piercing = if (firework) 0 else EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.PIERCING)
-                renderCrossbowPath(targetPlayer, partialTick, firework, piercing, 0.0)
+                val piercing = if (firework) 0 else EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.PIERCING)
+                renderCrossbowPath(event.renderer, targetPlayer, partialTick, firework, piercing, 0.0)
 
-                if (EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.MULTISHOT) > 0) {
-                    renderCrossbowPath(targetPlayer, partialTick, firework, piercing, MULTISHOT_OFFSET)
-                    renderCrossbowPath(targetPlayer, partialTick, firework, piercing, -MULTISHOT_OFFSET)
+                if (EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.MULTISHOT) > 0) {
+                    renderCrossbowPath(event.renderer, targetPlayer, partialTick, firework, piercing, MULTISHOT_OFFSET)
+                    renderCrossbowPath(event.renderer, targetPlayer, partialTick, firework, piercing, -MULTISHOT_OFFSET)
                 }
                 continue
             }
@@ -111,6 +111,7 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
             val simulator = ProjectileSimulator(level)
             if (!simulator.configureHeld(targetPlayer, stack, 0.0, partialTick, 0)) continue
             renderPath(
+                event.renderer,
                 calculate(
                     simulator,
                     if (targetPlayer === mc.player) ignoreFirstTicks else 0,
@@ -126,12 +127,13 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
                 if (entity is ThrownTrident && entity.noPhysics) continue
                 val simulator = ProjectileSimulator(level)
                 if (!simulator.configureFired(entity)) continue
-                renderPath(calculate(simulator, 0, entity.getPosition(partialTick)))
+                renderPath(event.renderer, calculate(simulator, 0, entity.getPosition(partialTick)))
             }
         }
     }
 
     private fun renderCrossbowPath(
+        renderer: Renderer3D,
         player: Player,
         partialTick: Float,
         firework: Boolean,
@@ -141,7 +143,7 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
         val level = mc.level ?: return
         val simulator = ProjectileSimulator(level)
         simulator.configureCrossbow(player, firework, angle, partialTick, piercing)
-        renderPath(calculate(simulator, if (player === mc.player) ignoreFirstTicks else 0, null))
+        renderPath(renderer, calculate(simulator, if (player === mc.player) ignoreFirstTicks else 0, null))
     }
 
     private fun calculate(simulator: ProjectileSimulator, ignoredTicks: Int, renderedStart: Vec3?): Path {
@@ -170,18 +172,16 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
         return Path(points, start, blockHit, entityHits)
     }
 
-    private fun renderPath(path: Path) {
+    private fun renderPath(renderer: Renderer3D, path: Path) {
         val width = lineWidth.toFloat()
-
         for (i in path.start + 1 until path.points.size) {
             val from = path.points[i - 1]
             val to = path.points[i]
-            Render3DScheduler.addLine(from, to, lineColor, width)
+            renderer.line(from, to, lineColor, width)
             if (positionBoxes) {
                 val size = positionBoxSize
                 val box = AABB(to.x - size, to.y - size, to.z - size, to.x + size, to.y + size, to.z + size)
-                Render3DScheduler.addFilledBox(box, positionFillColor)
-                Render3DScheduler.addOutlineBox(box, positionOutlineColor, minOf(width, 1.5F))
+                renderer.box(box, positionFillColor, positionOutlineColor, minOf(width, 1.5f))
             }
         }
 
@@ -210,20 +210,16 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
                 )
             }
 
-            if (impactFill) {
-                Render3DScheduler.addFilledSide(box, impactFillColor.rgb, direction)
-            }
-            if (impactOutline) {
-                Render3DScheduler.addSideOutline(box, impactOutlineColor.rgb, width, direction)
-            }
+            if (impactFill) renderer.boxSideFilled(box, direction, impactFillColor.rgb)
+            if (impactOutline) renderer.boxSideOutline(box, direction, impactOutlineColor.rgb, width)
         }
 
         for (entity in path.entityHits) {
             val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
             val offset = entity.getPosition(partialTick).subtract(entity.position())
             val box = entity.boundingBox.move(offset)
-            if (impactFill) Render3DScheduler.addFilledBox(box, impactFillColor)
-            if (impactOutline) Render3DScheduler.addOutlineBox(box, impactOutlineColor, width)
+            if (impactFill) renderer.boxSides(box, impactFillColor)
+            if (impactOutline) renderer.boxLines(box, impactOutlineColor, width)
         }
     }
 

@@ -75,25 +75,38 @@ class RegistryListSetting<T : Any>(
 
     private val filterRef: Predicate<T> = filter ?: registryType.defaultFilter()
 
+    @Volatile
+    private var lookupSet: Set<T> = emptySet()
+
     init {
-        initializeValue(normalize(defaultValue))
+        val initial = normalize(defaultValue)
+        lookupSet = if (initial.isEmpty()) emptySet() else HashSet(initial)
+        initializeValue(initial)
     }
 
     override var value: List<T>
         get() = super.value
         set(newValue) {
-            writeValue(normalize(newValue))
+            val normalized = normalize(newValue)
+            lookupSet = if (normalized.isEmpty()) emptySet() else HashSet(normalized)
+            writeValue(normalized)
         }
 
     override fun setValueSilently(newValue: List<T>) {
-        writeValueSilently(normalize(newValue))
+        val normalized = normalize(newValue)
+        lookupSet = if (normalized.isEmpty()) emptySet() else HashSet(normalized)
+        writeValueSilently(normalized)
     }
 
     override fun reset() {
         value = ArrayList(defaultValue)
     }
 
-    fun contains(entry: T): Boolean = value.contains(entry)
+    fun contains(entry: T): Boolean {
+        val current = value
+        if (current.isEmpty()) return false
+        return lookupSet.contains(entry)
+    }
 
     fun add(entry: T?) {
         if (!canUse(entry) || value.contains(entry)) return

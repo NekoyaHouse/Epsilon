@@ -1,15 +1,15 @@
 package com.github.epsilon.modules.impl.render
 
-import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.interfaces.WalkAnimationStateAccessor
 import com.github.epsilon.kernel.client.ChatUtils
+import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.kernel.render.RenderUtils
 import com.github.epsilon.kernel.render.SkeletonRenderer
 import com.github.epsilon.kernel.render.WireframeEntityRenderer
 import com.github.epsilon.kernel.render.WorldToScreen
@@ -17,7 +17,6 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.google.common.collect.Maps
 import com.mojang.authlib.GameProfile
-import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.RemotePlayer
 import net.minecraft.network.chat.Component
@@ -41,6 +40,7 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
     private val renderMode by enumSetting("Render Mode", RenderMode.Model)
     private val sideColor by colorSetting("Side Color", Color(255, 255, 255, 25))
     private val lineColor by colorSetting("Line Color", Color(255, 255, 255, 127))
+    private val lineWidth by doubleSetting("Line Width", 2.0, 1.0..3.0, 0.5)
 
     private val playerCache: MutableMap<UUID, Player> = Maps.newConcurrentMap()
     private val logoutCache: MutableMap<UUID, LogoutPlayer> = Maps.newConcurrentMap()
@@ -51,15 +51,13 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
             logoutCache.clear()
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             val packet = event.packet
             if (packet is ClientboundPlayerInfoUpdatePacket) {
                 if (packet.actions().contains(Action.ADD_PLAYER)) {
                     for (entry in packet.entries()) {
-                        val player = logoutCache[entry.profileId()]
-                        if (player == null) continue
-                        if (ignoreBots && !mc.connection!!.onlinePlayerIds.contains(player.uuid))
-                            continue
+                        val player = logoutCache[entry.profileId()] ?: continue
+                        if (ignoreBots && !mc.connection!!.onlinePlayerIds.contains(player.uuid)) continue
                         if (notifications) {
                             ChatUtils.sendMessage(
                                 player.name.string + " logged back at  X: " + player.x.toInt() +
@@ -74,8 +72,7 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
 
             if (packet is ClientboundPlayerInfoRemovePacket) {
                 for (uuid in packet.profileIds()) {
-                    val player = playerCache[uuid]
-                    if (player == null) continue
+                    val player = playerCache[uuid] ?: continue
                     if (ignoreBots && !mc.connection!!.onlinePlayerIds.contains(player.uuid))
                         continue
                     if (notifications) {
@@ -97,33 +94,26 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
             }
         }
 
-        handler<Render3DEvent> { event ->
+        safeEventHandler<Render3DEvent> { event ->
             when (renderMode) {
                 RenderMode.Model -> {
-                    var batching = false
                     for (logoutPlayer in logoutCache.values) {
-                        if (!batching) {
-                            WireframeEntityRenderer.beginBatch(event.poseStack)
-                            batching = true
-                        }
-                        logoutPlayer.render(event.poseStack)
-                    }
-
-                    if (batching) {
-                        WireframeEntityRenderer.endBatch()
+                        if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
+                        logoutPlayer.render(event)
                     }
                 }
 
                 RenderMode.Skeleton -> {
                     for (logoutPlayer in logoutCache.values) {
-                        SkeletonRenderer.render(logoutPlayer, lineColor, 2.0f)
+                        if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
+                        SkeletonRenderer.render(event.renderer, logoutPlayer, lineColor, lineWidth.toFloat())
                     }
                 }
 
                 RenderMode.Box -> {
                     for (logoutPlayer in logoutCache.values) {
-                        Render3DScheduler.addFilledBox(logoutPlayer.boundingBox, sideColor)
-                        Render3DScheduler.addOutlineBox(logoutPlayer.boundingBox, lineColor)
+                        if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
+                        event.renderer.box(logoutPlayer.boundingBox, sideColor, lineColor, lineWidth.toFloat())
                     }
                 }
             }
@@ -146,16 +136,17 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
                 )
                 val projectedAnchor = WorldToScreen.calcWorld2Screen(anchor) ?: continue
 
-                val textScale = WorldToScreen.calcScale(anchor) * 0.4f
-                val padding = 2.0f * textScale
+                val layoutScale = WorldToScreen.calcScale(anchor) * 0.4f
+                val fontSize = layoutScale * 10.6f
+                val padding = 2.0f * layoutScale
                 val text = logoutPlayer.name.string + " " +
                         String.format(
                             Locale.ROOT, "%.1f",
                             logoutPlayer.health + logoutPlayer.absorptionAmount
                         ) + " X: " + logoutPlayer.x.toInt() + " Z: " + logoutPlayer.z.toInt()
 
-                val textWidth = metrics.getWidth(text, textScale)
-                val textHeight = metrics.getHeight(textScale)
+                val textWidth = metrics.getWidth(text, fontSize)
+                val textHeight = metrics.getHeight(fontSize)
                 val boxWidth = textWidth + padding * 2.0f
                 val boxHeight = textHeight + padding * 2.0f
                 if (!projectedAnchor.x.isFinite() || !projectedAnchor.y.isFinite()) {
@@ -164,14 +155,14 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
 
                 val centerX = projectedAnchor.x
                 val boxX = centerX - boxWidth * 0.5f
-                val boxY = projectedAnchor.y - boxHeight - 2.0f * textScale
+                val boxY = projectedAnchor.y - boxHeight - 2.0f * layoutScale
 
                 if (boxX + boxWidth < 0.0f || boxY + boxHeight < 0.0f || boxX > screenWidth || boxY > screenHeight) {
                     continue
                 }
 
                 backgrounds.addRect(boxX, boxY, boxWidth, boxHeight, Color(0, 0, 0, 153))
-                labels.addText(text, boxX + padding, boxY + padding, textScale, Color.WHITE)
+                labels.addText(text, boxX + padding, boxY + padding, fontSize, Color.WHITE)
             }
         }
     }
@@ -209,15 +200,20 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
             swing = player.currentSwing
         }
 
-        fun render(poseStack: PoseStack) {
+        context(nn: NonNullContext)
+        fun render(event: Render3DEvent) {
             val tickDelta =
                 if (level.tickRateManager().isFrozen()) 1.0f
                 else mc.deltaTracker.getGameTimeDeltaPartialTick(true)
-            (walkAnimation as WalkAnimationStateAccessor).`epsilon$freeze`(walkPosition, walkSpeed, tickDelta)
+            (walkAnimation as WalkAnimationStateAccessor).freeze(walkPosition, walkSpeed, tickDelta)
 
             WireframeEntityRenderer.render(
-                poseStack, this, 1.0,
-                sideColor, lineColor, 2.0f
+                event,
+                entity = this,
+                scale = 1.0,
+                sideColor = sideColor,
+                lineColor = lineColor,
+                lineWidth = lineWidth.toFloat()
             )
         }
 

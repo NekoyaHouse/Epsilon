@@ -76,11 +76,6 @@ public class MixinHud {
         if (NoRender.INSTANCE.noPortalOverlay()) ci.cancel();
     }
 
-    @Inject(method = "extractVignette", at = @At("HEAD"), cancellable = true)
-    private void epsilon$extractVignette(CallbackInfo ci) {
-        if (NoRender.INSTANCE.noVignette()) ci.cancel();
-    }
-
     @Inject(method = "displayScoreboardSidebar", at = @At("HEAD"), cancellable = true)
     private void epsilon$displayScoreboardSidebar(CallbackInfo ci) {
         if (NoRender.INSTANCE.noScoreboard()) ci.cancel();

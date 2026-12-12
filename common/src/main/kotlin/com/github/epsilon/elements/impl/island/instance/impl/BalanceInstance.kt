@@ -72,7 +72,7 @@ class BalanceInstance(
 
         private const val PADDING = 6f
         private const val BAR_HEIGHT = 4f
-        private const val TEXT_SCALE = 1.0f
+        private const val TEXT_SCALE = 10.6f
         private const val GAP = 5f
         private const val TITLE = "Timer Balance"
 

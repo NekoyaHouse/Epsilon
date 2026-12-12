@@ -5,7 +5,6 @@ import com.github.epsilon.events.impl.GameLeftEvent;
 import com.github.epsilon.events.impl.RespawnEvent;
 import com.github.epsilon.kernel.jvm.NonNullContext;
 import com.github.epsilon.modules.impl.player.NoRotate;
-import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly;
 import com.github.epsilon.modules.impl.render.SneakTweak;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
@@ -88,16 +87,9 @@ public abstract class MixinClientPacketListener extends ClientCommonPacketListen
             Entity entity = minecraft.level.getEntity(packet.id());
             if (entity != null && !filteredItems.isEmpty()) {
                 entity.getEntityData().assignValues(filteredItems);
-                ElytraFly.INSTANCE.afterEntityData(packet.id());
             }
             ci.cancel();
         }
-    }
-
-    // Runs on the client thread, after vanilla applied the server's glide flag.
-    @Inject(method = "handleSetEntityData", at = @At("TAIL"))
-    private void epsilon$afterFlightMetadata(ClientboundSetEntityDataPacket packet, CallbackInfo ci) {
-        ElytraFly.INSTANCE.afterEntityData(packet.id());
     }
 
     @Inject(method = "handleMovePlayer", at = @At("HEAD"))

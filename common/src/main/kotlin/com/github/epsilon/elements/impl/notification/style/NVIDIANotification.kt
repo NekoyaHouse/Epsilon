@@ -62,7 +62,7 @@ class NVIDIANotification(private val owner: Notifications) {
      */
     fun draw(scope: UiScope, metrics: TextRenderer, previewNotification: Notification?) {
         val scale = owner.getScale()
-        val textScale = owner.getFontScale() * scale
+        val textFontSize = owner.getFontScale() * 10.6f * scale
         val anchorWidth = boxWidth * scale
         val toastHeight = boxHeight * scale
         val spacing = toastHeight + ENTRY_GAP * scale
@@ -93,7 +93,7 @@ class NVIDIANotification(private val owner: Notifications) {
         for (entry in entries) {
             renderNotification(
                 scope, metrics, entry.notification, entry.frame, 0.0f, currentY,
-                anchorWidth, anchorWidth, toastHeight, scale, textScale, bgAlpha
+                anchorWidth, anchorWidth, toastHeight, scale, textFontSize, bgAlpha
             )
             currentY += entry.frame.occupiedHeight
         }
@@ -230,7 +230,7 @@ class NVIDIANotification(private val owner: Notifications) {
         val hasSubtitle = notification.subTitle.isNotEmpty()
         val fittedScale = getFittedTextScale(metrics, notification, boxWidth, scale, desiredTextScale)
         val subtitleScale = fittedScale * SUBTITLE_SCALE
-        val lineGap = LINE_GAP * fittedScale + subtitleYOffset.toFloat() * scale
+        val lineGap = LINE_GAP_RATIO * fittedScale + subtitleYOffset.toFloat() * scale
         val titleHeight = metrics.getHeight(fittedScale)
         val subtitleHeight = if (hasSubtitle) metrics.getHeight(subtitleScale) else 0.0f
         val contentHeight = titleHeight + subtitleHeight + (if (hasSubtitle) lineGap else 0.0f)
@@ -259,7 +259,7 @@ class NVIDIANotification(private val owner: Notifications) {
             metrics.getWidth(notification.subTitle, desiredTextScale * SUBTITLE_SCALE)
         )
         val availableWidth = maxOf(1.0f, boxWidth - (TEXT_PADDING * 2.0f + ACCENT_BAR_WIDTH) * scale)
-        return maxOf(0.35f, desiredTextScale * (if (maxWidth > availableWidth) availableWidth / maxWidth else 1.0f))
+        return maxOf(3.7f, desiredTextScale * (if (maxWidth > availableWidth) availableWidth / maxWidth else 1.0f))
     }
 
     private fun textExceedsBox(
@@ -280,7 +280,7 @@ class NVIDIANotification(private val owner: Notifications) {
         val titleHeight = metrics.getHeight(fittedScale)
         if (notification.subTitle.isEmpty()) return maxWidth > availableWidth || titleHeight > boxHeight
         val subtitleHeight = metrics.getHeight(subtitleScale)
-        val lineGap = LINE_GAP * fittedScale + subtitleYOffset.toFloat() * scale
+        val lineGap = LINE_GAP_RATIO * fittedScale + subtitleYOffset.toFloat() * scale
         val contentHeight = titleHeight + lineGap + subtitleHeight
         return maxWidth > availableWidth || (boxHeight - contentHeight) * 0.5f < 0.0f ||
                 (boxHeight - contentHeight) * 0.5f + contentHeight > boxHeight
@@ -295,7 +295,7 @@ class NVIDIANotification(private val owner: Notifications) {
         private const val ACCENT_BAR_WIDTH = 2.4f
         private const val TEXT_PADDING = 6.0f
         private const val ENTRY_GAP = 3.0f
-        private const val LINE_GAP = 1.8f
+        private const val LINE_GAP_RATIO = 1.8f / 10.6061f
         private const val SUBTITLE_SCALE = 0.92f
 
     }

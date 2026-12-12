@@ -14,7 +14,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.MouseButtonEvent
 import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
-private const val CHIP_TEXT_SCALE = 0.60f
+private const val CHIP_FONT_SIZE = 6.4f
 private const val CHIP_HORIZONTAL_PADDING = 8.0f
 private const val CHIP_TRAILING_SLOT = 10.0f
 private const val CHIP_MAX_WIDTH = 96.0f
@@ -40,7 +40,7 @@ class EnumSettingRow(private val enumSetting: EnumSetting<*>) : SettingRow<EnumS
      * 枚举 chip 的绝对矩形，供弹窗定位使用。
      */
     fun getChipBounds(metrics: UiTextMetrics, bounds: UiRect): UiRect = PanelElements.measureAssistChipBounds(
-        metrics, bounds, enumSetting.translatedValue, CHIP_TEXT_SCALE, CHIP_HORIZONTAL_PADDING, CHIP_TRAILING_SLOT,
+        metrics, bounds, enumSetting.translatedValue, CHIP_FONT_SIZE, CHIP_HORIZONTAL_PADDING, CHIP_TRAILING_SLOT,
         CHIP_MAX_WIDTH
     )
 
@@ -55,27 +55,27 @@ class EnumSettingRow(private val enumSetting: EnumSetting<*>) : SettingRow<EnumS
 fun UiScope.EnumSettingRow(row: EnumSettingRow, hoverProgress: Float) {
     val setting = row.getSetting()
     val supported = setting.isCurrentValueSupported()
-    val labelScale = 0.68f
-    val labelY = (height - metrics.textHeight(labelScale)) / 2.0f
+    val labelFontSize = 7.2f
+    val labelY = (height - metrics.textHeight(labelFontSize)) / 2.0f
 
     RowSurface(hoverProgress)
     Text(
-        setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelScale,
+        setting.displayName, MD3Theme.ROW_CONTENT_INSET, labelY, labelFontSize,
         if (supported) MD3Theme.TEXT_PRIMARY else MD3Theme.TEXT_MUTED
     )
     val chipBounds = PanelElements.measureLocalAssistChipBounds(
         metrics, width, height, setting.translatedValue,
-        CHIP_TEXT_SCALE, CHIP_HORIZONTAL_PADDING, CHIP_TRAILING_SLOT, CHIP_MAX_WIDTH
+        CHIP_FONT_SIZE, CHIP_HORIZONTAL_PADDING, CHIP_TRAILING_SLOT, CHIP_MAX_WIDTH
     )
     if (supported) {
         Chip(
-            chipBounds, setting.translatedValue, CHIP_TEXT_SCALE,
-            MD3Theme.SECONDARY_CONTAINER, MD3Theme.ON_SECONDARY_CONTAINER, null, 0.58f, null
+            chipBounds, setting.translatedValue, CHIP_FONT_SIZE,
+            MD3Theme.SECONDARY_CONTAINER, MD3Theme.ON_SECONDARY_CONTAINER, null, 0.0f, null
         )
     } else {
         Chip(
-            chipBounds, setting.translatedValue, CHIP_TEXT_SCALE,
-            MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_HIGHEST, 255), MD3Theme.TEXT_MUTED, null, 0.58f, null
+            chipBounds, setting.translatedValue, CHIP_FONT_SIZE,
+            MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_HIGHEST, 255), MD3Theme.TEXT_MUTED, null, 0.0f, null
         )
         PlatformOnlyChip(chipBounds)
     }

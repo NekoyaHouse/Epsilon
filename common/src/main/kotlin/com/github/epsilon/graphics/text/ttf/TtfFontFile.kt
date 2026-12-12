@@ -28,7 +28,7 @@ private const val FALLBACK_PADDING = 16
 
 class TtfFontFile private constructor(
     private val fontData: ByteBuffer,
-    totalHeight: Int,
+    val atlasEmSize: Float,
     private val padding: Int,
     debugName: String
 ) {
@@ -36,11 +36,21 @@ class TtfFontFile private constructor(
     private val fontInfo: STBTTFontinfo = STBTTFontinfo.create()
     private var destroyed = false
 
+    /** 1 em = 1 逻辑像素时的 FUnit -> 逻辑像素缩放系数，等价于 Skia/Skija 的 1 / unitsPerEm。 */
+    val emScale: Float
+
+    /** MSDF 图集采样分辨率下的 FUnit -> 图集像素缩放系数，等价于 atlasEmSize / unitsPerEm。 */
     val scale: Float
 
-    val pixelAscent: Int
+    /** 归一化到 1 em（fontSize = 1f）的垂直度量，乘以 fontSize 即得到与 Skija 一致的逻辑像素高度。 */
+    val ascentEm: Float
+    val descentEm: Float
+    val lineGapEm: Float
+    val fontHeightEm: Float
 
-    val fontHeight: Int
+    /** 图集像素空间下的 ascent 与行高，供缺字占位框与原版字体替换按图集像素换算。 */
+    val pixelAscent: Float
+    val fontHeight: Float
 
     init {
         if (!STBTruetype.stbtt_InitFont(fontInfo, fontData)) {
@@ -48,10 +58,17 @@ class TtfFontFile private constructor(
             throw IllegalStateException("STB TrueType failed to load ttf font: $debugName")
         }
 
-        scale = STBTruetype.stbtt_ScaleForPixelHeight(fontInfo, (totalHeight - padding * 2).toFloat())
+        require(atlasEmSize.isFinite() && atlasEmSize > 0.0f) {
+            "atlasEmSize must be positive and finite: $atlasEmSize"
+        }
 
-        var pixelAscentValue = 0
-        var fontHeightValue = 0
+        emScale = STBTruetype.stbtt_ScaleForMappingEmToPixels(fontInfo, 1.0f)
+        scale = emScale * atlasEmSize
+
+        var ascentEmValue = 0.0f
+        var descentEmValue = 0.0f
+        var lineGapEmValue = 0.0f
+        var fontHeightEmValue = 0.0f
         val stack = MemoryStack.stackPush()
         try {
             val ascentBuf = stack.callocInt(1)
@@ -63,23 +80,27 @@ class TtfFontFile private constructor(
             val descent = descentBuf.get()
             val lineGap = lineGapBuf.get()
 
-            pixelAscentValue = (ascent * scale).toInt()
-            fontHeightValue = ((ascent - descent + lineGap) * scale).toInt()
+            ascentEmValue = ascent * emScale
+            descentEmValue = -descent * emScale
+            lineGapEmValue = lineGap * emScale
+            fontHeightEmValue = (ascent - descent + lineGap) * emScale
         } finally {
             stack.close()
         }
 
-        pixelAscent = pixelAscentValue
-        fontHeight = fontHeightValue
-
-//        this.fontHeight = totalHeight - padding * 2;
+        ascentEm = ascentEmValue
+        descentEm = descentEmValue
+        lineGapEm = lineGapEmValue
+        fontHeightEm = fontHeightEmValue
+        pixelAscent = ascentEm * atlasEmSize
+        fontHeight = fontHeightEm * atlasEmSize
     }
 
-    constructor(ttfFile: Identifier, totalHeight: Int, padding: Int) :
-            this(ResourceLocationUtils.loadResource(ttfFile), totalHeight, padding, ttfFile.toString())
+    constructor(ttfFile: Identifier, atlasEmSize: Float, padding: Int) :
+            this(ResourceLocationUtils.loadResource(ttfFile), atlasEmSize, padding, ttfFile.toString())
 
-    constructor(ttfFile: Path, totalHeight: Int, padding: Int) :
-            this(loadFontFile(ttfFile), totalHeight, padding, ttfFile.toString())
+    constructor(ttfFile: Path, atlasEmSize: Float, padding: Int) :
+            this(loadFontFile(ttfFile), atlasEmSize, padding, ttfFile.toString())
 
     @Synchronized
     fun generateGlyph(ch: Char): TtfGlyph {
@@ -101,7 +122,7 @@ class TtfFontFile private constructor(
             val advance = stack.callocInt(1)
             val lsb = stack.callocInt(1)
             STBTruetype.stbtt_GetGlyphHMetrics(fontInfo, glyphIndex, advance, lsb)
-            val glyphAdvance = (advance[0] * scale).toInt()
+            val glyphAdvance = advance[0] * scale
             // 空格等无轮廓字形只保留步进，不创建空的 atlas 单元。
             if (x1[0] <= x0[0] || y1[0] <= y0[0]) {
                 return TtfGlyph(null, null, 0, 0, 0, 0, glyphAdvance)
@@ -160,7 +181,7 @@ class TtfFontFile private constructor(
      * 尺寸由字体 ascent 推导。轮廓交给与普通字形相同的 MSDF 生成器，特效覆盖率单独保存。
      */
     fun generateFallbackGlyph(): TtfGlyph {
-        val ascent = maxOf(pixelAscent, 1)
+        val ascent = maxOf(pixelAscent.roundToInt(), 1)
         val boxHeight = maxOf(3, (ascent * FALLBACK_HEIGHT_RATIO).roundToInt())
         val boxWidth = maxOf(3, (boxHeight * FALLBACK_WIDTH_RATIO).roundToInt())
         // 笔画不能太细（缩放后会消失），也不能填满方框（环会退化成实心块）。
@@ -196,16 +217,24 @@ class TtfFontFile private constructor(
         }
 
         // advance 只作兜底：TtfFontLoader 对外会换成目标字符自身的步进宽度。
-        return TtfGlyph(msdfPixels, alphaPixels, bitmapWidth, bitmapHeight, xOffset, yOffset, boxWidth + stroke)
+        return TtfGlyph(
+            msdfPixels,
+            alphaPixels,
+            bitmapWidth,
+            bitmapHeight,
+            xOffset,
+            yOffset,
+            (boxWidth + stroke).toFloat()
+        )
     }
 
     @Synchronized
-    fun getAdvance(ch: Char): Int {
+    fun getAdvance(ch: Char): Float {
         return getAdvance(ch.code)
     }
 
     @Synchronized
-    fun getAdvance(codepoint: Int): Int {
+    fun getAdvance(codepoint: Int): Float {
         check(!destroyed) { "TTF font has been destroyed" }
         val glyphIndex = STBTruetype.stbtt_FindGlyphIndex(fontInfo, codepoint)
 
@@ -214,7 +243,7 @@ class TtfFontFile private constructor(
             val advance = stack.callocInt(1)
             val lsb = stack.callocInt(1)
             STBTruetype.stbtt_GetGlyphHMetrics(fontInfo, glyphIndex, advance, lsb)
-            return (advance.get() * scale).toInt()
+            return advance.get() * scale
         } finally {
             stack.close()
         }
@@ -224,7 +253,7 @@ class TtfFontFile private constructor(
     fun getVisualHeight(sample: String?): Float {
         check(!destroyed) { "TTF font has been destroyed" }
         if (sample.isNullOrEmpty()) {
-            return fontHeight.toFloat()
+            return fontHeightEm
         }
 
         val stack = MemoryStack.stackPush()
@@ -258,7 +287,7 @@ class TtfFontFile private constructor(
                 maxY = maxOf(maxY, y1.get(0))
             }
 
-            return if (maxY > minY) (maxY - minY).toFloat() else fontHeight.toFloat()
+            return if (maxY > minY) (maxY - minY) / atlasEmSize else fontHeightEm
         } finally {
             stack.close()
         }

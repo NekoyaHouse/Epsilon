@@ -15,7 +15,6 @@ import com.github.epsilon.modules.impl.render.FreeCamera;
 import com.github.epsilon.modules.impl.render.HandView;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.client.FramerateLimiter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -70,24 +69,6 @@ public abstract class MixinMinecraft {
     private void onPreTick(CallbackInfo info) {
         NonNullContext.update();
         new ClientTickEvent.Pre().post();
-    }
-
-    @Inject(method = "runTick", at = @At("HEAD"))
-    private void onClientLoop(boolean advanceGameTime, CallbackInfo ci) {
-        new ClientLoopEvent().post();
-    }
-
-    /**
-     * 扎啤方块人
-     * RenderPearl 在 Windows 最小化场景下的渲染会有问题，导致 crash
-     */
-    @Inject(method = "renderFrame", at = @At("HEAD"), cancellable = true)
-    private void skipMinimizedFrame(boolean advanceGameTime, CallbackInfo ci) {
-        Minecraft minecraft = (Minecraft) (Object) this;
-        if (minecraft.getWindow().isIconified()) {
-            FramerateLimiter.limitDisplayFPS(minecraft.getFramerateLimitTracker().getFramerateLimit());
-            ci.cancel();
-        }
     }
 
     @Inject(method = "tick", at = @At("TAIL"))

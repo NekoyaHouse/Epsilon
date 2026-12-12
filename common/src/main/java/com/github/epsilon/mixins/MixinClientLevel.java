@@ -9,6 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -20,22 +21,17 @@ import static com.github.epsilon.kernel.MinecraftWrapper.mc;
 @Mixin(ClientLevel.class)
 public abstract class MixinClientLevel {
 
-    @Inject(method = "tickEntities", at = @At("HEAD"))
-    private void onTickEntities(CallbackInfo ci) {
-        new ClientEntityEvent.TickPre((ClientLevel) (Object) this).post();
-    }
+    @Shadow
+    public abstract Entity getEntity(int id);
 
     @Inject(method = "addEntity", at = @At("TAIL"))
     private void onEntityAdded(Entity entity, CallbackInfo ci) {
-        ClientLevel level = (ClientLevel) (Object) this;
-        if (level.getEntity(entity.getId()) == entity) {
-            new ClientEntityEvent.Added(level, entity).post();
-        }
+        if (entity != null) new ClientEntityEvent.Added(entity).post();
     }
 
     @Inject(method = "removeEntity", at = @At("TAIL"))
     private void onEntityRemoved(int id, Entity.RemovalReason reason, CallbackInfo ci) {
-        new ClientEntityEvent.Removed((ClientLevel) (Object) this, id).post();
+        if (getEntity(id) != null) new ClientEntityEvent.Removed(getEntity(id)).post();
     }
 
     @Redirect(method = "tickNonPassenger", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;tick()V"))
@@ -50,6 +46,11 @@ public abstract class MixinClientLevel {
     @Inject(method = {"addDestroyBlockEffect", "addBreakingBlockEffects"}, at = @At("HEAD"), cancellable = true)
     private void epsilon$hideBlockParticles(CallbackInfo ci) {
         if (NoRender.INSTANCE.noParticle(ParticleTypes.BLOCK)) ci.cancel();
+    }
+
+    @Inject(method = "trackExplosionEffects", at = @At("HEAD"), cancellable = true)
+    private void epsilon$hideExplosionEffects(CallbackInfo ci) {
+        if (NoRender.INSTANCE.noExplosionParticles()) ci.cancel();
     }
 
     @ModifyArg(method = "animateTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;doAnimateTick(IIIILnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos$MutableBlockPos;)V"), index = 5)

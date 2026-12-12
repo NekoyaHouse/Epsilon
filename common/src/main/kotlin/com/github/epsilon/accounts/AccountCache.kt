@@ -2,7 +2,7 @@ package com.github.epsilon.accounts
 
 import com.github.epsilon.graphics.PlayerHeadTexture
 import com.github.epsilon.kernel.MinecraftWrapper.mc
-import com.github.epsilon.managers.ExecutorManager
+import com.github.epsilon.managers.AsyncManager
 import com.github.epsilon.managers.SkinManager
 import com.google.gson.JsonObject
 import com.mojang.util.UndashedUuid
@@ -36,7 +36,7 @@ class AccountCache {
 
         loadingHead = true
 
-        ExecutorManager.execute {
+        AsyncManager.execute {
             val head = SkinManager.fetchHead(UndashedUuid.fromStringLenient(uuid))
             mc.execute {
                 if (head != null) headTexture = PlayerHeadTexture(head)

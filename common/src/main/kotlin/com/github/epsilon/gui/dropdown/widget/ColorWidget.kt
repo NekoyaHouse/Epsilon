@@ -571,7 +571,7 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
         private const val CHANNEL_BOX_HEIGHT = 12.0f
         private const val CHANNEL_TRACK_HEIGHT = 4.0f
         private const val CHANNEL_GAP = 2.0f
-        private const val CHANNEL_TEXT_SCALE = 0.44f
+        private const val CHANNEL_TEXT_SCALE = 4.7f
         private const val PICKER_HEIGHT = 48.0f
         private const val HUE_HEIGHT = 6.0f
         private const val PICKER_TO_HUE_GAP = 3.0f

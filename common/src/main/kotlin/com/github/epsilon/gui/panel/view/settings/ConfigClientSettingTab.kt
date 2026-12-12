@@ -153,13 +153,13 @@ class ConfigClientSettingTab(
                 }
 
                 if (configs.isEmpty()) {
-                    val hintScale = 0.58f
+                    val hintFontSize = 6.2f
                     val hint = EpsilonTranslations.Gui.CONFIG_EMPTY.getTranslatedName()
-                    val hintWidth = metrics.textWidth(hint, hintScale)
+                    val hintWidth = metrics.textWidth(hint, hintFontSize)
                     val hintX = (listViewport.width - hintWidth) / 2.0f
                     val hintY = state.getConfigScroll() + listViewport.height / 2.0f -
-                            metrics.textHeight(hintScale) / 2.0f
-                    Text(hint, hintX, hintY, hintScale, MD3Theme.TEXT_MUTED)
+                            metrics.textHeight(hintFontSize) / 2.0f
+                    Text(hint, hintX, hintY, hintFontSize, MD3Theme.TEXT_MUTED)
                 }
             }
         }
@@ -290,14 +290,14 @@ class ConfigClientSettingTab(
                 button.bounds.height / 2.0f, MD3Theme.lerp(baseColor, hoverColor, hover * 0.35f)
             )
 
-            val labelScale = 0.56f
-            val labelWidth = metrics.textWidth(button.label, labelScale)
-            val labelHeight = metrics.textHeight(labelScale)
+            val labelFontSize = 5.9f
+            val labelWidth = metrics.textWidth(button.label, labelFontSize)
+            val labelHeight = metrics.textHeight(labelFontSize)
             Text(
                 button.label,
                 (button.bounds.width - labelWidth) / 2.0f,
                 (button.bounds.height - labelHeight) / 2.0f,
-                labelScale,
+                labelFontSize,
                 textColor
             )
         }
@@ -315,12 +315,12 @@ class ConfigClientSettingTab(
             0.0f, 0.0f, rowBounds.width, rowBounds.height, MD3Theme.CARD_RADIUS.toFloat(), rowColor
         )
 
-        val nameScale = 0.66f
-        val subScale = 0.52f
+        val nameFontSize = 7.0f
+        val subFontSize = 5.5f
         val textX = MD3Theme.ROW_CONTENT_INSET + 1.0f
         val nameY = 7.0f
         Text(
-            trimToWidth(configName, nameScale, rowBounds.width - 72.0f, metrics), textX, nameY, nameScale,
+            trimToWidth(configName, nameFontSize, rowBounds.width - 72.0f, metrics), textX, nameY, nameFontSize,
             if (active) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY
         )
 
@@ -330,12 +330,12 @@ class ConfigClientSettingTab(
             EpsilonTranslations.Gui.CONFIG_SWITCH_HINT.getTranslatedName()
         }
         val subtitleColor = if (active) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_MUTED
-        Text(subtitle, textX, nameY + 12.0f, subScale, subtitleColor)
+        Text(subtitle, textX, nameY + 12.0f, subFontSize, subtitleColor)
 
         if (active) {
             val chipText = EpsilonTranslations.Gui.CONFIG_CURRENT.getTranslatedName()
-            val chipScale = 0.48f
-            val chipWidth = metrics.textWidth(chipText, chipScale) + 10.0f
+            val chipFontSize = 5.1f
+            val chipWidth = metrics.textWidth(chipText, chipFontSize) + 10.0f
             val chipHeight = 14.0f
             val localDeleteBounds = deleteBounds.relativeTo(rowBounds)
             val chipX = localDeleteBounds.x - chipWidth - 6.0f
@@ -343,9 +343,9 @@ class ConfigClientSettingTab(
             RoundRect(chipX, chipY, chipWidth, chipHeight, chipHeight / 2.0f, MD3Theme.PRIMARY)
             Text(
                 chipText,
-                chipX + (chipWidth - metrics.textWidth(chipText, chipScale)) / 2.0f,
-                chipY + (chipHeight - metrics.textHeight(chipScale)) / 2.0f,
-                chipScale,
+                chipX + (chipWidth - metrics.textWidth(chipText, chipFontSize)) / 2.0f,
+                chipY + (chipHeight - metrics.textHeight(chipFontSize)) / 2.0f,
+                chipFontSize,
                 MD3Theme.ON_PRIMARY
             )
         }
@@ -358,13 +358,13 @@ class ConfigClientSettingTab(
                 MD3Theme.withAlpha(MD3Theme.ERROR, 0), MD3Theme.withAlpha(MD3Theme.ERROR, 32), deleteHover
             )
         )
-        val removeScale = 0.50f
+        val removeFontSize = 5.3f
         val removeIcon = "✕"
         Text(
             removeIcon,
-            localDeleteBounds.x + (localDeleteBounds.width - metrics.textWidth(removeIcon, removeScale)) / 2.0f,
-            localDeleteBounds.y + (localDeleteBounds.height - metrics.textHeight(removeScale)) / 2.0f,
-            removeScale,
+            localDeleteBounds.x + (localDeleteBounds.width - metrics.textWidth(removeIcon, removeFontSize)) / 2.0f,
+            localDeleteBounds.y + (localDeleteBounds.height - metrics.textHeight(removeFontSize)) / 2.0f,
+            removeFontSize,
             MD3Theme.lerp(MD3Theme.TEXT_MUTED, MD3Theme.ERROR, deleteHover)
         )
     }
@@ -497,7 +497,7 @@ class ConfigClientSettingTab(
                 popupBounds,
                 EpsilonTranslations.Gui.CONFIG_DELETE_CONFIRM_TITLE.getTranslatedName(),
                 EpsilonTranslations.Gui.CONFIG_DELETE_CONFIRM_MESSAGE.getTranslatedName(),
-                trimToWidth(configName, 0.60f, popupWidth - 24.0f, measureTextRenderer.asUiTextMetrics()),
+                trimToWidth(configName, 6.4f, popupWidth - 24.0f, measureTextRenderer.asUiTextMetrics()),
                 EpsilonTranslations.Gui.CONFIG_DELETE_CONFIRM_CONFIRM.getTranslatedName(),
                 EpsilonTranslations.Gui.CONFIG_DELETE_CONFIRM_CANCEL.getTranslatedName()
             ) { tryDeleteConfig(configName) }
@@ -516,7 +516,7 @@ class ConfigClientSettingTab(
                 popupHost.getCenteredBounds(popupWidth, popupHeight),
                 supplierOf { EpsilonTranslations.Gui.CONFIG_ERROR_TITLE.getTranslatedName() },
                 actionMessageSupplier,
-                trimToWidth(detail, 0.52f, popupWidth - 24.0f, measureTextRenderer.asUiTextMetrics()),
+                trimToWidth(detail, 5.5f, popupWidth - 24.0f, measureTextRenderer.asUiTextMetrics()),
                 supplierOf { EpsilonTranslations.Gui.CONFIG_ERROR_OK.getTranslatedName() }
             )
         )
@@ -535,7 +535,7 @@ class ConfigClientSettingTab(
                 popupHost.getCenteredBounds(popupWidth, popupHeight),
                 EpsilonTranslations.Gui.CONFIG_EXPORT_SUCCESS_TITLE.getTranslatedName(),
                 EpsilonTranslations.Gui.CONFIG_EXPORT_SUCCESS_MESSAGE.getTranslatedName(),
-                trimToWidth(detail, 0.52f, popupWidth - 24.0f, measureTextRenderer.asUiTextMetrics()),
+                trimToWidth(detail, 5.5f, popupWidth - 24.0f, measureTextRenderer.asUiTextMetrics()),
                 EpsilonTranslations.Gui.CONFIG_ERROR_OK.getTranslatedName()
             )
         )
@@ -661,7 +661,7 @@ class ConfigClientSettingTab(
         private const val FIELD_HEIGHT = 28.0f
         private const val BUTTON_HEIGHT = 26.0f
         private const val SECTION_GAP = 6.0f
-        private const val FIELD_SCALE = 0.78f
+        private const val FIELD_SCALE = 8.3f
         private const val MAX_INPUT_LENGTH = 200
 
     }

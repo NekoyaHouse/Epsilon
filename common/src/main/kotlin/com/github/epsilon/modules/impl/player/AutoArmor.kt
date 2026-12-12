@@ -1,24 +1,23 @@
 package com.github.epsilon.modules.impl.player
 
-import com.github.epsilon.modules.impl.movement.elytraflylite.ElytraFlyLite
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.PlayerTickEvent
+import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.panel.PanelScreen
 import com.github.epsilon.gui.troll.TrollGuiScreen
-import com.github.epsilon.kernel.gameplay.inventory.ContainerClicks.click
-import com.github.epsilon.kernel.gameplay.inventory.EnchantmentLookup
+import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
+import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
+import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.combat.AutoMend
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket
+import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.ai.attributes.Attributes
@@ -28,7 +27,7 @@ import net.minecraft.world.item.enchantment.Enchantments
 import net.minecraft.world.item.equipment.Equippable
 import kotlin.math.ceil
 
-object AutoArmor : Module("Auto Armor", Category.PLAYER, modulePriority = 500) {
+object AutoArmor : Module("Auto Armor", Category.PLAYER) {
 
     private enum class ElytraPriority {
         None,
@@ -64,78 +63,78 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER, modulePriority = 500) {
     )
 
     init {
-        safeEventHandler<PlayerTickEvent.Pre> {
-            InteractionManager.recordInteractions {
-                // Let Auto Mend keep repaired pieces unequipped while it works on the remaining armor.
-                if (AutoMend.isManagingArmor) return@recordInteractions
+        safeEventHandler<ClientTickEvent.Pre> {
+            val screen = mc.gui.screen()
+            if (screen != null &&
+                pauseInventory &&
+                screen !is ChatScreen &&
+                screen !is PanelScreen &&
+                screen !is DropdownScreen &&
+                screen !is TrollGuiScreen &&
+                screen !is HudEditorScreen
+            ) {
+                return@safeEventHandler
+            }
 
-                val screen = mc.gui.screen()
-                if (screen != null &&
-                    pauseInventory &&
-                    screen !is ChatScreen &&
-                    screen !is PanelScreen &&
-                    screen !is DropdownScreen &&
-                    screen !is TrollGuiScreen &&
-                    screen !is HudEditorScreen
-                ) {
-                    return@recordInteractions
-                }
+            if (tickDelay-- > 0) return@safeEventHandler
 
-                if (tickDelay-- > 0) return@recordInteractions
+            armorList.forEach { with(it) { reset() } }
 
-                armorList.forEach { with(it) { reset() } }
+            for (slot in 0 until 36) {
+                val stack = player.inventory.getItem(slot)
+                val protection = getProtection(stack)
+                if (protection <= 0) continue
 
-                for (slot in 0 until 36) {
-                    val stack = player.inventory.getItem(slot)
-                    val protection = getProtection(stack)
-                    if (protection <= 0) continue
+                val equipmentSlot = getEquipmentSlot(stack) ?: continue
 
-                    val equipmentSlot = getEquipmentSlot(stack) ?: continue
-
-                    for (armorData in armorList) {
-                        if (armorData.equipmentSlot == equipmentSlot &&
-                            protection > armorData.prevProtection &&
-                            protection > armorData.newProtection
-                        ) {
-                            armorData.newSlot = slot
-                            armorData.newProtection = protection
-                        }
+                for (armorData in armorList) {
+                    if (armorData.equipmentSlot == equipmentSlot &&
+                        protection > armorData.prevProtection &&
+                        protection > armorData.newProtection
+                    ) {
+                        armorData.newSlot = slot
+                        armorData.newProtection = protection
                     }
                 }
+            }
 
-                for (armorPiece in armorList) {
-                    val slot = armorPiece.newSlot
-                    if (slot == -1) continue
+            for (armorPiece in armorList) {
+                val slot = armorPiece.newSlot
+                if (slot == -1) continue
 
-                    if ((armorPiece.prevProtection == -1 || !oldVersion) && slot < 9) {
-                        switch(slot) { use() }
-                    } else {
-                        if (player.isMoving && noMove) return@recordInteractions
+                if ((armorPiece.prevProtection == -1 || !oldVersion) && slot < 9) {
+                    InvUtils.swap(slot, true)
+                    try {
+                        gameMode.useItem(player, InteractionHand.MAIN_HAND)
+                    } finally {
+                        InvUtils.swapBack()
+                    }
+                } else {
+                    if (player.isMoving && noMove) return@safeEventHandler
 
-                        val inventorySlot = if (slot < 9) 36 + slot else slot
-                        val armorSlot = 8 - armorPiece.equipmentSlot.index
+                    val inventorySlot = if (slot < 9) 36 + slot else slot
+                    val armorSlot = 8 - armorPiece.equipmentSlot.index
 
-                        if (strict) {
-                            sendPacket(
-                                ServerboundPlayerCommandPacket(
-                                    player,
-                                    ServerboundPlayerCommandPacket.Action.STOP_SPRINTING
-                                )
+                    if (strict) {
+                        connection.send(
+                            ServerboundPlayerCommandPacket(
+                                player,
+                                ServerboundPlayerCommandPacket.Action.STOP_SPRINTING
                             )
-                        }
-
-                        click(inventorySlot)
-                        click(armorSlot)
-                        if (armorPiece.prevProtection != -1) {
-                            click(inventorySlot)
-                        }
-
-                        sendPacket(ServerboundContainerClosePacket(player.inventoryMenu.containerId))
+                        )
                     }
 
-                    tickDelay = delay
-                    return@recordInteractions
+                    ClickSlotUtils.click(inventorySlot)
+                    ClickSlotUtils.click(armorSlot)
+                    if (armorPiece.prevProtection != -1) {
+                        ClickSlotUtils.click(inventorySlot)
+                    }
+
+                    connection.send(ServerboundContainerClosePacket(player.inventoryMenu.containerId))
                 }
+
+                tickDelay = delay
+                return@safeEventHandler
             }
         }
     }
@@ -165,8 +164,8 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER, modulePriority = 500) {
             if (!LivingEntity.canGlideUsing(stack, slot)) return 0
 
             val elytraFlyActive = elytraPriority == ElytraPriority.ElytraPlus &&
-                    (ElytraFly.isEnabled && !ElytraFly.isArmorMode ||
-                        ElytraFlyLite.let { it.isEnabled && !it.isArmorMode })
+                    ElytraFly.isEnabled &&
+                    !ElytraFly.isArmorMode
             val preserveEquippedElytra = elytraPriority == ElytraPriority.Ignore &&
                     player.getItemBySlot(EquipmentSlot.CHEST).`is`(Items.ELYTRA)
 
@@ -213,13 +212,13 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER, modulePriority = 500) {
             }
         }
 
-        enchantmentScore += EnchantmentLookup.getEnchantmentLevel(stack, Enchantments.PROTECTION) * protectionMultiplier
-        enchantmentScore += EnchantmentLookup.getEnchantmentLevel(
+        enchantmentScore += EnchantmentUtils.getEnchantmentLevel(stack, Enchantments.PROTECTION) * protectionMultiplier
+        enchantmentScore += EnchantmentUtils.getEnchantmentLevel(
             stack,
             Enchantments.BLAST_PROTECTION
         ) * blastMultiplier
 
-        if (ignoreCurse && EnchantmentLookup.hasEnchantment(stack, Enchantments.BINDING_CURSE)) {
+        if (ignoreCurse && EnchantmentUtils.hasEnchantment(stack, Enchantments.BINDING_CURSE)) {
             return -999
         }
 

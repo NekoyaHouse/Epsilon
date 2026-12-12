@@ -1,6 +1,6 @@
 package com.github.epsilon.assets.i18n
 
-import com.github.epsilon.graphics.schedulers.render2d.Render2DResources
+import com.github.epsilon.graphics.schedulers.Render2DResources
 import net.minecraft.server.packs.resources.PreparableReloadListener
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor

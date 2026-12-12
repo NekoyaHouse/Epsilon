@@ -5,22 +5,21 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.graphics.immediate.LuminImmediateRenderer
+import com.github.epsilon.graphics.render3d.MeshBuilder
+import com.github.epsilon.graphics.render3d.MeshRenderer
+import com.github.epsilon.graphics.render3d.Render3DPipelines
 import com.github.epsilon.kernel.math.MathUtils
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import com.mojang.renderpearl.api.pipeline.*
 import net.minecraft.client.Camera
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.core.BlockPos
 import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.Vec3
-import org.joml.Matrix4f
 import java.awt.Color
 import kotlin.math.sqrt
 
@@ -53,13 +52,7 @@ object HitParticles : Module("Hit Particles", Category.RENDER) {
     private val scale by doubleSetting("Scale", 3.0, 1.0..10.0, 0.1)
 
     private val particles: MutableList<Particle> = ArrayList()
-
-    private val HIT_PARTICLE_PIPELINE: RenderPipeline = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation("pipeline/epsilon_hit_particles")
-        .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))
-        .withDepthStencilState(DepthStencilState(CompareOp.ALWAYS_PASS, false))
-        .withCull(false)
-        .build()
+    private val mesh: MeshBuilder by lazy { MeshBuilder(Render3DPipelines.WORLD_TEXTURED_ADDITIVE) }
 
     init {
         onDisable {
@@ -93,13 +86,16 @@ object HitParticles : Module("Hit Particles", Category.RENDER) {
         handler<Render3DEvent> { event ->
             if (particles.isEmpty()) return@handler
 
-            val renderer = LuminImmediateRenderer.beginPosTexColorQuads(HIT_PARTICLE_PIPELINE, mode.texture)
-
+            mesh.begin(worldSpace = false)
             for (particle in particles) {
-                particle.renderTexture(event.poseStack, renderer)
+                particle.renderTexture(event.poseStack, mesh)
             }
 
-            renderer.end()
+            MeshRenderer.begin()
+                .pipeline(Render3DPipelines.WORLD_TEXTURED_ADDITIVE)
+                .mesh(mesh)
+                .texture("u_Texture", mode.texture)
+                .end()
         }
     }
 
@@ -175,7 +171,7 @@ object HitParticles : Module("Hit Particles", Category.RENDER) {
             return System.currentTimeMillis() - spawnTime > lifeTime * 1000L
         }
 
-        fun renderTexture(poseStack: PoseStack, renderer: LuminImmediateRenderer.PosTexColorQuads) {
+        fun renderTexture(poseStack: PoseStack, mesh: MeshBuilder) {
             val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
             val particleScale = 0.07f
             val size = scale.toFloat()
@@ -189,13 +185,15 @@ object HitParticles : Module("Hit Particles", Category.RENDER) {
             poseStack.rotateDegrees(Axis.ZP, nextRotation())
             poseStack.translate(-size / 2.0f, -size / 2.0f, -size / 2.0f)
 
-            val matrix: Matrix4f = poseStack.last().pose()
+            val matrix = poseStack.last().pose()
             val argb = particleColor.rgb
 
-            renderer.vertex(matrix, 0.0f, size, 0.0f, 0f, 1f, argb)
-            renderer.vertex(matrix, size, size, 0.0f, 1f, 1f, argb)
-            renderer.vertex(matrix, size, 0.0f, 0.0f, 1f, 0f, argb)
-            renderer.vertex(matrix, 0.0f, 0.0f, 0.0f, 0f, 0f, argb)
+            mesh.quad(
+                mesh.vec3(matrix, 0.0f, size, 0.0f).vec2(0f, 1f).color(argb).next(),
+                mesh.vec3(matrix, size, size, 0.0f).vec2(1f, 1f).color(argb).next(),
+                mesh.vec3(matrix, size, 0.0f, 0.0f).vec2(1f, 0f).color(argb).next(),
+                mesh.vec3(matrix, 0.0f, 0.0f, 0.0f).vec2(0f, 0f).color(argb).next(),
+            )
 
             poseStack.popPose()
         }

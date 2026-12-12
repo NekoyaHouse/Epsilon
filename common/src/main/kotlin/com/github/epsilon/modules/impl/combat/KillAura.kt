@@ -1,14 +1,12 @@
 package com.github.epsilon.modules.impl.combat
 
-import com.github.epsilon.managers.CombatManager
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isEating
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
-import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils.raycast
+import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -19,7 +17,7 @@ import com.github.epsilon.kernel.render.effect.DeobfESP
 import com.github.epsilon.kernel.render.effect.DeobfESP.render
 import com.github.epsilon.kernel.render.effect.DeobfESP.retainRisingEffects
 import com.github.epsilon.kernel.render.effect.FireflyESP
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.managers.target.TargetManager
 import com.github.epsilon.managers.target.TargetRequest
@@ -39,8 +37,7 @@ import net.minecraft.world.phys.HitResult
 import java.awt.Color
 import kotlin.math.abs
 
-@CombatManager.CombatModule
-object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
+object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     private enum class Mode {
         OnePointEight,
@@ -217,7 +214,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
     private var attacks = 0
     private var lastAttackTime = 0L
 
-    private val switchTimer = TimerUtils()
+    private val switchTimer = TickTimer()
 
     init {
         onDisable {
@@ -273,8 +270,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
                 TargetMode.Single -> targetIndex = 0
 
                 TargetMode.Switch -> {
-                    if (switchTimer.passedMillise(switchDelay.toLong())) {
-                        switchTimer.reset()
+                    if (switchTimer.tickAndReset(switchDelay)) {
                         if (++targetIndex >= targets!!.size) {
                             targetIndex = 0
                         }
@@ -313,7 +309,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
             if (rotate) {
                 val calculate = RotationUtils.calculate(currentTarget, true, aimRange)
 
-                if (!ignoreWalls && raycast(calculate, aimRange)?.type == HitResult.Type.BLOCK) {
+                if (!ignoreWalls && RaycastUtils.raycast(calculate, aimRange)?.type == HitResult.Type.BLOCK) {
                     return@safeEventHandler
                 }
 
@@ -324,7 +320,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
                         calculate,
                         rotationSpeed.toDouble(),
                         { rotation ->
-                            val hit = raycast(rotation, 3.0)
+                            val hit = RaycastUtils.raycast(rotation, 3.0)
                             hit is EntityHitResult && hit.entity === currentTarget
                         },
                         rotationPriority,
@@ -337,8 +333,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
                     attackEntity
                 ) && velocity.attackQueue <= 0
             ) {
-                val connection = mc.connection
-                val localPlayerInfo = connection?.getPlayerInfo(player.uuid)
+                val localPlayerInfo = connection.getPlayerInfo(player.uuid)
                 val latencyTicks = localPlayerInfo?.latency?.div(50) ?: 0
                 if (attackEntity.hurtTime <= latencyTicks + 1 || (player.hurtTime >= 6 && !Velocity.isEnabled) || Criticals.fallTicks == 2) {
                     when (mode) {
@@ -361,19 +356,17 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
         }
 
         safeEventHandler<PlayerTickEvent.Pre> {
-            InteractionManager.recordInteractions {
-                while (attacks > 0) {
-                    attacks--
-                    if (pauseOnEat && isEating() || NoSlowdown.isWorking()) return@recordInteractions
+            while (attacks > 0) {
+                attacks--
+                if (pauseOnEat && PlayerUtils.isEating() || NoSlowdown.isWorking()) return@safeEventHandler
 
-                    val entity = getAttackEntity() ?: return@recordInteractions
+                val entity = getAttackEntity() ?: return@safeEventHandler
 
-                    attack(entity)
+                gameMode.attack(player, entity)
 
-                    if (espMode == ESPMode.Deobf) DeobfESP.markHit(entity)
+                if (espMode == ESPMode.Deobf) DeobfESP.markHit(entity)
 
-                    SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
-                }
+                SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
             }
         }
 
@@ -403,9 +396,9 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
 
             val stack = event.poseStack
 
-            AntiAlias.render {
-                when (espMode) {
-                    ESPMode.CaptureMark -> {
+            when (espMode) {
+                ESPMode.CaptureMark -> {
+                    AntiAlias.render {
                         CaptureMarkESP.render(
                             stack,
                             currentTarget,
@@ -416,18 +409,20 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
                             espColor2,
                         )
                     }
+                }
 
-                    ESPMode.Circle -> {
-                        CircleESP.render(
-                            stack,
-                            currentTarget,
-                            sideColor,
-                            lineColor,
-                            circleAlphaFactor.toFloat(),
-                        )
-                    }
+                ESPMode.Circle -> {
+                    CircleESP.render(
+                        event,
+                        currentTarget,
+                        sideColor,
+                        lineColor,
+                        circleAlphaFactor.toFloat(),
+                    )
+                }
 
-                    ESPMode.Firefly -> {
+                ESPMode.Firefly -> {
+                    AntiAlias.render {
                         FireflyESP.render(
                             stack,
                             currentTarget,
@@ -445,9 +440,9 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
                             fireflyRainbowBrightness,
                         )
                     }
-
-                    ESPMode.Deobf -> {}
                 }
+
+                ESPMode.Deobf -> {}
             }
         }
     }
@@ -455,8 +450,6 @@ object KillAura : Module("Kill Aura", Category.COMBAT, modulePriority = 50) {
     override fun getInfo(): String? {
         return target?.name?.string
     }
-
-    override fun isActive(): Boolean = isEnabled && target?.isAlive == true
 
     private fun NonNullContext.getAttackEntity(): Entity? {
         if (throughWalls) {

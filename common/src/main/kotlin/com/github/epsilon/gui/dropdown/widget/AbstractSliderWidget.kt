@@ -327,7 +327,7 @@ abstract class AbstractSliderWidget<S : Setting<T>, T : Number>(
     }
 
     companion object {
-        protected const val VALUE_TEXT_SCALE = 0.46f
+        protected const val VALUE_TEXT_SCALE = 4.9f
         protected const val VALUE_TEXT_Y_OFFSET = 3.0f
         protected const val EDITOR_Y_OFFSET = 5.0f
     }

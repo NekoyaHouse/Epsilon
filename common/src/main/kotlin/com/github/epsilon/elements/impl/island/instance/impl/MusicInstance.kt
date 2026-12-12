@@ -158,14 +158,14 @@ class MusicInstance(
                 fade(Color(67, 125, 122))
             )
             val renderer = textRendererSupplier.get()
-            val iconScale = 1.35f
-            val iconWidth = renderer.getWidth(IconChars.ALBUM, iconScale, StaticFontLoader.ICONS)
-            val iconHeight = renderer.getHeight(iconScale, StaticFontLoader.ICONS)
+            val iconFontSize = 15.8f
+            val iconWidth = renderer.getWidth(IconChars.ALBUM, iconFontSize, StaticFontLoader.ICONS)
+            val iconHeight = renderer.getHeight(iconFontSize, StaticFontLoader.ICONS)
             scope.Text(
                 IconChars.ALBUM,
                 PADDING + (COVER_SIZE - iconWidth) * 0.5f,
                 PADDING + (COVER_SIZE - iconHeight) * 0.5f,
-                iconScale,
+                iconFontSize,
                 fade(IslandPalette.TEXT_PRIMARY),
                 StaticFontLoader.ICONS
             )
@@ -264,10 +264,10 @@ class MusicInstance(
         const val COVER_GAP = 8f
         const val MIN_WIDTH = 216f
         const val MAX_WIDTH = 286f
-        const val TITLE_SCALE = 1f
-        const val ARTIST_SCALE = 0.78f
-        const val META_SCALE = 0.68f
-        const val ICON_SCALE = 0.78f
+        const val TITLE_SCALE = 10.6f
+        const val ARTIST_SCALE = 8.3f
+        const val META_SCALE = 7.2f
+        const val ICON_SCALE = 9.1f
         const val WAVE_WIDTH = 18f
         const val TITLE_STATUS_GAP = 8f
         const val MARQUEE_SPEED = 22f

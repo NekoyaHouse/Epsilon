@@ -35,7 +35,6 @@ dependencies {
     annotationProcessor(libs.mixinextras.common)
     compileOnly(libs.asm)
     compileOnly("org.bytedeco:javacv-platform:1.5.11")
-    // 共享 Kotlin 源码可用 kotlinx 库；运行时分发由 fabric/neoforge 的 jar-in-jar 声明负责。
     implementation(libs.kotlinx.coroutines.core)
 }
 
@@ -46,6 +45,8 @@ sourceSets.test {
 
 tasks.test {
     workingDir = layout.buildDirectory.get().asFile
+    // Knife downloader tests use JDK's built-in HTTP fixture server.
+    jvmArgs("--add-modules", "jdk.httpserver")
 }
 
 // MixinExtras 的注解处理器由 javac 执行；启用 kapt 后必须显式保留 javac 注解处理，否则会被关闭。

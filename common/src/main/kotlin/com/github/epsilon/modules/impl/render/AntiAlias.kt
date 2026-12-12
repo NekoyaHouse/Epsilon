@@ -25,34 +25,30 @@ object AntiAlias : Module("Anti Alias", Category.RENDER) {
 
     init {
         onDisable {
-            mc.execute { closeOffscreenTargets() }
+            mc.execute {
+                closeOffscreenTargets()
+            }
         }
 
         handler<AfterRender3DEvent> {
-            onAfterRender3D(it)
+            if (mode == Mode.FXAA) {
+                FXAAShader.renderMainTarget()
+            }
         }
 
         handler<GameLeftEvent> {
-            onGameLeft(it)
+            mc.execute {
+                closeOffscreenTargets()
+            }
         }
     }
 
-    fun render(drawAction: Runnable) {
+    fun render(needsDepth: Boolean = true, drawAction: Runnable) {
         if (isEnabled && mode == Mode.SSAA) {
-            OverlayAntiAlias.render(samples.scale, drawAction)
+            OverlayAntiAlias.render(samples.scale, needsDepth, drawAction)
         } else {
             drawAction.run()
         }
-    }
-
-    private fun onAfterRender3D(event: AfterRender3DEvent) {
-        if (mode == Mode.FXAA) {
-            FXAAShader.renderMainTarget()
-        }
-    }
-
-    private fun onGameLeft(event: GameLeftEvent) {
-        mc.execute { closeOffscreenTargets() }
     }
 
     private fun onModeChanged(newMode: Mode) {

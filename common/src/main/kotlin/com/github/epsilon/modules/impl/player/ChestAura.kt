@@ -1,16 +1,15 @@
 package com.github.epsilon.modules.impl.player
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.player.PlayerState.isEating
+import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -30,7 +29,7 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import kotlin.math.ceil
 
-object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
+object ChestAura : Module("Chest Aura", Category.PLAYER) {
 
     private val chests by boolSetting("Chests", true)
     private val furnaces by boolSetting("Furnaces", false)
@@ -48,7 +47,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
     private val turnSpeed by doubleSetting("Turn Speed", 180.0, 0.0..180.0, 0.1)
     private val disableInHypixelLobby by boolSetting("Disable In Hypixel Lobby", false)
 
-    private val timer = TimerUtils()
+    private val timer = TickTimer()
     private val clickedContainers: MutableSet<BlockPos> = HashSet()
     private val playerClickedContainers: MutableSet<BlockPos> = HashSet()
 
@@ -79,11 +78,11 @@ object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
                 timer.reset()
             }
 
-            if (shouldPause() || !timer.passedMillise(delay.toLong())) return@safeEventHandler
+            if (shouldPause() || !timer.tick(delay)) return@safeEventHandler
 
             if (hasNearbyPlayer()) {
                 if (mc.gui.screen() is AbstractContainerScreen<*>) {
-                    InteractionManager.recordInteractions { closeContainer() }
+                    player.closeContainer()
                 }
                 return@safeEventHandler
             }
@@ -93,20 +92,24 @@ object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
             val target = findTarget() ?: return@safeEventHandler
 
             val targetRotation = RotationUtils.calculate(player.eyePosition, target.hit.location)
-            InteractionManager.recordInteractions {
-                silentRotate(targetRotation, turnSpeed, RotationPriority.Lowest) { hitsTarget(it, target) }
-                val hit = raycastTarget(RotationManager.getRotation(), target.pos, target.throughWalls)
-                if (hit == null || hit.blockPos != target.pos) return@recordInteractions
+            RotationManager.setRotations(
+                targetRotation,
+                turnSpeed,
+                { rotation -> hitsTarget(rotation, target) },
+                RotationPriority.Lowest,
+            )
 
-                val result = place(hit)
-                if (!result.consumesAction()) return@recordInteractions
+            val hit = raycastTarget(RotationManager.getRotation(), target.pos, target.throughWalls)
+            if (hit == null || hit.blockPos != target.pos) return@safeEventHandler
 
-                playerClickedContainers.add(target.pos)
-                clickedContainers.add(target.pos)
-                opening = true
-                openingStartedAt = System.currentTimeMillis()
-                SwingMode.of(swing).interactSwing(InteractionHand.MAIN_HAND)
-            }
+            val result = gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit)
+            if (!result.consumesAction()) return@safeEventHandler
+
+            playerClickedContainers.add(target.pos)
+            clickedContainers.add(target.pos)
+            opening = true
+            openingStartedAt = System.currentTimeMillis()
+            SwingMode.of(swing).interactSwing(InteractionHand.MAIN_HAND)
         }
 
         safeEventHandler<PacketEvent.Send> { event ->
@@ -122,7 +125,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
             }
         }
 
-        safeEventHandler<PacketEvent.ReceiveMain> { event ->
+        safeEventHandler<PacketEvent.Receive> { event ->
             val packet = event.packet
             if (packet is ClientboundBlockEventPacket) {
                 markContainerOpened(packet.pos)
@@ -137,7 +140,7 @@ object ChestAura : Module("Chest Aura", Category.PLAYER, modulePriority = 20) {
     private fun NonNullContext.shouldPause(): Boolean {
         if (Scaffold.isEnabled) return true
         if (KillAura.isEnabled && KillAura.target != null) return true
-        if (pauseOnEat && isEating()) return true
+        if (pauseOnEat && PlayerUtils.isEating()) return true
         if (requireStealer && !Stealer.isEnabled) return true
         return disableInHypixelLobby && isInLobby()
     }

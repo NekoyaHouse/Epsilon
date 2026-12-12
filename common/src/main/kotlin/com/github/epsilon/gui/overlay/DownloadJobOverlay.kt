@@ -108,11 +108,14 @@ object DownloadJobOverlay : AutoCloseable {
         scene!!.LuminUIScene(cardBounds, UiLayer.CONTENT, key = "download", immediate = true) {
             Interaction(job) { onClick { AssetManager.openDownloadScreen(job.assets()); true } }
             val radius = MD3Theme.CARD_RADIUS.toFloat()
-            val percentWidth = metrics.textWidth(percent, 0.68f)
-            val currentPercentWidth = metrics.textWidth(currentPercent, 0.58f)
-            val countWidth = metrics.textWidth(count, 0.54f)
-            val detailsScale = fitScale(details, 0.54f, contentWidth - countWidth - 12.0f)
-            val detailsWidth = metrics.textWidth(details, detailsScale)
+            val titleFontSize = 7.2f
+            val resourceFontSize = 6.2f
+            val metaFontSize = 5.7f
+            val percentWidth = metrics.textWidth(percent, titleFontSize)
+            val currentPercentWidth = metrics.textWidth(currentPercent, resourceFontSize)
+            val countWidth = metrics.textWidth(count, metaFontSize)
+            val detailsFontSize = fitFontSize(details, metaFontSize, contentWidth - countWidth - 12.0f)
+            val detailsWidth = metrics.textWidth(details, detailsFontSize)
 
             Shadow(
                 0.0f, 0.0f, cardBounds.width, cardBounds.height, radius,
@@ -130,33 +133,36 @@ object DownloadJobOverlay : AutoCloseable {
                 title,
                 PADDING,
                 10.0f,
-                fitScale(title, 0.68f, contentWidth - percentWidth - 10.0f),
+                fitFontSize(title, titleFontSize, contentWidth - percentWidth - 10.0f),
                 MD3Theme.TEXT_PRIMARY
             )
-            Text(percent, cardBounds.width - PADDING - percentWidth, 10.0f, 0.68f, MD3Theme.PRIMARY)
+            Text(percent, cardBounds.width - PADDING - percentWidth, 10.0f, titleFontSize, MD3Theme.PRIMARY)
             RoundRect(PADDING, 31.0f, contentWidth, 4.0f, 2.0f, MD3Theme.SURFACE_CONTAINER_HIGHEST)
             if (progress > 0.0f) {
                 RoundRect(PADDING, 31.0f, contentWidth * progress, 4.0f, 2.0f, MD3Theme.PRIMARY)
             }
             Text(
-                resource, PADDING, 43.0f, fitScale(resource, 0.58f, contentWidth - currentPercentWidth - 10.0f),
+                resource,
+                PADDING,
+                43.0f,
+                fitFontSize(resource, resourceFontSize, contentWidth - currentPercentWidth - 10.0f),
                 MD3Theme.TEXT_SECONDARY
             )
             Text(
-                currentPercent, cardBounds.width - PADDING - currentPercentWidth, 43.0f, 0.58f,
+                currentPercent, cardBounds.width - PADDING - currentPercentWidth, 43.0f, resourceFontSize,
                 MD3Theme.TEXT_SECONDARY
             )
-            Text(count, PADDING, 63.0f, 0.54f, MD3Theme.TEXT_MUTED)
-            Text(details, cardBounds.width - PADDING - detailsWidth, 63.0f, detailsScale, MD3Theme.PRIMARY)
+            Text(count, PADDING, 63.0f, metaFontSize, MD3Theme.TEXT_MUTED)
+            Text(details, cardBounds.width - PADDING - detailsWidth, 63.0f, detailsFontSize, MD3Theme.PRIMARY)
         }
     }
 
-    private fun UiScope.fitScale(text: String, preferredScale: Float, maxWidth: Float): Float {
-        val textWidth = metrics.textWidth(text, preferredScale)
+    private fun UiScope.fitFontSize(text: String, preferredFontSize: Float, maxWidth: Float): Float {
+        val textWidth = metrics.textWidth(text, preferredFontSize)
         return if (textWidth > maxWidth && textWidth > 0.0f) {
-            preferredScale * maxOf(1.0f, maxWidth) / textWidth
+            preferredFontSize * maxOf(1.0f, maxWidth) / textWidth
         } else {
-            preferredScale
+            preferredFontSize
         }
     }
 

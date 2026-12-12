@@ -85,12 +85,6 @@ object ShaderManager {
     private var handTarget: RenderTarget? = null
     private var chestTarget: RenderTarget? = null
 
-    /**
-     * 模块自己的胸箱描边提交缓存。
-     *
-     * 26.3 的 `RenderSetup` 不再携带输出目标，描边提交必须自己准备 frame 并指定 RenderPass，
-     * 因此单独收集后再渲染进 `chestTarget`。
-     */
     private val chestOutlineStorage = SubmitNodeStorage()
     private val chestOutlineRenderTypes = Util.memoize<Identifier, RenderType> { texture ->
         RenderType.create(
@@ -127,14 +121,6 @@ object ShaderManager {
         renderPass("epsilon_shader_copy", shaderSwap!!, target, copyPipeline, null, false)
     }
 
-    /**
-     * 处理实体描边目标并混回主目标。
-     *
-     * 26.3 的实体描边在 `LevelRenderer` 内部提交，Shaders 启用时会取消原版后处理链，
-     * 因此需要在 LevelRenderer 渲染结束后自行处理描边目标并混回主目标。
-     *
-     * @param outlineTarget 实体描边目标
-     */
     fun processEntityOutlineTarget(outlineTarget: RenderTarget?) {
         if (!Shaders.isEnabled || outlineTarget == null) {
             return
@@ -188,20 +174,10 @@ object ShaderManager {
         return chestOutlineRenderTypes.apply(texture)
     }
 
-    /**
-     * 获取胸箱描边的提交目标。
-     *
-     * @return 模块持有的提交缓存
-     */
     fun chestOutlineCollector(): SubmitNodeCollector {
         return chestOutlineStorage
     }
 
-    /**
-     * 把已提交的手部描边渲染进 `handTarget`。
-     *
-     * @param frame 当前正在执行的手部渲染帧
-     */
     fun renderHandOutline(frame: FeatureRenderDispatcher.PreparedFrame) {
         if (!capturedHands || handTarget == null || handTarget!!.colorTextureView == null) {
             return

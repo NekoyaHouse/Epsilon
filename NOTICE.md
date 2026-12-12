@@ -6,13 +6,6 @@ Epsilon is licensed under the GNU General Public License v3.0. See
 This project contains code derived from or adapted from the following upstream
 projects.
 
-## msdfgen / msdfgen-java
-
-- Repositories are [Chlumsky/msdfgen](https://github.com/Chlumsky/msdfgen) and [slmpc/msdfgen-java](https://github.com/slmpc/msdfgen-java).
-- The MIT-licensed Java port generates RGB MSDF glyph atlases from STB_truetype outlines.
-- Fabric and NeoForge bundle msdfgen-java. Its license is in the bundled JAR and in
-  `assets/epsilon/licenses/msdfgen.txt`.
-
 ## LeavesHack
 
 - Repository: [MrBZBZ/LeavesHack](https://github.com/MrBZBZ/LeavesHack)

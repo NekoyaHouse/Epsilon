@@ -3,7 +3,7 @@ package com.github.epsilon.modules.impl.render
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.render2d.Render2DScheduler
+import com.github.epsilon.graphics.schedulers.Render2DScheduler
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.interfaces.ChatComponentAccessor
 import com.github.epsilon.kernel.render.animation.Animation
@@ -81,8 +81,7 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
         val chatScale = mc.options.chatScale().get().toFloat()
         val contentWidth = ChatComponent.getWidth(mc.options.chatWidth().get())
         val chatBottom = screenHeight - CHAT_BOTTOM_OFFSET
-        val visibility = (mc.gui.hud.chat as ChatComponentAccessor)
-            .`epsilon$getVisibility`(mc.gui.hud.guiTicks, focused)
+        val visibility = (mc.gui.hud.chat as ChatComponentAccessor).getVisibility(mc.gui.hud.guiTicks, focused)
         val hasQueue = mc.gui.chatListener().queueSize() > 0L
         val drawChatPanel = visibility.lineCount > 0 || hasQueue
 

@@ -29,15 +29,14 @@ object NoRender : Module("No Render", Category.RENDER) {
     private val worldGroup = settingGroup("World")
     private val entityGroup = settingGroup("Entity")
 
-    private val noPortalOverlay by boolSetting("Portal Overlay", false).group(overlayGroup)
+    private val noPortalOverlay by boolSetting("Portal Overlay", true).group(overlayGroup)
     private val noSpyglassOverlay by boolSetting("Spyglass Overlay", false).group(overlayGroup)
     private val noNausea by boolSetting("Nausea", false).group(overlayGroup)
     private val noPumpkinOverlay by boolSetting("Pumpkin Overlay", false).group(overlayGroup)
     private val noPowderedSnowOverlay by boolSetting("Powdered Snow Overlay", false).group(overlayGroup)
     private val noFireOverlay by boolSetting("Fire Overlay", false).group(overlayGroup)
     private val noLiquidOverlay by boolSetting("Liquid Overlay", false).group(overlayGroup)
-    private val noInWallOverlay by boolSetting("In Wall Overlay", false).group(overlayGroup)
-    private val noVignette by boolSetting("Vignette", false).group(overlayGroup)
+    private val noInWallOverlay by boolSetting("In Wall Overlay", true).group(overlayGroup)
     private val noGuiBackground by boolSetting("GUI Background", false).group(overlayGroup)
     private val noTotemAnimation by boolSetting("Totem Animation", false).group(overlayGroup)
     private val noEatParticles by boolSetting("Eating Particles", false).group(overlayGroup)
@@ -106,7 +105,7 @@ object NoRender : Module("No Render", Category.RENDER) {
             if (noCaveCulling) it.cancel()
         }
 
-        handler<PacketEvent.ReceiveNetty> {
+        handler<PacketEvent.Receive> {
             val packet = it.packet
             if (dropSpawnPacket && packet is ClientboundAddEntityPacket && packet.type in entities) it.cancel()
         }
@@ -127,8 +126,6 @@ object NoRender : Module("No Render", Category.RENDER) {
     fun noLiquidOverlay(): Boolean = isEnabled && noLiquidOverlay
 
     fun noInWallOverlay(): Boolean = isEnabled && noInWallOverlay
-
-    fun noVignette(): Boolean = isEnabled && noVignette
 
     fun noGuiBackground(): Boolean = isEnabled && noGuiBackground
 
@@ -201,8 +198,13 @@ object NoRender : Module("No Render", Category.RENDER) {
     fun getBannerRenderMode(): BannerRenderMode = if (isEnabled) bannerRender else BannerRenderMode.Everything
 
     fun noParticle(type: ParticleType<*>): Boolean =
-        isEnabled && (type in particles || noWeather && type == ParticleTypes.RAIN ||
+        isEnabled && (type in particles ||
+                noExplosionParticles() && (type == ParticleTypes.EXPLOSION || type == ParticleTypes.EXPLOSION_EMITTER) ||
+                noWeather && type == ParticleTypes.RAIN ||
                 noFireworkExplosions && type == ParticleTypes.FIREWORK)
+
+    fun noExplosionParticles(): Boolean =
+        isEnabled && (ParticleTypes.EXPLOSION in particles || ParticleTypes.EXPLOSION_EMITTER in particles)
 
     fun noBlockEntity(block: Block): Boolean = isEnabled && block in blockEntities
 

@@ -4,7 +4,7 @@ import com.github.epsilon.elements.impl.island.pattern.LCPattern
 import com.github.epsilon.elements.impl.island.pattern.impl.CheckPattern
 import com.github.epsilon.elements.impl.island.pattern.impl.DelayPattern
 import com.github.epsilon.gui.lib.UiScope
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import java.awt.Color
 
 /**
@@ -18,7 +18,7 @@ abstract class LandInstance(
     val priority: Int,
 ) {
 
-    private val timer = TimerUtils()
+    private val timer = TickTimer()
 
     var targetRadius: Float = 0f
     var targetWidth: Float = 0f
@@ -65,7 +65,7 @@ abstract class LandInstance(
     open fun checkPattern(): Boolean {
         return when (val current = pattern) {
             is CheckPattern -> current.supplier.get()
-            is DelayPattern -> timer.passedMillise(current.delay.toLong())
+            is DelayPattern -> timer.tick(current.delay)
             else -> false
         }
     }

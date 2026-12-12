@@ -1,20 +1,21 @@
 package com.github.epsilon.kernel.render.effect
 
-import com.github.epsilon.assets.resources.TextureStorage
-import com.github.epsilon.graphics.immediate.LuminImmediateRenderer
-import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.graphics.render3d.MeshBuilder
+import com.github.epsilon.graphics.render3d.MeshRenderer
+import com.github.epsilon.graphics.render3d.Render3DPipelines
+import com.github.epsilon.kernel.MinecraftWrapper.mc
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.ColorUtils
+import com.github.epsilon.kernel.render.animation.Easing
 import com.mojang.blaze3d.vertex.PoseStack
-import com.mojang.math.Axis
-import com.mojang.renderpearl.api.pipeline.*
 import net.minecraft.client.Camera
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.LivingEntity
-import org.joml.Matrix4f
 import java.awt.Color
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 object FireflyESP {
     enum class ColorMode {
@@ -23,38 +24,14 @@ object FireflyESP {
         Rainbow
     }
 
-    private val TARGET_ICON_NO_DEPTH_PIPELINE = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation("pipeline/epsilon_firefly_no_depth")
-        .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))
-        .withDepthStencilState(DepthStencilState(CompareOp.ALWAYS_PASS, false))
-        .withCull(false)
-        .build()
+    private const val STREAM_COUNT = 3
+    private const val STREAM_PHASE_RAD = (Math.PI * 2.0) / STREAM_COUNT
+    private const val DEG_TO_RAD = Math.PI / 180.0
 
-    private val TARGET_ICON_PIPELINE = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation("pipeline/epsilon_firefly")
-        .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))
-        .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-        .withCull(false)
-        .build()
+    private val trailMesh: MeshBuilder by lazy { MeshBuilder(Render3DPipelines.WORLD_FIREFLY_TRAIL) }
+    private val orbMesh: MeshBuilder by lazy { MeshBuilder(Render3DPipelines.WORLD_FIREFLY_ORB) }
 
-    /**
-     * 在目标周围渲染萤火轨迹 ESP。
-     *
-     * @param stack             渲染姿态栈
-     * @param target            目标实体
-     * @param espLength         轨迹长度
-     * @param factor            轨迹采样因子
-     * @param shaking           轨迹抖动幅度
-     * @param amplitude         轨迹振幅
-     * @param color             主颜色
-     * @param colorMode         颜色模式
-     * @param secondColor       第二种颜色
-     * @param colorMix          双色混合比例
-     * @param colorSpeed        颜色动画速度
-     * @param rainbowSpeed      彩虹颜色变化速度
-     * @param rainbowSaturation 彩虹颜色饱和度
-     * @param rainbowBrightness 彩虹颜色亮度
-     */
+    context(nn: NonNullContext)
     fun render(
         stack: PoseStack,
         target: LivingEntity,
@@ -69,76 +46,223 @@ object FireflyESP {
         colorSpeed: Double,
         rainbowSpeed: Double,
         rainbowSaturation: Double,
-        rainbowBrightness: Double,
+        rainbowBrightness: Double
     ) {
-        runSafe {
-            val canSee = player.hasLineOfSight(target)
+        val canSee = nn.player.hasLineOfSight(target)
 
-            val camera: Camera = mc.gameRenderer.mainCamera()
-            val tickDelta = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
+        val camera: Camera = mc.gameRenderer.mainCamera()
+        val cameraPos = camera.position()
+        val tickDelta = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
 
-            val tPosX = Mth.lerp(tickDelta.toDouble(), target.xOld, target.x) - camera.position().x
-            val tPosY = Mth.lerp(tickDelta.toDouble(), target.yOld, target.y) - camera.position().y
-            val tPosZ = Mth.lerp(tickDelta.toDouble(), target.zOld, target.z) - camera.position().z
-            val iAge = (target.tickCount - 1).toFloat() + tickDelta
+        val centerX = Mth.lerp(tickDelta.toDouble(), target.xOld, target.x) - cameraPos.x
+        val centerY = Mth.lerp(tickDelta.toDouble(), target.yOld, target.y) - cameraPos.y + target.bbHeight * 0.5
+        val centerZ = Mth.lerp(tickDelta.toDouble(), target.zOld, target.z) - cameraPos.z
+        val iAge = (target.tickCount - 1).toDouble() + tickDelta.toDouble()
 
-            val pipeline = if (canSee) TARGET_ICON_PIPELINE else TARGET_ICON_NO_DEPTH_PIPELINE
-            val renderer = LuminImmediateRenderer.beginPosTexColorQuads(pipeline, TextureStorage.FIREFLY)
+        val left = camera.leftVector()
+        val up = camera.upVector()
+        val rightX = -left.x().toDouble()
+        val rightY = -left.y().toDouble()
+        val rightZ = -left.z().toDouble()
+        val upX = up.x().toDouble()
+        val upY = up.y().toDouble()
+        val upZ = up.z().toDouble()
 
-            for (j in 0 until 3) {
-                for (i in 0..espLength) {
-                    val radians =
-                        Math.toRadians((((i.toFloat() / 1.5f + iAge) * factor + (j * 120)) % (factor * 360)).toDouble())
-                    val sinQuad = sin(Math.toRadians((iAge * 2.5f + i * (j + 1)).toDouble()) * amplitude) / shaking
+        val trailPipeline = if (canSee) {
+            Render3DPipelines.WORLD_FIREFLY_TRAIL_DEPTH
+        } else {
+            Render3DPipelines.WORLD_FIREFLY_TRAIL
+        }
+        val orbPipeline = if (canSee) {
+            Render3DPipelines.WORLD_FIREFLY_ORB_DEPTH
+        } else {
+            Render3DPipelines.WORLD_FIREFLY_ORB
+        }
 
-                    val offset = i.toFloat() / espLength.toFloat()
+        val trailSpanTicks = espLength.toDouble() / 1.5
+        val segments = (espLength * 3).coerceIn(48, 180)
+        val orbitRadius = target.bbWidth.toDouble() * 1.15
+        val angularSpeedH = factor.toDouble() * DEG_TO_RAD
+        val angularSpeedV = 2.5 * amplitude * DEG_TO_RAD
+        val verticalScale = 1.0 / shaking
 
-                    stack.pushPose()
-                    stack.translate(
-                        tPosX + cos(radians) * target.bbWidth,
-                        tPosY + target.bbHeight * 0.5 + sinQuad,
-                        tPosZ + sin(radians) * target.bbWidth
-                    )
-                    stack.rotateDegrees(Axis.YP, -camera.yRot())
-                    stack.rotateDegrees(Axis.XP, camera.xRot())
+        val ageF = iAge.toFloat()
+        val mixF = colorMix.toFloat()
+        val speedF = colorSpeed.toFloat()
+        val rainbowSpeedF = rainbowSpeed.toFloat()
+        val rainbowSatF = rainbowSaturation.toFloat()
+        val rainbowBriF = rainbowBrightness.toFloat()
 
-                    val matrix: Matrix4f = stack.last().pose()
+        trailMesh.begin(worldSpace = false)
+        trailMesh.ensureCapacity(STREAM_COUNT * (segments + 1) * 2, STREAM_COUNT * segments * 6)
 
-                    val scale = maxOf(0.24f * (offset), 0.2f)
+        orbMesh.begin(worldSpace = false)
+        orbMesh.ensureCapacity(STREAM_COUNT * 4, STREAM_COUNT * 6)
 
-                    val renderColor = resolveColor(
-                        iAge,
-                        i,
-                        j,
-                        espLength,
-                        colorMode,
-                        color,
-                        secondColor,
-                        colorMix.toFloat(),
-                        colorSpeed.toFloat(),
-                        rainbowSpeed.toFloat(),
-                        rainbowSaturation.toFloat(),
-                        rainbowBrightness.toFloat()
-                    ).rgb
+        for (j in 0 until STREAM_COUNT) {
+            val streamAngleOffset = j * STREAM_PHASE_RAD
+            val streamVerticalPhase = j * STREAM_PHASE_RAD
 
-                    renderer.vertex(matrix, -scale, scale, 0f, 0f, 1f, renderColor)
-                    renderer.vertex(matrix, scale, scale, 0f, 1f, 1f, renderColor)
-                    renderer.vertex(matrix, scale, -scale, 0f, 1f, 0f, renderColor)
-                    renderer.vertex(matrix, -scale, -scale, 0f, 0f, 0f, renderColor)
+            var prevLeft = -1
+            var prevRight = -1
+            var lastSideX = upX
+            var lastSideY = upY
+            var lastSideZ = upZ
 
-                    stack.popPose()
+            var headX = centerX
+            var headY = centerY
+            var headZ = centerZ
+            var headColor = color
+
+            for (k in 0..segments) {
+                val progress = k.toFloat() / segments.toFloat()
+                val sampleTime = iAge - (1.0 - progress.toDouble()) * trailSpanTicks
+
+                val hAngle = sampleTime * angularSpeedH + streamAngleOffset
+                val vAngle = sampleTime * angularSpeedV + streamVerticalPhase
+
+                val cosH = cos(hAngle)
+                val sinH = sin(hAngle)
+
+                val px = centerX + cosH * orbitRadius
+                val py = centerY + sin(vAngle) * verticalScale
+                val pz = centerZ + sinH * orbitRadius
+
+                // 精确解析切线 dP/dt
+                val tx = -sinH * orbitRadius * angularSpeedH
+                val ty = cos(vAngle) * verticalScale * angularSpeedV
+                val tz = cosH * orbitRadius * angularSpeedH
+
+                // 视线向量 V = -P（相对相机原点），side = normalize(V × T) 使丝带始终面向相机
+                var sx = (-py) * tz - (-pz) * ty
+                var sy = (-pz) * tx - (-px) * tz
+                var sz = (-px) * ty - (-py) * tx
+                val sLenSq = sx * sx + sy * sy + sz * sz
+                if (sLenSq > 1e-8) {
+                    val invLen = 1.0 / sqrt(sLenSq)
+                    sx *= invLen
+                    sy *= invLen
+                    sz *= invLen
+                    if (k > 0 && sx * lastSideX + sy * lastSideY + sz * lastSideZ < 0.0) {
+                        sx = -sx
+                        sy = -sy
+                        sz = -sz
+                    }
+                    lastSideX = sx
+                    lastSideY = sy
+                    lastSideZ = sz
+                } else {
+                    sx = lastSideX
+                    sy = lastSideY
+                    sz = lastSideZ
+                }
+
+                val easedWidth = Easing.SMOOTH_STEP.function.apply(progress).pow(0.65f)
+                val halfWidth = Mth.lerp(easedWidth, 0.045f, 0.24f).toDouble()
+
+                val resolved = resolveColor(
+                    ageF,
+                    progress,
+                    j,
+                    colorMode,
+                    color,
+                    secondColor,
+                    mixF,
+                    speedF,
+                    rainbowSpeedF,
+                    rainbowSatF,
+                    rainbowBriF,
+                )
+
+                val r = resolved.red
+                val g = resolved.green
+                val b = resolved.blue
+                val a = resolved.alpha
+
+                val ox = sx * halfWidth
+                val oy = sy * halfWidth
+                val oz = sz * halfWidth
+
+                val leftIdx = trailMesh
+                    .vec3(px - ox, py - oy, pz - oz)
+                    .vec2(progress, -1.0f)
+                    .color(r, g, b, a)
+                    .next()
+                val rightIdx = trailMesh
+                    .vec3(px + ox, py + oy, pz + oz)
+                    .vec2(progress, 1.0f)
+                    .color(r, g, b, a)
+                    .next()
+
+                if (k > 0) {
+                    trailMesh.quad(prevLeft, prevRight, rightIdx, leftIdx)
+                }
+
+                prevLeft = leftIdx
+                prevRight = rightIdx
+
+                if (k == segments) {
+                    headX = px
+                    headY = py
+                    headZ = pz
+                    headColor = resolved
                 }
             }
 
-            renderer.end()
+            // 头部光球
+            val pulse = ((sin(iAge * 0.22 + streamVerticalPhase) + 1.0) * 0.5).toFloat()
+            val orbRadius = 0.30 + 0.025 * (pulse - 0.5)
+            val coreRadius = 0.34f
+            val glowGain = 1.05f
+
+            val rx = rightX * orbRadius
+            val ry = rightY * orbRadius
+            val rz = rightZ * orbRadius
+            val ux = upX * orbRadius
+            val uy = upY * orbRadius
+            val uz = upZ * orbRadius
+
+            val hr = headColor.red
+            val hg = headColor.green
+            val hb = headColor.blue
+            val ha = headColor.alpha
+
+            val v0 = orbMesh
+                .vec3(headX - rx + ux, headY - ry + uy, headZ - rz + uz)
+                .vec2(-1.0f, 1.0f)
+                .color(hr, hg, hb, ha)
+                .vec4(1.0f, pulse, coreRadius, glowGain)
+                .next()
+            val v1 = orbMesh
+                .vec3(headX + rx + ux, headY + ry + uy, headZ + rz + uz)
+                .vec2(1.0f, 1.0f)
+                .color(hr, hg, hb, ha)
+                .vec4(1.0f, pulse, coreRadius, glowGain)
+                .next()
+            val v2 = orbMesh
+                .vec3(headX + rx - ux, headY + ry - uy, headZ + rz - uz)
+                .vec2(1.0f, -1.0f)
+                .color(hr, hg, hb, ha)
+                .vec4(1.0f, pulse, coreRadius, glowGain)
+                .next()
+            val v3 = orbMesh
+                .vec3(headX - rx - ux, headY - ry - uy, headZ - rz - uz)
+                .vec2(-1.0f, -1.0f)
+                .color(hr, hg, hb, ha)
+                .vec4(1.0f, pulse, coreRadius, glowGain)
+                .next()
+
+            orbMesh.quad(v0, v1, v2, v3)
         }
+
+        MeshRenderer.begin().pipeline(trailPipeline).mesh(trailMesh, stack).end()
+        MeshRenderer.begin().pipeline(orbPipeline).mesh(orbMesh, stack).end()
     }
 
     private fun resolveColor(
         age: Float,
-        index: Int,
+        progress: Float,
         ringIndex: Int,
-        espLength: Int,
         mode: ColorMode,
         primaryColor: Color,
         secondaryColor: Color,
@@ -149,7 +273,6 @@ object FireflyESP {
         rainbowBrightness: Float,
     ): Color {
         val clampedMix = mixAmount.coerceIn(0.0f, 1.0f)
-        val progress = if (espLength <= 0) 0.0f else index.toFloat() / espLength.toFloat()
 
         return when (mode) {
             ColorMode.Blend -> {

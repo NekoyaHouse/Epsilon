@@ -3,7 +3,8 @@ package com.github.epsilon.modules.impl.player
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.AttackEntityEvent
 import com.github.epsilon.kernel.math.MathUtils
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
+import com.github.epsilon.kernel.time.TimeUnit
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Category
@@ -22,13 +23,12 @@ object SoundFX : Module("Sound FX", Category.PLAYER) {
     private val delay by intSetting("Delay", 0, 0..20, 1)
     private val hitSound by enumSetting("Hit Sound", HitSound.OFF)
 
-    private val timer = TimerUtils()
+    private val timer = TickTimer(TimeUnit.Ticks)
 
     init {
         safeEventHandler<AttackEntityEvent> {
-            if (timer.hasDelayed(delay)) {
+            if (timer.tickAndReset(delay)) {
                 playHitSound(hitSound)
-                timer.reset()
             }
         }
     }

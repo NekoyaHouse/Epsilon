@@ -33,6 +33,8 @@ class TextRenderer : IRenderer {
 
     companion object {
 
+        const val DEFAULT_FONT_SIZE = 12.0f
+
         fun create(bufferSize: Long): TextRenderer = RendererManager.register(TextRenderer(bufferSize))
 
         fun create(): TextRenderer = RendererManager.register(TextRenderer())
@@ -44,18 +46,18 @@ class TextRenderer : IRenderer {
 
     }
 
-    fun addText(text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader) {
+    fun addText(text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader) {
         ensureRegistered()
-        textRenderer.addText(text, x, y, scale, color, fontLoader)
+        textRenderer.addText(text, x, y, fontSize, color, fontLoader)
     }
 
     fun addBlurredText(
-        text: String, x: Float, y: Float, scale: Float, color: Color,
+        text: String, x: Float, y: Float, fontSize: Float, color: Color,
         blurRadius: Float, intensity: Int, fontLoader: TtfFontLoader,
     ) {
         ensureRegistered()
         for (i in 0 until intensity) {
-            textRenderer.addBlurredText(text, x, y, scale, color, blurRadius, fontLoader)
+            textRenderer.addBlurredText(text, x, y, fontSize, color, blurRadius, fontLoader)
         }
     }
 
@@ -63,81 +65,81 @@ class TextRenderer : IRenderer {
         text: String,
         x: Float,
         y: Float,
-        scale: Float,
+        fontSize: Float,
         color: Color,
         blurRadius: Float,
         intensity: Int
     ) {
-        addBlurredText(text, x, y, scale, color, blurRadius, intensity, StaticFontLoader.defaultFont())
+        addBlurredText(text, x, y, fontSize, color, blurRadius, intensity, StaticFontLoader.defaultFont())
     }
 
     fun addGlitchText(
-        text: String, x: Float, y: Float, scale: Float, color: Color,
+        text: String, x: Float, y: Float, fontSize: Float, color: Color,
         effect: TextGlitchEffect?, fontLoader: TtfFontLoader,
     ) {
         ensureRegistered()
-        textRenderer.addGlitchText(text, x, y, scale, color, effect, fontLoader)
+        textRenderer.addGlitchText(text, x, y, fontSize, color, effect, fontLoader)
     }
 
-    fun addGlitchText(text: String, x: Float, y: Float, scale: Float, color: Color, effect: TextGlitchEffect?) {
-        addGlitchText(text, x, y, scale, color, effect, StaticFontLoader.defaultFont())
+    fun addGlitchText(text: String, x: Float, y: Float, fontSize: Float, color: Color, effect: TextGlitchEffect?) {
+        addGlitchText(text, x, y, fontSize, color, effect, StaticFontLoader.defaultFont())
     }
 
     fun addGradientText(
-        text: String, x: Float, y: Float, scale: Float,
+        text: String, x: Float, y: Float, fontSize: Float,
         startColor: Color, endColor: Color, fontLoader: TtfFontLoader,
     ) {
         ensureRegistered()
-        textRenderer.addGradientText(text, x, y, scale, startColor, endColor, fontLoader)
+        textRenderer.addGradientText(text, x, y, fontSize, startColor, endColor, fontLoader)
     }
 
     fun addRotatedText(
-        text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader,
+        text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader,
         originX: Float, originY: Float, rotationDegrees: Float,
     ) {
         ensureRegistered()
-        textRenderer.addRotatedText(text, x, y, scale, color, fontLoader, originX, originY, rotationDegrees)
+        textRenderer.addRotatedText(text, x, y, fontSize, color, fontLoader, originX, originY, rotationDegrees)
     }
 
-    fun addText(text: String, x: Float, y: Float, scale: Float, color: Color) {
-        textRenderer.addText(text, x, y, scale, color, StaticFontLoader.defaultFont())
+    fun addText(text: String, x: Float, y: Float, fontSize: Float, color: Color) {
+        textRenderer.addText(text, x, y, fontSize, color, StaticFontLoader.defaultFont())
     }
 
     fun addRotatedText(
-        text: String, x: Float, y: Float, scale: Float, color: Color,
+        text: String, x: Float, y: Float, fontSize: Float, color: Color,
         originX: Float, originY: Float, rotationDegrees: Float,
     ) {
         textRenderer.addRotatedText(
-            text, x, y, scale, color, StaticFontLoader.defaultFont(), originX, originY, rotationDegrees
+            text, x, y, fontSize, color, StaticFontLoader.defaultFont(), originX, originY, rotationDegrees
         )
     }
 
-    fun addGradientText(text: String, x: Float, y: Float, scale: Float, startColor: Color, endColor: Color) {
-        textRenderer.addGradientText(text, x, y, scale, startColor, endColor, StaticFontLoader.defaultFont())
+    fun addGradientText(text: String, x: Float, y: Float, fontSize: Float, startColor: Color, endColor: Color) {
+        textRenderer.addGradientText(text, x, y, fontSize, startColor, endColor, StaticFontLoader.defaultFont())
     }
 
     fun addText(text: String, x: Float, y: Float, color: Color, fontLoader: TtfFontLoader) {
-        textRenderer.addText(text, x, y, 1.0f, color, fontLoader)
+        textRenderer.addText(text, x, y, DEFAULT_FONT_SIZE, color, fontLoader)
     }
 
     fun addText(text: String, x: Float, y: Float, color: Color) {
-        textRenderer.addText(text, x, y, 1.0f, color, StaticFontLoader.defaultFont())
+        textRenderer.addText(text, x, y, DEFAULT_FONT_SIZE, color, StaticFontLoader.defaultFont())
     }
 
-    fun getHeight(scale: Float): Float {
-        return textRenderer.getHeight(scale, StaticFontLoader.defaultFont())
+    fun getHeight(fontSize: Float): Float {
+        return textRenderer.getHeight(fontSize, StaticFontLoader.defaultFont())
     }
 
-    fun getHeight(scale: Float, fontLoader: TtfFontLoader): Float {
-        return textRenderer.getHeight(scale, fontLoader)
+    fun getHeight(fontSize: Float, fontLoader: TtfFontLoader): Float {
+        return textRenderer.getHeight(fontSize, fontLoader)
     }
 
-    fun getWidth(text: String, scale: Float): Float {
-        return textRenderer.getWidth(text, scale, StaticFontLoader.defaultFont())
+    fun getWidth(text: String, fontSize: Float): Float {
+        return textRenderer.getWidth(text, fontSize, StaticFontLoader.defaultFont())
     }
 
-    fun getWidth(text: String, scale: Float, fontLoader: TtfFontLoader): Float {
-        return textRenderer.getWidth(text, scale, fontLoader)
+    fun getWidth(text: String, fontSize: Float, fontLoader: TtfFontLoader): Float {
+        return textRenderer.getWidth(text, fontSize, fontLoader)
     }
 
     fun setScissor(x: Int, y: Int, width: Int, height: Int) {

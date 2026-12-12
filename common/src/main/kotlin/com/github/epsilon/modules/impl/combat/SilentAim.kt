@@ -1,6 +1,5 @@
 package com.github.epsilon.modules.impl.combat
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.SwingHandEvent
@@ -15,10 +14,9 @@ import com.github.epsilon.modules.Module
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
 
-object SilentAim : Module("Silent Aim", Category.COMBAT, modulePriority = 60) {
+object SilentAim : Module("Silent Aim", Category.COMBAT) {
 
     private val weaponOnly by boolSetting("Weapon Only", false)
     private val targetPlayer by boolSetting("Player", true)
@@ -44,15 +42,14 @@ object SilentAim : Module("Silent Aim", Category.COMBAT, modulePriority = 60) {
                 return@safeEventHandler
             }
 
-            InteractionManager.recordInteractions {
-                if (!currentTarget.isAlive) return@recordInteractions
-                silentRotate(RotationUtils.calculate(currentTarget.eyePosition), 180.0, RotationPriority.High)
-                val hitResult = RotationManager.getHitResult()
-                if (hitResult is EntityHitResult && hitResult.entity === currentTarget) {
-                    attack(currentTarget)
-                    SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
-                    redirecting = false
-                }
+            val rotations = RotationUtils.calculate(currentTarget.eyePosition)
+            RotationManager.setRotations(rotations, 180.0, RotationPriority.High)
+
+            val hitResult = RotationManager.getHitResult()
+            if (hitResult != null && hitResult.type == HitResult.Type.ENTITY) {
+                gameMode.attack(player, currentTarget)
+                SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
+                redirecting = false
             }
         }
 

@@ -222,7 +222,7 @@ class TrollConfigWindow(private val popupHost: PanelPopupHost) : TrollWindow() {
                             TrollTheme.alpha(TrollTheme.primary(), if (deleteHovered) 180 else 40)
                         )
                     }
-                    val iconScale = TrollTheme.VALUE_SCALE
+                    val iconScale = 8.6f
                     Layer(TrollZ.Content) {
                         TextWithShadow(
                             IconChars.CLOSE,

@@ -7,7 +7,7 @@ import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.jvm.runSafeOrElse
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.HealthManager
 import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.resources.Identifier
@@ -24,7 +24,7 @@ class TargetInstance(
     pattern: LCPattern,
 ) : LandInstance(pattern, 3) {
 
-    private val timer = TimerUtils()
+    private val timer = TickTimer()
 
     private var healthWidth: Float = 0f
     private var healthInitialized: Boolean = false
@@ -147,7 +147,7 @@ class TargetInstance(
     }
 
     override val isClosed: Boolean
-        get() = checkPattern() && timer.passedMillise(1200L)
+        get() = checkPattern() && timer.tick(1200L)
 
     private companion object {
 
@@ -159,9 +159,9 @@ class TargetInstance(
         private const val ICON_RIGHT_PADDING = 12f
         private const val ICON_TOP_OFFSET = 4f
         private const val NAME_ICON_GAP = 4f
-        private const val NAME_SCALE = 1.25f
-        private const val INFO_SCALE = 1.0f
-        private const val HEALTH_SCALE = 0.9f
+        private const val NAME_SCALE = 13.3f
+        private const val INFO_SCALE = 10.6f
+        private const val HEALTH_SCALE = 9.5f
         private const val BAR_HEIGHT = 4f
         private const val HEALTH_ROW_GAP = 6f
         private const val HEALTH_TEXT_INSET = 10f

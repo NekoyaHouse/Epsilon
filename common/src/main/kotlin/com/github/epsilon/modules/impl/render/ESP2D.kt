@@ -3,7 +3,7 @@ package com.github.epsilon.modules.impl.render
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.render2d.Render2DScheduler
+import com.github.epsilon.graphics.schedulers.Render2DScheduler
 import com.github.epsilon.kernel.render.WorldToScreen
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.HealthManager

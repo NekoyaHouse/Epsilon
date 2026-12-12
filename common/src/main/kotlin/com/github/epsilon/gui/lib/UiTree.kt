@@ -1,8 +1,8 @@
 package com.github.epsilon.gui.lib
 
 import com.github.epsilon.graphics.LuminTexture
-import com.github.epsilon.graphics.schedulers.render2d.Render2DProperties
-import com.github.epsilon.graphics.schedulers.render2d.Render2DTexture
+import com.github.epsilon.graphics.schedulers.Render2DProperties
+import com.github.epsilon.graphics.schedulers.Render2DTexture
 import com.github.epsilon.graphics.text.TextGlitchEffect
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.input.UiInputSubscription
@@ -233,7 +233,7 @@ class UiTree private constructor(
         private fun resolveButton(element: ButtonElement): ButtonElement {
             return ButtonElement(
                 resolveRect(element.bounds), element.radius, element.background,
-                element.label, element.labelScale, element.labelColor
+                element.label, element.labelFontSize, element.labelColor
             )
         }
 
@@ -245,10 +245,10 @@ class UiTree private constructor(
             return InputElement(
                 resolveRect(element.bounds), element.focused, element.hoverProgress,
                 element.focusRingProgress, element.focusRingColor, element.focusRingInset,
-                element.textInset, element.text, element.textScale, element.textColor,
+                element.textInset, element.text, element.textFontSize, element.textColor,
                 element.selection, element.selectionColor,
                 element.caretIndex, element.caretColor,
-                element.trailingHint, element.trailingHintScale, element.trailingHintColor
+                element.trailingHint, element.trailingHintFontSize, element.trailingHintColor
             )
         }
 
@@ -494,86 +494,93 @@ class UiTree private constructor(
             )
         }
 
-        fun text(text: String, x: Float, y: Float, scale: Float, color: Color) {
-            nodes.add(TextNode(text, resolveX(x), resolveY(y), scale, color, null))
+        fun text(text: String, x: Float, y: Float, fontSize: Float, color: Color) {
+            nodes.add(TextNode(text, resolveX(x), resolveY(y), fontSize, color, null))
         }
 
-        fun text(text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader?) {
-            nodes.add(TextNode(text, resolveX(x), resolveY(y), scale, color, fontLoader))
+        fun text(text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?) {
+            nodes.add(TextNode(text, resolveX(x), resolveY(y), fontSize, color, fontLoader))
         }
 
-        fun textWithShadow(text: String, x: Float, y: Float, scale: Float, color: Color) {
-            textWithShadow(text, x, y, scale, color, null)
+        fun textWithShadow(text: String, x: Float, y: Float, fontSize: Float, color: Color) {
+            textWithShadow(text, x, y, fontSize, color, null)
         }
 
-        fun textWithShadow(text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader?) {
+        fun textWithShadow(
+            text: String,
+            x: Float,
+            y: Float,
+            fontSize: Float,
+            color: Color,
+            fontLoader: TtfFontLoader?
+        ) {
             if (text.isEmpty() || color.alpha == 0) return
-            val offset = TEXT_SHADOW_OFFSET * scale
+            val offset = TEXT_SHADOW_OFFSET_RATIO * fontSize
             val shadow = Color(ARGB.scaleRGB(color.rgb, TEXT_SHADOW_RGB_SCALE), true)
-            text(text, x + offset, y + offset, scale, shadow, fontLoader)
-            text(text, x, y, scale, color, fontLoader)
+            text(text, x + offset, y + offset, fontSize, shadow, fontLoader)
+            text(text, x, y, fontSize, color, fontLoader)
         }
 
-        fun gradientText(text: String, x: Float, y: Float, scale: Float, startColor: Color, endColor: Color) {
-            nodes.add(GradientTextNode(text, resolveX(x), resolveY(y), scale, startColor, endColor, null))
+        fun gradientText(text: String, x: Float, y: Float, fontSize: Float, startColor: Color, endColor: Color) {
+            nodes.add(GradientTextNode(text, resolveX(x), resolveY(y), fontSize, startColor, endColor, null))
         }
 
         fun gradientText(
-            text: String, x: Float, y: Float, scale: Float, startColor: Color, endColor: Color,
+            text: String, x: Float, y: Float, fontSize: Float, startColor: Color, endColor: Color,
             fontLoader: TtfFontLoader?
         ) {
-            nodes.add(GradientTextNode(text, resolveX(x), resolveY(y), scale, startColor, endColor, fontLoader))
+            nodes.add(GradientTextNode(text, resolveX(x), resolveY(y), fontSize, startColor, endColor, fontLoader))
         }
 
         fun blurredText(
             text: String,
             x: Float,
             y: Float,
-            scale: Float,
+            fontSize: Float,
             blurRadius: Float,
             intensity: Int,
             color: Color
         ) {
-            nodes.add(BlurTextNode(text, resolveX(x), resolveY(y), scale, color, blurRadius, intensity, null))
+            nodes.add(BlurTextNode(text, resolveX(x), resolveY(y), fontSize, color, blurRadius, intensity, null))
         }
 
         fun blurredText(
-            text: String, x: Float, y: Float, scale: Float, color: Color, blurRadius: Float, intensity: Int,
+            text: String, x: Float, y: Float, fontSize: Float, color: Color, blurRadius: Float, intensity: Int,
             fontLoader: TtfFontLoader?
         ) {
-            nodes.add(BlurTextNode(text, resolveX(x), resolveY(y), scale, color, blurRadius, intensity, fontLoader))
+            nodes.add(BlurTextNode(text, resolveX(x), resolveY(y), fontSize, color, blurRadius, intensity, fontLoader))
         }
 
-        fun glitchText(text: String, x: Float, y: Float, scale: Float, color: Color, effect: TextGlitchEffect?) {
-            nodes.add(GlitchTextNode(text, resolveX(x), resolveY(y), scale, color, effect, null))
+        fun glitchText(text: String, x: Float, y: Float, fontSize: Float, color: Color, effect: TextGlitchEffect?) {
+            nodes.add(GlitchTextNode(text, resolveX(x), resolveY(y), fontSize, color, effect, null))
         }
 
         fun glitchText(
-            text: String, x: Float, y: Float, scale: Float, color: Color, effect: TextGlitchEffect?,
+            text: String, x: Float, y: Float, fontSize: Float, color: Color, effect: TextGlitchEffect?,
             fontLoader: TtfFontLoader?
         ) {
-            nodes.add(GlitchTextNode(text, resolveX(x), resolveY(y), scale, color, effect, fontLoader))
+            nodes.add(GlitchTextNode(text, resolveX(x), resolveY(y), fontSize, color, effect, fontLoader))
         }
 
         fun rotatedText(
-            text: String, x: Float, y: Float, scale: Float, color: Color,
+            text: String, x: Float, y: Float, fontSize: Float, color: Color,
             originX: Float, originY: Float, rotationDegrees: Float
         ) {
             nodes.add(
                 RotatedTextNode(
-                    text, resolveX(x), resolveY(y), scale, color, null,
+                    text, resolveX(x), resolveY(y), fontSize, color, null,
                     resolveX(originX), resolveY(originY), rotationDegrees
                 )
             )
         }
 
         fun rotatedText(
-            text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader?,
+            text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?,
             originX: Float, originY: Float, rotationDegrees: Float
         ) {
             nodes.add(
                 RotatedTextNode(
-                    text, resolveX(x), resolveY(y), scale, color, fontLoader,
+                    text, resolveX(x), resolveY(y), fontSize, color, fontLoader,
                     resolveX(originX), resolveY(originY), rotationDegrees
                 )
             )
@@ -582,14 +589,14 @@ class UiTree private constructor(
         /**
          * 添加一个带独立裁剪区域的文本节点（跑马灯）。
          */
-        fun marqueeText(text: String, x: Float, y: Float, scale: Float, color: Color, clip: UiRect) {
-            marqueeText(text, x, y, scale, color, null, clip)
+        fun marqueeText(text: String, x: Float, y: Float, fontSize: Float, color: Color, clip: UiRect) {
+            marqueeText(text, x, y, fontSize, color, null, clip)
         }
 
         fun marqueeText(
-            text: String, x: Float, y: Float, scale: Float, color: Color, fontLoader: TtfFontLoader?, clip: UiRect
+            text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?, clip: UiRect
         ) {
-            nodes.add(MarqueeTextNode(text, resolveX(x), resolveY(y), scale, color, fontLoader, resolveRect(clip)))
+            nodes.add(MarqueeTextNode(text, resolveX(x), resolveY(y), fontSize, color, fontLoader, resolveRect(clip)))
         }
 
         /** 保存堆栈快照；模型动画、冷却和图集槽位由 Canvas 在提交时采样。 */
@@ -832,9 +839,9 @@ class UiTree private constructor(
 
         fun button(
             x: Float, y: Float, width: Float, height: Float, radius: Float, background: Color,
-            label: String, labelScale: Float, labelColor: Color
+            label: String, labelFontSize: Float, labelColor: Color
         ) {
-            button(ButtonElement(UiRect(x, y, width, height), radius, background, label, labelScale, labelColor))
+            button(ButtonElement(UiRect(x, y, width, height), radius, background, label, labelFontSize, labelColor))
         }
 
         fun button(
@@ -842,10 +849,10 @@ class UiTree private constructor(
             radius: Float,
             background: Color,
             label: String,
-            labelScale: Float,
+            labelFontSize: Float,
             labelColor: Color
         ) {
-            button(ButtonElement(bounds, radius, background, label, labelScale, labelColor))
+            button(ButtonElement(bounds, radius, background, label, labelFontSize, labelColor))
         }
 
         fun button(element: ButtonElement) {
@@ -854,7 +861,7 @@ class UiTree private constructor(
             nodes.add(
                 ButtonNode(
                     bounds.x, bounds.y, bounds.width, bounds.height, element.radius,
-                    resolved.background, resolved.label, resolved.labelScale, resolved.labelColor
+                    resolved.background, resolved.label, resolved.labelFontSize, resolved.labelColor
                 )
             )
         }
@@ -895,18 +902,18 @@ class UiTree private constructor(
 
         fun input(
             bounds: UiRect, focused: Boolean, hoverProgress: Float,
-            textInset: Float, text: String?, textScale: Float, textColor: Color,
+            textInset: Float, text: String?, textFontSize: Float, textColor: Color,
             caretIndex: Int?, caretColor: Color?,
-            trailingHint: String?, trailingHintScale: Float, trailingHintColor: Color?
+            trailingHint: String?, trailingHintFontSize: Float, trailingHintColor: Color?
         ) {
             input(
                 InputElement(
                     bounds, focused, hoverProgress,
                     0.0f, Color(0, 0, 0, 0), 0.0f,
-                    textInset, text, textScale, textColor,
+                    textInset, text, textFontSize, textColor,
                     null, null,
                     caretIndex, caretColor,
-                    trailingHint, trailingHintScale, trailingHintColor
+                    trailingHint, trailingHintFontSize, trailingHintColor
                 )
             )
         }
@@ -914,47 +921,47 @@ class UiTree private constructor(
         fun input(
             bounds: UiRect, focused: Boolean, hoverProgress: Float,
             focusRingProgress: Float, focusRingColor: Color, focusRingInset: Float,
-            textInset: Float, text: String?, textScale: Float, textColor: Color,
+            textInset: Float, text: String?, textFontSize: Float, textColor: Color,
             selection: SelectionRange?, selectionColor: Color?,
             caretIndex: Int?, caretColor: Color?,
-            trailingHint: String?, trailingHintScale: Float, trailingHintColor: Color?
+            trailingHint: String?, trailingHintFontSize: Float, trailingHintColor: Color?
         ) {
             input(
                 InputElement(
                     bounds, focused, hoverProgress,
                     focusRingProgress, focusRingColor, focusRingInset,
-                    textInset, text, textScale, textColor,
+                    textInset, text, textFontSize, textColor,
                     selection, selectionColor,
                     caretIndex, caretColor,
-                    trailingHint, trailingHintScale, trailingHintColor
+                    trailingHint, trailingHintFontSize, trailingHintColor
                 )
             )
         }
 
         fun assistChip(
-            bounds: UiRect, label: String, textScale: Float, background: Color, foreground: Color,
-            trailingIcon: String?, trailingIconScale: Float, trailingIconFont: TtfFontLoader?
+            bounds: UiRect, label: String, textFontSize: Float, background: Color, foreground: Color,
+            trailingIcon: String?, trailingIconFontSize: Float, trailingIconFont: TtfFontLoader?
         ) {
             nodes.add(
                 AssistChipNode(
-                    resolveRect(bounds), label, textScale, background, foreground,
-                    trailingIcon, trailingIconScale, trailingIconFont
+                    resolveRect(bounds), label, textFontSize, background, foreground,
+                    trailingIcon, trailingIconFontSize, trailingIconFont
                 )
             )
         }
 
         fun chip(
-            bounds: UiRect, label: String, textScale: Float, background: Color, foreground: Color,
-            trailingIcon: String?, trailingIconScale: Float, trailingIconFont: TtfFontLoader?
+            bounds: UiRect, label: String, textFontSize: Float, background: Color, foreground: Color,
+            trailingIcon: String?, trailingIconFontSize: Float, trailingIconFont: TtfFontLoader?
         ) {
             assistChip(
                 bounds,
                 label,
-                textScale,
+                textFontSize,
                 background,
                 foreground,
                 trailingIcon,
-                trailingIconScale,
+                trailingIconFontSize,
                 trailingIconFont
             )
         }
@@ -979,8 +986,8 @@ class UiTree private constructor(
             segmentedControl(bounds, leadingLabel, trailingLabel, progress, hoverProgress)
         }
 
-        fun iconButton(bounds: UiRect, label: String, scale: Float, tone: Color, hoverProgress: Float) {
-            nodes.add(IconButtonNode(resolveRect(bounds), label, scale, tone, hoverProgress))
+        fun iconButton(bounds: UiRect, label: String, fontSize: Float, tone: Color, hoverProgress: Float) {
+            nodes.add(IconButtonNode(resolveRect(bounds), label, fontSize, tone, hoverProgress))
         }
 
         /**
@@ -1182,7 +1189,8 @@ class UiTree private constructor(
         }
 
         companion object {
-            private const val TEXT_SHADOW_OFFSET = 0.703125f
+            // 原 TEXT_SHADOW_OFFSET = 0.703125f 对应旧 scale = 1.0（等效 fontSize ≈ 10.6061f）
+            private const val TEXT_SHADOW_OFFSET_RATIO = 0.0663f
             private const val TEXT_SHADOW_RGB_SCALE = 0.25f
         }
     }
@@ -1224,7 +1232,7 @@ class UiTree private constructor(
      * 按钮节点的语义描述。
      */
     data class ButtonElement(
-        val bounds: UiRect, val radius: Float, val background: Color, val label: String, val labelScale: Float,
+        val bounds: UiRect, val radius: Float, val background: Color, val label: String, val labelFontSize: Float,
         val labelColor: Color,
     )
 
@@ -1244,10 +1252,10 @@ class UiTree private constructor(
     data class InputElement(
         val bounds: UiRect, val focused: Boolean, val hoverProgress: Float,
         val focusRingProgress: Float, val focusRingColor: Color, val focusRingInset: Float,
-        val textInset: Float, val text: String?, val textScale: Float, val textColor: Color,
+        val textInset: Float, val text: String?, val textFontSize: Float, val textColor: Color,
         val selection: SelectionRange?, val selectionColor: Color?,
         val caretIndex: Int?, val caretColor: Color?,
-        val trailingHint: String?, val trailingHintScale: Float,
+        val trailingHint: String?, val trailingHintFontSize: Float,
         val trailingHintColor: Color?,
     )
 
@@ -1328,32 +1336,32 @@ class UiTree private constructor(
     ) : UiNode
 
     data class TextNode(
-        val text: String, val x: Float, val y: Float, val scale: Float, val color: Color,
+        val text: String, val x: Float, val y: Float, val fontSize: Float, val color: Color,
         val fontLoader: TtfFontLoader?,
     ) : UiNode
 
     data class GradientTextNode(
-        val text: String, val x: Float, val y: Float, val scale: Float, val startColor: Color, val endColor: Color,
+        val text: String, val x: Float, val y: Float, val fontSize: Float, val startColor: Color, val endColor: Color,
         val fontLoader: TtfFontLoader?,
     ) : UiNode
 
     data class BlurTextNode(
-        val text: String, val x: Float, val y: Float, val scale: Float, val color: Color, val blurRadius: Float,
+        val text: String, val x: Float, val y: Float, val fontSize: Float, val color: Color, val blurRadius: Float,
         val intensity: Int, val fontLoader: TtfFontLoader?,
     ) : UiNode
 
     data class GlitchTextNode(
-        val text: String, val x: Float, val y: Float, val scale: Float, val color: Color,
+        val text: String, val x: Float, val y: Float, val fontSize: Float, val color: Color,
         val effect: TextGlitchEffect?, val fontLoader: TtfFontLoader?,
     ) : UiNode
 
     data class RotatedTextNode(
-        val text: String, val x: Float, val y: Float, val scale: Float, val color: Color,
+        val text: String, val x: Float, val y: Float, val fontSize: Float, val color: Color,
         val fontLoader: TtfFontLoader?, val originX: Float, val originY: Float, val rotationDegrees: Float,
     ) : UiNode
 
     data class MarqueeTextNode(
-        val text: String, val x: Float, val y: Float, val scale: Float, val color: Color,
+        val text: String, val x: Float, val y: Float, val fontSize: Float, val color: Color,
         val fontLoader: TtfFontLoader?, val clip: UiRect,
     ) : UiNode
 
@@ -1379,7 +1387,7 @@ class UiTree private constructor(
 
     data class ButtonNode(
         val x: Float, val y: Float, val width: Float, val height: Float, val radius: Float, val background: Color,
-        val label: String, val labelScale: Float, val labelColor: Color,
+        val label: String, val labelFontSize: Float, val labelColor: Color,
     ) : UiNode
 
     data class SwitchNode(val bounds: UiRect, val toggleProgress: Float, val hoverProgress: Float) : UiNode
@@ -1389,8 +1397,8 @@ class UiTree private constructor(
     data class InputNode(val element: InputElement) : UiNode
 
     data class AssistChipNode(
-        val bounds: UiRect, val label: String, val textScale: Float, val background: Color, val foreground: Color,
-        val trailingIcon: String?, val trailingIconScale: Float, val trailingIconFont: TtfFontLoader?,
+        val bounds: UiRect, val label: String, val textFontSize: Float, val background: Color, val foreground: Color,
+        val trailingIcon: String?, val trailingIconFontSize: Float, val trailingIconFont: TtfFontLoader?,
     ) : UiNode
 
     data class SegmentedControlNode(
@@ -1399,7 +1407,7 @@ class UiTree private constructor(
     ) : UiNode
 
     data class IconButtonNode(
-        val bounds: UiRect, val label: String, val scale: Float, val tone: Color,
+        val bounds: UiRect, val label: String, val fontSize: Float, val tone: Color,
         val hoverProgress: Float,
     ) : UiNode
 

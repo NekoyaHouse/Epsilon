@@ -23,10 +23,10 @@ import java.awt.Color
 internal object DialogCard {
 
     const val CARD_PADDING = 14.0f
-    const val BODY_SCALE = 0.62f
+    const val BODY_SCALE = 6.6f
     const val BUTTON_HEIGHT = 26.0f
 
-    private const val TITLE_SCALE = 0.95f
+    private const val TITLE_SCALE = 10.1f
     private const val BUTTON_GAP = 6.0f
     private const val BUTTON_MIN_WIDTH = 78.0f
     private val SCRIM = Color(0, 0, 0, 150)
@@ -164,7 +164,7 @@ internal object DialogCard {
                             MD3Theme.CONTROL_RADIUS,
                             background,
                             hit.button.label,
-                            0.62f,
+                            BODY_SCALE,
                             foreground
                         )
                     }
@@ -211,7 +211,7 @@ internal object DialogCard {
         val widths = FloatArray(buttons.size)
         var totalWidth = BUTTON_GAP * (buttons.size - 1)
         for (i in buttons.indices) {
-            val textWidth = metrics.getWidth(buttons[i].label, 0.62f)
+            val textWidth = metrics.getWidth(buttons[i].label, BODY_SCALE)
             widths[i] = maxOf(BUTTON_MIN_WIDTH, textWidth + 26.0f)
             totalWidth += widths[i]
         }

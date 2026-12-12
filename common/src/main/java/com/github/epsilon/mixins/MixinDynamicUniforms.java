@@ -1,7 +1,7 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.graphics.LuminRenderSystem;
-import com.github.epsilon.graphics.immediate.LuminImmediateRenderer;
+import com.github.epsilon.graphics.render3d.MeshUniforms;
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader;
 import net.minecraft.client.renderer.DynamicGpuData;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +15,7 @@ public class MixinDynamicUniforms {
     @Inject(method = "reset", at = @At("RETURN"))
     private void onReset(CallbackInfo ci) {
         LuminRenderSystem.INSTANCE.endDynamicUniformFrame();
-        LuminImmediateRenderer.INSTANCE.endFrame();
+        MeshUniforms.INSTANCE.flipFrame();
         LuminRenderSystem.INSTANCE.beginRenderFrame();
         TtfFontLoader.Companion.beginRenderFrame();
     }

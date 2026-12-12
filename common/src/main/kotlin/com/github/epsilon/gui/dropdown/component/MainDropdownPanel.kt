@@ -96,7 +96,7 @@ class MainDropdownPanel(
     override fun drawBackground() {
         super.drawBackground()
 
-        val versionScale = 0.48f
+        val versionScale = 5.1f
         val left = x - scope.origin.x
         val top = y - scope.origin.y
         val panelWidth = width
@@ -172,7 +172,7 @@ class MainDropdownPanel(
                 }
                 if (hovered) {
                     val label = entry.labelSupplier.get()
-                    val labelScale = 0.42f
+                    val labelScale = 4.5f
                     val labelW = metrics.textWidth(label, labelScale)
                     val labelX = (iconX + (ICON_SIZE - labelW) * 0.5f).coerceIn(2.0f, width - labelW - 2.0f)
                     Text(label, labelX, iconY + ICON_SIZE + 1.0f, labelScale, MD3Theme.TEXT_MUTED)
@@ -238,7 +238,7 @@ class MainDropdownPanel(
 
         private const val ICON_SIZE = 30.0f
         private const val ICON_GAP = 7.0f
-        private const val ICON_SCALE = 0.88f
+        private const val ICON_SCALE = 10.3f
         private const val CONTENT_PADDING = 7.0f
         private const val ICON_COLUMNS = 4
 

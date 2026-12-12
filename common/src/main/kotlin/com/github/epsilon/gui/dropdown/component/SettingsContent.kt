@@ -49,7 +49,7 @@ class SettingsContent(ownerKey: String, settings: List<Setting<*>>) {
         if (renderer.isEmpty()) {
             with(scope) {
                 val label = EpsilonTranslations.Gui.NO_SETTINGS.getTranslatedName()
-                val labelScale = 0.58f
+                val labelScale = 6.2f
                 val textW = metrics.textWidth(label, labelScale)
                 Text(label, (panelWidth - textW) * 0.5f, contentY + 8.0f, labelScale, MD3Theme.TEXT_MUTED)
             }

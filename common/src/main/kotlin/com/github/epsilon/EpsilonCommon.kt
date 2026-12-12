@@ -2,7 +2,7 @@ package com.github.epsilon
 
 import com.github.epsilon.assets.i18n.EpsilonLanguageManager
 import com.github.epsilon.assets.i18n.I18NFileGenerator
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
+import com.github.epsilon.graphics.render3d.Render3DPipelines
 import com.github.epsilon.managers.*
 import com.github.epsilon.managers.target.TargetManager
 import com.github.epsilon.modules.impl.ClientSetting
@@ -17,7 +17,7 @@ object EpsilonCommon {
         HudElementManager.initElements()
 
         // 预热 Managers
-        ExecutorManager.hashCode()
+        AsyncManager.hashCode()
         TargetManager.hashCode()
         HealthManager.hashCode()
         CombatManager.hashCode()
@@ -27,8 +27,8 @@ object EpsilonCommon {
         ConfigManager.initConfig()
         EpsilonLanguageManager.selectLanguage(ClientSetting.language)
 
-        // 触发 Render3DScheduler 中的 RenderPipeline 初始化
-        Render3DScheduler.hashCode()
+        // 触发 3D 渲染管线初始化
+        Render3DPipelines.hashCode()
 
         // 生成空的 i18n 模板
         I18NFileGenerator.generate("epsilon-empty-i18n.json")

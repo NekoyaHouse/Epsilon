@@ -126,11 +126,11 @@ class ColorPickerPopup(
             )
             Text(
                 formatHex(getVisibleColor()), localPreviewBounds.x + 40.0f, localPreviewBounds.y + 8.0f,
-                0.64f, MD3Theme.TEXT_PRIMARY
+                6.8f, MD3Theme.TEXT_PRIMARY
             )
             Text(
                 if (setting.isAllowAlpha()) "RGBA" else "RGB",
-                localPreviewBounds.x + 40.0f, localPreviewBounds.y + 19.0f, 0.52f, MD3Theme.TEXT_SECONDARY
+                localPreviewBounds.x + 40.0f, localPreviewBounds.y + 19.0f, 5.5f, MD3Theme.TEXT_SECONDARY
             )
 
             val rowChannels = getChannels()
@@ -199,7 +199,7 @@ class ColorPickerPopup(
                     }
 
                     Text(
-                        channel.shortLabel, localRowBounds.x + 8.0f, localRowBounds.y + 6.5f, 0.58f,
+                        channel.shortLabel, localRowBounds.x + 8.0f, localRowBounds.y + 6.5f, 6.2f,
                         if (MD3Theme.isLightTheme()) MD3Theme.TEXT_MUTED else MD3Theme.TEXT_SECONDARY
                     )
                     RoundRect(
@@ -363,8 +363,8 @@ class ColorPickerPopup(
     private fun UiScope.buildValueIndicator(
         anchorX: Float, rowTop: Float, valueText: String, progress: Float,
     ) {
-        val textScale = 0.54f
-        val bubbleWidth = metrics.textWidth(valueText, textScale) + 12.0f
+        val fontSize = 5.7f
+        val bubbleWidth = metrics.textWidth(valueText, fontSize) + 12.0f
         val bubbleHeight = 16.0f
         val bubbleX = anchorX - bubbleWidth / 2.0f
         val bubbleY = rowTop - 14.0f - (1.0f - progress) * 4.0f
@@ -373,10 +373,10 @@ class ColorPickerPopup(
             bubbleX, bubbleY, bubbleWidth, bubbleHeight, 8.0f,
             MD3Theme.withAlpha(MD3Theme.INVERSE_SURFACE, bubbleAlpha)
         )
-        val textY = bubbleY + (bubbleHeight - metrics.textHeight(textScale)) / 2.0f
+        val textY = bubbleY + (bubbleHeight - metrics.textHeight(fontSize)) / 2.0f
         Text(
-            valueText, bubbleX + (bubbleWidth - metrics.textWidth(valueText, textScale)) / 2.0f, textY,
-            textScale, MD3Theme.withAlpha(MD3Theme.INVERSE_ON_SURFACE, bubbleAlpha)
+            valueText, bubbleX + (bubbleWidth - metrics.textWidth(valueText, fontSize)) / 2.0f, textY,
+            fontSize, MD3Theme.withAlpha(MD3Theme.INVERSE_ON_SURFACE, bubbleAlpha)
         )
     }
 
@@ -391,15 +391,15 @@ class ColorPickerPopup(
         val textColor: Color =
             if (focused) MD3Theme.INVERSE_ON_SURFACE else MD3Theme.withAlpha(MD3Theme.TEXT_PRIMARY, alpha)
         RoundRect(bounds.x, bounds.y, bounds.width, bounds.height, 6.0f, boxColor)
-        val textScale = 0.52f
-        val textWidth = metrics.textWidth(valueText, textScale)
-        val textHeight = metrics.textHeight(textScale)
+        val fontSize = 5.5f
+        val textWidth = metrics.textWidth(valueText, fontSize)
+        val textHeight = metrics.textHeight(fontSize)
         val textX = bounds.x + (bounds.width - textWidth) / 2.0f
         val textY = bounds.y + (bounds.height - textHeight) / 2.0f
-        Text(valueText, textX, textY, textScale, textColor)
+        Text(valueText, textX, textY, fontSize, textColor)
         if (focused) {
             val caretX = textX + metrics.textWidth(
-                valueText.substring(0, minOf(cursorIndex, valueText.length)), textScale
+                valueText.substring(0, minOf(cursorIndex, valueText.length)), fontSize
             )
             Rect(caretX, bounds.y + 3.0f, 1.0f, bounds.height - 6.0f, MD3Theme.INVERSE_ON_SURFACE)
             IMEFocusHelper.updateCursorPos(origin.x + caretX, origin.y + textY)
@@ -457,11 +457,11 @@ class ColorPickerPopup(
     }
 
     private fun getCursorIndex(mouseX: Double, fieldBounds: UiRect, text: String): Int {
-        val scale = 0.52f
-        val textWidth = textRenderer.getWidth(text, scale)
+        val fontSize = 5.5f
+        val textWidth = textRenderer.getWidth(text, fontSize)
         val textStart = fieldBounds.x + (fieldBounds.width - textWidth) / 2.0f
         for (i in 0..text.length) {
-            val width = textRenderer.getWidth(text.substring(0, i), scale)
+            val width = textRenderer.getWidth(text.substring(0, i), fontSize)
             if (mouseX <= textStart + width) {
                 return i
             }

@@ -1,15 +1,14 @@
 package com.github.epsilon.modules.impl.render
 
-import com.github.epsilon.managers.InteractionManager
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.MoveEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
+import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.kernel.gameplay.player.SwingMode
-import com.github.epsilon.kernel.time.TimerUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -50,7 +49,7 @@ object Xray : Module("Xray", Category.RENDER) {
     private val water by boolSetting("Water", false)
     private val lava by boolSetting("Lava", false)
 
-    private val delayTimer = TimerUtils()
+    private val delayTimer = TickTimer()
     private val ores: MutableList<BlockPos> = ArrayList()
     private val toCheck: MutableList<BlockPos> = ArrayList()
     private val checked: MutableList<BlockMemory> = ArrayList()
@@ -84,38 +83,9 @@ object Xray : Module("Xray", Category.RENDER) {
                         ores.add(blockMemory.blockPos)
                 }
             }
-            if (toCheck.isEmpty() || !brutForce) return@safeEventHandler
-
-            if (mc.isLocalServer) {
-                log("单人游戏你反你老冯呢")
-                toggle()
-                return@safeEventHandler
-            }
-
-            if (player.mainHandItem.`is`(ItemTags.PICKAXES)) {
-                if (player.tickCount % 8 == 0) {
-                    log("请不要在主手放镐子")
-                    toggle()
-                }
-                return@safeEventHandler
-            }
-
-            if (delayTimer.every(delay.toLong())) {
-                InteractionManager.recordInteractions {
-                    val pos = toCheck.removeAt(
-                        if (toCheck.size - 1 <= 1) 0 else ThreadLocalRandom.current().nextInt(0, toCheck.size - 1)
-                    )
-                    displayBlock = pos
-                    startDestroy(pos, player.direction)
-                    stopDestroy()
-                    SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
-                    checked.add(BlockMemory(pos))
-                    done++
-                }
-            }
         }
 
-        handler<PacketEvent.ReceiveMain> { event ->
+        handler<PacketEvent.Receive> { event ->
             val packet = event.packet
             if (packet is ClientboundBlockUpdatePacket) {
                 if (isCheckableOre(packet.blockState.block) && !ores.contains(packet.pos)) {
@@ -147,51 +117,78 @@ object Xray : Module("Xray", Category.RENDER) {
             }
         }
 
-        safeEventHandler<Render3DEvent> {
+        safeEventHandler<Render3DEvent> { event ->
+            val renderer = event.renderer
             for (pos in ores) {
                 val block = level.getBlockState(pos).block
                 if ((block === Blocks.DIAMOND_ORE || block === Blocks.DEEPSLATE_DIAMOND_ORE) && diamond) {
-                    draw(pos, 0, 255, 255)
+                    draw(renderer, pos, 0, 255, 255)
                 }
                 if ((block === Blocks.GOLD_ORE || block === Blocks.DEEPSLATE_GOLD_ORE) && gold) {
-                    draw(pos, 255, 215, 0)
+                    draw(renderer, pos, 255, 215, 0)
                 }
                 if (block === Blocks.NETHER_GOLD_ORE && gold) {
-                    draw(pos, 255, 215, 0)
+                    draw(renderer, pos, 255, 215, 0)
                 }
                 if ((block === Blocks.IRON_ORE || block === Blocks.DEEPSLATE_IRON_ORE) && iron) {
-                    draw(pos, 213, 213, 213)
+                    draw(renderer, pos, 213, 213, 213)
                 }
                 if ((block === Blocks.EMERALD_ORE || block === Blocks.DEEPSLATE_EMERALD_ORE) && emerald) {
-                    draw(pos, 0, 255, 77)
+                    draw(renderer, pos, 0, 255, 77)
                 }
                 if ((block === Blocks.REDSTONE_ORE || block === Blocks.DEEPSLATE_REDSTONE_ORE) && redstone) {
-                    draw(pos, 255, 0, 0)
+                    draw(renderer, pos, 255, 0, 0)
                 }
                 if (block === Blocks.COAL_ORE && coal) {
-                    draw(pos, 0, 0, 0)
+                    draw(renderer, pos, 0, 0, 0)
                 }
                 if ((block === Blocks.LAPIS_ORE || block === Blocks.DEEPSLATE_LAPIS_ORE) && lapis) {
-                    draw(pos, 38, 97, 156)
+                    draw(renderer, pos, 38, 97, 156)
                 }
                 if (block === Blocks.ANCIENT_DEBRIS && netherite) {
-                    draw(pos, 255, 255, 255)
+                    draw(renderer, pos, 255, 255, 255)
                 }
                 if (block === Blocks.NETHER_QUARTZ_ORE && quartz) {
-                    draw(pos, 170, 170, 170)
+                    draw(renderer, pos, 170, 170, 170)
                 }
             }
 
             val currentDisplay = displayBlock
             if (currentDisplay != null && done != all) {
-                draw(currentDisplay, 255, 0, 60)
+                draw(renderer, currentDisplay, 255, 0, 60)
             }
 
             if (brutForce) {
-                Render3DScheduler.addOutlineBox(area, Color(149, 149, 149, 100))
+                renderer.boxLines(area, Color(149, 149, 149, 100))
             }
 
+            if (toCheck.isEmpty() || !brutForce) return@safeEventHandler
 
+            if (mc.isLocalServer) {
+                log("单人游戏你反你老冯呢")
+                toggle()
+                return@safeEventHandler
+            }
+
+            if (player.mainHandItem.`is`(ItemTags.PICKAXES)) {
+                if (player.tickCount % 8 == 0) {
+                    log("请不要在主手放镐子")
+                    toggle()
+                }
+                return@safeEventHandler
+            }
+
+            if (delayTimer.tickAndReset(delay)) {
+                val pos = toCheck.removeAt(
+                    if (toCheck.size - 1 <= 1) 0 else ThreadLocalRandom.current().nextInt(0, toCheck.size - 1)
+                )
+                displayBlock = pos
+                gameMode.startDestroyBlock(pos, player.direction)
+                gameMode.stopDestroyBlock()
+                SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
+                checked.add(BlockMemory(pos))
+                done++
+            }
         }
     }
 
@@ -206,10 +203,8 @@ object Xray : Module("Xray", Category.RENDER) {
         )
     }
 
-    private fun draw(pos: BlockPos, r: Int, g: Int, b: Int) {
-        val box = AABB(pos)
-        Render3DScheduler.addFilledBox(box, Color(r, g, b, 100))
-        Render3DScheduler.addOutlineBox(box, Color(r, g, b, 200))
+    private fun draw(renderer: Renderer3D, pos: BlockPos, r: Int, g: Int, b: Int) {
+        renderer.box(pos, Color(r, g, b, 100), Color(r, g, b, 200))
     }
 
     fun isCheckableOre(block: Block): Boolean {

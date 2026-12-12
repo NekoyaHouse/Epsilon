@@ -245,10 +245,14 @@
     "modules": {
       "elytra fly": {
         "_value": "Elytra Fly",
+        "pitch40_takeoff_complete": "Pitch40 takeoff complete",
+        "pitch40_too_close_to_lower_bounds": "Player must be at least 40 blocks above the lower bounds!",
+        "pitch40_no_usable_elytra": "No usable elytra found for takeoff!",
         "mode": {
           "_value": "Mode",
           "control": "Control",
-          "rotation": "Rotation"
+          "pitch40": "Pitch 40",
+          "ncp": "NCP"
         },
         "swap mode": {
           "_value": "Swap Mode",
@@ -256,69 +260,31 @@
           "invswitch": "Inv Switch"
         },
         "armored": "Armored",
+        "no eat": "No Eat",
         "unbreaking": "Unbreaking",
+        "unbreaking delay": "Unbreaking Delay",
         "no sprint": "No Sprint",
         "use fireworks": "Use Fireworks",
         "boost delay": "Boost Delay",
-        "flight control": "Flight Control",
-        "axis limit": "Axis Limit",
-        "armor flight": "Armor Flight",
-        "takeoff": "Takeoff",
-        "fireworks": "Fireworks",
-        "motion mode": {
-          "_value": "Motion Mode",
-          "void": "Void",
-          "fireworks": "Fireworks"
-        },
-        "motion amount": "Motion Amount",
-        "switch flight mode key": "Switch Flight Mode Key",
-        "rotate when void": "Rotate When Void",
-        "firework rotation ticks": "Firework Rotation Ticks",
-        "horizontal no gravity": "Horizontal No Gravity",
-        "pause when accelerate": "Pause When Accelerate",
-        "floating": "Floating",
-        "freeze when setup": "Freeze When Setup",
-        "auto fly": "Auto Fly",
-        "auto fly key": "Auto Fly Key",
-        "land auto close": "Land Auto Close",
-        "auto fly land close": "Auto Fly Land Close",
-        "override pull up angle": "Override Pull Up Angle",
-        "pull up angle": "Pull Up Angle",
-        "override downward angle": "Override Downward Angle",
-        "downward angle": "Downward Angle",
-        "override horizontal angle": "Override Horizontal Angle",
-        "horizontal angle": "Horizontal Angle",
-        "auto rescale": "Auto Rescale",
-        "axis algorithm": {
-          "_value": "Axis Algorithm",
-          "v1": "V1",
-          "v2": "V2",
-          "v3": "V3",
-          "v3_pullup_only": "V3 Pull Up Only",
-          "v4": "V4",
-          "v5": "V5",
-          "v5_pullup_only": "V5 Pull Up Only"
-        },
-        "rescale amount": "Rescale Amount",
-        "rescale margin": "Rescale Margin",
-        "best climbing speed": "Best Climbing Speed",
-        "jump only pull up": "Jump Only Pull Up",
-        "limit upward speed": "Limit Upward Speed",
-        "upward speed limit": "Upward Speed Limit",
-        "limit downward speed": "Limit Downward Speed",
-        "downward speed limit": "Downward Speed Limit",
-        "continue fly on disable": "Continue Fly On Disable",
-        "unbreaking period": "Unbreaking Period",
-        "glide sync timeout": "Glide Sync Timeout",
-        "auto takeoff": "Auto Takeoff",
-        "takeoff retry ticks": "Takeoff Retry Ticks",
-        "hold jump takeoff": "Hold Jump Takeoff",
-        "hold jump ticks": "Hold Jump Ticks",
-        "auto switch elytra": "Auto Switch Elytra",
-        "maintain elytra": "Maintain Elytra",
-        "min elytra durability": "Min Elytra Durability",
-        "prefer offhand fireworks": "Prefer Offhand Fireworks",
-        "firework on first takeoff": "Firework On First Takeoff"
+        "pitch40 lower bounds": "Pitch40 Lower Bounds",
+        "pitch40 rotate speed up": "Pitch40 Rotate Speed Up",
+        "pitch40 rotate speed down": "Pitch40 Rotate Speed Down",
+        "pitch40 packet delay": "Pitch40 Packet Delay",
+        "pitch40 auto takeoff": "Pitch40 Auto Takeoff",
+        "pitch40 takeoff target height": "Pitch40 Takeoff Target Height",
+        "pitch40 auto firework": "Pitch40 Takeoff Firework",
+        "pitch40 firework cooldown": "Pitch40 Firework Cooldown",
+        "ncp instant fly": "NCP Instant Fly",
+        "ncp up pitch": "NCP Up Pitch",
+        "ncp up factor": "NCP Up Factor",
+        "ncp down factor": "NCP Down Factor",
+        "ncp speed": "NCP Speed",
+        "ncp down speed": "NCP Down Speed",
+        "ncp timer": "NCP Timer",
+        "ncp speed limit": "NCP Speed Limit",
+        "ncp max speed": "NCP Max Speed",
+        "ncp no drag": "NCP No Drag",
+        "ncp timeout": "NCP Timeout"
       },
       "player alarms": {
         "_value": "Player Alarms",
@@ -379,6 +345,14 @@
         "gamemode sound": "Sound",
         "gamemode chat message": "Alert"
       },
+      "pop counter": {
+        "message": {
+          "pop_one": "%1$s popped %2$d totem.",
+          "pop": "%1$s popped %2$d totems.",
+          "death_one": "%1$s died after popping %2$d totem.",
+          "death": "%1$s died after popping %2$d totems."
+        }
+      },
       "feet trap": {
         "_value": "Feet Trap",
         "no_block_found": "No block found",
@@ -410,10 +384,10 @@
           "always": "Always"
         },
         "rotate": "Rotate",
-        "c03 mode": {
-          "_value": "C03 Mode",
-          "posrot": "PosRot",
-          "rot": "Rot"
+        "rotation mode": {
+          "_value": "Rotation Mode",
+          "bbtt": "BBTT",
+          "grim": "Grim"
         },
         "place range": "Place Range",
         "protect": "Protect",
@@ -445,7 +419,8 @@
         "fade time": "Fade Time",
         "shrink": "Shrink",
         "side color": "Side Color",
-        "line color": "Line Color"
+        "line color": "Line Color",
+        "line width": "Line Width"
       },
       "auto trap": {
         "no_block_found": "No selected trap blocks found"
@@ -481,6 +456,65 @@
         "friend sync": "Friend Sync",
         "multitask": "Mine While Using Items",
         "priority": "Mining Priority"
+      },
+      "delta force melee": {
+        "_value": "Delta Force Melee",
+        "runtime": {
+          "resource-failure": "Knife resources: %s. The original item stays visible; retry from the download dialog.",
+          "retrying": "Retrying",
+          "downloading": "Downloading %d%%"
+        },
+        "visual": "Visual",
+        "audio": "Audio",
+        "knife": {
+          "_value": "Knife",
+          "reshape": "Reshape",
+          "treasurekn": "Creed",
+          "polaris": "Polaris",
+          "starfall": "Starfall",
+          "annihil": "Annihil",
+          "heishang": "Heishang",
+          "quenching": "Dragon's Fang",
+          "mercy": "Mercy",
+          "thievesea": "Black Sea",
+          "shadowkiller": "Crimson Owl",
+          "cobravanguard": "Shadow Vanguard",
+          "blackhawk": "Black Hawk",
+          "silencefd": "Tactical Dagger",
+          "elegy": "Elegy",
+          "saw": "Saw",
+          "executor": "Executor I",
+          "executorii": "Executor II",
+          "executoriii": "Executor III",
+          "executoriv": "Executor IV"
+        },
+        "annihil angel variant": "Annihil: Angel Variant",
+        "heishang sheathed": "Heishang: Sheathed",
+        "replace mode": {
+          "_value": "Replace Mode",
+          "swords": "Swords",
+          "swordsandaxes": "Swords and Axes",
+          "allmelee": "All Melee",
+          "customitems": "Custom Items"
+        },
+        "custom items": "Custom Items",
+        "inspect key": "Inspect Key",
+        "special animation probability": "Special Animation Probability",
+        "render hands": "Render Hands",
+        "smooth movement": "Smooth Movement",
+        "hide offhand": "Hide Offhand",
+        "third person": "Third Person",
+        "other players": "Other Players",
+        "sprint animation": "Sprint Animation",
+        "material effects": "Material Effects",
+        "scale": "Scale",
+        "hand scale": "Hand Scale",
+        "offset x": "Offset X",
+        "offset y": "Offset Y",
+        "offset z": "Offset Z",
+        "third person scale": "Third Person Scale",
+        "play sounds": "Play Sounds",
+        "sound volume": "Sound Volume"
       },
       "client setting": {
         "_value": "Client Setting",
@@ -645,81 +679,6 @@
         "text color": "Text Color",
         "hover alpha": "Hover Alpha"
       },
-      "auto anchor": {
-        "_value": "Auto Anchor",
-        "general": "General",
-        "targeting": "Targeting",
-        "calculation": "Calculation",
-        "render": "Render",
-        "rotation mode": {
-          "_value": "Rotation Mode",
-          "off": "Off",
-          "silent": "Silent",
-          "c03": "C03"
-        },
-        "c03 mode": {
-          "_value": "C03 Mode",
-          "rot": "Rot",
-          "posrot": "PosRot"
-        },
-        "yaw speed": "Yaw Speed",
-        "air place": "Air Place",
-        "place switch": {
-          "_value": "Place Switch",
-          "screen": "Inventory Swap",
-          "hotbar": "Hotbar",
-          "pick": "Pick"
-        },
-        "explode switch": {
-          "_value": "Explode Switch",
-          "screen": "Inventory Swap",
-          "hotbar": "Hotbar",
-          "pick": "Pick"
-        },
-        "place range": "Place Range",
-        "break crystal": "Break Crystal",
-        "break range": "Break Range",
-        "place": "Place",
-        "spam place": "Spam Place",
-        "detect mining": "Detect Mining",
-        "place delay": "Place Delay (ms)",
-        "pause on use": "Pause On Use",
-        "pause on mine": "Pause On Mine",
-        "enemy range": "Enemy Range",
-        "players": "Players",
-        "monsters": "Monsters",
-        "neutrals": "Neutrals",
-        "animals": "Animals",
-        "ignore nakeds": "Ignore Nakeds",
-        "assume best armor": "Assume Best Armor",
-        "min damage": "Min Damage",
-        "max local damage": "Max Self Damage",
-        "damage ratio": "Target / Self Damage Ratio",
-        "safety": "Safety",
-        "block destruction": "Block Destruction",
-        "self extrapolate": "Self Extrapolate",
-        "extrapolation ticks": "Extrapolation Ticks",
-        "anchor render color": "Anchor Render Color",
-        "filled alpha": "Filled Alpha",
-        "outline alpha": "Outline Alpha",
-        "target damage": "Target Damage",
-        "self damage": "Self Damage",
-        "target chams": {
-          "_value": "Target Chams",
-          "off": "Off",
-          "single": "Single",
-          "multi": "Multi"
-        },
-        "chams alpha": "Chams Alpha",
-        "render predict": {
-          "_value": "Render Predict",
-          "off": "Off",
-          "single": "Single",
-          "multi": "Multi"
-        },
-        "moving length": "Moving Length",
-        "fade length": "Fade Length"
-      },
       "aim bot": {
         "_value": "Aim Bot",
         "mode": {
@@ -776,10 +735,10 @@
           "always": "Always"
         },
         "rotate": "Rotate",
-        "c03 mode": {
-          "_value": "C03 Mode",
-          "posrot": "PosRot",
-          "rot": "Rot"
+        "rotation mode": {
+          "_value": "Rotation Mode",
+          "bbtt": "BBTT",
+          "grim": "Grim"
         },
         "place range": "Place Range",
         "protect": "Protect",
@@ -817,7 +776,8 @@
         "fade time": "Fade Time",
         "shrink": "Shrink",
         "side color": "Side Color",
-        "line color": "Line Color"
+        "line color": "Line Color",
+        "line width": "Line Width"
       },
       "auto mend": {
         "_value": "Auto Mend",
@@ -826,32 +786,125 @@
           "normal": "Normal",
           "silent": "Silent"
         },
-        "swing hand": "Swing Hand",
-        "status": {
-          "no_armor": "%s found no equipped armor with Mending.",
-          "low_health": "%s stopped because your health is too low.",
-          "players_nearby": "%s stopped because another player is too close.",
-          "lethal_crystal": "%s stopped because a nearby end crystal could deal lethal damage.",
-          "no_bottles": "%s found no experience bottles in the hotbar or offhand.",
-          "finished": "%s reached the target durability.",
-          "not_in_hole": "%s stopped because you are outside a hole.",
-          "no_space": "%s needs an empty slot for the repaired armor."
-        },
-        "take off armor": "Take Off Armor",
-        "min health": "Minimum Health",
-        "target durability": "Target Durability (%)",
-        "take off in hole": "Take Off Only in a Hole",
-        "use crafting slot": "Use Crafting Slots",
-        "slow threshold": "Slowdown Threshold",
-        "fast throw": "Bottles per Burst",
-        "min delay": "Minimum Delay (ms)",
-        "max delay": "Maximum Delay (ms)"
+        "swing hand": "Swing Hand"
       },
       "auto totem": {
         "_value": "Auto Totem",
         "strict": "Strict",
         "health": "Health",
         "check gapple": "Check Gapple"
+      },
+      "crystal aura": {
+        "_value": "Crystal Aura",
+        "general": "General",
+        "switch": "Switch",
+        "place": "Place",
+        "face place": "Face Place",
+        "break": "Break",
+        "pause": "Pause",
+        "render": "Render",
+        "target range": "Target Range",
+        "predict movement": "Predict Movement",
+        "min damage": "Minimum Damage",
+        "max damage": "Maximum Damage",
+        "anti suicide": "Anti Suicide",
+        "ignore nakeds": "Ignore Nakeds",
+        "rotate": "Rotate",
+        "rotation speed": "Rotation Speed",
+        "rotation priority": {
+          "_value": "Rotation Priority",
+          "lowest": "Lowest",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "highest": "Highest"
+        },
+        "entities": "Entities",
+        "swing mode": {
+          "_value": "Swing Mode",
+          "both": "Both",
+          "packet": "Packet",
+          "client": "Client",
+          "none": "None"
+        },
+        "auto switch": {
+          "_value": "Auto Switch",
+          "normal": "Normal",
+          "silent": "Silent",
+          "none": "None"
+        },
+        "switch delay": "Switch Delay",
+        "no gap switch": "No Gap Switch",
+        "no bow switch": "No Bow Switch",
+        "anti weakness": "Anti Weakness",
+        "place delay": "Place Delay",
+        "place range": "Place Range",
+        "walls range": "Walls Range",
+        "1": {
+          "12 placement": "1.12 Placement"
+        },
+        "support": {
+          "_value": "Support",
+          "disabled": "Disabled",
+          "accurate": "Accurate",
+          "fast": "Fast"
+        },
+        "support delay": "Support Delay",
+        "face place health": "Face Place Health",
+        "face place durability": "Face Place Durability",
+        "face place missing armor": "Face Place Missing Armor",
+        "force face place": "Force Face Place",
+        "break delay": "Break Delay",
+        "smart delay": "Smart Delay",
+        "break range": "Break Range",
+        "only own": "Only Own",
+        "break attempts": "Break Attempts",
+        "ticks existed": "Ticks Existed",
+        "attack frequency": "Attack Frequency",
+        "fast break": "Fast Break",
+        "pause on use": {
+          "_value": "Pause On Use",
+          "both": "Both",
+          "place": "Place",
+          "break": "Break",
+          "none": "None"
+        },
+        "pause on mine": {
+          "_value": "Pause On Mine",
+          "both": "Both",
+          "place": "Place",
+          "break": "Break",
+          "none": "None"
+        },
+        "pause modules": "Pause Modules",
+        "pause health": "Pause Health",
+        "render mode": {
+          "_value": "Render Mode",
+          "normal": "Normal",
+          "smooth": "Smooth",
+          "fading": "Fading",
+          "gradient": "Gradient",
+          "none": "None"
+        },
+        "render place": "Render Place",
+        "place time": "Place Time",
+        "render break": "Render Break",
+        "break time": "Break Time",
+        "smoothness": "Smoothness",
+        "height": "Height",
+        "render time": "Render Time",
+        "shape mode": {
+          "_value": "Shape Mode",
+          "lines": "Lines",
+          "sides": "Sides",
+          "both": "Both"
+        },
+        "side color": "Side Color",
+        "line color": "Line Color",
+        "line width": "Line Width",
+        "damage": "Damage",
+        "damage color": "Damage Color",
+        "damage scale": "Damage Scale"
       },
       "criticals": "Criticals",
       "kill aura": {
@@ -955,18 +1008,6 @@
         "switch delay": "Switch Delay",
         "swing hand": "Swing Hand"
       },
-      "pop counter": {
-        "_value": "Pop Counter",
-        "ignore self": "Ignore Self",
-        "chat": "Chat",
-        "notification hud": "Notification HUD",
-        "message": {
-          "pop_one": "%1$s popped %2$d totem.",
-          "pop": "%1$s popped %2$d totems.",
-          "death_one": "%1$s died after popping %2$d totem.",
-          "death": "%1$s died after popping %2$d totems."
-        }
-      },
       "silent aim": {
         "_value": "Silent Aim",
         "weapon only": "Weapon Only",
@@ -978,205 +1019,130 @@
         "range": "Range",
         "fov": "FOV"
       },
-      "zealot crystal++": {
-        "_value": "Zealot Crystal++",
-        "general": "General",
-        "calculation": "Calculation",
-        "force place": "Force Place",
-        "place": "Place",
-        "base place": "Base Place",
-        "break": "Break",
-        "render": "Render",
-        "players": "Players",
-        "mobs": "Hostile Mobs",
-        "animals": "Passive Mobs",
-        "max targets": "Max Targets",
-        "target range": "Target Range",
-        "eating pause": "Pause While Eating",
-        "rotation mode": {
-          "_value": "Rotation Mode",
-          "off": "Off",
-          "silent": "Silent",
-          "c03snap": "C03Snap"
+      "speed mine": {
+        "_value": "Speed Mine",
+        "mode": {
+          "_value": "Mode",
+          "damage": "Damage",
+          "packet": "Packet"
         },
-        "c03 mode": {
-          "_value": "C03 Mode",
-          "posrot": "PosRot",
-          "rot": "Rot"
-        },
-        "yaw speed": "Yaw Speed",
-        "place rotation range": "Place Rotation Tolerance",
-        "break rotation range": "Break Rotation Tolerance",
-        "place rotation bounding box grow": "Place Aim Box Expansion",
-        "update delay": "Calculation Delay (ms)",
-        "global delay": "Calculation and Action Loop Delay (ns)",
-        "assume instant mine": "Assume Instant Mine",
-        "no suicide": "Minimum Remaining Health",
-        "wall range": "Through-Wall Range",
-        "motion predict": "Motion Prediction",
-        "predict ticks": "Prediction Ticks",
-        "damage priority": {
-          "_value": "Damage Priority",
-          "efficient": "Efficient",
-          "aggressive": "Aggressive"
-        },
-        "lethal override": "Prioritize Lethal Damage",
-        "lethal threshold addition": "Lethal Damage Margin",
-        "lethal max self damage": "Max Self Damage for Lethal Hits",
-        "safe max target damage reduction": "Max Target Damage Loss for Safer Hits",
-        "safe min self damage reduction": "Min Self Damage Saved for Safer Hits",
-        "colliding crystal extra self damage threshold": "Colliding Crystal Extra Self Damage Threshold",
-        "force place health": "Low Health Threshold",
-        "force place armor rate": "Low Armor Durability (%)",
-        "force place motion": "Target Speed Threshold",
-        "force place min damage": "Force Place Min Damage",
-        "force place balance": "Force Place Damage Balance",
-        "force place while swording": "Force Place While Holding a Sword",
-        "place mode": {
-          "_value": "Place Mode",
-          "off": "Off",
-          "single": "Single",
-          "multi": "Multi"
-        },
-        "1": {
-          "12 place": "1.12 Place"
-        },
-        "packet place": {
-          "_value": "Packet Place",
-          "off": "Off",
-          "weak": "On Removal",
-          "strong": "On Attack and Removal"
-        },
-        "spam place": "Spam Place",
-        "place switch mode": {
-          "_value": "Place Switch Mode",
-          "off": "Off",
-          "legit": "Keep Selected Slot",
-          "ghost": "Restore Selected Slot"
-        },
-        "place switch bypass": {
-          "_value": "Temporary Crystal Switch Method",
-          "default": "Default",
-          "none": "Select Hotbar Slot",
-          "move": "Move Items",
-          "swap": "Swap Items",
-          "pick": "Pick Hotbar Slot"
-        },
-        "place swing": "Swing on Place",
-        "place side bypass": {
-          "_value": "Placement Face",
-          "up": "Up",
-          "down": "Down",
-          "closest": "Closest"
-        },
-        "place min damage": "Min Place Damage",
-        "place max self damage": "Max Place Self Damage",
-        "place balance": "Place Damage Balance",
-        "place delay": "Place Delay (ms)",
-        "place range": "Place Range",
-        "place range mode": {
-          "_value": "Place Range Origin",
-          "feet": "Feet",
-          "eyes": "Eyes"
-        },
-        "base place enabled": "Place Obsidian Bases",
-        "base place manual key": "Manual Base Place Key",
-        "base place min damage": "Min Target Damage",
-        "base place max self damage": "Max Self Damage",
-        "base place manual min damage gain": "Min Damage Gain While Holding Key",
-        "base place inactive min damage gain": "Min Damage Gain When Inactive",
-        "base place active min damage gain": "Min Damage Gain When Active",
-        "base place range": "Base Place Range",
-        "base place delay": "Base Place Delay (ticks)",
-        "break mode": {
-          "_value": "Break Mode",
-          "off": "Off",
-          "target": "Current Target",
-          "own": "Own Crystals",
-          "smart": "Smart",
-          "all": "All Crystals"
-        },
-        "2b2t": "2B2T",
-        "2b2t factor": "2B2T Minimum Crystal Age (ms)",
-        "packet break": {
-          "_value": "Packet Break",
-          "off": "Off",
-          "target": "Blocking Target Placement",
-          "own": "Own Crystals",
-          "smart": "Smart",
-          "all": "All Crystals"
-        },
-        "instant delay": "Instant Break Delay (ms)",
-        "attack timeout": "Attack Retry Timeout (ms)",
-        "attack limit": "Max Attacks per Crystal",
-        "id predict": "Entity ID Prediction",
-        "own timeout": "Spawn Confirmation Timeout (ms)",
-        "anti weakness": {
-          "_value": "Anti Weakness",
-          "off": "Off",
-          "legit": "Keep Selected Slot",
-          "ghost": "Restore Selected Slot"
-        },
-        "anti weakness bypass": {
-          "_value": "Temporary Weapon Switch Method",
-          "default": "Default",
-          "none": "Select Hotbar Slot",
-          "move": "Move Items",
-          "swap": "Swap Items",
-          "pick": "Pick Hotbar Slot"
-        },
-        "swap delay": "Swap Delay (ticks)",
-        "break min damage": "Min Break Damage",
-        "break max self damage": "Max Break Self Damage",
-        "break balance": "Break Damage Balance",
-        "break delay": "Break Delay (ms)",
-        "break range": "Break Range",
-        "break range mode": {
-          "_value": "Break Range Origin",
-          "feet": "Feet",
-          "eyes": "Eyes"
-        },
-        "swing mode": {
-          "_value": "Swing Mode",
+        "speed": "Speed",
+        "no delay": "No Delay",
+        "no reset": "Preserve Progress On Tool Change",
+        "no abort": "Keep Mining On Release",
+        "range": "Range",
+        "swing": {
+          "_value": "Swing",
           "both": "Both",
-          "packet": "Server",
+          "packet": "Packet",
           "client": "Client",
           "none": "None"
         },
-        "swing hand": {
-          "_value": "Swing Hand",
-          "auto": "Automatic",
-          "offhand": "Off Hand",
-          "mainhand": "Main Hand"
+        "priority": "Priority",
+        "selection": {
+          "_value": "Selection",
+          "all": "All",
+          "whitelist": "Whitelist",
+          "blacklist": "Blacklist"
         },
-        "crystal render color": "Crystal Render Color",
-        "filled alpha": "Fill Alpha",
-        "outline alpha": "Outline Alpha",
-        "target damage": "Show Target Damage",
-        "self damage": "Show Self Damage",
-        "target chams": {
-          "_value": "Target Chams",
-          "off": "Off",
-          "single": "Selected Target",
-          "multi": "All Targets"
+        "whitelist": "Whitelist",
+        "blacklist": "Blacklist",
+        "swap action": {
+          "_value": "Swap Action",
+          "hotbar": "Hotbar",
+          "inventory": "Inventory",
+          "screen": "Current Container"
         },
-        "chams alpha": "Chams Alpha",
-        "render predict": {
-          "_value": "Show Motion Prediction",
-          "off": "Off",
-          "single": "Selected Target",
-          "multi": "All Targets"
+        "hold": "Hold",
+        "manual": "Manual Tool Selection",
+        "hold ticks": "Hold Ticks",
+        "instant mine": "Instant Mine",
+        "retry ticks": "Retry Ticks",
+        "double break": "Double Break",
+        "mining ticks": "Secondary Hold Ticks",
+        "auto switch": "Auto Switch",
+        "start rotate": "Start Rotate",
+        "end rotate": "End Rotate",
+        "mine air": "Mine Air",
+        "check ground": "Account For Airborne Mining",
+        "check fly": "Account For Elytra Flight",
+        "grim": {
+          "_value": "Grim",
+          "none": "None",
+          "disabler": "Disabler",
+          "newdisabler": "NewDisabler",
+          "strict": "Strict",
+          "time": "Time"
         },
-        "hud info": {
-          "_value": "HUD Info",
-          "off": "Off",
-          "speed": "Crystals per Second",
-          "target": "Target",
-          "damage": "Damage",
-          "calculationtime": "Calculation Time"
+        "desync": {
+          "_value": "Client Prediction",
+          "none": "None",
+          "normal": "Normal",
+          "setair": "Set Air"
         },
-        "moving length": "Move Duration (ms)",
-        "fade length": "Fade Duration (ms)"
+        "no collision": "No Collision",
+        "ignore broken": "Ignore Broken",
+        "strict check": "Block Starts While Paused",
+        "only on ground": "Only On Ground",
+        "pause on flying": "Pause On Flying",
+        "pause in fluid": "Pause In Fluid",
+        "pause on use": "Pause On Use",
+        "pause": "Pause",
+        "cancel": "Cancel",
+        "ender chest": "Ender Chest",
+        "place range": "Place Range",
+        "place rotate": "Place Rotate",
+        "place swap": {
+          "_value": "Place Swap",
+          "hotbar": "Hotbar",
+          "inventory": "Inventory",
+          "screen": "Current Container"
+        },
+        "render": "Render",
+        "box mode": {
+          "_value": "Box Mode",
+          "both": "Both",
+          "fill": "Fill",
+          "outline": "Outline"
+        },
+        "start side": "Start Side",
+        "end side": "End Side",
+        "start line": "Start Line",
+        "end line": "End Line",
+        "easing": {
+          "_value": "Easing",
+          "linear": "Linear",
+          "decelerate": "Decelerate",
+          "smooth_step": "Smooth Step",
+          "ease_in_quad": "Quadratic In",
+          "ease_out_quad": "Quadratic Out",
+          "ease_in_out_quad": "Quadratic In/Out",
+          "ease_in_cubic": "Cubic In",
+          "ease_out_cubic": "Cubic Out",
+          "ease_in_out_cubic": "Cubic In/Out",
+          "ease_in_quart": "Quartic In",
+          "ease_out_quart": "Quartic Out",
+          "ease_in_out_quart": "Quartic In/Out",
+          "ease_in_quint": "Quintic In",
+          "ease_out_quint": "Quintic Out",
+          "ease_in_out_quint": "Quintic In/Out",
+          "ease_in_sine": "Sine In",
+          "ease_out_sine": "Sine Out",
+          "ease_in_out_sine": "Sine In/Out",
+          "ease_in_expo": "Exponential In",
+          "ease_out_expo": "Exponential Out",
+          "ease_in_out_expo": "Exponential In/Out",
+          "ease_in_circ": "Circular In",
+          "ease_out_circ": "Circular Out",
+          "ease_in_out_circ": "Circular In/Out",
+          "sigmoid": "Sigmoid",
+          "ease_out_elastic": "Elastic Out",
+          "ease_in_back": "Back In",
+          "ease_out_back": "Back Out",
+          "dynamic_island": "Dynamic Island"
+        },
+        "block outline": "Block Outline",
+        "box animation": "Box Animation"
       },
       "auto armor": {
         "_value": "Auto Armor",
@@ -1244,6 +1210,16 @@
         "_value": "Auto MLG",
         "interact delay": "Interact Delay",
         "collect delay ticks": "Collect Delay Ticks"
+      },
+      "auto replenish": {
+        "_value": "Auto Replenish",
+        "min count": "Min Count",
+        "delay": "Delay",
+        "offhand": "Offhand",
+        "unstackable": "Unstackable",
+        "same enchants": "Same Enchants",
+        "search hotbar": "Search Hotbar",
+        "excluded items": "Excluded Items"
       },
       "auto tool": {
         "_value": "Auto Tool",
@@ -1393,136 +1369,6 @@
           "off": "Off"
         }
       },
-      "speed mine": {
-        "_value": "Speed Mine",
-        "mode": {
-          "_value": "Mode",
-          "damage": "Damage",
-          "packet": "Packet"
-        },
-        "speed": "Speed",
-        "no delay": "No Delay",
-        "no reset": "Preserve Progress On Tool Change",
-        "no abort": "Keep Mining On Release",
-        "range": "Range",
-        "swing": {
-          "_value": "Swing",
-          "both": "Both",
-          "packet": "Packet",
-          "client": "Client",
-          "none": "None"
-        },
-        "priority": "Priority",
-        "selection": {
-          "_value": "Selection",
-          "all": "All",
-          "whitelist": "Whitelist",
-          "blacklist": "Blacklist"
-        },
-        "whitelist": "Whitelist",
-        "blacklist": "Blacklist",
-        "swap action": {
-          "_value": "Swap Action",
-          "hotbar": "Hotbar",
-          "inventory": "Inventory",
-          "screen": "Current Container"
-        },
-        "hold": "Hold",
-        "manual": "Manual Tool Selection",
-        "hold ticks": "Hold Ticks",
-        "instant mine": "Instant Mine",
-        "retry ticks": "Retry Ticks",
-        "double break": "Double Break",
-        "mining ticks": "Secondary Hold Ticks",
-        "auto switch": "Auto Switch",
-        "start rotate": "Start Rotate",
-        "end rotate": "End Rotate",
-        "c03 mode": {
-          "_value": "C03 Mode",
-          "posrot": "PosRot",
-          "rot": "Rot"
-        },
-        "mine air": "Mine Air",
-        "check ground": "Account For Airborne Mining",
-        "check fly": "Account For Elytra Flight",
-        "grim": {
-          "_value": "Grim",
-          "none": "None",
-          "disabler": "Disabler",
-          "newdisabler": "NewDisabler",
-          "strict": "Strict",
-          "time": "Time"
-        },
-        "desync": {
-          "_value": "Client Prediction",
-          "none": "None",
-          "normal": "Normal",
-          "setair": "Set Air"
-        },
-        "no collision": "No Collision",
-        "ignore broken": "Ignore Broken",
-        "strict check": "Block Starts While Paused",
-        "only on ground": "Only On Ground",
-        "pause on flying": "Pause On Flying",
-        "pause in fluid": "Pause In Fluid",
-        "pause on use": "Pause On Use",
-        "pause": "Pause",
-        "cancel": "Cancel",
-        "ender chest": "Ender Chest",
-        "place range": "Place Range",
-        "place rotate": "Place Rotate",
-        "place swap": {
-          "_value": "Place Swap",
-          "hotbar": "Hotbar",
-          "inventory": "Inventory",
-          "screen": "Current Container"
-        },
-        "render": "Render",
-        "box mode": {
-          "_value": "Box Mode",
-          "both": "Both",
-          "fill": "Fill",
-          "outline": "Outline"
-        },
-        "start side": "Start Side",
-        "end side": "End Side",
-        "start line": "Start Line",
-        "end line": "End Line",
-        "easing": {
-          "_value": "Easing",
-          "linear": "Linear",
-          "decelerate": "Decelerate",
-          "smooth_step": "Smooth Step",
-          "ease_in_quad": "Quadratic In",
-          "ease_out_quad": "Quadratic Out",
-          "ease_in_out_quad": "Quadratic In/Out",
-          "ease_in_cubic": "Cubic In",
-          "ease_out_cubic": "Cubic Out",
-          "ease_in_out_cubic": "Cubic In/Out",
-          "ease_in_quart": "Quartic In",
-          "ease_out_quart": "Quartic Out",
-          "ease_in_out_quart": "Quartic In/Out",
-          "ease_in_quint": "Quintic In",
-          "ease_out_quint": "Quintic Out",
-          "ease_in_out_quint": "Quintic In/Out",
-          "ease_in_sine": "Sine In",
-          "ease_out_sine": "Sine Out",
-          "ease_in_out_sine": "Sine In/Out",
-          "ease_in_expo": "Exponential In",
-          "ease_out_expo": "Exponential Out",
-          "ease_in_out_expo": "Exponential In/Out",
-          "ease_in_circ": "Circular In",
-          "ease_out_circ": "Circular Out",
-          "ease_in_out_circ": "Circular In/Out",
-          "sigmoid": "Sigmoid",
-          "ease_out_elastic": "Elastic Out",
-          "ease_in_back": "Back In",
-          "ease_out_back": "Back Out",
-          "dynamic_island": "Dynamic Island"
-        },
-        "block outline": "Block Outline",
-        "box animation": "Box Animation"
-      },
       "stealer": {
         "_value": "Stealer",
         "min delay": "Min Delay",
@@ -1660,33 +1506,6 @@
         "crossbow": "Crossbow",
         "cobweb": "Cobweb"
       },
-      "phase": {
-        "_value": "Phase",
-        "mode": {
-          "_value": "Mode",
-          "vanilla": "Vanilla",
-          "pearl": "Pearl",
-          "sunrise": "Sunrise",
-          "forcemine": "ForceMine",
-          "ccclip": "CCClip"
-        },
-        "swap mode": {
-          "_value": "Swap Mode",
-          "silent": "Silent",
-          "invswitch": "Inv Switch"
-        },
-        "pause on eat": "Pause On Eat",
-        "pause on phase": "Pause On Phase",
-        "swing hand": "Swing Hand",
-        "silent": "Silent",
-        "wait break": "Wait Break",
-        "only on ground": "Only On Ground",
-        "auto disable": "Auto Disable",
-        "break timeout": "Break Timeout",
-        "pearl timeout": "Pearl Timeout",
-        "pitch": "Pitch",
-        "strict": "Strict"
-      },
       "reverse step": {
         "_value": "Reverse Step",
         "fall speed": "Fall Speed",
@@ -1708,11 +1527,6 @@
         "blacklisted blocks": "Blacklisted Blocks",
         "toggle on teleport": "Toggle On Teleport",
         "self rescue": "Self Rescue",
-        "self rescue c03 mode": {
-          "_value": "Self Rescue C03 Mode",
-          "posrot": "PosRot",
-          "rot": "Rot"
-        },
         "mode": {
           "_value": "Mode",
           "tellybridge": "Telly Bridge",
@@ -1735,11 +1549,6 @@
           "heypixel": "Heypixel",
           "packet": "Packet"
         },
-        "c03 mode": {
-          "_value": "C03 Mode",
-          "posrot": "PosRot",
-          "rot": "Rot"
-        },
         "raytrace mode": {
           "_value": "Raytrace Mode",
           "normal": "Normal",
@@ -1755,7 +1564,8 @@
         "fade time": "Fade Time",
         "shrink": "Shrink",
         "side color": "Side Color",
-        "line color": "Line Color"
+        "line color": "Line Color",
+        "line width": "Line Width"
       },
       "speed": {
         "_value": "Speed",
@@ -2105,6 +1915,36 @@
         "speed": "Speed",
         "scale": "Scale"
       },
+      "hole esp": {
+        "_value": "Hole ESP",
+        "obby hole": "Obsidian Holes",
+        "2 blocks hole": "Double Holes",
+        "4 blocks hole": "Quad Holes",
+        "trapped hole": "Trapped Holes",
+        "bedrock color": "Bedrock Color",
+        "obby color": "Obsidian Color",
+        "2 blocks color": "Double Hole Color",
+        "4 blocks color": "Quad Hole Color",
+        "trapped color": "Trapped Color",
+        "render mode": {
+          "_value": "Render Mode",
+          "glow": "Glow",
+          "flat": "Flat",
+          "blockhole": "Block Hole",
+          "blockfloor": "Block Floor"
+        },
+        "filled": "Filled",
+        "outline": "Outline",
+        "filled alpha": "Fill Opacity",
+        "outline alpha": "Outline Opacity",
+        "fade in time": "Fade In Time (ms)",
+        "fade out time": "Fade Out Time (ms)",
+        "glow height": "Glow Height",
+        "flat outline": "Flat Outline",
+        "width": "Line Width",
+        "range": "Range",
+        "vertical range": "Vertical Range"
+      },
       "item physics": "Item Physics",
       "jump circle": {
         "_value": "Jump Circle",
@@ -2129,7 +1969,8 @@
           "box": "Box"
         },
         "side color": "Side Color",
-        "line color": "Line Color"
+        "line color": "Line Color",
+        "line width": "Line Width"
       },
       "motion blur": {
         "_value": "Motion Blur",
@@ -2185,7 +2026,6 @@
         "fire overlay": "Fire Overlay",
         "liquid overlay": "Liquid Overlay",
         "in wall overlay": "In Wall Overlay",
-        "vignette": "Vignette",
         "gui background": "GUI Background",
         "totem animation": "Totem Animation",
         "eating particles": "Eating Particles",
@@ -2485,22 +2325,6 @@
         },
         "speed": "Speed"
       },
-      "tnt timer": {
-        "_value": "TNT Timer",
-        "danger radius": "Danger Radius",
-        "lethal radius": "Lethal Radius",
-        "outer thickness": "Outer Thickness",
-        "inner thickness": "Inner Thickness",
-        "alpha": "Alpha",
-        "segments": "Segments",
-        "sphere rings": "Sphere Rings",
-        "filled sphere": "Filled Sphere",
-        "wireframe sphere": "Wireframe Sphere",
-        "pulse near explosion": "Pulse Near Explosion",
-        "pulse threshold (s)": "Pulse Threshold (s)",
-        "pulse amplitude": "Pulse Amplitude",
-        "pulse speed (hz)": "Pulse Speed (Hz)"
-      },
       "trajectories": {
         "_value": "Trajectories",
         "general": "General",
@@ -2556,222 +2380,6 @@
         "quartz": "Quartz",
         "water": "Water",
         "lava": "Lava"
-      },
-      "hole esp": {
-        "_value": "Hole ESP",
-        "obby hole": "Obsidian Holes",
-        "2 blocks hole": "Double Holes",
-        "4 blocks hole": "Quad Holes",
-        "trapped hole": "Trapped Holes",
-        "bedrock color": "Bedrock Color",
-        "obby color": "Obsidian Color",
-        "2 blocks color": "Double Hole Color",
-        "4 blocks color": "Quad Hole Color",
-        "trapped color": "Trapped Color",
-        "render mode": {
-          "_value": "Render Mode",
-          "glow": "Glow",
-          "flat": "Flat",
-          "blockhole": "Block Hole",
-          "blockfloor": "Block Floor"
-        },
-        "filled": "Filled",
-        "outline": "Outline",
-        "filled alpha": "Fill Opacity",
-        "outline alpha": "Outline Opacity",
-        "fade in time": "Fade In Time (ms)",
-        "fade out time": "Fade Out Time (ms)",
-        "glow height": "Glow Height",
-        "flat outline": "Flat Outline",
-        "width": "Line Width",
-        "range": "Range",
-        "vertical range": "Vertical Range"
-      },
-      "elytra combat": {
-        "_value": "Elytra Combat",
-        "state": {
-          "idle": "Idle",
-          "none": "Acquiring",
-          "pull_up": "Pulling Up",
-          "follow": "Following",
-          "wait_attack": "Waiting to Attack",
-          "ceiling_follow": "Ceiling Descent",
-          "near_follow": "Close Pursuit",
-          "pull_over": "Disengaging"
-        },
-        "general": "General",
-        "target": "Target",
-        "follow": "Follow",
-        "mace": "Mace",
-        "spear": "Spear",
-        "flight": "Flight",
-        "render": "Render",
-        "ceiling": "Ceiling",
-        "anti spear": "Anti Spear",
-        "mode": {
-          "_value": "Mode",
-          "follow": "Follow",
-          "mace": "Mace",
-          "spear": "Spear"
-        },
-        "switch mode key": "Switch Mode Key",
-        "debug": "Debug",
-        "target range": "Target Range",
-        "dynamic target": "Dynamic Target",
-        "only when no wasd": "Only When No WASD",
-        "auto control elytra": "Auto Control Elytra",
-        "players": "Players",
-        "mobs": "Mobs",
-        "animals": "Animals",
-        "villagers": "Villagers",
-        "ambient": "Ambient",
-        "water": "Water",
-        "others": "Others",
-        "invisible": "Invisible",
-        "follow friend": "Follow Friend",
-        "predictor": {
-          "_value": "Predictor",
-          "linear": "Linear",
-          "quadratic": "Quadratic",
-          "nv": "NV"
-        },
-        "predict ticks": "Predict Ticks",
-        "prediction history": "Prediction History",
-        "stop distance": "Stop Distance",
-        "follow ground height": "Follow Ground Height",
-        "pathfinding": "Pathfinding",
-        "search radius": "Search Radius",
-        "max nodes": "Max Nodes",
-        "data size": "Data Size",
-        "mace range": "Mace Range",
-        "mace height": "Mace Height",
-        "mace ground height": "Mace Ground Height",
-        "mace min follow height": "Mace Min Follow Height",
-        "mace y level weight": "Mace Y Level Weight",
-        "mace pull up max ticks": "Mace Pull Up Max Ticks",
-        "mace use predictor": "Mace Use Predictor",
-        "mace attack threshold": "Mace Attack Threshold",
-        "mace swing hand": "Mace Swing Hand",
-        "mace anti shield": "Mace Anti Shield",
-        "mace smooth flight": "Mace Smooth Flight",
-        "mace angle optimize": "Mace Angle Optimize",
-        "mace down angle": "Mace Down Angle",
-        "mace min fall distance": "Mace Min Fall Distance",
-        "mace extra attack": "Mace Extra Attack",
-        "mace consider use": "Mace Consider Use",
-        "mace post attack": "Mace Post Attack",
-        "mace glide fix": "Mace Glide Fix",
-        "mace follow predicted height": "Mace Follow Predicted Height",
-        "mace chase height bias": "Mace Chase Height Bias",
-        "mace chase bias range": "Mace Chase Bias Range",
-        "mace chase bias per block": "Mace Chase Bias Per Block",
-        "mace circle extra range": "Mace Circle Extra Range",
-        "mace dynamic circle": "Mace Dynamic Circle",
-        "mace circle height": "Mace Circle Height",
-        "mace circle growth": "Mace Circle Growth",
-        "mace circle max height": "Mace Circle Max Height",
-        "mace out pull ratio": "Mace Out Pull Ratio",
-        "mace out pull range": "Mace Out Pull Range",
-        "mace out pull horizontal": "Mace Out Pull Horizontal",
-        "mace pull up attack": "Mace Pull Up Attack",
-        "mace pull attack horizontal": "Mace Pull Attack Horizontal",
-        "mace pull attack min y": "Mace Pull Attack Min Y",
-        "mace pull attack max y": "Mace Pull Attack Max Y",
-        "mace persistent direction": "Mace Persistent Direction",
-        "mace choose down distance": "Mace Choose Down Distance",
-        "mace follow down when low": "Mace Follow Down When Low",
-        "mace min down pitch": "Mace Min Down Pitch",
-        "mace predict line": "Mace Predict Line",
-        "mace predict start distance": "Mace Predict Start Distance",
-        "mace predict per block": "Mace Predict Per Block",
-        "mace max prediction": "Mace Max Prediction",
-        "mace continue pull up": "Mace Continue Pull Up",
-        "ceiling optimize": "Ceiling Optimize",
-        "ceiling fall height": "Ceiling Fall Height",
-        "ceiling skip spear": "Ceiling Skip Spear",
-        "ceiling attack after descent": "Ceiling Attack After Descent",
-        "nether optimize": "Nether Optimize",
-        "nether height": "Nether Height",
-        "nether pull up ticks": "Nether Pull Up Ticks",
-        "spear range": "Spear Range",
-        "spear min range": "Spear Min Range",
-        "spear lunge strength": "Spear Lunge Strength",
-        "spear pull over ticks": "Spear Pull Over Ticks",
-        "spear use predictor": "Spear Use Predictor",
-        "spear anti spear": "Spear Anti Spear",
-        "spear anti extra distance": "Spear Anti Extra Distance",
-        "log spear hit": "Log Spear Hit",
-        "spear combat range": "Spear Combat Range",
-        "spear passthrough": "Spear Passthrough",
-        "spear chase horizontal": "Spear Chase Horizontal",
-        "spear chase vertical": "Spear Chase Vertical",
-        "spear angle optimize": "Spear Angle Optimize",
-        "spear optimize range": "Spear Optimize Range",
-        "anti spear follow": "Anti Spear Follow",
-        "anti spear follow side": "Anti Spear Follow Side",
-        "anti spear follow range": "Anti Spear Follow Range",
-        "anti spear pull up": "Anti Spear Pull Up",
-        "anti spear pull up side": "Anti Spear Pull Up Side",
-        "anti spear pull up range": "Anti Spear Pull Up Range",
-        "anti spear disable using": "Anti Spear Disable Using",
-        "anti spear only predicted": "Anti Spear Only Predicted",
-        "anti spear reverse": "Anti Spear Reverse",
-        "anti spear rotate": "Anti Spear Rotate",
-        "anti spear evade up": "Anti Spear Evade Up",
-        "control mode": {
-          "_value": "Control Mode",
-          "input": "Input",
-          "directvelocity": "Direct Velocity"
-        },
-        "max flight speed": "Max Flight Speed",
-        "max turn speed": "Max Turn Speed",
-        "allow firework": "Allow Firework",
-        "render vector": "Render Vector",
-        "render color": "Render Color",
-        "render width": "Render Width"
-      },
-      "elytra fly lite": {
-        "_value": "Elytra Fly Lite",
-        "pitch40_takeoff_complete": "Pitch40 takeoff complete",
-        "pitch40_too_close_to_lower_bounds": "Player must be at least 40 blocks above the lower bounds!",
-        "pitch40_no_usable_elytra": "No usable elytra found for takeoff!",
-        "mode": {
-          "_value": "Mode",
-          "control": "Control",
-          "pitch40": "Pitch 40",
-          "ncp": "NCP"
-        },
-        "swap mode": {
-          "_value": "Swap Mode",
-          "silent": "Silent",
-          "invswitch": "Inv Switch"
-        },
-        "armored": "Armored",
-        "no eat": "No Eat",
-        "unbreaking": "Unbreaking",
-        "unbreaking delay": "Unbreaking Delay",
-        "no sprint": "No Sprint",
-        "use fireworks": "Use Fireworks",
-        "boost delay": "Boost Delay",
-        "pitch40 lower bounds": "Pitch40 Lower Bounds",
-        "pitch40 rotate speed up": "Pitch40 Rotate Speed Up",
-        "pitch40 rotate speed down": "Pitch40 Rotate Speed Down",
-        "pitch40 packet delay": "Pitch40 Packet Delay",
-        "pitch40 auto takeoff": "Pitch40 Auto Takeoff",
-        "pitch40 takeoff target height": "Pitch40 Takeoff Target Height",
-        "pitch40 auto firework": "Pitch40 Takeoff Firework",
-        "pitch40 firework cooldown": "Pitch40 Firework Cooldown",
-        "ncp instant fly": "NCP Instant Fly",
-        "ncp up pitch": "NCP Up Pitch",
-        "ncp up factor": "NCP Up Factor",
-        "ncp down factor": "NCP Down Factor",
-        "ncp speed": "NCP Speed",
-        "ncp down speed": "NCP Down Speed",
-        "ncp timer": "NCP Timer",
-        "ncp speed limit": "NCP Speed Limit",
-        "ncp max speed": "NCP Max Speed",
-        "ncp no drag": "NCP No Drag",
-        "ncp timeout": "NCP Timeout"
       }
     },
     "elements": {
