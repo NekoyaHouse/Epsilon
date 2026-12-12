@@ -4,7 +4,6 @@ import com.github.epsilon.assets.i18n.EpsilonLanguageManager
 import com.github.epsilon.assets.i18n.I18NFileGenerator
 import com.github.epsilon.graphics.render3d.Render3DPipelines
 import com.github.epsilon.managers.*
-import com.github.epsilon.managers.target.TargetManager
 import com.github.epsilon.modules.impl.ClientSetting
 
 object EpsilonCommon {

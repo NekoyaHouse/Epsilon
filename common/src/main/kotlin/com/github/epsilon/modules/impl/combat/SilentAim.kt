@@ -7,8 +7,7 @@ import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.managers.RotationManager
-import com.github.epsilon.managers.target.TargetManager
-import com.github.epsilon.managers.target.TargetRequest
+import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.core.component.DataComponents
@@ -66,19 +65,13 @@ object SilentAim : Module("Silent Aim", Category.COMBAT) {
             }
 
             val newTarget = TargetManager.acquirePrimary(
-                TargetRequest.of(
-                    range,
-                    fov.toFloat(),
-                    targetPlayer,
-                    mob,
-                    animal,
-                    villagers,
-                    false,
-                    false,
-                    false,
-                    invisible,
-                    1
-                )
+                range = range,
+                fov = fov.toFloat(),
+                player = targetPlayer,
+                mob = mob,
+                animal = animal,
+                villager = villagers,
+                invisible = invisible,
             )
 
             if (newTarget == null) return@safeEventHandler

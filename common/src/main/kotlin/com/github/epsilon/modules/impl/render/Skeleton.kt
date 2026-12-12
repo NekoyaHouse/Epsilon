@@ -5,7 +5,7 @@ import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.kernel.render.RenderUtils
 import com.github.epsilon.kernel.render.SkeletonRenderer
 import com.github.epsilon.managers.FriendManager
-import com.github.epsilon.managers.target.TargetManager
+import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import java.awt.Color

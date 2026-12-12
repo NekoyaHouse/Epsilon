@@ -2,7 +2,7 @@ package com.github.epsilon.modules.impl.render
 
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.ShaderManager
-import com.github.epsilon.managers.target.TargetManager
+import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.SettingGroup

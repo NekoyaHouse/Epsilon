@@ -19,8 +19,7 @@ import com.github.epsilon.kernel.render.effect.DeobfESP.retainRisingEffects
 import com.github.epsilon.kernel.render.effect.FireflyESP
 import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.RotationManager
-import com.github.epsilon.managers.target.TargetManager
-import com.github.epsilon.managers.target.TargetRequest
+import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.movement.NoSlowdown
@@ -244,19 +243,17 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
             targets = ArrayList(
                 TargetManager.acquireTargets(
-                    TargetRequest.of(
-                        searchRange,
-                        fov.toFloat(),
-                        players,
-                        mobs,
-                        animals,
-                        villagers,
-                        ambient,
-                        water,
-                        others,
-                        invisible,
-                        64,
-                    )
+                    range = searchRange,
+                    fov = fov.toFloat(),
+                    player = players,
+                    mob = mobs,
+                    animal = animals,
+                    villager = villagers,
+                    ambient = ambient,
+                    water = water,
+                    others = others,
+                    invisible = invisible,
+                    maxTargets = 64,
                 )
             )
 

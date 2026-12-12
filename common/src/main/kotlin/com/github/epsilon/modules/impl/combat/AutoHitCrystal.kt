@@ -13,9 +13,8 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.math.MathUtils
 import com.github.epsilon.kernel.time.TickTimer
-import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.RotationManager
-import com.github.epsilon.managers.target.TargetManager
+import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.core.BlockPos
@@ -122,7 +121,8 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
             if (player.mainHandItem.`is`(Items.NETHERITE_SPEAR)) return@safeEventHandler
             if (stage == 0 && swordOnly && !player.mainHandItem.`is`(ItemTags.SWORDS)) return@safeEventHandler
 
-            val enemy = findEnemy()
+            val enemy =
+                TargetManager.acquirePrimary(range = MAX_TARGET_RANGE) { it !== cameraEntity && it.health > 0f } as? Player
 
             when (stage) {
                 0 -> acquire(enemy)
@@ -356,21 +356,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
             return Vec3(crystal.x, crystal.y + 0.45, crystal.z)
         }
         return pendingHit?.location
-    }
-
-    private fun NonNullContext.findEnemy(): Player? {
-        val maxRangeSq = MAX_TARGET_RANGE * MAX_TARGET_RANGE
-        return level.players().asSequence()
-            .filter { enemy ->
-                enemy !== player &&
-                        enemy !== cameraEntity &&
-                        enemy.isAlive &&
-                        !enemy.isDeadOrDying &&
-                        enemy.health > 0f &&
-                        !FriendManager.isFriend(enemy) &&
-                        !TargetManager.isSameTeam(enemy) &&
-                        player.distanceToSqr(enemy) <= maxRangeSq
-            }.minByOrNull { player.distanceToSqr(it) }
     }
 
     private fun NonNullContext.findCellNear(target: Player): BlockPos? {

@@ -7,7 +7,7 @@ import com.github.epsilon.graphics.schedulers.Render2DScheduler
 import com.github.epsilon.kernel.render.WorldToScreen
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.HealthManager
-import com.github.epsilon.managers.target.TargetManager
+import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.client.Camera

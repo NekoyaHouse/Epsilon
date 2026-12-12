@@ -7,8 +7,8 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
-import com.github.epsilon.managers.target.TargetManager
-import com.github.epsilon.managers.target.TargetRequest
+import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.elytra_combat.behavior.ElytraCombatBehavior
@@ -275,6 +275,7 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT) {
         }
     }
 
+    context(nn: NonNullContext)
     private fun onPlayerTick() {
         val player = this.mc.player ?: run {
             clearControl()
@@ -435,6 +436,7 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT) {
         )
     }
 
+    context(nn: NonNullContext)
     private fun refreshTarget() {
         // 目标死亡、换维度或超出追击范围时立即失效；动态目标模式每 tick 重新选择。
         val player = this.mc.player ?: return
@@ -448,22 +450,17 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT) {
         }
         if (this.target == null || this.dynamicTarget) {
             this.target = TargetManager.acquirePrimary(
-                TargetRequest.of(
-                    this.targetRange.toDouble(),
-                    360.0f,
-                    this.players,
-                    this.mobs,
-                    this.animals,
-                    this.villagers,
-                    this.ambient,
-                    this.water,
-                    this.others,
-                    this.invisible,
-                    this.followFriend,
-                    { living -> living !== this.mc.player },
-                    1,
-                )
-            )
+                range = this.targetRange.toDouble(),
+                player = this.players,
+                mob = this.mobs,
+                animal = this.animals,
+                villager = this.villagers,
+                ambient = this.ambient,
+                water = this.water,
+                others = this.others,
+                invisible = this.invisible,
+                allowFriends = this.followFriend,
+            ) { living -> living !== this.mc.player }
         }
     }
 
