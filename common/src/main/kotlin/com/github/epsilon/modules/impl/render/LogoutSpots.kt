@@ -1,6 +1,5 @@
 package com.github.epsilon.modules.impl.render
 
-import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
@@ -9,6 +8,7 @@ import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.interfaces.WalkAnimationStateAccessor
 import com.github.epsilon.kernel.client.ChatUtils
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.RenderUtils
 import com.github.epsilon.kernel.render.SkeletonRenderer
 import com.github.epsilon.kernel.render.WireframeEntityRenderer
@@ -93,7 +93,7 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
             }
         }
 
-        handler<Render3DEvent> { event ->
+        safeEventHandler<Render3DEvent> { event ->
             when (renderMode) {
                 RenderMode.Model -> {
                     for (logoutPlayer in logoutCache.values) {
@@ -199,13 +199,20 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
             swing = player.currentSwing
         }
 
+        context(nn: NonNullContext)
         fun render(event: Render3DEvent) {
             val tickDelta =
                 if (level.tickRateManager().isFrozen()) 1.0f
                 else mc.deltaTracker.getGameTimeDeltaPartialTick(true)
             (walkAnimation as WalkAnimationStateAccessor).freeze(walkPosition, walkSpeed, tickDelta)
 
-            WireframeEntityRenderer.render(event, this, 1.0, sideColor, lineColor)
+            WireframeEntityRenderer.render(
+                event,
+                entity = this,
+                scale = 1.0,
+                sideColor = sideColor,
+                lineColor = lineColor
+            )
         }
 
         override fun shouldShowName(): Boolean = false

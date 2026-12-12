@@ -1,10 +1,10 @@
 package com.github.epsilon.modules.impl.render
 
-import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.events.impl.TotemPopEvent
 import com.github.epsilon.interfaces.WalkAnimationStateAccessor
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.WireframeEntityRenderer
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Category
@@ -48,7 +48,7 @@ object PopChams : Module("Pop Chams", Category.RENDER) {
             }
         }
 
-        handler<Render3DEvent> { event ->
+        safeEventHandler<Render3DEvent> { event ->
             synchronized(ghosts) {
                 if (ghosts.isEmpty()) {
                     return@synchronized
@@ -92,6 +92,7 @@ object PopChams : Module("Pop Chams", Category.RENDER) {
             swing = player.currentSwing
         }
 
+        context(nn: NonNullContext)
         fun render(event: Render3DEvent): Boolean {
             val frameTime = minecraft.deltaTracker.gameTimeDeltaTicks / 20.0f
             timer += frameTime
@@ -124,7 +125,7 @@ object PopChams : Module("Pop Chams", Category.RENDER) {
             val side = withAlpha(sideColor, (alphaSide * fadeFactor).roundToInt())
             val line = withAlpha(lineColor, (alphaLine * fadeFactor).roundToInt())
 
-            WireframeEntityRenderer.render(event, this, scale, side, line)
+            WireframeEntityRenderer.render(event, entity = this, scale = scale, sideColor = side, lineColor = line)
             return false
         }
 

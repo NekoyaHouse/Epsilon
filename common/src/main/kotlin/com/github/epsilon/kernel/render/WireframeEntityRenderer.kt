@@ -39,11 +39,11 @@ object WireframeEntityRenderer {
     context(nn: NonNullContext)
     fun render(
         event: Render3DEvent,
+        renderer: Renderer3D = event.renderer,
         entity: Entity,
         scale: Double,
         sideColor: Color,
         lineColor: Color,
-        renderer: Renderer3D = event.renderer,
         renderSides: Boolean = sideColor.alpha > 0,
         renderLines: Boolean = lineColor.alpha > 0,
         spinSpeed: Float = 1.0f,
