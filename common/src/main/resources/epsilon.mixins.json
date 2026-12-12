@@ -15,6 +15,7 @@
     "MixinBlockEntityRenderDispatcher",
     "MixinBlockItem",
     "MixinBlockState",
+    "MixinBufferBuilder",
     "MixinCamera",
     "MixinChatComponent",
     "MixinChatComponentHash",

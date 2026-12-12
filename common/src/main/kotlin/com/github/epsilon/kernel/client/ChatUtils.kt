@@ -96,10 +96,10 @@ object ChatUtils {
     fun sendMessage(prefix: Boolean, message: Component, hash: Int) {
         val component = buildClientMessage(prefix, message)
         if (mc.isSameThread) {
-            (mc.gui.hud.chat as ChatComponentAccessor).`epsilon$addClientSystemMessage`(component, hash)
+            (mc.gui.hud.chat as ChatComponentAccessor).addClientSystemMessage(component, hash)
         } else {
             mc.execute {
-                (mc.gui.hud.chat as ChatComponentAccessor).`epsilon$addClientSystemMessage`(component, hash)
+                (mc.gui.hud.chat as ChatComponentAccessor).addClientSystemMessage(component, hash)
             }
         }
     }

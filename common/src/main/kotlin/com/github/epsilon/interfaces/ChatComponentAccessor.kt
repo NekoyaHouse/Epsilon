@@ -4,9 +4,9 @@ import net.minecraft.network.chat.Component
 
 interface ChatComponentAccessor {
 
-    fun `epsilon$addClientSystemMessage`(message: Component, hash: Int)
+    fun addClientSystemMessage(message: Component, hash: Int)
 
-    fun `epsilon$getVisibility`(currentTick: Int, focused: Boolean): ChatVisibility
+    fun getVisibility(currentTick: Int, focused: Boolean): ChatVisibility
 
     data class ChatVisibility(
         val lineCount: Int,

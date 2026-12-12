@@ -1,5 +1,7 @@
 package com.github.epsilon.modules.impl.render.deltaforce
 
+import org.joml.Quaternionf
+
 internal class KnifeAnimator(
     private val data: KnifeData,
     private val onClipChanged: () -> Unit,
@@ -13,11 +15,19 @@ internal class KnifeAnimator(
         val hands: Array<KnifePose>,
     )
 
-    private var previousBones: Array<KnifePose>? = null
-    private var previousHands: Array<KnifePose>? = null
-    private var blendBones: Array<KnifePose>? = null
-    private var blendHands: Array<KnifePose>? = null
+    private val boneCount = data.firstPerson.bones.size
+    private val currentBones = Array(boneCount) { KnifePose.identity() }
+    private val previousBones = Array(boneCount) { KnifePose.identity() }
+    private val blendBones = Array(boneCount) { KnifePose.identity() }
 
+    private val currentHands = Array(HAND_BONE_COUNT) { KnifePose.identity() }
+    private val previousHands = Array(HAND_BONE_COUNT) { KnifePose.identity() }
+    private val blendHands = Array(HAND_BONE_COUNT) { KnifePose.identity() }
+
+    private val scratchQuat = Quaternionf()
+
+    private var hasPrevious = false
+    private var hasBlend = false
     private var clip: String? = null
     private var mainAction: String? = null
     private var clipTime = 0.0
@@ -91,35 +101,33 @@ internal class KnifeAnimator(
         val loop = mainAction == null
         clipTime = if (loop) clipTime + dt else mainTime
 
-        val hands = Array(HAND_BONE_COUNT) { index -> handTrack.sample(clipTime, index, loop) }
-        val bones = data.firstPerson.samplePoses(data.animations[currentClip], clipTime, loop)
-        applyMechanism(currentClip, bones)
+        for (index in 0 until HAND_BONE_COUNT) {
+            handTrack.sampleInto(clipTime, index, loop, currentHands[index], scratchQuat)
+        }
+        data.firstPerson.samplePosesInto(data.animations[currentClip], clipTime, loop, currentBones, scratchQuat)
+        applyMechanism(currentClip)
 
         val blend = minOf(1f, (now - blendStartNanos) / BLEND_DURATION_NANOS)
-        if (smooth && blend < 1f) {
-            val fromBones = blendBones
-            if (fromBones != null && fromBones.size == bones.size) {
-                for (i in bones.indices) {
-                    bones[i] = fromBones[i].mix(bones[i], blend)
-                }
+        if (smooth && hasBlend && blend < 1f) {
+            for (i in currentBones.indices) {
+                currentBones[i].mixInPlaceFrom(blendBones[i], blend, scratchQuat)
             }
-            val fromHands = blendHands
-            if (fromHands != null && fromHands.size == hands.size) {
-                for (i in hands.indices) {
-                    hands[i] = fromHands[i].mix(hands[i], blend)
-                }
+            for (i in currentHands.indices) {
+                currentHands[i].mixInPlaceFrom(blendHands[i], blend, scratchQuat)
             }
         }
 
-        previousBones = bones
-        previousHands = hands
+        copyPoses(currentBones, previousBones)
+        copyPoses(currentHands, previousHands)
+        hasPrevious = true
+
         return Frame(
             clip = currentClip,
             clipTime = clipTime,
             loop = loop,
             isActionActive = mainAction != null,
-            bones = bones,
-            hands = hands,
+            bones = currentBones,
+            hands = currentHands,
         )
     }
 
@@ -136,19 +144,28 @@ internal class KnifeAnimator(
         onClipChanged()
         clip = nextClip
         clipTime = 0.0
-        blendBones = previousBones
-        blendHands = previousHands
+        if (hasPrevious) {
+            copyPoses(previousBones, blendBones)
+            copyPoses(previousHands, blendHands)
+            hasBlend = true
+        }
         blendStartNanos = System.nanoTime()
     }
 
-    private fun applyMechanism(currentClip: String, poses: Array<KnifePose>) {
+    private fun applyMechanism(currentClip: String) {
         val mechanism = data.mechanism ?: return
         val loopTrack = data.animations[mechanism.loopTrackName] ?: return
         val phase = mechanism.clipPhases[currentClip]?.sample(clipTime) ?: clipTime
         for (boneIndex in mechanism.boneIndices) {
-            if (boneIndex in poses.indices) {
-                poses[boneIndex] = loopTrack.sample(phase, boneIndex, loop = true)
+            if (boneIndex in currentBones.indices) {
+                loopTrack.sampleInto(phase, boneIndex, loop = true, currentBones[boneIndex], scratchQuat)
             }
+        }
+    }
+
+    private fun copyPoses(source: Array<KnifePose>, target: Array<KnifePose>) {
+        for (i in source.indices) {
+            target[i].setFrom(source[i])
         }
     }
 

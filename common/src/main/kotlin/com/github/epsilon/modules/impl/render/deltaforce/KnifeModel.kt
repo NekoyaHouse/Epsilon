@@ -13,13 +13,33 @@ data class KnifePose(
 ) {
     fun toMatrix(): Matrix4f = Matrix4f().translationRotateScale(position, rotation, scale)
 
-    fun mix(other: KnifePose, weight: Float): KnifePose = KnifePose(
-        position = Vector3f(position).lerp(other.position, weight),
-        rotation = Quaternionf(rotation).slerp(other.rotation, weight).normalize(),
-        scale = Vector3f(scale).lerp(other.scale, weight),
-    )
+    fun toMatrix(dest: Matrix4f): Matrix4f = dest.translationRotateScale(position, rotation, scale)
+
+    fun setFrom(other: KnifePose) {
+        position.set(other.position)
+        rotation.set(other.rotation)
+        scale.set(other.scale)
+    }
+
+    fun mixInPlaceFrom(from: KnifePose, weight: Float, scratchQuat: Quaternionf) {
+        val inv = 1f - weight
+        position.set(
+            from.position.x * inv + position.x * weight,
+            from.position.y * inv + position.y * weight,
+            from.position.z * inv + position.z * weight,
+        )
+        scratchQuat.set(rotation)
+        rotation.set(from.rotation).slerp(scratchQuat, weight).normalize()
+        scale.set(
+            from.scale.x * inv + scale.x * weight,
+            from.scale.y * inv + scale.y * weight,
+            from.scale.z * inv + scale.z * weight,
+        )
+    }
 
     companion object {
+        fun identity(): KnifePose = KnifePose(Vector3f(), Quaternionf(), Vector3f(1f))
+
         fun fromMatrix(matrix: Matrix4f): KnifePose {
             val scale = matrix.getScale(Vector3f())
             if (minOf(abs(scale.x), abs(scale.y), abs(scale.z)) < 1e-9f) {
@@ -51,10 +71,12 @@ class KnifeMesh(
     val uv: FloatArray,
     val joints: IntArray,
     val weights: FloatArray,
+    val boneCounts: ByteArray,
     val indices: IntArray,
 ) {
-    val vertexCount: Int
-        get() = positions.size / 3
+    val vertexCount: Int = positions.size / 3
+    val isScreen: Boolean = "screen" in material
+    val uvBits: IntArray = IntArray(uv.size) { index -> uv[index].toRawBits() }
 }
 
 class KnifeModel(
@@ -62,29 +84,40 @@ class KnifeModel(
     val topologicalOrder: IntArray,
     val meshes: List<KnifeMesh>,
 ) {
-    fun samplePoses(track: KnifeAnimationTrack?, time: Double, loop: Boolean): Array<KnifePose> =
-        Array(bones.size) { index ->
-            if (track != null && track.boneCount == bones.size) {
-                track.sample(time, index, loop)
+    fun samplePosesInto(
+        track: KnifeAnimationTrack?,
+        time: Double,
+        loop: Boolean,
+        outPoses: Array<KnifePose>,
+        scratchQuat: Quaternionf,
+    ) {
+        val validTrack = track != null && track.boneCount == bones.size
+        for (index in bones.indices) {
+            if (validTrack) {
+                track.sampleInto(time, index, loop, outPoses[index], scratchQuat)
             } else {
-                bones[index].bind
+                outPoses[index].setFrom(bones[index].bind)
             }
         }
+    }
 
-    fun computeSkinMatrices(track: KnifeAnimationTrack?, time: Double, loop: Boolean): Array<Matrix4f> =
-        computeSkinMatrices(samplePoses(track, time, loop))
-
-    fun computeSkinMatrices(poses: Array<KnifePose>): Array<Matrix4f> {
-        val global = arrayOfNulls<Matrix4f>(bones.size)
-        val skin = arrayOfNulls<Matrix4f>(bones.size)
+    fun computeSkinMatricesInto(
+        poses: Array<KnifePose>,
+        globalScratch: Array<Matrix4f>,
+        outSkin: Array<Matrix4f>,
+        localScratch: Matrix4f,
+    ) {
         for (index in topologicalOrder) {
             val bone = bones[index]
-            val local = poses[index].toMatrix()
-            val world = if (bone.parent < 0) local else Matrix4f(global[bone.parent]!!).mul(local)
-            global[index] = world
-            skin[index] = Matrix4f(world).mul(bone.inverseBind)
+            poses[index].toMatrix(localScratch)
+            val world = globalScratch[index]
+            if (bone.parent < 0) {
+                world.set(localScratch)
+            } else {
+                world.set(globalScratch[bone.parent]).mul(localScratch)
+            }
+            outSkin[index].set(world).mul(bone.inverseBind)
         }
-        return Array(bones.size) { skin[it]!! }
     }
 }
 
@@ -97,7 +130,7 @@ class KnifeAnimationTrack(
     val duration: Double
         get() = (frameCount - 1) / rate.toDouble()
 
-    fun sample(time: Double, bone: Int, loop: Boolean): KnifePose {
+    fun sampleInto(time: Double, bone: Int, loop: Boolean, out: KnifePose, scratchQuat: Quaternionf) {
         val clipDuration = duration
         val sampleTime = if (loop && clipDuration > 0.0) {
             maxOf(0.0, time) % clipDuration
@@ -107,15 +140,34 @@ class KnifeAnimationTrack(
         val frame = (sampleTime * rate).coerceIn(0.0, (frameCount - 1).toDouble()).toFloat()
         val from = frame.toInt()
         val to = minOf(frameCount - 1, from + 1)
-        return poseAt((from * boneCount + bone) * FLOATS_PER_POSE)
-            .mix(poseAt((to * boneCount + bone) * FLOATS_PER_POSE), frame - from)
-    }
+        val fraction = frame - from
 
-    private fun poseAt(offset: Int): KnifePose = KnifePose(
-        position = Vector3f(poses[offset], poses[offset + 1], poses[offset + 2]),
-        rotation = Quaternionf(poses[offset + 3], poses[offset + 4], poses[offset + 5], poses[offset + 6]),
-        scale = Vector3f(poses[offset + 7], poses[offset + 8], poses[offset + 9]),
-    )
+        val a = (from * boneCount + bone) * FLOATS_PER_POSE
+        val b = (to * boneCount + bone) * FLOATS_PER_POSE
+
+        if (a == b || fraction <= 0f) {
+            out.position.set(poses[a], poses[a + 1], poses[a + 2])
+            out.rotation.set(poses[a + 3], poses[a + 4], poses[a + 5], poses[a + 6])
+            out.scale.set(poses[a + 7], poses[a + 8], poses[a + 9])
+            return
+        }
+
+        val inv = 1f - fraction
+        out.position.set(
+            poses[a] * inv + poses[b] * fraction,
+            poses[a + 1] * inv + poses[b + 1] * fraction,
+            poses[a + 2] * inv + poses[b + 2] * fraction,
+        )
+        scratchQuat.set(poses[b + 3], poses[b + 4], poses[b + 5], poses[b + 6])
+        out.rotation.set(poses[a + 3], poses[a + 4], poses[a + 5], poses[a + 6])
+            .slerp(scratchQuat, fraction)
+            .normalize()
+        out.scale.set(
+            poses[a + 7] * inv + poses[b + 7] * fraction,
+            poses[a + 8] * inv + poses[b + 8] * fraction,
+            poses[a + 9] * inv + poses[b + 9] * fraction,
+        )
+    }
 
     companion object {
         const val FLOATS_PER_POSE = 10

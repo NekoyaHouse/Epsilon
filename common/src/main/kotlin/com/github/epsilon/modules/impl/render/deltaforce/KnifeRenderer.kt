@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.render.deltaforce
 
+import com.github.epsilon.interfaces.BulkEntityVertexConsumer
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
@@ -12,7 +13,11 @@ import net.minecraft.world.entity.HumanoidArm
 import net.minecraft.world.entity.player.PlayerModelType
 import org.joml.Matrix3f
 import org.joml.Matrix4f
+import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.util.IdentityHashMap
+import kotlin.collections.ArrayDeque
+import kotlin.collections.indices
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.tan
@@ -21,17 +26,57 @@ class KnifeRenderer(
     private val data: KnifeData,
 ) : AutoCloseable {
 
+    private class ModelScratch(boneCount: Int) {
+        val poses: Array<KnifePose> = Array(boneCount) { KnifePose.identity() }
+        val global: Array<Matrix4f> = Array(boneCount) { Matrix4f() }
+        val skin: Array<Matrix4f> = Array(boneCount) { Matrix4f() }
+        val combinedSkin: Array<Matrix4f> = Array(boneCount) { Matrix4f() }
+        val combinedNormal: Array<Matrix3f> = Array(boneCount) { Matrix3f() }
+    }
+
+    private class PackedVertexLease(
+        val buffer: IntArray,
+        private val pool: ArrayDeque<IntArray>,
+        private var remainingUses: Int,
+    ) {
+        fun release() {
+            if (--remainingUses == 0 && pool.size < MAX_POOLED_BUFFERS_PER_MESH) {
+                pool.addLast(buffer)
+            }
+        }
+    }
+
     private val textures = KnifeTextureLoader(data)
     private val audio = KnifeAudioPlayer(data)
     private val animator = KnifeAnimator(data) { audio.resetClip() }
+
+    private val firstPersonScratch = ModelScratch(data.firstPerson.bones.size)
+    private val worldScratch = ModelScratch(data.world.bones.size)
+    private val propScratches = Array(data.props.size) { index -> ModelScratch(data.props[index].model.bones.size) }
+    private val meshPools = IdentityHashMap<KnifeMesh, ArrayDeque<IntArray>>()
 
     private val scratchPos = Vector3f()
     private val scratchNormal = Vector3f()
     private val scratchTempPos = Vector3f()
     private val scratchTempNormal = Vector3f()
+    private val scratchLocalMatrix = Matrix4f()
+    private val scratchParentNormal = Matrix3f()
+    private val scratchBoneNormal = Matrix3f()
+    private val scratchQuat = Quaternionf()
     private val identityPose = PoseStack()
 
     private var closed = false
+
+    init {
+        // 第三人称模型固定使用 idle 第 0 帧，初始化时预计算骨骼蒙皮矩阵即可。
+        data.world.samplePosesInto(data.worldAnimations["idle"], 0.0, loop = false, worldScratch.poses, scratchQuat)
+        data.world.computeSkinMatricesInto(
+            worldScratch.poses,
+            worldScratch.global,
+            worldScratch.skin,
+            scratchLocalMatrix
+        )
+    }
 
     fun prepareFrame(): Boolean = !closed && textures.prepareFrame()
 
@@ -90,45 +135,28 @@ class KnifeRenderer(
 
         val rig = KnifeHandRig.sample(data, frame.hands, frame.clip, frame.clipTime, config.weaponScale)
         val weaponParent = Matrix4f(parent).mul(rig.weapon)
+        data.firstPerson.computeSkinMatricesInto(
+            frame.bones,
+            firstPersonScratch.global,
+            firstPersonScratch.skin,
+            scratchLocalMatrix,
+        )
         submitModel(
             model = data.firstPerson,
-            skin = data.firstPerson.computeSkinMatrices(frame.bones),
+            scratch = firstPersonScratch,
             parent = weaponParent,
             queue = queue,
             light = light,
             materialEffects = config.materialEffects,
-            outlineColor = config.outlineColor,
         )
 
-        submitProps(frame, parent, queue, light, config.materialEffects, config.outlineColor)
+        submitProps(frame, parent, queue, light, config.materialEffects)
 
         if (config.renderHands && avatar != null && !avatar.isInvisible) {
-            renderHand(
-                avatar,
-                mainArm,
-                true,
-                rig.rightWrist,
-                rig.rightForearm,
-                parent,
-                queue,
-                light,
-                config.handScale,
-                config.outlineColor,
-            )
+            renderHand(avatar, mainArm, true, rig.rightWrist, rig.rightForearm, parent, queue, light, config.handScale)
             if (player.offhandItem.isEmpty) {
                 val leftScale = config.handScale * data.gripAdjustments.leftHandScale
-                renderHand(
-                    avatar,
-                    mainArm,
-                    false,
-                    rig.leftWrist,
-                    rig.leftForearm,
-                    parent,
-                    queue,
-                    light,
-                    leftScale,
-                    config.outlineColor,
-                )
+                renderHand(avatar, mainArm, false, rig.leftWrist, rig.leftForearm, parent, queue, light, leftScale)
             }
         }
     }
@@ -145,8 +173,7 @@ class KnifeRenderer(
             .rotateX((PI / 2.0).toFloat())
             .scale(if (arm == HumanoidArm.LEFT) -config.scale else config.scale, config.scale, config.scale)
             .translate(0f, -0.06f, 0f)
-        val skin = data.world.computeSkinMatrices(data.worldAnimations["idle"], 0.0, loop = false)
-        submitModel(data.world, skin, parent, queue, light, config.materialEffects, config.outlineColor)
+        submitModel(data.world, worldScratch, parent, queue, light, config.materialEffects)
     }
 
     override fun close() {
@@ -154,6 +181,7 @@ class KnifeRenderer(
         closed = true
         audio.stopAll()
         textures.close()
+        meshPools.clear()
     }
 
     private fun submitProps(
@@ -162,90 +190,83 @@ class KnifeRenderer(
         queue: SubmitNodeCollector,
         light: Int,
         materialEffects: Boolean,
-        outlineColor: Int,
     ) {
-        for ((val model, val animations, val clipWindows) in data.props) {
-            val window = clipWindows[frame.clip] ?: continue
+        for (index in data.props.indices) {
+            val prop = data.props[index]
+            val window = prop.clipWindows[frame.clip] ?: continue
             if (!window.contains(frame.clipTime)) continue
-            val skin = model.computeSkinMatrices(animations[frame.clip], frame.clipTime, frame.loop)
-            submitModel(model, skin, parent, queue, light, materialEffects, outlineColor)
+            val scratch = propScratches[index]
+            prop.model.samplePosesInto(
+                prop.animations[frame.clip],
+                frame.clipTime,
+                frame.loop,
+                scratch.poses,
+                scratchQuat
+            )
+            prop.model.computeSkinMatricesInto(scratch.poses, scratch.global, scratch.skin, scratchLocalMatrix)
+            submitModel(prop.model, scratch, parent, queue, light, materialEffects)
         }
     }
 
     private fun submitModel(
         model: KnifeModel,
-        skin: Array<Matrix4f>,
+        scratch: ModelScratch,
         parent: Matrix4f,
         queue: SubmitNodeCollector,
         light: Int,
         materialEffects: Boolean,
-        outlineColor: Int,
     ) {
-        val parentNormal = parent.normal(Matrix3f())
-        val normalMatrices = Array(skin.size) { index ->
+        val skin = scratch.skin
+        val combinedSkin = scratch.combinedSkin
+        val combinedNormal = scratch.combinedNormal
+        parent.normal(scratchParentNormal)
+
+        // 将 parent 与每根骨骼矩阵预先相乘，避免逐顶点重复执行一次 4x4 + 3x3 变换。
+        for (i in skin.indices) {
+            val boneSkin = skin[i]
+            combinedSkin[i].set(parent).mul(boneSkin)
             // 某些动画剪辑会将道具缩放到 0 以隐藏；奇异矩阵无法求逆转置，回退到零矩阵。
-            if (abs(skin[index].determinant3x3()) > 1e-12f) {
-                skin[index].normal(Matrix3f())
+            if (abs(boneSkin.determinant3x3()) > 1e-12f) {
+                boneSkin.normal(scratchBoneNormal)
+                combinedNormal[i].set(scratchParentNormal).mul(scratchBoneNormal)
             } else {
-                Matrix3f()
+                combinedNormal[i].zero()
             }
         }
 
         for (mesh in model.meshes) {
-            val baseTexture = textures.baseTexture(mesh.material) ?: continue
-            val snapshot = skinMesh(mesh, skin, normalMatrices, parent, parentNormal)
-            val isScreen = "screen" in mesh.material
-            val renderType = if (isScreen) {
-                RenderTypes.entityTranslucentEmissive(baseTexture)
-            } else {
-                RenderTypes.entityCutout(baseTexture)
-            }
-            val meshLight = if (isScreen) FULL_BRIGHT else light
-            submitGeometry(queue, renderType, snapshot, mesh.indices, meshLight)
-            if (outlineColor != 0) {
-                submitGeometry(
-                    queue,
-                    RenderTypes.outline(baseTexture),
-                    snapshot,
-                    mesh.indices,
-                    FULL_BRIGHT,
-                    outlineColor,
-                )
-            }
+            val baseRenderType = textures.baseRenderType(mesh.material) ?: continue
+            val emissionRenderType = if (materialEffects) textures.emissionRenderType(mesh.material) else null
+            val passCount = if (emissionRenderType != null) 2 else 1
 
-            if (materialEffects) {
-                val emissionTexture = textures.emissionTexture(mesh.material)
-                if (emissionTexture != null) {
-                    submitGeometry(
-                        queue,
-                        RenderTypes.entityTranslucentEmissive(emissionTexture),
-                        snapshot,
-                        mesh.indices,
-                        FULL_BRIGHT,
-                    )
-                }
+            val pool = meshPools.computeIfAbsent(mesh) { ArrayDeque() }
+            val requiredInts = mesh.vertexCount * PACKED_INTS_PER_VERTEX
+            val buffer = pool.removeFirstOrNull()?.takeIf { it.size == requiredInts } ?: IntArray(requiredInts)
+            skinMeshInto(mesh, combinedSkin, combinedNormal, buffer)
+
+            val lease = PackedVertexLease(buffer, pool, passCount)
+            submitGeometry(queue, baseRenderType, lease, mesh.indices, if (mesh.isScreen) FULL_BRIGHT else light)
+            if (emissionRenderType != null) {
+                submitGeometry(queue, emissionRenderType, lease, mesh.indices, FULL_BRIGHT)
             }
         }
     }
 
-    private fun skinMesh(
+    private fun skinMeshInto(
         mesh: KnifeMesh,
-        skin: Array<Matrix4f>,
-        normalMatrices: Array<Matrix3f>,
-        parent: Matrix4f,
-        parentNormal: Matrix3f,
-    ): FloatArray {
+        combinedSkin: Array<Matrix4f>,
+        combinedNormal: Array<Matrix3f>,
+        out: IntArray,
+    ) {
         val vertices = mesh.vertexCount
-        val snapshot = FloatArray(vertices * FLOATS_PER_VERTEX)
         val positions = mesh.positions
         val normals = mesh.normals
-        val uv = mesh.uv
+        val uvBits = mesh.uvBits
         val joints = mesh.joints
         val weights = mesh.weights
+        val boneCounts = mesh.boneCounts
 
         for (v in 0 until vertices) {
-            scratchPos.zero()
-            scratchNormal.zero()
             val posBase = v * 3
             val jointBase = v * 4
             val px = positions[posBase]
@@ -255,54 +276,59 @@ class KnifeRenderer(
             val ny = normals[posBase + 1]
             val nz = normals[posBase + 2]
 
-            for (slot in 0 until 4) {
-                val weight = weights[jointBase + slot]
-                if (weight <= 0f) continue
-                val boneIndex = joints[jointBase + slot]
-                scratchTempPos.set(px, py, pz)
-                scratchPos.fma(weight, skin[boneIndex].transformPosition(scratchTempPos))
-                scratchTempNormal.set(nx, ny, nz)
-                scratchNormal.fma(weight, normalMatrices[boneIndex].transform(scratchTempNormal))
+            val count = boneCounts[v].toInt()
+            if (count == 1) {
+                val boneIndex = joints[jointBase]
+                scratchPos.set(px, py, pz)
+                combinedSkin[boneIndex].transformPosition(scratchPos)
+                scratchNormal.set(nx, ny, nz)
+                combinedNormal[boneIndex].transform(scratchNormal)
+            } else {
+                scratchPos.zero()
+                scratchNormal.zero()
+                for (slot in 0 until count) {
+                    val weight = weights[jointBase + slot]
+                    val boneIndex = joints[jointBase + slot]
+                    scratchTempPos.set(px, py, pz)
+                    scratchPos.fma(weight, combinedSkin[boneIndex].transformPosition(scratchTempPos))
+                    scratchTempNormal.set(nx, ny, nz)
+                    scratchNormal.fma(weight, combinedNormal[boneIndex].transform(scratchTempNormal))
+                }
             }
 
-            parent.transformPosition(scratchPos)
-            parentNormal.transform(scratchNormal)
             if (scratchNormal.lengthSquared() > 1e-12f) {
                 scratchNormal.normalize()
             } else {
                 scratchNormal.set(0f, 1f, 0f)
             }
 
-            val out = v * FLOATS_PER_VERTEX
+            val dst = v * PACKED_INTS_PER_VERTEX
             val uvBase = v * 2
-            snapshot[out] = scratchPos.x
-            snapshot[out + 1] = scratchPos.y
-            snapshot[out + 2] = scratchPos.z
-            snapshot[out + 3] = scratchNormal.x
-            snapshot[out + 4] = scratchNormal.y
-            snapshot[out + 5] = scratchNormal.z
-            snapshot[out + 6] = uv[uvBase]
-            snapshot[out + 7] = uv[uvBase + 1]
+            out[dst] = scratchPos.x.toRawBits()
+            out[dst + 1] = scratchPos.y.toRawBits()
+            out[dst + 2] = scratchPos.z.toRawBits()
+            out[dst + 3] = uvBits[uvBase]
+            out[dst + 4] = uvBits[uvBase + 1]
+            out[dst + 5] = packNormal(scratchNormal.x, scratchNormal.y, scratchNormal.z)
         }
-        return snapshot
     }
 
     private fun submitGeometry(
         queue: SubmitNodeCollector,
         renderType: RenderType,
-        vertices: FloatArray,
+        lease: PackedVertexLease,
         indices: IntArray,
         light: Int,
-        color: Int = -1,
     ) {
         queue.submitCustomGeometry(identityPose, renderType) { _, consumer ->
-            var i = 0
-            while (i < indices.size) {
-                emitVertex(consumer, vertices, indices[i] * FLOATS_PER_VERTEX, light, color)
-                emitVertex(consumer, vertices, indices[i + 1] * FLOATS_PER_VERTEX, light, color)
-                emitVertex(consumer, vertices, indices[i + 2] * FLOATS_PER_VERTEX, light, color)
-                emitVertex(consumer, vertices, indices[i + 2] * FLOATS_PER_VERTEX, light, color)
-                i += 3
+            try {
+                if (consumer !is BulkEntityVertexConsumer ||
+                    !consumer.putPackedEntityQuads(lease.buffer, indices, OverlayTexture.NO_OVERLAY, light)
+                ) {
+                    emitFallback(consumer, lease.buffer, indices, light)
+                }
+            } finally {
+                lease.release()
             }
         }
     }
@@ -317,7 +343,6 @@ class KnifeRenderer(
         queue: SubmitNodeCollector,
         light: Int,
         width: Float,
-        outlineColor: Int,
     ) {
         val renderer = mc.entityRenderDispatcher.getRenderer(state)
         val model = renderer.model
@@ -348,12 +373,13 @@ class KnifeRenderer(
         sleevePart.visible = if (right) state.showRightSleeve else state.showLeftSleeve
 
         val renderType = RenderTypes.entityTranslucent(bodySkin.texturePath())
-        queue.submitModelPart(armPart, poseStack, renderType, light, OverlayTexture.NO_OVERLAY, null, -1, outlineColor)
+        queue.submitModelPart(armPart, poseStack, renderType, light, OverlayTexture.NO_OVERLAY, null)
     }
 
     companion object {
         private const val FULL_BRIGHT = 0x00f000f0
-        private const val FLOATS_PER_VERTEX = 8
+        private const val PACKED_INTS_PER_VERTEX = 6
+        private const val MAX_POOLED_BUFFERS_PER_MESH = 8
         private const val VANILLA_HAND_FOV_RADIANS = 70.0 * PI / 180.0
 
         private fun computeProjectionScale(weaponFovDegrees: Float): Float {
@@ -361,19 +387,42 @@ class KnifeRenderer(
             return (tan(VANILLA_HAND_FOV_RADIANS / 2.0) / tan(weaponFovRadians / 2.0)).toFloat()
         }
 
-        private fun emitVertex(consumer: VertexConsumer, data: FloatArray, offset: Int, light: Int, color: Int) {
+        private fun packNormal(nx: Float, ny: Float, nz: Float): Int {
+            val bx = (nx.coerceIn(-1f, 1f) * 127f).toInt() and 0xFF
+            val by = (ny.coerceIn(-1f, 1f) * 127f).toInt() and 0xFF
+            val bz = (nz.coerceIn(-1f, 1f) * 127f).toInt() and 0xFF
+            return bx or (by shl 8) or (bz shl 16)
+        }
+
+        private fun emitFallback(consumer: VertexConsumer, packed: IntArray, indices: IntArray, light: Int) {
+            var i = 0
+            while (i + 2 < indices.size) {
+                emitPackedVertex(consumer, packed, indices[i] * PACKED_INTS_PER_VERTEX, light)
+                emitPackedVertex(consumer, packed, indices[i + 1] * PACKED_INTS_PER_VERTEX, light)
+                val v2 = indices[i + 2] * PACKED_INTS_PER_VERTEX
+                emitPackedVertex(consumer, packed, v2, light)
+                emitPackedVertex(consumer, packed, v2, light)
+                i += 3
+            }
+        }
+
+        private fun emitPackedVertex(consumer: VertexConsumer, packed: IntArray, offset: Int, light: Int) {
+            val normalBits = packed[offset + 5]
+            val nx = normalBits.toByte().toFloat() / 127f
+            val ny = (normalBits ushr 8).toByte().toFloat() / 127f
+            val nz = (normalBits ushr 16).toByte().toFloat() / 127f
             consumer.addVertex(
-                data[offset],
-                data[offset + 1],
-                data[offset + 2],
-                color,
-                data[offset + 6],
-                data[offset + 7],
+                Float.fromBits(packed[offset]),
+                Float.fromBits(packed[offset + 1]),
+                Float.fromBits(packed[offset + 2]),
+                -1,
+                Float.fromBits(packed[offset + 3]),
+                Float.fromBits(packed[offset + 4]),
                 OverlayTexture.NO_OVERLAY,
                 light,
-                data[offset + 3],
-                data[offset + 4],
-                data[offset + 5],
+                nx,
+                ny,
+                nz,
             )
         }
 

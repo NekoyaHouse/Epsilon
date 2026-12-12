@@ -81,8 +81,7 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
         val chatScale = mc.options.chatScale().get().toFloat()
         val contentWidth = ChatComponent.getWidth(mc.options.chatWidth().get())
         val chatBottom = screenHeight - CHAT_BOTTOM_OFFSET
-        val visibility = (mc.gui.hud.chat as ChatComponentAccessor)
-            .`epsilon$getVisibility`(mc.gui.hud.guiTicks, focused)
+        val visibility = (mc.gui.hud.chat as ChatComponentAccessor).getVisibility(mc.gui.hud.guiTicks, focused)
         val hasQueue = mc.gui.chatListener().queueSize() > 0L
         val drawChatPanel = visibility.lineCount > 0 || hasQueue
 

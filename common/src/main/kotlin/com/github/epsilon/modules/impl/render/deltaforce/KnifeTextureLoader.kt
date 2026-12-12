@@ -5,6 +5,10 @@ import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.textures.FilterMode
+import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.rendertype.RenderSetup
+import net.minecraft.client.renderer.rendertype.RenderType
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.Identifier
 import java.io.DataInputStream
@@ -28,6 +32,8 @@ internal class KnifeTextureLoader(
     private val uploaded = HashMap<Path, Identifier>()
     private val basePaths = HashMap<String, Path>()
     private val emissionPaths = HashMap<String, Path>()
+    private val baseRenderTypes = HashMap<String, RenderType>()
+    private val emissionRenderTypes = HashMap<String, RenderType>()
 
     private var lastUploadNanos = 0L
     private var closed = false
@@ -74,6 +80,9 @@ internal class KnifeTextureLoader(
         )
         mc.textureManager.register(id, LinearTexture("Epsilon knife ${data.id}", image))
         uploaded[path] = id
+        if (pending.isEmpty()) {
+            buildRenderTypeCache()
+        }
         return pending.isEmpty()
     }
 
@@ -83,17 +92,36 @@ internal class KnifeTextureLoader(
         return if (total == 0) 1f else uploaded.size.toFloat() / total.toFloat()
     }
 
-    fun baseTexture(material: String): Identifier? = basePaths[material]?.let(uploaded::get)
+    fun baseRenderType(material: String): RenderType? = baseRenderTypes[material]
 
-    fun emissionTexture(material: String): Identifier? = emissionPaths[material]?.let(uploaded::get)
+    fun emissionRenderType(material: String): RenderType? = emissionRenderTypes[material]
 
     override fun close() {
         if (closed) return
         closed = true
         pending.values.forEach(NativeImage::close)
         pending.clear()
+        baseRenderTypes.clear()
+        emissionRenderTypes.clear()
         uploaded.values.forEach { id -> mc.textureManager.release(id) }
         uploaded.clear()
+    }
+
+    private fun buildRenderTypeCache() {
+        baseRenderTypes.clear()
+        emissionRenderTypes.clear()
+        for ([material, path] in basePaths) {
+            val texture = uploaded[path] ?: continue
+            baseRenderTypes[material] = if ("screen" in material) {
+                createUnsortedEmissiveRenderType(texture)
+            } else {
+                RenderTypes.entityCutout(texture)
+            }
+        }
+        for ([material, path] in emissionPaths) {
+            val texture = uploaded[path] ?: continue
+            emissionRenderTypes[material] = createUnsortedEmissiveRenderType(texture)
+        }
     }
 
     private fun decodePng(path: Path) {
@@ -116,8 +144,18 @@ internal class KnifeTextureLoader(
 
     companion object {
         private val GENERATION = AtomicInteger()
-        private val PNG_SIGNATURE = 0x89504e470d0a1a0aUL.toLong()
+        private const val PNG_SIGNATURE = 0x89504e470d0a1a0aUL.toLong()
         private const val MAX_TEXTURE_SIZE = 4096
         private const val UPLOAD_INTERVAL_NANOS = 12_000_000L
+
+        private fun createUnsortedEmissiveRenderType(texture: Identifier): RenderType = RenderType.create(
+            "epsilon_knife_emissive",
+            RenderSetup.builder(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE)
+                .setOitPipelines(RenderPipelines.OIT_ENTITY_EMISSIVE)
+                .withTexture("Sampler0", texture)
+                .useOverlay()
+                .setOutline(RenderSetup.OutlineProperty.NONE)
+                .createRenderSetup(),
+        )
     }
 }

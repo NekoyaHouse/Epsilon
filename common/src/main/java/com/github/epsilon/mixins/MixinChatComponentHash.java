@@ -92,7 +92,7 @@ public abstract class MixinChatComponentHash implements ChatComponentAccessor {
     }
 
     @Override
-    public ChatVisibility epsilon$getVisibility(int currentTick, boolean focused) {
+    public ChatVisibility getVisibility(int currentTick, boolean focused) {
         int availableLines = Math.max(0, this.trimmedMessages.size() - this.chatScrollbarPos);
         int linesPerPage = ((ChatComponent) (Object) this).getLinesPerPage();
         int checkedLines = Math.min(availableLines, linesPerPage);
@@ -114,7 +114,7 @@ public abstract class MixinChatComponentHash implements ChatComponentAccessor {
     }
 
     @Override
-    public void epsilon$addClientSystemMessage(Component message, int hash) {
+    public void addClientSystemMessage(Component message, int hash) {
         GuiMessage guiMessage = new GuiMessage(
                 this.minecraft.gui.hud.getGuiTicks(),
                 message,

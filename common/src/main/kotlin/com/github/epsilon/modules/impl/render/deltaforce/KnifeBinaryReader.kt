@@ -11,6 +11,7 @@ import java.nio.file.Path
 import kotlin.math.abs
 
 internal object KnifeBinaryReader {
+
     private const val MODEL_MAGIC = 0x52424d31 // RBM1
     private const val ANIMATION_MAGIC = 0x52424131 // RBA1
     private const val HAND_MAGIC = 0x52424832 // RBH2
@@ -123,6 +124,10 @@ internal object KnifeBinaryReader {
         val uv = FloatArray(vertices * 2)
         val joints = IntArray(vertices * 4)
         val weights = FloatArray(vertices * 4)
+        val boneCounts = ByteArray(vertices)
+
+        val rawJoints = IntArray(4)
+        val rawWeights = FloatArray(4)
 
         for (v in 0 until vertices) {
             val pBase = v * 3
@@ -131,13 +136,12 @@ internal object KnifeBinaryReader {
             val uvBase = v * 2
             for (k in 0 until 2) uv[uvBase + k] = readFiniteFloat(input)
 
-            val jBase = v * 4
             for (k in 0 until 4) {
                 val joint = input.readUnsignedShort()
                 if (joint >= boneCount) {
                     throw IOException("Invalid skin joint")
                 }
-                joints[jBase + k] = joint
+                rawJoints[k] = joint
             }
 
             var totalWeight = 0f
@@ -146,25 +150,35 @@ internal object KnifeBinaryReader {
                 if (weight < 0f || weight > 1.001f) {
                     throw IOException("Invalid skin weight")
                 }
-                weights[jBase + k] = weight
+                rawWeights[k] = weight
                 totalWeight += weight
             }
             if (abs(totalWeight - 1f) > 0.01f) {
                 throw IOException("Skin weights are not normalized")
             }
+
+            // 将有效权重压缩到槽位头部并记录实际骨骼数量，便于蒙皮热路径走单骨骼快路径。
+            val jBase = v * 4
+            var activeCount = 0
             for (k in 0 until 4) {
-                weights[jBase + k] /= totalWeight
+                val normalized = rawWeights[k] / totalWeight
+                if (normalized > 0f) {
+                    joints[jBase + activeCount] = rawJoints[k]
+                    weights[jBase + activeCount] = normalized
+                    activeCount++
+                }
             }
+            boneCounts[v] = activeCount.toByte()
         }
 
         val indices = IntArray(indexCount) {
             val vertexIndex = input.readInt()
-            if (vertexIndex !in 0..<vertices) {
+            if (vertexIndex < 0 || vertexIndex >= vertices) {
                 throw IOException("Invalid triangle vertex")
             }
             vertexIndex
         }
-        return KnifeMesh(material, positions, normals, uv, joints, weights, indices)
+        return KnifeMesh(material, positions, normals, uv, joints, weights, boneCounts, indices)
     }
 
     private fun computeTopologicalOrder(bones: Array<KnifeBone>): IntArray {
@@ -213,7 +227,7 @@ internal object KnifeBinaryReader {
 
     private fun readBoundedCount(input: DataInputStream, min: Int, max: Int): Int {
         val value = input.readInt()
-        if (value !in min..max) {
+        if (value < min || value > max) {
             throw IOException("Binary count outside limits: $value")
         }
         return value
