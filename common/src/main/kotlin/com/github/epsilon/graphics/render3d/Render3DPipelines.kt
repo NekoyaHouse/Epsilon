@@ -4,7 +4,9 @@ import com.github.epsilon.assets.resources.ResourceLocationUtils
 import com.github.epsilon.graphics.LuminBindGroupLayouts
 import com.github.epsilon.interfaces.LineSmoothPipelineAccessor
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.renderpearl.api.GpuFormat
 import com.mojang.renderpearl.api.pipeline.*
+import com.mojang.renderpearl.api.vertex.VertexFormat
 import net.minecraft.client.renderer.BindGroupLayouts
 import java.util.*
 
@@ -25,7 +27,16 @@ object Render3DPipelines {
     private val POS_COLOR_SHADER = ResourceLocationUtils.getIdentifier("world_pos_color")
     private val WIDE_LINES_SHADER = ResourceLocationUtils.getIdentifier("world_wide_lines")
     private val POS_TEX_COLOR_SHADER = ResourceLocationUtils.getIdentifier("world_pos_tex_color")
+    private val FIREFLY_ORB_SHADER = ResourceLocationUtils.getIdentifier("world_firefly_orb")
+    private val FIREFLY_TRAIL_SHADER = ResourceLocationUtils.getIdentifier("world_firefly_trail")
     private val BLUR_3D_BOX_SHADER = ResourceLocationUtils.getIdentifier("blur_3d_box")
+
+    private val FIREFLY_ORB_FORMAT: VertexFormat = VertexFormat.builder(0)
+        .addAttribute("Position", GpuFormat.RGB32_FLOAT)
+        .addAttribute("UV0", GpuFormat.RG32_FLOAT)
+        .addAttribute("Color", GpuFormat.RGBA8_UNORM)
+        .addAttribute("OrbParams", GpuFormat.RGBA32_FLOAT)
+        .build()
 
     val WORLD_COLORED: RenderPipeline = RenderPipeline.builder(MESH_UNIFORMS)
         .withLocation(ResourceLocationUtils.getIdentifier("pipeline/world_colored"))
@@ -154,6 +165,50 @@ object Render3DPipelines {
         .withBindGroupLayout(TEXTURE_BIND_GROUP)
         .withDepthStencilState(DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false))
         .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))
+        .withCull(false)
+        .build()
+
+    val WORLD_FIREFLY_ORB: RenderPipeline = RenderPipeline.builder(MESH_UNIFORMS)
+        .withLocation(ResourceLocationUtils.getIdentifier("pipeline/world_firefly_orb"))
+        .withVertexBinding(0, FIREFLY_ORB_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+        .withVertexShader(FIREFLY_ORB_SHADER)
+        .withFragmentShader(FIREFLY_ORB_SHADER)
+        .withDepthStencilState(Optional.empty())
+        .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
+        .withCull(false)
+        .build()
+
+    val WORLD_FIREFLY_ORB_DEPTH: RenderPipeline = RenderPipeline.builder(MESH_UNIFORMS)
+        .withLocation(ResourceLocationUtils.getIdentifier("pipeline/world_firefly_orb_depth"))
+        .withVertexBinding(0, FIREFLY_ORB_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+        .withVertexShader(FIREFLY_ORB_SHADER)
+        .withFragmentShader(FIREFLY_ORB_SHADER)
+        .withDepthStencilState(DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false))
+        .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
+        .withCull(false)
+        .build()
+
+    val WORLD_FIREFLY_TRAIL: RenderPipeline = RenderPipeline.builder(MESH_UNIFORMS)
+        .withLocation(ResourceLocationUtils.getIdentifier("pipeline/world_firefly_trail"))
+        .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+        .withVertexShader(FIREFLY_TRAIL_SHADER)
+        .withFragmentShader(FIREFLY_TRAIL_SHADER)
+        .withDepthStencilState(Optional.empty())
+        .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
+        .withCull(false)
+        .build()
+
+    val WORLD_FIREFLY_TRAIL_DEPTH: RenderPipeline = RenderPipeline.builder(MESH_UNIFORMS)
+        .withLocation(ResourceLocationUtils.getIdentifier("pipeline/world_firefly_trail_depth"))
+        .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+        .withVertexShader(FIREFLY_TRAIL_SHADER)
+        .withFragmentShader(FIREFLY_TRAIL_SHADER)
+        .withDepthStencilState(DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false))
+        .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
         .withCull(false)
         .build()
 

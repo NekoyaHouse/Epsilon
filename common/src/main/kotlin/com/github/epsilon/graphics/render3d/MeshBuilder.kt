@@ -134,6 +134,19 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
         return this
     }
 
+    fun vec4(x: Float, y: Float, z: Float, w: Float): MeshBuilder {
+        ensureVertexBytes(16)
+
+        val p = verticesPointer
+        memPutFloat(p, x)
+        memPutFloat(p + 4L, y)
+        memPutFloat(p + 8L, z)
+        memPutFloat(p + 12L, w)
+
+        verticesPointer = p + 16L
+        return this
+    }
+
     fun color(c: Color): MeshBuilder {
         return color(c.red, c.green, c.blue, c.alpha)
     }
@@ -355,4 +368,5 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
             }
         }
     }
+
 }

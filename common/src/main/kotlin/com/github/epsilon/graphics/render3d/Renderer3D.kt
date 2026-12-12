@@ -30,8 +30,7 @@ class Renderer3D(
 
     fun render(matrices: PoseStack? = null) {
         if (triangles.indicesCount > 0) {
-            val renderer = MeshRenderer.begin()
-                .pipeline(trianglesPipeline)
+            val renderer = MeshRenderer.begin().pipeline(trianglesPipeline)
             if (matrices != null) renderer.mesh(triangles, matrices) else renderer.mesh(triangles)
             renderer.end()
         } else if (triangles.isBuilding) {
