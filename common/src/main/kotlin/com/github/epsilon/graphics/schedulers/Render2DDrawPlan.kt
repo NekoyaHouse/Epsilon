@@ -1,4 +1,4 @@
-package com.github.epsilon.graphics.schedulers.render2d
+package com.github.epsilon.graphics.schedulers
 
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice

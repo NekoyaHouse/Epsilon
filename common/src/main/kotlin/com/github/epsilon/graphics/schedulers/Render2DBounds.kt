@@ -1,4 +1,4 @@
-package com.github.epsilon.graphics.schedulers.render2d
+package com.github.epsilon.graphics.schedulers
 
 data class Render2DBounds(val x: Float, val y: Float, val width: Float, val height: Float) {
 

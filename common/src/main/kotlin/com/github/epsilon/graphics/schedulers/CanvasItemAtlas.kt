@@ -1,4 +1,4 @@
-package com.github.epsilon.graphics.schedulers.render2d
+package com.github.epsilon.graphics.schedulers
 
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.LuminTexture
@@ -19,6 +19,7 @@ import org.joml.Matrix3x2f
 import java.awt.Color
 import java.util.*
 import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * Canvas 的原版物品模型桥接。普通模型使用 GuiItemAtlas，超大模型使用原版 PIP；
@@ -190,7 +191,7 @@ internal class CanvasItemAtlas(private val metrics: TextRenderer) : AutoCloseabl
         val cooldown =
             mc.player?.cooldowns?.getCooldownPercent(stack, mc.deltaTracker.getGameTimeDeltaPartialTick(true)) ?: 0f
         if (cooldown > 0f) {
-            val top = kotlin.math.floor(16f * (1f - cooldown))
+            val top = floor(16f * (1f - cooldown))
             rect(0f, top, 16f, ceil(16f * cooldown), Color(255, 255, 255, 127))
         }
         if (stack.count != 1 || item.countText != null) {

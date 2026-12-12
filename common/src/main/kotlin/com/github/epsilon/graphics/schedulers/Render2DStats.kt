@@ -1,4 +1,4 @@
-package com.github.epsilon.graphics.schedulers.render2d
+package com.github.epsilon.graphics.schedulers
 
 /** 累积计数便于比较预热后的增量；CPU 时间不包含 GPU 异步执行时间。 */
 class Render2DStats {

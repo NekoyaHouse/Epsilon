@@ -2,7 +2,7 @@ package com.github.epsilon.gui.troll
 
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.renderers.TextRenderer
-import com.github.epsilon.graphics.schedulers.render2d.Render2DTransform
+import com.github.epsilon.graphics.schedulers.Render2DTransform
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader

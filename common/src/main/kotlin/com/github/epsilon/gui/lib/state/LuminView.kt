@@ -1,6 +1,6 @@
 package com.github.epsilon.gui.lib.state
 
-import com.github.epsilon.graphics.schedulers.render2d.Render2DTransform
+import com.github.epsilon.graphics.schedulers.Render2DTransform
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.UiTree
 import com.github.epsilon.gui.lib.input.UiInputRouter

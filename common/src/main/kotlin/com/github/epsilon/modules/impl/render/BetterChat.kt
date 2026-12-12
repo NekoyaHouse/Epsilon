@@ -3,7 +3,7 @@ package com.github.epsilon.modules.impl.render
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.render2d.Render2DScheduler
+import com.github.epsilon.graphics.schedulers.Render2DScheduler
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.interfaces.ChatComponentAccessor
 import com.github.epsilon.kernel.render.animation.Animation

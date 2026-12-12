@@ -1,11 +1,12 @@
-package com.github.epsilon.graphics.schedulers.render2d
+package com.github.epsilon.graphics.schedulers
 
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.buffer.GeometryArena
-import com.github.epsilon.graphics.schedulers.render2d.Render2DDrawPlan.Binding
-import com.github.epsilon.graphics.schedulers.render2d.Render2DDrawPlan.Packet
-import com.github.epsilon.graphics.schedulers.render2d.Render2DDrawPlan.Range
-import com.github.epsilon.graphics.schedulers.render2d.Render2DDrawPlan.Texture
+import com.github.epsilon.graphics.schedulers.Render2DDrawPlan.Binding
+import com.github.epsilon.graphics.schedulers.Render2DDrawPlan.Packet
+import com.github.epsilon.graphics.schedulers.Render2DDrawPlan.Range
+import com.github.epsilon.graphics.schedulers.Render2DDrawPlan.Texture
+import com.github.epsilon.graphics.schedulers.render2d.AbstractRecordingPass
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice

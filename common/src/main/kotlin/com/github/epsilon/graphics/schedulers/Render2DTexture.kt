@@ -1,4 +1,4 @@
-package com.github.epsilon.graphics.schedulers.render2d
+package com.github.epsilon.graphics.schedulers
 
 import com.github.epsilon.graphics.LuminTexture
 import net.minecraft.resources.Identifier

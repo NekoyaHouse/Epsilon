@@ -1,8 +1,8 @@
 package com.github.epsilon.gui.lib
 
 import com.github.epsilon.graphics.LuminTexture
-import com.github.epsilon.graphics.schedulers.render2d.Render2DProperties
-import com.github.epsilon.graphics.schedulers.render2d.Render2DTexture
+import com.github.epsilon.graphics.schedulers.Render2DProperties
+import com.github.epsilon.graphics.schedulers.Render2DTexture
 import com.github.epsilon.graphics.text.TextGlitchEffect
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.input.UiInputSubscription

@@ -1,6 +1,6 @@
 package com.github.epsilon.gui.lib.input
 
-import com.github.epsilon.graphics.schedulers.render2d.Render2DTransform
+import com.github.epsilon.graphics.schedulers.Render2DTransform
 import com.github.epsilon.gui.lib.UiPointerEvent
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.UiTree

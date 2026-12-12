@@ -1,4 +1,4 @@
-package com.github.epsilon.graphics.schedulers.render2d
+package com.github.epsilon.graphics.schedulers
 
 /** 只合并相邻且绑定兼容的命令；资源 A/B/A 必须保留三个范围。 */
 internal object AdjacentBatchPlanner {

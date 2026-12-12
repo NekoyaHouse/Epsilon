@@ -1,4 +1,4 @@
-package com.github.epsilon.graphics.schedulers.render2d
+package com.github.epsilon.graphics.schedulers
 
 /** 先取出再执行，后续 flush 无法重放已经消费的提交；选择层时保留其他层。 */
 internal class OrderedSubmissionQueue<T>(private val layerOf: (T) -> Int, private val sequenceOf: (T) -> Long) :

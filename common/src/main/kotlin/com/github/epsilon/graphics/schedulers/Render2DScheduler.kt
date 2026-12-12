@@ -1,4 +1,4 @@
-package com.github.epsilon.graphics.schedulers.render2d
+package com.github.epsilon.graphics.schedulers
 
 import com.github.epsilon.Constants
 import com.github.epsilon.graphics.LuminRenderPipelines
@@ -15,6 +15,7 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.Block
 import java.awt.Color
+import kotlin.collections.iterator
 import kotlin.math.cos
 import kotlin.math.sin
 import java.lang.Float as JavaFloat
