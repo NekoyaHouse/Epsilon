@@ -145,12 +145,12 @@ object ViaFabricPlusHooks {
         }
     }
 
-    private class Backend(private val api: Class<*>, private val instance: Any?) {
+    private class Backend(private val api: Class<*>, private val instance: Any) {
         val targetVersion: Any
-            get() = checkNotNull(api.getMethod("getTargetVersion").invoke(instance))
+            get() = checkNotNull(api.getMethod("targetVersion").invoke(instance))
 
         val connection: Any
-            get() = checkNotNull(api.getMethod("getPlayNetworkUserConnection").invoke(instance)) {
+            get() = checkNotNull(api.getMethod("userConnection").invoke(instance)) {
                 "Via has no active play connection"
             }
     }
@@ -158,13 +158,14 @@ object ViaFabricPlusHooks {
     // 每次获取当前实例，避免在 Via 尚未初始化时永久缓存为不可用。
     private val backend: Backend?
         get() {
-            val modern = optionalType("com.viaversion.viafabricplus.ViaFabricPlus")
-            if (modern != null) {
-                val instance = modern.getMethod("getImpl").invoke(null) ?: return null
-                return Backend(type("com.viaversion.viafabricplus.api.ViaFabricPlusBase"), instance)
-            }
-            return optionalType("de.florianmichael.viafabricplus.protocoltranslator.ProtocolTranslator")
-                ?.let { Backend(it, null) }
+            val entry = optionalType("com.viaversion.viafabricplus.ViaFabricPlus") ?: return null
+            val instance = try {
+                entry.getMethod("api").invoke(null)
+            } catch (e: InvocationTargetException) {
+                if (e.targetException is IllegalArgumentException || e.targetException is IllegalStateException) return null
+                throw e
+            } ?: return null
+            return Backend(type("com.viaversion.viafabricplus.api.ViaFabricPlusAPI"), instance)
         }
 
     private fun type(name: String): Class<*> = classes.find(name) ?: throw ClassNotFoundException(name)
