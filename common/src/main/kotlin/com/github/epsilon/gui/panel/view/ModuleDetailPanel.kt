@@ -1,6 +1,8 @@
 package com.github.epsilon.gui.panel.view
 
 import com.github.epsilon.assets.i18n.EpsilonTranslations
+import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.gui.lib.render.UiContentBuffer
 import com.github.epsilon.gui.lib.render.UiRenderBatch
@@ -15,6 +17,8 @@ import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.render.animation.Easing
+import com.github.epsilon.managers.sound.SoundKey
+import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.mojang.blaze3d.platform.InputConstants
@@ -46,6 +50,8 @@ class ModuleDetailPanel(
     private val keybindFocusAnimation = Animation(Easing.EASE_OUT_CUBIC, 150L)
     private val hiddenAnimation = Animation(Easing.EASE_OUT_CUBIC, 180L)
     private val hiddenHoverAnimation = Animation(Easing.EASE_OUT_CUBIC, 120L)
+    private val favoriteAnimation = Animation(Easing.EASE_OUT_CUBIC, 180L)
+    private val favoriteHoverAnimation = Animation(Easing.EASE_OUT_CUBIC, 120L)
 
     init {
         this.bindModeAnimation.startValue = 0.0f
@@ -54,6 +60,8 @@ class ModuleDetailPanel(
         this.keybindFocusAnimation.startValue = 0.0f
         this.hiddenAnimation.startValue = 0.0f
         this.hiddenHoverAnimation.startValue = 0.0f
+        this.favoriteAnimation.startValue = 0.0f
+        this.favoriteHoverAnimation.startValue = 0.0f
     }
 
     private val luminView = LuminView()
@@ -131,6 +139,7 @@ class ModuleDetailPanel(
             buildKeybindControl(module, mouseX, mouseY)
             buildBindModeControl(module, mouseX, mouseY)
             buildHiddenControl(module, mouseX, mouseY)
+            buildFavoriteControl(module, effectiveMouseX, effectiveMouseY)
         }
 
         val viewport = getViewport()
@@ -340,6 +349,17 @@ class ModuleDetailPanel(
         return 8.0f
     }
 
+    private fun getFavoriteBounds(): UiRect {
+        val currentBounds = bounds!!
+        val size = getHeaderControlHeight()
+        return UiRect(
+            currentBounds.right() - MD3Theme.PANEL_TITLE_INSET - size,
+            currentBounds.y + 10.0f,
+            size,
+            size
+        )
+    }
+
     private fun getHeaderControlsY(): Float {
         return headerBounds!!.y + (headerBounds!!.height - getHeaderControlHeight()) / 2.0f
     }
@@ -424,6 +444,53 @@ class ModuleDetailPanel(
             val textX = (keybindBounds.width - textWidth) / 2.0f
             val textY = (keybindBounds.height - textHeight) / 2.0f
             Text(label, textX, textY, fontSize, foreground)
+        }
+    }
+
+    private fun UiScope.buildFavoriteControl(module: Module, mouseX: Int, mouseY: Int) {
+        val favoriteBounds = getFavoriteBounds()
+        Interaction(module to "favorite", favoriteBounds.relativeTo(origin)) {
+            onClick {
+                module.isFavorite = !module.isFavorite
+                SoundManager.playInUi(if (module.isFavorite) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+                true
+            }
+        }
+        val localBounds = favoriteBounds.relativeTo(origin)
+        val favoriteProgress = animate(favoriteAnimation, module.isFavorite)
+        val hoverProgress =
+            animate(favoriteHoverAnimation, favoriteBounds.contains(mouseX.toDouble(), mouseY.toDouble()))
+        val radius = getKeybindControlRadius()
+        Positioned(localBounds.x, localBounds.y, localBounds.width, localBounds.height) {
+            val background: Color = MD3Theme.lerp(
+                MD3Theme.SURFACE_CONTAINER_HIGH,
+                MD3Theme.TERTIARY_CONTAINER,
+                favoriteProgress
+            )
+            val foreground: Color = MD3Theme.lerp(
+                MD3Theme.TEXT_MUTED,
+                MD3Theme.ON_TERTIARY_CONTAINER,
+                favoriteProgress
+            )
+            RoundRect(0.0f, 0.0f, localBounds.width, localBounds.height, radius, background)
+            if (hoverProgress > 0.01f) {
+                RoundRect(
+                    0.0f, 0.0f, localBounds.width, localBounds.height, radius,
+                    MD3Theme.stateLayer(foreground, hoverProgress, if (module.isFavorite) 22 else 16)
+                )
+            }
+            val icon = IconChars.STAR
+            val iconScale = 9.0f + hoverProgress * 0.4f
+            val iconW = metrics.textWidth(icon, iconScale, StaticFontLoader.ICONS)
+            val iconH = metrics.textHeight(iconScale, StaticFontLoader.ICONS)
+            Text(
+                icon,
+                (localBounds.width - iconW) * 0.5f,
+                (localBounds.height - iconH) * 0.5f,
+                iconScale,
+                foreground,
+                StaticFontLoader.ICONS
+            )
         }
     }
 

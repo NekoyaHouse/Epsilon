@@ -32,6 +32,7 @@ object HudElementManager : AlwaysListening {
         addElement(MTF)
         addElement(Notifications)
         addElement(PlayerInfo)
+        addElement(Potion)
         addElement(ScaffoldBlock)
         addElement(TargetHUD)
         addElement(VictoryBanner)

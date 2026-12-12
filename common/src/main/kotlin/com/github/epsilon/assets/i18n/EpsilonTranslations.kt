@@ -18,6 +18,8 @@ object EpsilonTranslations {
         Keybind.HOLD,
         Module.VISIBLE,
         Module.HIDDEN,
+        Module.FAVORITE,
+        Module.FAVORITED,
         Module.STATE_PREFIX,
         Module.STATE_ENABLED,
         Module.STATE_DISABLED,
@@ -233,6 +235,8 @@ object EpsilonTranslations {
     object Module {
         val VISIBLE: TranslateComponent = create("module", "visible")
         val HIDDEN: TranslateComponent = create("module", "hidden")
+        val FAVORITE: TranslateComponent = create("module", "favorite")
+        val FAVORITED: TranslateComponent = create("module", "favorited")
         val STATE_PREFIX: TranslateComponent = create("module", "state.prefix")
         val STATE_ENABLED: TranslateComponent = create("module", "state.enabled")
         val STATE_DISABLED: TranslateComponent = create("module", "state.disabled")

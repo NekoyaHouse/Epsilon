@@ -1,5 +1,7 @@
 package com.github.epsilon.gui.panel.component
 
+import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.gui.lib.scene.LayerOffset
 import com.github.epsilon.gui.lib.state.luminFrameTime
@@ -20,6 +22,13 @@ class ModuleRow(private val module: Module, private val rowBounds: UiRect) {
 
     private val toggleArea: UiRect = PanelElements.switchBounds(rowBounds)
 
+    private val favoriteArea: UiRect = UiRect(
+        rowBounds.x + FAVORITE_INSET_X,
+        rowBounds.y + (rowBounds.height - FAVORITE_BUTTON_SIZE) * 0.5f,
+        FAVORITE_BUTTON_SIZE,
+        FAVORITE_BUTTON_SIZE
+    )
+
     /**
      * 返回该行对应的模块视图模型。
      */
@@ -36,9 +45,19 @@ class ModuleRow(private val module: Module, private val rowBounds: UiRect) {
     fun getToggleBounds(): UiRect = toggleArea
 
     /**
+     * 返回行内收藏按钮的命中区域。
+     */
+    fun getFavoriteBounds(): UiRect = favoriteArea
+
+    /**
      * 把开关区域转换成相对当前作用域原点的局部坐标。
      */
     internal fun localToggleBounds(origin: UiRect): UiRect = toggleArea.relativeTo(origin)
+
+    /**
+     * 把收藏按钮区域转换成相对当前作用域原点的局部坐标。
+     */
+    internal fun localFavoriteBounds(origin: UiRect): UiRect = favoriteArea.relativeTo(origin)
 
     /**
      * 判断快捷键文本是否溢出，需要跑马灯。
@@ -62,6 +81,12 @@ class ModuleRow(private val module: Module, private val rowBounds: UiRect) {
         const val KEYBIND_CLIP_WIDTH: Float = 40.0f
 
         const val KEYBIND_TOGGLE_GAP: Float = 8.0f
+
+        const val FAVORITE_INSET_X: Float = 5.0f
+
+        const val FAVORITE_BUTTON_SIZE: Float = 16.0f
+
+        const val FAVORITE_NAME_SHIFT: Float = 14.0f
 
         internal fun marqueePhase(): Float {
             val period = 5000L
@@ -95,6 +120,9 @@ fun UiScope.ModuleRow(
     selected: Float,
     toggle: Float,
     toggleHover: Float,
+    favorite: Float,
+    favoriteReveal: Float,
+    favoriteHover: Float,
 ) {
     val moduleView = row.viewModel()
     val titleFontSize = 7.4f
@@ -135,8 +163,45 @@ fun UiScope.ModuleRow(
         )
     }
 
-    Text(moduleView.displayName, PanelElements.ROW_LABEL_INSET, titleY, titleFontSize, titleColor)
-    Text(moduleView.module.category!!.getName(), PanelElements.ROW_LABEL_INSET, subY, subFontSize, subColor)
+    val labelX = PanelElements.ROW_LABEL_INSET + favoriteReveal * ModuleRow.FAVORITE_NAME_SHIFT
+    if (favoriteReveal > 0.01f) {
+        val localFavBounds = row.localFavoriteBounds(origin)
+        val slideOffset = (1.0f - favoriteReveal) * 4.0f
+        val favX = localFavBounds.x - slideOffset
+        val favY = localFavBounds.y
+        val surfaceAlpha = maxOf(favorite * 0.65f, favoriteHover * 0.9f) * favoriteReveal
+        if (surfaceAlpha > 0.01f) {
+            val favSurface = MD3Theme.lerp(
+                MD3Theme.SURFACE_CONTAINER_HIGHEST,
+                MD3Theme.TERTIARY_CONTAINER,
+                favorite
+            )
+            RoundRect(
+                favX, favY, localFavBounds.width, localFavBounds.height, 5.0f,
+                MD3Theme.withAlpha(favSurface, (favSurface.alpha * surfaceAlpha).toInt())
+            )
+        }
+        val icon = IconChars.STAR
+        val iconScale = 8.0f + favoriteHover * 0.6f
+        val iconW = metrics.textWidth(icon, iconScale, StaticFontLoader.ICONS)
+        val iconH = metrics.textHeight(iconScale, StaticFontLoader.ICONS)
+        val unfavoritedColor = MD3Theme.lerp(MD3Theme.TEXT_MUTED, MD3Theme.TERTIARY, favoriteHover * 0.7f)
+        val favoritedColor = MD3Theme.lerp(MD3Theme.TERTIARY, MD3Theme.ON_TERTIARY_CONTAINER, favorite * 0.35f)
+        val baseIconColor = MD3Theme.lerp(unfavoritedColor, favoritedColor, favorite)
+        val alphaFactor = favoriteReveal * (0.58f + 0.42f * maxOf(favorite, favoriteHover))
+        val iconColor = MD3Theme.withAlpha(baseIconColor, (baseIconColor.alpha * alphaFactor).toInt())
+        Text(
+            icon,
+            favX + (localFavBounds.width - iconW) * 0.5f,
+            favY + (localFavBounds.height - iconH) * 0.5f,
+            iconScale,
+            iconColor,
+            StaticFontLoader.ICONS
+        )
+    }
+
+    Text(moduleView.displayName, labelX, titleY, titleFontSize, titleColor)
+    Text(moduleView.module.category!!.getName(), labelX, subY, subFontSize, subColor)
 
     // 开关必须压在行表面之上：layer 由作用域携带，图元本身不再接收 layer 参数
     Layer(LayerOffset.Edge) {

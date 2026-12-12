@@ -307,6 +307,13 @@ object ConfigManager {
             }
         }
 
+        if (moduleObj.has("favorite") && moduleObj.get("favorite").isJsonPrimitive) {
+            try {
+                module.isFavorite = moduleObj.get("favorite").asBoolean
+            } catch (_: Exception) {
+            }
+        }
+
         if (module is HudModule) {
             val horizontalAnchor = readHorizontalAnchor(moduleObj, "hudHorizontalAnchor")
             val verticalAnchor = readVerticalAnchor(moduleObj, "hudVerticalAnchor")
@@ -367,6 +374,7 @@ object ConfigManager {
         obj.addProperty("keyBind", module.keyBind)
         obj.addProperty("bindMode", module.bindMode.name)
         obj.addProperty("hidden", module.isHidden)
+        obj.addProperty("favorite", module.isFavorite)
 
         if (module is HudModule) {
             module.updateLayout()

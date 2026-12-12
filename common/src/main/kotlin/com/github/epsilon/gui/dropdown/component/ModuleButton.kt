@@ -31,6 +31,9 @@ class ModuleButton(val module: Module) : Component() {
     private val toggleAnim: Animation = Animation(Easing.EASE_OUT_CUBIC, DropdownTheme.ANIM_TOGGLE)
     private val hoverAnim: Animation = Animation(Easing.EASE_OUT_CUBIC, DropdownTheme.ANIM_HOVER)
     private val keybindHoverAnim: Animation = Animation(Easing.EASE_OUT_CUBIC, DropdownTheme.ANIM_HOVER)
+    private val favoriteAnim: Animation = Animation(Easing.EASE_OUT_CUBIC, DropdownTheme.ANIM_HOVER)
+    private val favoriteRevealAnim: Animation = Animation(Easing.EASE_OUT_CUBIC, DropdownTheme.ANIM_HOVER)
+    private val favoriteHoverAnim: Animation = Animation(Easing.EASE_OUT_CUBIC, DropdownTheme.ANIM_HOVER)
     private var expanded by mutableStateOf(false)
     private var listeningKeybind by mutableStateOf(false)
     private var cachedHeightFrameId = Int.MIN_VALUE
@@ -41,6 +44,10 @@ class ModuleButton(val module: Module) : Component() {
     init {
         val ownerKey = "module:" + module.name.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "_")
         sectionRenderer = SettingSectionRenderer.create(ownerKey, module.settings) { setting -> createWidget(setting) }
+        val initialFavorite = if (module.isFavorite) 1.0f else 0.0f
+        favoriteAnim.startValue = initialFavorite
+        favoriteRevealAnim.startValue = initialFavorite
+        favoriteHoverAnim.startValue = 0.0f
     }
 
     override fun inputHeight(): Float = DropdownTheme.MODULE_HEIGHT
@@ -84,6 +91,8 @@ class ModuleButton(val module: Module) : Component() {
         toggleAnim.run(if (module.isEnabled) 1.0f else 0.0f)
         val headerHovered = isHovered(mouseX.toDouble(), mouseY.toDouble(), x, y, width, DropdownTheme.MODULE_HEIGHT)
         hoverAnim.run(if (headerHovered) 1.0f else 0.0f)
+        favoriteAnim.run(if (module.isFavorite) 1.0f else 0.0f)
+        favoriteRevealAnim.run(if (module.isFavorite || headerHovered) 1.0f else 0.0f)
 
         Layer(ROW_BACKGROUND) {
             Paint({
@@ -99,7 +108,7 @@ class ModuleButton(val module: Module) : Component() {
         }
 
         val textY = (DropdownTheme.MODULE_HEIGHT - metrics.textHeight(DropdownTheme.MODULE_TEXT_SCALE)) * 0.5f
-        val leftX = DropdownTheme.MODULE_PADDING_X
+        val leftX = DropdownTheme.MODULE_PADDING_X + favoriteRevealAnim.value * FAVORITE_NAME_SHIFT
         Layer(ROW_NAME) {
             Paint({
                 MD3Theme.lerp(
@@ -112,6 +121,7 @@ class ModuleButton(val module: Module) : Component() {
             }
         }
 
+        LuminUIGroup("favorite") { drawFavoriteButton(mouseX, mouseY) }
         LuminUIGroup("keybind") { drawKeybindButton(mouseX, mouseY, toggleAnim.value) }
         LuminUIGroup("hidden") { drawHiddenButton(mouseX, mouseY) }
 
@@ -248,6 +258,76 @@ class ModuleButton(val module: Module) : Component() {
         }
     }
 
+    private fun UiScope.drawFavoriteButton(mouseX: Int, mouseY: Int) {
+        val btnX = FAVORITE_BUTTON_X
+        val btnSize = FAVORITE_BUTTON_SIZE
+        val btnY = (DropdownTheme.MODULE_HEIGHT - btnSize) * 0.5f
+        val hovered = isFavoriteButtonHovered(mouseX.toDouble(), mouseY.toDouble())
+        favoriteHoverAnim.run(if (hovered) 1.0f else 0.0f)
+        val reveal = favoriteRevealAnim.value
+        if (reveal <= 0.01f) return
+
+        val fav = favoriteAnim.value
+        val favHover = favoriteHoverAnim.value
+        val slideOffset = (1.0f - reveal) * 4.0f
+        val drawX = btnX - slideOffset
+
+        if (favHover > 0.01f) {
+            Layer(ROW_ICON) {
+                RoundRect(
+                    drawX, btnY, btnSize, btnSize, 4.0f,
+                    MD3Theme.stateLayer(MD3Theme.TERTIARY, favHover * reveal, 42)
+                )
+            }
+        }
+
+        val icon = IconChars.STAR
+        val scale = 7.1f + favHover * 0.5f
+        val iconW = metrics.textWidth(icon, scale, StaticFontLoader.ICONS)
+        val iconH = metrics.textHeight(scale, StaticFontLoader.ICONS)
+        val unfavoritedColor = MD3Theme.lerp(
+            MD3Theme.lerp(MD3Theme.TEXT_MUTED, MD3Theme.ON_PRIMARY_CONTAINER, toggleAnim.value * 0.45f),
+            MD3Theme.TERTIARY,
+            favHover * 0.65f
+        )
+        val baseColor = MD3Theme.lerp(unfavoritedColor, MD3Theme.TERTIARY, fav)
+        val alphaFactor = reveal * (0.55f + 0.45f * maxOf(fav, favHover))
+        val iconColor = MD3Theme.withAlpha(baseColor, (baseColor.alpha * alphaFactor).toInt())
+
+        Layer(ROW_ICON) {
+            Text(
+                icon,
+                drawX + (btnSize - iconW) * 0.5f,
+                btnY + (btnSize - iconH) * 0.5f,
+                scale,
+                iconColor,
+                StaticFontLoader.ICONS
+            )
+        }
+
+        if (hovered) {
+            val hint = if (module.isFavorite) {
+                EpsilonTranslations.Module.FAVORITED.getTranslatedName()
+            } else {
+                EpsilonTranslations.Module.FAVORITE.getTranslatedName()
+            }
+            val hintScale = 4.5f
+            val hintW = metrics.textWidth(hint, hintScale)
+            val hintX = (btnX + (btnSize - hintW) * 0.5f).coerceIn(2.0f, width - hintW - 2.0f)
+            Text(hint, hintX, DropdownTheme.MODULE_HEIGHT + 1.0f, hintScale, MD3Theme.TEXT_MUTED)
+        }
+    }
+
+    private fun isFavoriteButtonHovered(mouseX: Double, mouseY: Double): Boolean {
+        return isHovered(
+            mouseX, mouseY,
+            absoluteX(FAVORITE_BUTTON_X - 1.0f),
+            absoluteY(1.0f),
+            FAVORITE_BUTTON_SIZE + 2.0f,
+            DropdownTheme.MODULE_HEIGHT - 2.0f
+        )
+    }
+
     private fun isHiddenButtonHovered(mouseX: Double, mouseY: Double): Boolean {
         val btnW = 18.0f
         val btnH = DropdownTheme.KEYBIND_HEIGHT
@@ -265,6 +345,13 @@ class ModuleButton(val module: Module) : Component() {
         }
 
         if (isHovered(mouseX, mouseY, x, y, width, DropdownTheme.MODULE_HEIGHT)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && isFavoriteButtonHovered(mouseX, mouseY)) {
+                module.isFavorite = !module.isFavorite
+                DropdownScreen.react(
+                    if (module.isFavorite) ReisaDropdownCompanion.Action.CONFIRM else ReisaDropdownCompanion.Action.BUTTON_ACTION
+                )
+                return true
+            }
             if (isHiddenButtonHovered(mouseX, mouseY)) {
                 module.isHidden = !module.isHidden
                 DropdownScreen.react(ReisaDropdownCompanion.Action.MODULE_HIDDEN)
@@ -354,6 +441,10 @@ class ModuleButton(val module: Module) : Component() {
         val ROW_NAME = LayerOffset(-1)
         val KEYBIND_LABEL = LayerOffset(-1)
         val ROW_ICON = LayerOffset(-1)
+
+        private const val FAVORITE_BUTTON_X = 4.0f
+        private const val FAVORITE_BUTTON_SIZE = 13.0f
+        private const val FAVORITE_NAME_SHIFT = 11.0f
 
         private fun createWidget(setting: Setting<*>): SettingWidget<*>? {
             if (setting is BoolSetting) return BoolWidget(setting)

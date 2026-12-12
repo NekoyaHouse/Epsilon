@@ -2,6 +2,8 @@ package com.github.epsilon.gui.troll
 
 import com.github.epsilon.Constants
 import com.github.epsilon.assets.i18n.EpsilonTranslations
+import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.dropdown.widget.DropdownTextField
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.gui.lib.state.luminBlink
@@ -32,6 +34,7 @@ class TrollSettingRow {
         TOGGLE,
         BIND,
         HIDDEN,
+        FAVORITE,
     }
 
     private val setting: Setting<*>?
@@ -83,6 +86,7 @@ class TrollSettingRow {
             ModuleAction.TOGGLE -> module!!.translatedName
             ModuleAction.BIND -> EpsilonTranslations.TrollGui.KEYBIND.getTranslatedName()
             ModuleAction.HIDDEN -> EpsilonTranslations.Module.HIDDEN.getTranslatedName()
+            ModuleAction.FAVORITE -> EpsilonTranslations.Module.FAVORITE.getTranslatedName()
             null -> ""
         }
     }
@@ -127,6 +131,13 @@ class TrollSettingRow {
             return maxOf(
                 120.0f,
                 metrics.textWidth(label(), TrollTheme.TEXT_SCALE) + metrics.textHeight(TrollTheme.TEXT_SCALE) + 39.0f
+            )
+        }
+        if (action == ModuleAction.TOGGLE && module != null && module.isFavorite) {
+            return maxOf(
+                120.0f,
+                metrics.textWidth(label(), TrollTheme.TEXT_SCALE) +
+                        metrics.textWidth(IconChars.STAR, TrollTheme.TEXT_SCALE, StaticFontLoader.ICONS) + 28.0f
             )
         }
         return maxOf(
@@ -192,10 +203,12 @@ class TrollSettingRow {
             return
         }
         val value = displayValueText()
-        val valueWidth = if (setting is ColorSetting) {
-            metrics.textHeight(TrollTheme.TEXT_SCALE) + 9.0f
-        } else {
-            minOf(metrics.textWidth(value, TrollTheme.VALUE_SCALE), width * 0.48f)
+        val showFavoriteIcon = action == ModuleAction.TOGGLE && module != null && module.isFavorite
+        val favoriteIconScale = TrollTheme.TEXT_SCALE
+        val valueWidth = when {
+            setting is ColorSetting -> metrics.textHeight(TrollTheme.TEXT_SCALE) + 9.0f
+            showFavoriteIcon -> metrics.textWidth(IconChars.STAR, favoriteIconScale, StaticFontLoader.ICONS) + 4.0f
+            else -> minOf(metrics.textWidth(value, TrollTheme.VALUE_SCALE), width * 0.48f)
         }
         val scale = TrollTheme.TEXT_SCALE * (1.0f + h * 0.05f - clicked * 0.1f)
         val text = if (setting != null && !setting.isSupported()) TrollTheme.alpha(
@@ -210,6 +223,21 @@ class TrollSettingRow {
         }
         if (setting is ColorSetting) {
             drawColorSwatch(setting.value)
+            return
+        }
+        if (showFavoriteIcon) {
+            val iconW = metrics.textWidth(IconChars.STAR, favoriteIconScale, StaticFontLoader.ICONS)
+            val iconH = metrics.textHeight(favoriteIconScale, StaticFontLoader.ICONS)
+            Layer(TrollZ.Text) {
+                TextWithShadow(
+                    IconChars.STAR,
+                    width - iconW - 4.0f,
+                    (height - iconH) * 0.5f,
+                    favoriteIconScale,
+                    text,
+                    StaticFontLoader.ICONS
+                )
+            }
             return
         }
         Layer(TrollZ.Text) {
@@ -285,6 +313,8 @@ class TrollSettingRow {
             }
         } else if (action == ModuleAction.HIDDEN && button == InputConstants.MOUSE_BUTTON_LEFT && module != null) {
             module.isHidden = !module.isHidden
+        } else if (action == ModuleAction.FAVORITE && button == InputConstants.MOUSE_BUTTON_LEFT && module != null) {
+            module.isFavorite = !module.isFavorite
         } else if (action == ModuleAction.TOGGLE && module != null) {
             if (button == InputConstants.MOUSE_BUTTON_RIGHT || module.category == null) {
                 TrollGuiScreen.openSettings(
@@ -551,6 +581,7 @@ class TrollSettingRow {
                 ModuleAction.TOGGLE -> if (module != null && module.isEnabled) 1.0f else 0.0f
                 ModuleAction.BIND -> if (listening) 1.0f else 0.0f
                 ModuleAction.HIDDEN -> if (module != null && module.isHidden) 1.0f else 0.0f
+                ModuleAction.FAVORITE -> if (module != null && module.isFavorite) 1.0f else 0.0f
             }
         }
         return when (val s = setting) {

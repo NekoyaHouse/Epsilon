@@ -169,20 +169,7 @@ class PanelState {
     }
 
     private fun getComparator(): Comparator<Module> {
-        val nameComparator: Comparator<Module> =
-            Comparator.comparing({ module: Module -> normalizedName(module) }, String.CASE_INSENSITIVE_ORDER)
-        return when (ClientSetting.moduleSort) {
-            ClientSetting.ModuleSort.EnabledFirst ->
-                compareByDescending<Module> { it.isEnabled }.thenComparing(nameComparator)
-
-            ClientSetting.ModuleSort.Name -> nameComparator
-        }
-    }
-
-    private fun normalizedName(module: Module): String {
-        val translated = module.translatedName
-        if (translated != null && translated.isNotBlank()) return translated
-        return module.name
+        return ClientSetting.moduleSort.comparator()
     }
 
     private fun matchesSearch(module: Module, loweredSearch: String): Boolean {

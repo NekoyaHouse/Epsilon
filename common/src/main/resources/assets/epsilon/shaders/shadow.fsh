@@ -8,18 +8,21 @@ layout(location = 4) in float f_BlurRadius;
 
 layout(location = 0) out vec4 fragColor;
 
-float roundedRectDistance(vec2 position, vec2 center, vec2 halfSize) {
-    vec2 local = position - center;
-    vec2 side = step(0.0, local);
+float roundRectDistance(vec2 position, vec4 innerRect, vec4 radius) {
+    vec2 halfSize = max((innerRect.zw - innerRect.xy) * 0.5, vec2(0.0));
+    vec2 center = (innerRect.xy + innerRect.zw) * 0.5;
+    vec2 p = position - center;
 
-    float radius = max(0.0, mix(
-        mix(f_Radius.x, f_Radius.w, side.y),
-        mix(f_Radius.y, f_Radius.z, side.y),
-        side.x
-    ));
+    vec2 s = step(0.0, p);
+    float rCurrent = mix(
+        mix(radius.x, radius.w, s.y),
+        mix(radius.y, radius.z, s.y),
+        s.x
+    );
+    rCurrent = clamp(rCurrent, 0.0, min(halfSize.x, halfSize.y));
 
-    vec2 distance = abs(local) - halfSize + radius;
-    return length(max(distance, 0.0)) + min(max(distance.x, distance.y), 0.0) - radius;
+    vec2 q = abs(p) - halfSize + rCurrent;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rCurrent;
 }
 
 float axisStep(float t, float range) {
@@ -32,26 +35,22 @@ layout(location = 7) flat in vec4 epsilonTint;
 #endif
 
 void main() {
+    float dist = roundRectDistance(f_Position, f_InnerRect, f_Radius);
+    float delta = max(fwidth(dist), 0.0001);
+
     float blurRadius = max(0.0, f_BlurRadius);
-    if (blurRadius <= 0.0) discard;
+    vec2 size = max(f_InnerRect.zw - f_InnerRect.xy, vec2(0.0));
+    if (blurRadius <= 0.0 || size.x <= 0.0 || size.y <= 0.0 || dist >= blurRadius) discard;
 
-    vec2 innerMin = f_InnerRect.xy;
-    vec2 innerMax = max(f_InnerRect.zw, innerMin);
-    vec2 halfSize = (innerMax - innerMin) * 0.5;
-    vec2 center = (innerMin + innerMax) * 0.5;
+    float outsideMask = smoothstep(-delta, delta, dist);
+    if (outsideMask <= 0.0) discard;
 
-    float dist = roundedRectDistance(f_Position, center, halfSize);
+    float edge = 1.0 / (1.0 + exp(4.0));
+    float falloff = max(0.0, 0.5 * (axisStep(max(dist, 0.0), blurRadius) - edge) / (0.5 - edge));
+    float alpha = f_Color.a * falloff * outsideMask;
+    if (alpha <= 0.001) discard;
 
-    float gx = axisStep(innerMin.x - f_Position.x, blurRadius)
-             * axisStep(f_Position.x - innerMax.x, blurRadius);
-    float gy = axisStep(innerMin.y - f_Position.y, blurRadius)
-             * axisStep(f_Position.y - innerMax.y, blurRadius);
-    float coverage = clamp(gx * gy, 0.0, 1.0);
-
-    float shadowAlpha = coverage * step(0.0, dist);
-    if (shadowAlpha <= 0.0) discard;
-
-    fragColor = vec4(f_Color.rgb, f_Color.a * shadowAlpha);
+    fragColor = vec4(f_Color.rgb, alpha);
 }
 
 #ifdef EPSILON_RETAINED

@@ -28,11 +28,7 @@ class TrollCategoryWindow(private val category: Category?) : TrollWindow() {
     }
 
     override fun layout(metrics: UiTextMetrics, screenWidth: Float, screenHeight: Float) {
-        var order: Comparator<Module> =
-            Comparator.comparing({ it.translatedName }, String.CASE_INSENSITIVE_ORDER)
-        if (ClientSetting.moduleSort == ClientSetting.ModuleSort.EnabledFirst) {
-            order = Comparator.comparing<Module, Boolean> { it.isEnabled }.reversed().thenComparing(order)
-        }
+        val order = ClientSetting.moduleSort.comparator()
         val allModules = ModuleManager.getModules().stream()
             .filter { module -> module.category == category }
             .sorted(order)

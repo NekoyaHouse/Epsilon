@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.render
 
+import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.AttackEntityEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
@@ -18,26 +19,26 @@ import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.LightningBolt
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.animal.squid.Squid
+import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.block.Blocks
 import java.util.*
 
 object KillEffect : Module("Kill Effect", Category.RENDER) {
 
-    private const val SQUID_BASE_OFFSET = 0.0
-    private const val SQUID_RISE_HEIGHT = 0.9
-    private const val SQUID_RISE_DURATION_MS = 450L
-
+    private val onlyPlayers by boolSetting("Only Players", false)
     private val lightning by boolSetting("Lightning", true)
     private val explosion by boolSetting("Explosion", true)
     private val squidSetting by boolSetting("Squid", true)
     private val blood by boolSetting("Blood", true)
 
-    private val pendingTargets: MutableSet<LivingEntity> =
-        Collections.newSetFromMap(IdentityHashMap())
-    private val effectSquids: MutableSet<Entity> =
-        Collections.newSetFromMap(IdentityHashMap())
+    private val pendingTargets: MutableSet<LivingEntity> = Collections.newSetFromMap(IdentityHashMap())
+    private val effectSquids: MutableSet<Entity> = Collections.newSetFromMap(IdentityHashMap())
     private val squidEffects: MutableList<SquidEffect> = ArrayList()
     private var localEntityIdCounter = -8
+
+    private const val SQUID_BASE_OFFSET = 0.0
+    private const val SQUID_RISE_HEIGHT = 0.9
+    private const val SQUID_RISE_DURATION_MS = 450L
 
     init {
         onEnable {
@@ -48,29 +49,23 @@ object KillEffect : Module("Kill Effect", Category.RENDER) {
             clearState()
         }
 
-        safeEventHandler<AttackEntityEvent> { onAttackEntity(it) }
-        safeEventHandler<PlayerTickEvent.Pre> { onPlayerTick(it) }
-    }
-
-    private fun onAttackEntity(event: AttackEntityEvent) {
-        val entity = event.entity
-        if (!effectSquids.contains(entity) && entity is LivingEntity && entity.isAlive) {
-            pendingTargets.add(entity)
-        }
-    }
-
-    private fun NonNullContext.onPlayerTick(event: PlayerTickEvent.Pre) {
-        tickKillEffect()
-    }
-
-    private fun NonNullContext.tickKillEffect() {
-        if (squidSetting) {
-            tickSquids()
-        } else {
-            clearSquids()
+        handler<AttackEntityEvent> { event ->
+            val entity = event.entity
+            if (!effectSquids.contains(entity) && entity is LivingEntity && entity.isAlive) {
+                if (onlyPlayers && entity !is Player) return@handler
+                pendingTargets.add(entity)
+            }
         }
 
-        processRemovedTargets()
+        safeEventHandler<PlayerTickEvent.Pre> {
+            if (squidSetting) {
+                tickSquids()
+            } else {
+                clearSquids()
+            }
+
+            processRemovedTargets()
+        }
     }
 
     private fun NonNullContext.processRemovedTargets() {
@@ -80,7 +75,9 @@ object KillEffect : Module("Kill Effect", Category.RENDER) {
             val target = iterator.next()
             if (target.isRemoved || level.getEntity(target.id) !== target) {
                 iterator.remove()
-                killEffect(target)
+                if (!onlyPlayers || target is Player) {
+                    killEffect(target)
+                }
             }
         }
     }
@@ -97,7 +94,6 @@ object KillEffect : Module("Kill Effect", Category.RENDER) {
     }
 
     private fun NonNullContext.killEffect(target: LivingEntity) {
-
         if (lightning) {
             val bolt = LightningBolt(EntityTypes.LIGHTNING_BOLT, level)
             bolt.id = nextLocalEntityId()
@@ -154,7 +150,6 @@ object KillEffect : Module("Kill Effect", Category.RENDER) {
     private fun nextLocalEntityId(): Int = localEntityIdCounter--
 
     private class SquidEffect(level: ClientLevel, target: LivingEntity) {
-
         private val entity: Squid
         private val baseY: Double
         private val animation: Animation
@@ -201,7 +196,6 @@ object KillEffect : Module("Kill Effect", Category.RENDER) {
                 level.removeEntity(entity.id, Entity.RemovalReason.DISCARDED)
             }
         }
-
     }
 
 }

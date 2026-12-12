@@ -107,7 +107,10 @@ object HandView : Module("Hand View", Category.RENDER) {
         isEnabled && blockingAnimation && isBlockableWeapon(itemStack) && !isOffhandBlocking()
 
     private fun isBlockableWeapon(itemStack: ItemStack): Boolean =
-        !itemStack.isEmpty && itemStack.`is`(ItemTags.WEAPON_ENCHANTABLE)
+        !itemStack.isEmpty &&
+                itemStack.`is`(ItemTags.WEAPON_ENCHANTABLE) &&
+                !itemStack.`is`(ItemTags.SPEARS) &&
+                itemStack.useAnimation != ItemUseAnimation.SPEAR
 
     private fun isOffhandBlocking(): Boolean {
         val player = mc.player ?: return false

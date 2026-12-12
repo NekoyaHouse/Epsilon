@@ -169,7 +169,7 @@ class ShadowRenderer private constructor() : IRenderer {
         val rects = rectsInput.copyOf(count * 4)
         val radii = if (segmentRadii == null) FloatArray(count) else segmentRadii.copyOf(count)
         val shadowIndex = segmentedShadows.size
-        val colors = if (segmentColors == null) null else segmentColors.copyOf(count * 3)
+        val colors = segmentColors?.copyOf(count * 3)
         segmentedShadows.add(SegmentedShadow(range, color, rects, radii, colors, count))
         draws.add(ShadowDraw(true, shadowIndex * 6, 6, shadowIndex))
     }
@@ -254,14 +254,13 @@ class ShadowRenderer private constructor() : IRenderer {
         sharedInfo = info
         if (info?.colorView == null) return false
 
-        for (i in 0 until segmentedShadows.size) {
-            val shadow = segmentedShadows[i]
+        for (element in segmentedShadows) {
             val uniforms = LuminRenderSystem.writeDynamicUniform(
                 "segmented_shadow_uniforms",
                 "Lumin Segmented Shadow UBO",
                 SEGMENTED_UNIFORMS_SIZE,
                 16,
-                SegmentedShadowUniforms(shadow)
+                SegmentedShadowUniforms(element)
             )
             preparedSegmentedShadows.add(PreparedSegmentedShadow(uniforms))
         }
@@ -362,7 +361,6 @@ class ShadowRenderer private constructor() : IRenderer {
     )
 
     private data class SegmentedShadowUniforms(val shadow: SegmentedShadow) : DynamicGpuDataStorage.DynamicGpuData {
-
         override fun write(buffer: ByteBuffer) {
             val color = shadow.color
             val builder = Std140Builder.intoBuffer(buffer)
@@ -403,7 +401,6 @@ class ShadowRenderer private constructor() : IRenderer {
                 }
             }
         }
-
     }
 
 }

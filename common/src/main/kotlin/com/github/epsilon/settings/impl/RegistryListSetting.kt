@@ -174,6 +174,6 @@ class RegistryListSetting<T : Any>(
     }
 
     private fun canUse(entry: T?): Boolean =
-        entry != null && (filterRef == null || filterRef.test(entry))
+        entry != null && filterRef.test(entry)
 
 }

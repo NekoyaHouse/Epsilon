@@ -19,6 +19,7 @@ class TrollSettingsWindow(
     private val rows: MutableMap<Setting<*>, TrollSettingRow> = IdentityHashMap()
     private val bindRow: TrollSettingRow = TrollSettingRow(module, TrollSettingRow.ModuleAction.BIND)
     private val hiddenRow: TrollSettingRow = TrollSettingRow(module, TrollSettingRow.ModuleAction.HIDDEN)
+    private val favoriteRow: TrollSettingRow = TrollSettingRow(module, TrollSettingRow.ModuleAction.FAVORITE)
     private val entries: MutableList<Entry> = ArrayList()
 
     init {
@@ -34,6 +35,7 @@ class TrollSettingsWindow(
         if (module.category != null) {
             entries.add(Entry(bindRow, null, 0))
             entries.add(Entry(hiddenRow, null, 0))
+            entries.add(Entry(favoriteRow, null, 0))
         }
         for (section in SettingLayoutPlanner.plan(module.name, module.settings)) {
             append(section, 0)
@@ -180,6 +182,7 @@ class TrollSettingsWindow(
         val result = ArrayList(rows.values)
         result.add(bindRow)
         result.add(hiddenRow)
+        result.add(favoriteRow)
         return result
     }
 

@@ -62,6 +62,33 @@ object InvUtils {
     }
 
     /**
+     * 仅在主手和快捷栏中查找匹配物品（不包含副手）。
+     *
+     * @param items 待匹配的物品集合
+     */
+    context(nn: NonNullContext)
+    fun findInHotbarNoOffhand(vararg items: Item): FindItemResult {
+        return findInHotbarNoOffhand { itemStack ->
+            items.any { itemStack.item === it }
+        }
+    }
+
+    /**
+     * 仅在主手和快捷栏中查找匹配物品（不包含副手）。
+     *
+     * @param isGood 物品匹配谓词
+     */
+    context(nn: NonNullContext)
+    fun findInHotbarNoOffhand(isGood: Predicate<ItemStack>): FindItemResult {
+        if (testInMainHand(isGood)) {
+            val mainHand = nn.player.mainHandItem
+            return FindItemResult(nn.player.inventory.selectedSlot, mainHand.count, mainHand.maxStackSize)
+        }
+
+        return find(isGood, 0, 8)
+    }
+
+    /**
      * 在背包范围内查找匹配物品并汇总数量。
      *
      * @param items 待匹配的物品集合

@@ -18,18 +18,17 @@ object SettingLayoutPlanner {
             return emptyList()
         }
 
-        val sanitized = settings.filter { it != null }
-        if (sanitized.isEmpty()) {
+        if (settings.isEmpty()) {
             return emptyList()
         }
 
-        val resolvedOwnerKey = if (ownerKey.isNullOrBlank()) inferOwnerKey(sanitized) else ownerKey
+        val resolvedOwnerKey = if (ownerKey.isNullOrBlank()) inferOwnerKey(settings) else ownerKey
         val root = Node(null, null, false, resolvedOwnerKey)
         val groupNodes = IdentityHashMap<SettingGroup, Node>()
         val visited: MutableSet<Setting<*>> = Collections.newSetFromMap(IdentityHashMap())
         var inlineIndex = 0
 
-        for (setting in sanitized) {
+        for (setting in settings) {
             val group = setting.groupRef
             if (group == null) {
                 var inlineRun = root.lastInlineRun()

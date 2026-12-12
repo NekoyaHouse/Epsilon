@@ -18,7 +18,7 @@ import com.github.epsilon.kernel.render.WorldToScreen
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.managers.RotationManager
-import com.github.epsilon.managers.target.TargetManager
+import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.group

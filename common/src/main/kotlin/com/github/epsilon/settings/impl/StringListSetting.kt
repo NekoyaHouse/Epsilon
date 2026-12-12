@@ -61,7 +61,7 @@ class StringListSetting(
         if (source == null) return ArrayList()
         val result = ArrayList<String>()
         for (entry in source) {
-            if (entry != null && !result.contains(entry)) {
+            if (!result.contains(entry)) {
                 result.add(entry)
             }
         }
