@@ -2445,6 +2445,12 @@
         "chance": "Chance",
         "stop bobbing": "Stop Bobbing"
       },
+      "legit totem": {
+        "_value": "Legit Totem",
+        "auto switch to totem": "Auto Switch To Totem",
+        "hotbar totem": "Hotbar Totem",
+        "hotbar slot": "Hotbar Slot",
+        "tick delay": "Tick Delay"
       }
     },
     "elements": {

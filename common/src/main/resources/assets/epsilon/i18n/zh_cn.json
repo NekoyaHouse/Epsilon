@@ -2445,6 +2445,12 @@
         "chance": "触发概率",
         "stop bobbing": "禁止物品晃动"
       },
+      "legit totem": {
+        "_value": "合法图腾",
+        "auto switch to totem": "自动切换至图腾",
+        "hotbar totem": "快捷栏补图腾",
+        "hotbar slot": "快捷栏槽位",
+        "tick delay": "刻延迟"
       }
     },
     "elements": {
