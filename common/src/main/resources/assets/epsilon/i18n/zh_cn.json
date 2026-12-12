@@ -15,6 +15,8 @@
     "module": {
       "visible": "可见",
       "hidden": "隐藏",
+      "favorite": "收藏",
+      "favorited": "已收藏",
       "state": {
         "prefix": "",
         "enabled": "开启",
@@ -547,7 +549,8 @@
         "module sort": {
           "_value": "模块排序",
           "name": "名称",
-          "enabledfirst": "已启用优先"
+          "enabledfirst": "已启用优先",
+          "favoritefirst": "收藏优先"
         },
         "language": {
           "_value": "语言",

@@ -1,6 +1,8 @@
 package com.github.epsilon.gui.panel.view
 
 import com.github.epsilon.assets.i18n.EpsilonTranslations
+import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.gui.lib.render.UiContentBuffer
 import com.github.epsilon.gui.lib.render.UiRenderBatch
@@ -19,6 +21,7 @@ import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.CharacterEvent
@@ -37,6 +40,10 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
     private val selectionAnimations = HashMap<Module, Animation>()
     private val toggleAnimations = HashMap<Module, Animation>()
     private val toggleHoverAnimations = HashMap<Module, Animation>()
+    private val favoriteAnimations = HashMap<Module, Animation>()
+    private val favoriteRevealAnimations = HashMap<Module, Animation>()
+    private val favoriteHoverAnimations = HashMap<Module, Animation>()
+    private val sortHoverAnimation = Animation(Easing.EASE_OUT_CUBIC, 120L)
     private val searchHoverAnimation = Animation(Easing.EASE_OUT_CUBIC, 120L)
     private val searchFocusAnimation = Animation(Easing.EASE_OUT_CUBIC, 120L)
     private val scrollBarDrag = ScrollBarDragState()
@@ -45,6 +52,7 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
     private var searchCursorIndex by mutableStateOf(0)
 
     init {
+        this.sortHoverAnimation.startValue = 0.0f
         this.searchHoverAnimation.startValue = 0.0f
         this.searchFocusAnimation.startValue = 0.0f
     }
@@ -108,15 +116,29 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
                 onScroll = ::mouseScrolled,
                 onCancel = { scrollBarDrag.reset() })
 
+            val sortHovered = getSortButtonBounds().contains(mouseX.toDouble(), mouseY.toDouble())
+            val sortMode = ClientSetting.moduleSort
+            val subtitleText = if (sortHovered || sortMode != ClientSetting.ModuleSort.Name) {
+                ClientSetting.moduleSortSetting.translatedValue
+            } else {
+                EpsilonTranslations.Gui.MODULES.getTranslatedName()
+            }
+            val subtitleColor = when {
+                sortMode == ClientSetting.ModuleSort.FavoriteFirst -> MD3Theme.TERTIARY
+                sortMode == ClientSetting.ModuleSort.EnabledFirst -> MD3Theme.PRIMARY
+                sortHovered -> MD3Theme.TEXT_PRIMARY
+                else -> MD3Theme.TEXT_SECONDARY
+            }
             Text(
                 state.getSelectedCategory().getName(), MD3Theme.PANEL_TITLE_INSET, 10.0f, 8.3f,
                 MD3Theme.TEXT_PRIMARY
             )
             Text(
-                EpsilonTranslations.Gui.MODULES.getTranslatedName(), MD3Theme.PANEL_TITLE_INSET, 21.0f, 5.9f,
-                MD3Theme.TEXT_SECONDARY
+                subtitleText, MD3Theme.PANEL_TITLE_INSET, 21.0f, 5.9f,
+                subtitleColor
             )
             buildSearchField(mouseX, mouseY)
+            buildSortButton(mouseX, mouseY)
             val localViewport = viewport.relativeTo(bounds)
             Viewport(
                 contentBuffer, localViewport, state.getModuleScroll(), maxModuleScroll, contentHeight, mouseX, mouseY
@@ -133,28 +155,59 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
                             toggleAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_ELASTIC, 620L) }
                         val toggleHoverAnimation =
                             toggleHoverAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_CUBIC, 120L) }
-                        hoverAnimation.run(
-                            if (row.getBounds().contains(mouseX.toDouble(), mouseY.toDouble())) 1.0f else 0.0f
-                        )
+                        val favoriteAnimation = favoriteAnimations.getOrPut(module) {
+                            Animation(Easing.EASE_OUT_CUBIC, 160L).apply {
+                                startValue = if (module.isFavorite) 1.0f else 0.0f
+                            }
+                        }
+                        val favoriteRevealAnimation = favoriteRevealAnimations.getOrPut(module) {
+                            Animation(Easing.EASE_OUT_CUBIC, 140L).apply {
+                                startValue = if (module.isFavorite) 1.0f else 0.0f
+                            }
+                        }
+                        val favoriteHoverAnimation =
+                            favoriteHoverAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_CUBIC, 120L) }
+                        val rowHovered = row.getBounds().contains(mouseX.toDouble(), mouseY.toDouble())
+                        hoverAnimation.run(if (rowHovered) 1.0f else 0.0f)
                         selectionAnimation.run(if (state.getSelectedModule() === module) 1.0f else 0.0f)
                         toggleAnimation.run(if (module.isEnabled) 1.0f else 0.0f)
                         toggleHoverAnimation.run(
                             if (row.getToggleBounds().contains(mouseX.toDouble(), mouseY.toDouble())) 1.0f else 0.0f
                         )
+                        favoriteAnimation.run(if (module.isFavorite) 1.0f else 0.0f)
+                        favoriteRevealAnimation.run(if (module.isFavorite || rowHovered) 1.0f else 0.0f)
+                        favoriteHoverAnimation.run(
+                            if (row.getFavoriteBounds().contains(mouseX.toDouble(), mouseY.toDouble())) 1.0f else 0.0f
+                        )
                         Positioned(localRow.x, localRow.y, localRow.width, localRow.height) {
                             Interaction(key = module) {
                                 onClick {
                                     scrollVelocity = 0f
-                                    if (row.getToggleBounds().contains(it.x, it.y)) {
-                                        module.toggle()
-                                        SoundManager.playInUi(if (module.isEnabled) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
-                                    } else state.setSelectedModule(module)
+                                    when {
+                                        row.getFavoriteBounds().contains(it.x, it.y) -> {
+                                            module.isFavorite = !module.isFavorite
+                                            SoundManager.playInUi(
+                                                if (module.isFavorite) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE
+                                            )
+                                        }
+
+                                        row.getToggleBounds().contains(it.x, it.y) -> {
+                                            module.toggle()
+                                            SoundManager.playInUi(
+                                                if (module.isEnabled) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE
+                                            )
+                                        }
+
+                                        else -> state.setSelectedModule(module)
+                                    }
                                     true
                                 }
                             }
                             ModuleRow(
                                 row, hoverAnimation.value, selectionAnimation.value,
-                                toggleAnimation.value, toggleHoverAnimation.value
+                                toggleAnimation.value, toggleHoverAnimation.value,
+                                favoriteAnimation.value, favoriteRevealAnimation.value,
+                                favoriteHoverAnimation.value
                             )
                         }
                     }
@@ -320,11 +373,75 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
         )
     }
 
-    private fun getSearchBounds(): UiRect {
+    private fun getSortButtonBounds(): UiRect {
         val currentBounds = bounds!!
         return UiRect(
-            currentBounds.right() - MD3Theme.PANEL_TITLE_INSET - 76.0f, currentBounds.y + 8.0f, 76.0f, 18.0f
+            currentBounds.right() - MD3Theme.PANEL_TITLE_INSET - SORT_BUTTON_SIZE,
+            currentBounds.y + 8.0f,
+            SORT_BUTTON_SIZE,
+            SORT_BUTTON_SIZE
         )
+    }
+
+    private fun getSearchBounds(): UiRect {
+        val sortBounds = getSortButtonBounds()
+        return UiRect(
+            sortBounds.x - HEADER_CONTROL_GAP - SEARCH_FIELD_WIDTH,
+            sortBounds.y,
+            SEARCH_FIELD_WIDTH,
+            SORT_BUTTON_SIZE
+        )
+    }
+
+    private fun UiScope.buildSortButton(mouseX: Int, mouseY: Int) {
+        val sortBounds = getSortButtonBounds()
+        val localBounds = sortBounds.relativeTo(origin)
+        Interaction("sort", localBounds) {
+            onClick {
+                scrollVelocity = 0.0f
+                ClientSetting.cycleModuleSort()
+                state.setModuleScroll(0.0f)
+                SoundManager.playInUi(SoundKey.SETTINGS_OPEN)
+                true
+            }
+        }
+        val hoverProgress = animate(sortHoverAnimation, sortBounds.contains(mouseX.toDouble(), mouseY.toDouble()))
+        val sortMode = ClientSetting.moduleSort
+        val background = when (sortMode) {
+            ClientSetting.ModuleSort.Name -> MD3Theme.SURFACE_CONTAINER_HIGH
+            ClientSetting.ModuleSort.EnabledFirst -> MD3Theme.PRIMARY_CONTAINER
+            ClientSetting.ModuleSort.FavoriteFirst -> MD3Theme.TERTIARY_CONTAINER
+        }
+        val foreground = when (sortMode) {
+            ClientSetting.ModuleSort.Name -> MD3Theme.TEXT_SECONDARY
+            ClientSetting.ModuleSort.EnabledFirst -> MD3Theme.ON_PRIMARY_CONTAINER
+            ClientSetting.ModuleSort.FavoriteFirst -> MD3Theme.ON_TERTIARY_CONTAINER
+        }
+        val icon = when (sortMode) {
+            ClientSetting.ModuleSort.Name -> IconChars.SORT_BY_ALPHA
+            ClientSetting.ModuleSort.EnabledFirst -> IconChars.TOGGLE_ON
+            ClientSetting.ModuleSort.FavoriteFirst -> IconChars.STAR
+        }
+        Positioned(localBounds.x, localBounds.y, localBounds.width, localBounds.height) {
+            RoundRect(0.0f, 0.0f, localBounds.width, localBounds.height, MD3Theme.CONTROL_RADIUS, background)
+            if (hoverProgress > 0.01f) {
+                RoundRect(
+                    0.0f, 0.0f, localBounds.width, localBounds.height, MD3Theme.CONTROL_RADIUS,
+                    MD3Theme.stateLayer(foreground, hoverProgress, 24)
+                )
+            }
+            val iconScale = 8.8f
+            val iconW = metrics.textWidth(icon, iconScale, StaticFontLoader.ICONS)
+            val iconH = metrics.textHeight(iconScale, StaticFontLoader.ICONS)
+            Text(
+                icon,
+                (localBounds.width - iconW) * 0.5f,
+                (localBounds.height - iconH) * 0.5f,
+                iconScale,
+                foreground,
+                StaticFontLoader.ICONS
+            )
+        }
     }
 
     private fun UiScope.buildSearchField(mouseX: Int, mouseY: Int) {
@@ -385,6 +502,12 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
 
         contentBuffer.close()
 
+    }
+
+    private companion object {
+        private const val SORT_BUTTON_SIZE = 18.0f
+        private const val HEADER_CONTROL_GAP = 4.0f
+        private const val SEARCH_FIELD_WIDTH = 64.0f
     }
 
 }
