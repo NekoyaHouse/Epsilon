@@ -40,6 +40,7 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
     private val renderMode by enumSetting("Render Mode", RenderMode.Model)
     private val sideColor by colorSetting("Side Color", Color(255, 255, 255, 25))
     private val lineColor by colorSetting("Line Color", Color(255, 255, 255, 127))
+    private val lineWidth by doubleSetting("Line Width", 2.0, 1.0..3.0, 0.5)
 
     private val playerCache: MutableMap<UUID, Player> = Maps.newConcurrentMap()
     private val logoutCache: MutableMap<UUID, LogoutPlayer> = Maps.newConcurrentMap()
@@ -105,14 +106,14 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
                 RenderMode.Skeleton -> {
                     for (logoutPlayer in logoutCache.values) {
                         if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
-                        SkeletonRenderer.render(event.renderer, logoutPlayer, lineColor)
+                        SkeletonRenderer.render(event.renderer, logoutPlayer, lineColor, lineWidth.toFloat())
                     }
                 }
 
                 RenderMode.Box -> {
                     for (logoutPlayer in logoutCache.values) {
                         if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
-                        event.renderer.box(logoutPlayer.boundingBox, sideColor, lineColor)
+                        event.renderer.box(logoutPlayer.boundingBox, sideColor, lineColor, lineWidth.toFloat())
                     }
                 }
             }
@@ -211,7 +212,8 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
                 entity = this,
                 scale = 1.0,
                 sideColor = sideColor,
-                lineColor = lineColor
+                lineColor = lineColor,
+                lineWidth = lineWidth.toFloat()
             )
         }
 

@@ -431,6 +431,7 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT) {
             start,
             start.add(velocity.normalize().scale(4.0)),
             this.renderColor,
+            this.renderWidth.toFloat(),
         )
     }
 

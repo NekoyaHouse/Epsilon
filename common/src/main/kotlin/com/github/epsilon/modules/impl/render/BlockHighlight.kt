@@ -25,15 +25,17 @@ object BlockHighlight : Module("Block Highlight", Category.RENDER) {
             val outlineColor = lineColor.rgb
             val direction = hitResult.direction
 
+            val width = lineWidth.toFloat()
+
             when (mode) {
                 Mode.Both -> {
                     drawBlur(renderer, box)
-                    renderer.box(box, fillColor, outlineColor)
+                    renderer.box(box, fillColor, outlineColor, width)
                 }
 
                 Mode.BothSide -> {
                     drawBlur(renderer, box)
-                    renderer.boxSide(box, direction, fillColor, outlineColor)
+                    renderer.boxSide(box, direction, fillColor, outlineColor, width)
                 }
 
                 Mode.Fill -> {
@@ -46,11 +48,11 @@ object BlockHighlight : Module("Block Highlight", Category.RENDER) {
                 }
 
                 Mode.Outline -> {
-                    renderer.boxLines(box, outlineColor)
+                    renderer.boxLines(box, outlineColor, width)
                 }
 
                 Mode.OutlinedSide -> {
-                    renderer.boxSideOutline(box, direction, outlineColor)
+                    renderer.boxSideOutline(box, direction, outlineColor, width)
                 }
             }
         }

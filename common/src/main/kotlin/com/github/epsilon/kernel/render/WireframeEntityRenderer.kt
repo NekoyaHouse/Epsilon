@@ -30,6 +30,7 @@ object WireframeEntityRenderer {
     private var lineColor: Color = Color.WHITE
     private var renderSides: Boolean = true
     private var renderLines: Boolean = true
+    private var lineWidth: Float = 1.0f
     private var spinSpeed: Float = 1.0f
     private var floatSpeed: Float = 1.0f
     private var offsetX: Double = 0.0
@@ -44,6 +45,7 @@ object WireframeEntityRenderer {
         scale: Double,
         sideColor: Color,
         lineColor: Color,
+        lineWidth: Float = 1.0f,
         renderSides: Boolean = sideColor.alpha > 0,
         renderLines: Boolean = lineColor.alpha > 0,
         spinSpeed: Float = 1.0f,
@@ -54,6 +56,7 @@ object WireframeEntityRenderer {
         this.lineColor = lineColor
         this.renderSides = renderSides
         this.renderLines = renderLines
+        this.lineWidth = lineWidth
         this.spinSpeed = spinSpeed
         this.floatSpeed = floatSpeed
 
@@ -142,16 +145,27 @@ object WireframeEntityRenderer {
             ys[i] = y
             zs[i] = z
             if (++i == 4) {
-                renderer?.side(
-                    offsetX + xs[0], offsetY + ys[0], offsetZ + zs[0],
-                    offsetX + xs[1], offsetY + ys[1], offsetZ + zs[1],
-                    offsetX + xs[2], offsetY + ys[2], offsetZ + zs[2],
-                    offsetX + xs[3], offsetY + ys[3], offsetZ + zs[3],
-                    sideColor,
-                    lineColor,
-                    renderSides,
-                    renderLines
-                )
+                val r = renderer
+                if (r != null) {
+                    val x0 = offsetX + xs[0]
+                    val y0 = offsetY + ys[0]
+                    val z0 = offsetZ + zs[0]
+                    val x1 = offsetX + xs[1]
+                    val y1 = offsetY + ys[1]
+                    val z1 = offsetZ + zs[1]
+                    val x2 = offsetX + xs[2]
+                    val y2 = offsetY + ys[2]
+                    val z2 = offsetZ + zs[2]
+                    val x3 = offsetX + xs[3]
+                    val y3 = offsetY + ys[3]
+                    val z3 = offsetZ + zs[3]
+                    if (renderLines) {
+                        r.sideLines(x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, lineColor, lineWidth)
+                    }
+                    if (renderSides) {
+                        r.quad(x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, sideColor)
+                    }
+                }
                 i = 0
             }
             return this

@@ -176,8 +176,9 @@ object HoleSnap : Module("Hole Snap", Category.MOVEMENT) {
             val playerPos = player.getPosition(partialTick)
             val topEdge = getTopEdge(hole, playerPos)
 
-            event.renderer.line(playerPos, topEdge, color)
-            event.renderer.line(topEdge, hole.middle, color)
+            val width = lineWidth.toFloat()
+            event.renderer.line(playerPos, topEdge, color, width)
+            event.renderer.line(topEdge, hole.middle, color, width)
         }
     }
 

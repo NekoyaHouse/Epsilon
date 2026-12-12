@@ -33,12 +33,14 @@ object Render3DContext {
     fun renderWorld(cameraState: CameraRenderState) {
         val activeRenderer = renderer ?: Renderer3D(
             Render3DPipelines.WORLD_COLORED_LINES,
-            Render3DPipelines.WORLD_COLORED
+            Render3DPipelines.WORLD_COLORED,
+            Render3DPipelines.WORLD_WIDE_LINES
         ).also { renderer = it }
 
         val activeDepthRenderer = depthRenderer ?: Renderer3D(
             Render3DPipelines.WORLD_COLORED_LINES_DEPTH,
-            Render3DPipelines.WORLD_COLORED_DEPTH
+            Render3DPipelines.WORLD_COLORED_DEPTH,
+            Render3DPipelines.WORLD_WIDE_LINES_DEPTH
         ).also { depthRenderer = it }
 
         val partialTicks = mc.gameRenderer.gameRenderState().levelRenderState.worldPartialTicks
@@ -78,6 +80,7 @@ object Render3DContext {
     private fun endIfBuilding(renderer: Renderer3D) {
         if (renderer.lines.isBuilding) renderer.lines.end()
         if (renderer.triangles.isBuilding) renderer.triangles.end()
+        if (renderer.wideLines.isBuilding) renderer.wideLines.end()
     }
 
     private fun flushBlurBoxes() {

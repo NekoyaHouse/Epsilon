@@ -40,6 +40,7 @@ object Skeleton : Module("Skeleton", Category.RENDER) {
                     event.renderer,
                     candidate,
                     if (friend) friendColor else color,
+                    lineWidth.toFloat(),
                 )
             }
         }

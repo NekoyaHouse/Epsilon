@@ -173,14 +173,15 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
     }
 
     private fun renderPath(renderer: Renderer3D, path: Path) {
+        val width = lineWidth.toFloat()
         for (i in path.start + 1 until path.points.size) {
             val from = path.points[i - 1]
             val to = path.points[i]
-            renderer.line(from, to, lineColor)
+            renderer.line(from, to, lineColor, width)
             if (positionBoxes) {
                 val size = positionBoxSize
                 val box = AABB(to.x - size, to.y - size, to.z - size, to.x + size, to.y + size, to.z + size)
-                renderer.box(box, positionFillColor, positionOutlineColor)
+                renderer.box(box, positionFillColor, positionOutlineColor, minOf(width, 1.5f))
             }
         }
 
@@ -209,12 +210,8 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
                 )
             }
 
-            if (impactFill || impactOutline) {
-                renderer.boxSide(
-                    box, direction, impactFillColor.rgb, impactOutlineColor.rgb,
-                    renderSides = impactFill, renderLines = impactOutline
-                )
-            }
+            if (impactFill) renderer.boxSideFilled(box, direction, impactFillColor.rgb)
+            if (impactOutline) renderer.boxSideOutline(box, direction, impactOutlineColor.rgb, width)
         }
 
         for (entity in path.entityHits) {
@@ -222,7 +219,7 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
             val offset = entity.getPosition(partialTick).subtract(entity.position())
             val box = entity.boundingBox.move(offset)
             if (impactFill) renderer.boxSides(box, impactFillColor)
-            if (impactOutline) renderer.boxLines(box, impactOutlineColor)
+            if (impactOutline) renderer.boxLines(box, impactOutlineColor, width)
         }
     }
 

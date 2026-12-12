@@ -23,7 +23,17 @@ object CrystalChams : Module("Crystal Chams", Category.RENDER) {
             for (entity in level.entitiesForRendering()) {
                 if (entity !is EndCrystal || !RenderUtils.isEntityInRenderView(entity)) continue
                 val targetRenderer = if (throughWalls) event.renderer else event.depthRenderer
-                WireframeEntityRenderer.render(event, targetRenderer, entity, scale, sideColor, lineColor, spinSpeed = spinSpeed.toFloat(), floatSpeed = floatSpeed.toFloat())
+                WireframeEntityRenderer.render(
+                    event,
+                    targetRenderer,
+                    entity,
+                    scale,
+                    sideColor,
+                    lineColor,
+                    lineWidth.toFloat(),
+                    spinSpeed = spinSpeed.toFloat(),
+                    floatSpeed = floatSpeed.toFloat()
+                )
             }
         }
     }

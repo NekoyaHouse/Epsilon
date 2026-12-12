@@ -5,6 +5,7 @@ import com.github.epsilon.graphics.LuminBindGroupLayouts
 import com.github.epsilon.interfaces.LineSmoothPipelineAccessor
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.renderpearl.api.pipeline.*
+import net.minecraft.client.renderer.BindGroupLayouts
 import java.util.*
 
 object Render3DPipelines {
@@ -22,6 +23,7 @@ object Render3DPipelines {
         .buildSnippet()
 
     private val POS_COLOR_SHADER = ResourceLocationUtils.getIdentifier("world_pos_color")
+    private val WIDE_LINES_SHADER = ResourceLocationUtils.getIdentifier("world_wide_lines")
     private val POS_TEX_COLOR_SHADER = ResourceLocationUtils.getIdentifier("world_pos_tex_color")
     private val BLUR_3D_BOX_SHADER = ResourceLocationUtils.getIdentifier("blur_3d_box")
 
@@ -70,6 +72,30 @@ object Render3DPipelines {
         .withCull(false)
         .build()
         .withLineSmooth()
+
+    val WORLD_WIDE_LINES: RenderPipeline = RenderPipeline.builder(MESH_UNIFORMS)
+        .withLocation(ResourceLocationUtils.getIdentifier("pipeline/world_wide_lines"))
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+        .withVertexShader(WIDE_LINES_SHADER)
+        .withFragmentShader(POS_COLOR_SHADER)
+        .withDepthStencilState(Optional.empty())
+        .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withCull(false)
+        .build()
+
+    val WORLD_WIDE_LINES_DEPTH: RenderPipeline = RenderPipeline.builder(MESH_UNIFORMS)
+        .withLocation(ResourceLocationUtils.getIdentifier("pipeline/world_wide_lines_depth"))
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+        .withVertexShader(WIDE_LINES_SHADER)
+        .withFragmentShader(POS_COLOR_SHADER)
+        .withDepthStencilState(DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false))
+        .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withCull(false)
+        .build()
 
     val WORLD_COLORED_LINES_ADDITIVE_DEPTH: RenderPipeline = RenderPipeline.builder(MESH_UNIFORMS)
         .withLocation(ResourceLocationUtils.getIdentifier("pipeline/world_colored_lines_additive_depth"))

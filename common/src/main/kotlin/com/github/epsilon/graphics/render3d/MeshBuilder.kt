@@ -158,6 +158,33 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
         return this
     }
 
+    fun normal(nx: Float, ny: Float, nz: Float): MeshBuilder {
+        debugVertexBufferCapacity()
+
+        val p = verticesPointer
+        memPutByte(p, packNormal(nx))
+        memPutByte(p + 1L, packNormal(ny))
+        memPutByte(p + 2L, packNormal(nz))
+        memPutByte(p + 3L, 0)
+
+        verticesPointer = p + 4L
+        return this
+    }
+
+    fun lineWidth(width: Float): MeshBuilder {
+        debugVertexBufferCapacity()
+
+        val p = verticesPointer
+        memPutFloat(p, width)
+
+        verticesPointer = p + 4L
+        return this
+    }
+
+    private fun packNormal(value: Float): Byte {
+        return (value.coerceIn(-1.0f, 1.0f) * 127.0f).toInt().toByte()
+    }
+
     fun next(): Int = vertexI++
 
     fun line(i1: Int, i2: Int) {

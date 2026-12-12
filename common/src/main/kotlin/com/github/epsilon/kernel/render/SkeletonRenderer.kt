@@ -19,7 +19,7 @@ import java.awt.Color
 object SkeletonRenderer {
 
     context(nn: NonNullContext)
-    fun render(renderer: Renderer3D, player: AbstractClientPlayer, color: Color) {
+    fun render(renderer: Renderer3D, player: AbstractClientPlayer, color: Color, lineWidth: Float = 1.0f) {
         val dispatcher = mc.entityRenderDispatcher
         val partialTick = if (nn.level.tickRateManager().isFrozen) 1.0f else mc.deltaTracker.getGameTimeDeltaPartialTick(true)
 
@@ -44,15 +44,15 @@ object SkeletonRenderer {
         val hips = leftHip.lerp(rightHip, 0.5)
 
         val argb = color.rgb
-        renderer.line(neck, head, argb)
-        renderer.line(neck, shoulders, argb)
-        renderer.line(leftShoulder, rightShoulder, argb)
-        renderer.line(shoulders, hips, argb)
-        renderer.line(leftHip, rightHip, argb)
-        renderer.line(leftShoulder, point(stack, model.leftArm, origin, 0.0f, 10.0f, 0.0f), argb)
-        renderer.line(rightShoulder, point(stack, model.rightArm, origin, 0.0f, 10.0f, 0.0f), argb)
-        renderer.line(leftHip, point(stack, model.leftLeg, origin, 0.0f, 12.0f, 0.0f), argb)
-        renderer.line(rightHip, point(stack, model.rightLeg, origin, 0.0f, 12.0f, 0.0f), argb)
+        renderer.line(neck, head, argb, lineWidth)
+        renderer.line(neck, shoulders, argb, lineWidth)
+        renderer.line(leftShoulder, rightShoulder, argb, lineWidth)
+        renderer.line(shoulders, hips, argb, lineWidth)
+        renderer.line(leftHip, rightHip, argb, lineWidth)
+        renderer.line(leftShoulder, point(stack, model.leftArm, origin, 0.0f, 10.0f, 0.0f), argb, lineWidth)
+        renderer.line(rightShoulder, point(stack, model.rightArm, origin, 0.0f, 10.0f, 0.0f), argb, lineWidth)
+        renderer.line(leftHip, point(stack, model.leftLeg, origin, 0.0f, 12.0f, 0.0f), argb, lineWidth)
+        renderer.line(rightHip, point(stack, model.rightLeg, origin, 0.0f, 12.0f, 0.0f), argb, lineWidth)
     }
 
     private fun prepareModelPose(renderer: AvatarRenderer<*>, state: AvatarRenderState, stack: PoseStack) {

@@ -207,13 +207,14 @@ object HoleESP : Module("Hole ESP", Category.RENDER) {
             }
         }
         if (outline && lineOpacity > 0) {
+            val lineWidth = width.toFloat()
             when {
                 renderMode == RenderMode.Flat || renderMode == RenderMode.Glow && flatOutline ->
-                    renderer.boxSideOutline(box, Direction.DOWN, lineColor)
+                    renderer.boxSideOutline(box, Direction.DOWN, lineColor, lineWidth)
 
-                renderMode == RenderMode.Glow -> renderer.boxLinesFade(box, lineColor, transparent)
+                renderMode == RenderMode.Glow -> renderer.boxLinesFade(box, lineColor, transparent, lineWidth)
 
-                else -> renderer.boxLines(box, lineColor)
+                else -> renderer.boxLines(box, lineColor, lineWidth)
             }
         }
     }

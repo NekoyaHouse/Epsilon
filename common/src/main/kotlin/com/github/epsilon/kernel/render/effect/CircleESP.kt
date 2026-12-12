@@ -1,8 +1,8 @@
 package com.github.epsilon.kernel.render.effect
 
 import com.github.epsilon.events.impl.Render3DEvent
+import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.jvm.runSafe
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.LivingEntity
 import java.awt.Color
@@ -10,8 +10,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-
-import com.github.epsilon.kernel.MinecraftWrapper.mc
 
 object CircleESP {
 
@@ -63,17 +61,17 @@ object CircleESP {
             lineColor.blue,
             (lineColor.alpha * alpha).roundToInt().coerceIn(0, 255)
         ).rgb
-        val lineMesh = renderer.lines
-        lineMesh.ensureCapacity(lineSegments, lineSegments * 2)
-        val ringIndices = IntArray(lineSegments)
+
+        renderer.wideLines.ensureCapacity(lineSegments * 4, lineSegments * 6)
         for (j in 0 until lineSegments) {
-            val angle = j * (PI * 2.0 / lineSegments)
-            val px = x - sin(angle) * radius
-            val pz = z + cos(angle) * radius
-            ringIndices[j] = lineMesh.vec3(px, y, pz).color(lineArgb).next()
-        }
-        for (j in 0 until lineSegments) {
-            lineMesh.line(ringIndices[j], ringIndices[(j + 1) % lineSegments])
+            val a1 = j * (PI * 2.0 / lineSegments)
+            val a2 = (j + 1) * (PI * 2.0 / lineSegments)
+            renderer.line(
+                x + radius * cos(a1), y, z + radius * sin(a1),
+                x + radius * cos(a2), y, z + radius * sin(a2),
+                lineArgb,
+                2.0f
+            )
         }
     }
 

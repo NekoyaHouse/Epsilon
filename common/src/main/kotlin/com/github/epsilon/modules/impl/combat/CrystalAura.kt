@@ -82,7 +82,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
     private val ignoreNakeds by boolSetting("Ignore Nakeds", false).group(sgGeneral)
     private val rotate by boolSetting("Rotate", true).group(sgGeneral)
     private val rotationSpeed by intSetting("Rotation Speed", 180, 10..180, 10, { rotate }).group(sgGeneral)
-    private val rotationPriority by enumSetting("Rotation Priority", RotationPriority.High, { rotate }).group(sgGeneral)
+    private val rotationPriority by enumSetting("Rotation Priority", RotationPriority.Low, { rotate }).group(sgGeneral)
     private val entities by entityTypeListSetting(
         "Entities",
         listOf(EntityTypes.PLAYER, EntityTypes.WARDEN, EntityTypes.WITHER),
