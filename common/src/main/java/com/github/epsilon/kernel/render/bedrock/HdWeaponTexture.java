@@ -25,12 +25,13 @@ public final class HdWeaponTexture {
     private static final int TARGET_HD_SIZE = 1024;
 
     public record TextureSet(
-        Identifier diffuseHd,
-        Identifier specularHd, // nullable if no metallic pixels
-        Identifier emissiveHd, // nullable if no emissive pixels
-        int width,
-        int height
-    ) {}
+            Identifier diffuseHd,
+            Identifier specularHd, // nullable if no metallic pixels
+            Identifier emissiveHd, // nullable if no emissive pixels
+            int width,
+            int height
+    ) {
+    }
 
     private static final class LinearDynamicTexture extends DynamicTexture {
         LinearDynamicTexture(String label, NativeImage pixels) {
@@ -41,7 +42,8 @@ public final class HdWeaponTexture {
 
     private static final Map<DeltaForceMeleePack.KnifeType, TextureSet> HD_CACHE = new EnumMap<>(DeltaForceMeleePack.KnifeType.class);
 
-    private HdWeaponTexture() {}
+    private HdWeaponTexture() {
+    }
 
     public static TextureSet getOrBuild(DeltaForceMeleePack.KnifeType type) {
         Minecraft mc = Minecraft.getInstance();
@@ -76,7 +78,8 @@ public final class HdWeaponTexture {
         NativeImage rawPbr = null;
         try (InputStream in = HdWeaponTexture.class.getResourceAsStream(specPath)) {
             if (in != null) rawPbr = NativeImage.read(in);
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
 
         int srcW = rawDiff.getWidth();
         int srcH = rawDiff.getHeight();
@@ -124,7 +127,8 @@ public final class HdWeaponTexture {
         }
     }
 
-    private record PbrLayers(NativeImage specular, NativeImage emissive) {}
+    private record PbrLayers(NativeImage specular, NativeImage emissive) {
+    }
 
     /**
      * Parses LabPBR 1.3 {@code *_uv_s.png} (R=smoothness, G=F0/metallic, A=emissive 1..254)
@@ -221,7 +225,9 @@ public final class HdWeaponTexture {
         return new PbrLayers(finalSpec, finalEmis);
     }
 
-    /** Alpha-aware separable Catmull-Rom bicubic upscaler: fast, zero-hitch, smooths gradients without dark alpha fringes. */
+    /**
+     * Alpha-aware separable Catmull-Rom bicubic upscaler: fast, zero-hitch, smooths gradients without dark alpha fringes.
+     */
     public static NativeImage upscaleCatmullRom(NativeImage src, int dstW, int dstH) {
         int sw = src.getWidth();
         int sh = src.getHeight();
@@ -302,7 +308,9 @@ public final class HdWeaponTexture {
         return (outA << 24) | (outR << 16) | (outG << 8) | outB;
     }
 
-    /** Contrast-adaptive unsharp mask (5-tap cross kernel) to restore razor-sharp edges after upscaling. */
+    /**
+     * Contrast-adaptive unsharp mask (5-tap cross kernel) to restore razor-sharp edges after upscaling.
+     */
     public static NativeImage sharpenUnsharp(NativeImage src, float amount) {
         int w = src.getWidth();
         int h = src.getHeight();

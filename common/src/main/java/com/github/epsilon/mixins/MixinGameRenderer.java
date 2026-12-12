@@ -2,11 +2,7 @@ package com.github.epsilon.mixins;
 
 import com.github.epsilon.graphics.shaders.HandOpacityShader;
 import com.github.epsilon.managers.ShaderManager;
-import com.github.epsilon.modules.impl.render.CameraClip;
-import com.github.epsilon.modules.impl.render.DeltaForceMelee;
-import com.github.epsilon.modules.impl.render.FreeCamera;
-import com.github.epsilon.modules.impl.render.NoRender;
-import com.github.epsilon.modules.impl.render.Shaders;
+import com.github.epsilon.modules.impl.render.*;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

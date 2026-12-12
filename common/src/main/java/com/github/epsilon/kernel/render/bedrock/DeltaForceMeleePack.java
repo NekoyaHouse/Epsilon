@@ -72,9 +72,9 @@ public final class DeltaForceMeleePack {
      * Translation is stored in block units (JSON 1/16-block units already divided by 16).
      */
     public record DisplayTransform(
-        float rx, float ry, float rz,
-        float tx, float ty, float tz,
-        float sx, float sy, float sz
+            float rx, float ry, float rz,
+            float tx, float ty, float tz,
+            float sx, float sy, float sz
     ) {
         public static final DisplayTransform IDENTITY = new DisplayTransform(0f, 0f, 0f, 0f, 0f, 0f, 1f, 1f, 1f);
 
@@ -86,9 +86,9 @@ public final class DeltaForceMeleePack {
             poseStack.translate(dir * tx, ty, tz);
             if (rx != 0f || ry != 0f || rz != 0f) {
                 poseStack.rotate(new Quaternionf().rotationXYZ(
-                    rx * DEG_TO_RAD,
-                    (dir * ry) * DEG_TO_RAD,
-                    (dir * rz) * DEG_TO_RAD
+                        rx * DEG_TO_RAD,
+                        (dir * ry) * DEG_TO_RAD,
+                        (dir * rz) * DEG_TO_RAD
                 ));
             }
             float fsx = sx * extraScale;
@@ -102,18 +102,20 @@ public final class DeltaForceMeleePack {
     }
 
     public record LoadedKnife(
-        KnifeType type,
-        BedrockModel model,
-        Map<String, BedrockAnimation> animations,
-        Identifier texture,
-        DisplayTransform thirdPersonRight,
-        DisplayTransform thirdPersonLeft
-    ) {}
+            KnifeType type,
+            BedrockModel model,
+            Map<String, BedrockAnimation> animations,
+            Identifier texture,
+            DisplayTransform thirdPersonRight,
+            DisplayTransform thirdPersonLeft
+    ) {
+    }
 
     private static final Map<KnifeType, LoadedKnife> CACHE = new EnumMap<>(KnifeType.class);
     private static Map<String, BedrockAnimation> defaultMovementAnims = null;
 
-    private DeltaForceMeleePack() {}
+    private DeltaForceMeleePack() {
+    }
 
     public static synchronized LoadedKnife get(KnifeType type) {
         if (type == null || type == KnifeType.Heishang) return null;
@@ -127,12 +129,12 @@ public final class DeltaForceMeleePack {
             DisplayTransform[] tp = loadThirdPersonTransforms(type.displayResourcePath());
 
             LoadedKnife loaded = new LoadedKnife(
-                type,
-                model,
-                Collections.unmodifiableMap(mergedAnims),
-                type.textureId(),
-                tp[0],
-                tp[1]
+                    type,
+                    model,
+                    Collections.unmodifiableMap(mergedAnims),
+                    type.textureId(),
+                    tp[0],
+                    tp[1]
             );
             CACHE.put(type, loaded);
             return loaded;

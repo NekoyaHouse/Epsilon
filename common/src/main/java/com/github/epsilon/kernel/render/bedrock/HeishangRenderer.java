@@ -29,18 +29,9 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.io.BufferedInputStream;
-import java.io.DataInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Self-contained high-precision skinned-mesh renderer, 60Hz binary animation player,
@@ -68,9 +59,11 @@ public final class HeishangRenderer {
 
     // ---- Binary Asset Data Structures ----
 
-    public record SkinnedMesh(int material, float[] vertices, int[] joints, int[] indices) {}
+    public record SkinnedMesh(int material, float[] vertices, int[] joints, int[] indices) {
+    }
 
-    public record AudioCue(float time, String event, boolean stop) {}
+    public record AudioCue(float time, String event, boolean stop) {
+    }
 
     public static final class BoneTransform {
         public final Vector3f p = new Vector3f();
@@ -88,12 +81,12 @@ public final class HeishangRenderer {
 
         void read(float[] data, int i0, int i1, float alpha) {
             p.set(data[i0], data[i0 + 1], data[i0 + 2])
-                .lerp(targetV.set(data[i1], data[i1 + 1], data[i1 + 2]), alpha);
+                    .lerp(targetV.set(data[i1], data[i1 + 1], data[i1 + 2]), alpha);
             q.set(data[i0 + 3], data[i0 + 4], data[i0 + 5], data[i0 + 6]);
             otherQ.set(data[i1 + 3], data[i1 + 4], data[i1 + 5], data[i1 + 6]);
             q.slerp(otherQ, alpha).normalize();
             s.set(data[i0 + 7], data[i0 + 8], data[i0 + 9])
-                .lerp(targetV.set(data[i1 + 7], data[i1 + 8], data[i1 + 9]), alpha);
+                    .lerp(targetV.set(data[i1 + 7], data[i1 + 8], data[i1 + 9]), alpha);
         }
 
         void mixFrom(BoneTransform from, float progress) {
@@ -216,9 +209,9 @@ public final class HeishangRenderer {
                 for (JsonElement ce : entry.getValue().getAsJsonArray()) {
                     JsonObject co = ce.getAsJsonObject();
                     list.add(new AudioCue(
-                        co.get("time").getAsFloat(),
-                        co.get("event").getAsString(),
-                        co.get("stop").getAsBoolean()
+                            co.get("time").getAsFloat(),
+                            co.get("event").getAsString(),
+                            co.get("stop").getAsBoolean()
                     ));
                 }
                 audio.put(entry.getKey(), list);
@@ -251,7 +244,8 @@ public final class HeishangRenderer {
                         left = right;
                     }
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            }
             return new DisplayTransform[]{right, left};
         }
 
@@ -376,11 +370,11 @@ public final class HeishangRenderer {
                 float xOff = dir * (slim == 1 ? 0.5f : 1.0f) / 16f;
                 // Equivalent to rotateZ(PI) * NativeHands.calibration(handIdx, slim==1) * rotateZ(PI)
                 HAND_CALIBRATION[slim][handIdx] = new Matrix4f()
-                    .rotateX(PI)
-                    .scale(slim == 1 ? 0.52f : 0.44f, 0.4f, 0.44f)
-                    .translate(-xOff, -0.625f, 0f)
-                    .rotateZ(dir * 0.1f)
-                    .translate(-dir * 5f / 16f, -0.125f, 0f);
+                        .rotateX(PI)
+                        .scale(slim == 1 ? 0.52f : 0.44f, 0.4f, 0.44f)
+                        .translate(-xOff, -0.625f, 0f)
+                        .rotateZ(dir * 0.1f)
+                        .translate(-dir * 5f / 16f, -0.125f, 0f);
             }
         }
     }
@@ -399,7 +393,7 @@ public final class HeishangRenderer {
         try {
             cachedAssets = new Assets();
             Constants.LOGGER.info("[DeltaForceMelee] Loaded Heishang assets: joints={}, meshes={}, clips={}",
-                cachedAssets.joints, cachedAssets.meshes.size(), cachedAssets.clips.size());
+                    cachedAssets.joints, cachedAssets.meshes.size(), cachedAssets.clips.size());
         } catch (Throwable t) {
             Constants.LOGGER.error("[DeltaForceMelee] Failed loading Heishang assets", t);
         }
@@ -615,14 +609,20 @@ public final class HeishangRenderer {
         for (StoppableMeleeSound si : allActiveSounds) {
             si.cancel();
             if (mc != null) {
-                try { mc.getSoundManager().stop(si); } catch (Throwable ignored) {}
+                try {
+                    mc.getSoundManager().stop(si);
+                } catch (Throwable ignored) {
+                }
             }
         }
         allActiveSounds.clear();
         for (StoppableMeleeSound si : playingSounds.values()) {
             si.cancel();
             if (mc != null) {
-                try { mc.getSoundManager().stop(si); } catch (Throwable ignored) {}
+                try {
+                    mc.getSoundManager().stop(si);
+                } catch (Throwable ignored) {
+                }
             }
         }
         playingSounds.clear();
@@ -635,17 +635,17 @@ public final class HeishangRenderer {
     }
 
     private void updateMovementClip(
-        Assets assets,
-        boolean smoothEnabled,
-        boolean sprintEnabled,
-        boolean moving,
-        boolean sprinting,
-        boolean onGround,
-        boolean forward,
-        boolean backward,
-        boolean strafe,
-        float walkDist,
-        float dt
+            Assets assets,
+            boolean smoothEnabled,
+            boolean sprintEnabled,
+            boolean moving,
+            boolean sprinting,
+            boolean onGround,
+            boolean forward,
+            boolean backward,
+            boolean strafe,
+            float walkDist,
+            float dt
     ) {
         String suf = poseSuffix();
         if (!smoothEnabled) {
@@ -773,7 +773,10 @@ public final class HeishangRenderer {
                     if (prev != null) {
                         prev.cancel();
                         allActiveSounds.remove(prev);
-                        try { mc.getSoundManager().stop(prev); } catch (Throwable ignored) {}
+                        try {
+                            mc.getSoundManager().stop(prev);
+                        } catch (Throwable ignored) {
+                        }
                     }
                 } else {
                     try {
@@ -788,7 +791,8 @@ public final class HeishangRenderer {
                         }
                         allActiveSounds.add(inst);
                         mc.getSoundManager().play(inst);
-                    } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
         }
@@ -800,24 +804,24 @@ public final class HeishangRenderer {
      * red self-lit blade trail, smooth cross-fading, and audio cues.
      */
     public float renderFirstPerson(
-        AvatarRenderState avatarState,
-        PoseStack poseStack,
-        SubmitNodeCollector queue,
-        int light,
-        boolean renderHands,
-        boolean linearTextures,
-        boolean pbrShading,
-        boolean smoothEnabled,
-        boolean sprintEnabled,
-        boolean moving,
-        boolean sprinting,
-        boolean onGround,
-        boolean forward,
-        boolean backward,
-        boolean strafe,
-        float walkDist,
-        boolean playSounds,
-        float soundVolume
+            AvatarRenderState avatarState,
+            PoseStack poseStack,
+            SubmitNodeCollector queue,
+            int light,
+            boolean renderHands,
+            boolean linearTextures,
+            boolean pbrShading,
+            boolean smoothEnabled,
+            boolean sprintEnabled,
+            boolean moving,
+            boolean sprinting,
+            boolean onGround,
+            boolean forward,
+            boolean backward,
+            boolean strafe,
+            float walkDist,
+            boolean playSounds,
+            float soundVolume
     ) {
         Assets assets = getAssets();
         if (!ensureBuffers(assets)) return 0.016f;
@@ -890,13 +894,13 @@ public final class HeishangRenderer {
      * Renders Heishang in third person (clean bind pose, blade + handle only, using {@code display/melee/heishang.json}).
      */
     public void renderThirdPerson(
-        HumanoidArm arm,
-        PoseStack poseStack,
-        SubmitNodeCollector queue,
-        int light,
-        float extraScale,
-        boolean linearTextures,
-        boolean pbrShading
+            HumanoidArm arm,
+            PoseStack poseStack,
+            SubmitNodeCollector queue,
+            int light,
+            float extraScale,
+            boolean linearTextures,
+            boolean pbrShading
     ) {
         Assets assets = getAssets();
         if (!ensureBuffers(assets)) return;
@@ -918,13 +922,13 @@ public final class HeishangRenderer {
     }
 
     private void submitMeshes(
-        Assets assets,
-        Matrix4f parentMat,
-        boolean firstPerson,
-        boolean linearTextures,
-        boolean pbrShading,
-        SubmitNodeCollector queue,
-        int light
+            Assets assets,
+            Matrix4f parentMat,
+            boolean firstPerson,
+            boolean linearTextures,
+            boolean pbrShading,
+            SubmitNodeCollector queue,
+            int light
     ) {
         parentMat.normal(parentNormal);
         for (int i = 0; i < matrices.length; i++) {
@@ -938,7 +942,8 @@ public final class HeishangRenderer {
             int matIdx = mesh.material();
             if (!firstPerson && (matIdx == 1 || matIdx > 2)) continue;
             if (firstPerson && matIdx > 2 && !activeClip.startsWith("inspect")) continue;
-            if (firstPerson && matIdx == 1 && matrices.length > 5 && Math.abs(matrices[5].determinant()) < 1e-9) continue;
+            if (firstPerson && matIdx == 1 && matrices.length > 5 && Math.abs(matrices[5].determinant()) < 1e-9)
+                continue;
 
             float[] verts = mesh.vertices();
             int[] joints = mesh.joints();
@@ -1012,12 +1017,12 @@ public final class HeishangRenderer {
             color = 0xFF000000 | (r << 16) | (g << 8) | b;
         }
         vc.addVertex(
-            data[off], data[off + 1], data[off + 2],
-            color,
-            data[off + 6], data[off + 7],
-            OverlayTexture.NO_OVERLAY,
-            light,
-            nx, ny, nz
+                data[off], data[off + 1], data[off + 2],
+                color,
+                data[off + 6], data[off + 7],
+                OverlayTexture.NO_OVERLAY,
+                light,
+                nx, ny, nz
         );
     }
 
@@ -1047,8 +1052,12 @@ public final class HeishangRenderer {
         float[] nearCopy = new float[(TRAIL_SEGMENTS + 1) * 3];
         float[] tipCopy = new float[(TRAIL_SEGMENTS + 1) * 3];
         for (int i = 0; i <= TRAIL_SEGMENTS; i++) {
-            nearCopy[i * 3] = trailNear[i].x; nearCopy[i * 3 + 1] = trailNear[i].y; nearCopy[i * 3 + 2] = trailNear[i].z;
-            tipCopy[i * 3] = trailTip[i].x; tipCopy[i * 3 + 1] = trailTip[i].y; tipCopy[i * 3 + 2] = trailTip[i].z;
+            nearCopy[i * 3] = trailNear[i].x;
+            nearCopy[i * 3 + 1] = trailNear[i].y;
+            nearCopy[i * 3 + 2] = trailNear[i].z;
+            tipCopy[i * 3] = trailTip[i].x;
+            tipCopy[i * 3 + 1] = trailTip[i].y;
+            tipCopy[i * 3 + 2] = trailTip[i].z;
         }
 
         RenderType rt = RenderTypes.entityTranslucentEmissive(resolveTrailTexture(linearTextures));
@@ -1073,11 +1082,11 @@ public final class HeishangRenderer {
     }
 
     private void submitNativeHands(
-        Assets assets,
-        AvatarRenderState avatarState,
-        Matrix4f parentMat,
-        SubmitNodeCollector queue,
-        int light
+            Assets assets,
+            AvatarRenderState avatarState,
+            Matrix4f parentMat,
+            SubmitNodeCollector queue,
+            int light
     ) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null) return;
@@ -1095,15 +1104,15 @@ public final class HeishangRenderer {
     }
 
     private void submitOneHand(
-        AvatarRenderer<?> renderer,
-        AvatarRenderState avatarState,
-        Identifier skinTex,
-        boolean isLeft,
-        int slim,
-        BoneTransform handPose,
-        Matrix4f parentMat,
-        SubmitNodeCollector queue,
-        int light
+            AvatarRenderer<?> renderer,
+            AvatarRenderState avatarState,
+            Identifier skinTex,
+            boolean isLeft,
+            int slim,
+            BoneTransform handPose,
+            Matrix4f parentMat,
+            SubmitNodeCollector queue,
+            int light
     ) {
         int handIdx = isLeft ? 1 : 0;
         // Positive X scale avoids inside-out face culling from source X-mirroring (Heishang 0.1.5 fix)
@@ -1112,10 +1121,10 @@ public final class HeishangRenderer {
         float sz = handPose.s.z;
 
         handWorldMat.set(parentMat)
-            .translate(handPose.p)
-            .rotate(handPose.q)
-            .scale(sx, sy, sz)
-            .mul(HAND_CALIBRATION[slim][handIdx]);
+                .translate(handPose.p)
+                .rotate(handPose.q)
+                .scale(sx, sy, sz)
+                .mul(HAND_CALIBRATION[slim][handIdx]);
         handWorldMat.normal(handWorldNorm);
 
         PoseStack armStack = new PoseStack();

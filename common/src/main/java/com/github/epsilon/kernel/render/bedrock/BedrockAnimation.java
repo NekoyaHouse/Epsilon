@@ -7,11 +7,7 @@ import com.google.gson.JsonParser;
 import org.joml.Quaternionf;
 
 import java.io.Reader;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Consumer;
 
 /**
@@ -30,11 +26,11 @@ public final class BedrockAnimation {
     public final List<SoundKeyframe> soundKeyframes;
 
     private BedrockAnimation(
-        String name,
-        float length,
-        boolean loop,
-        Map<String, BoneTrack> boneTracks,
-        List<SoundKeyframe> soundKeyframes
+            String name,
+            float length,
+            boolean loop,
+            Map<String, BoneTrack> boneTracks,
+            List<SoundKeyframe> soundKeyframes
     ) {
         this.name = name;
         this.length = length;
@@ -43,11 +39,13 @@ public final class BedrockAnimation {
         this.soundKeyframes = soundKeyframes;
     }
 
-    public record SoundKeyframe(float time, String effect) {}
+    public record SoundKeyframe(float time, String effect) {
+    }
 
-    public enum LerpMode { LINEAR, CATMULLROM }
+    public enum LerpMode {LINEAR, CATMULLROM}
 
-    public record Keyframe(float time, float[] pre, float[] post, LerpMode lerpMode) {}
+    public record Keyframe(float time, float[] pre, float[] post, LerpMode lerpMode) {
+    }
 
     public static final class Channel {
         public final List<Keyframe> frames;
@@ -65,7 +63,9 @@ public final class BedrockAnimation {
             if (n == 0) return null;
             if (n == 1) {
                 float[] v = frames.get(0).post;
-                out[0] = v[0]; out[1] = v[1]; out[2] = v[2];
+                out[0] = v[0];
+                out[1] = v[1];
+                out[2] = v[2];
                 return out;
             }
 
@@ -93,12 +93,16 @@ public final class BedrockAnimation {
 
             if (t <= first.time) {
                 float[] v = first.post;
-                out[0] = v[0]; out[1] = v[1]; out[2] = v[2];
+                out[0] = v[0];
+                out[1] = v[1];
+                out[2] = v[2];
                 return out;
             }
             if (t >= last.time) {
                 float[] v = last.post;
-                out[0] = v[0]; out[1] = v[1]; out[2] = v[2];
+                out[0] = v[0];
+                out[1] = v[1];
+                out[2] = v[2];
                 return out;
             }
 
@@ -115,7 +119,7 @@ public final class BedrockAnimation {
 
             if (k1.lerpMode == LerpMode.CATMULLROM || k2.lerpMode == LerpMode.CATMULLROM) {
                 boolean cyclic = loop && animLength > 1e-4f
-                    && (Math.max(0f, animLength - last.time) + Math.max(0f, first.time) > 1e-4f);
+                        && (Math.max(0f, animLength - last.time) + Math.max(0f, first.time) > 1e-4f);
                 float[] p0 = lo > 0 ? frames.get(lo - 1).post : (cyclic ? last.post : k1.post);
                 float[] p1 = k1.post;
                 float[] p2 = k2.pre;
@@ -127,8 +131,8 @@ public final class BedrockAnimation {
 
             // Close hard loop seams where keyframes span [0, animLength] but start != end
             if (loop && animLength > 1e-4f
-                && Math.max(0f, animLength - last.time) + Math.max(0f, first.time) <= 1e-4f
-                && !approxEqual3(first.post, last.post)) {
+                    && Math.max(0f, animLength - last.time) + Math.max(0f, first.time) <= 1e-4f
+                    && !approxEqual3(first.post, last.post)) {
                 float prevT = frames.get(n - 2).time;
                 float blendWin = Math.min(animLength * 0.14f, Math.max(0f, last.time - prevT));
                 if (blendWin > 1e-4f && t > last.time - blendWin) {
@@ -153,18 +157,18 @@ public final class BedrockAnimation {
             float a3 = a2 * alpha;
             for (int c = 0; c < 3; c++) {
                 out[c] = 0.5f * (
-                    (2f * p1[c])
-                    + (-p0[c] + p2[c]) * alpha
-                    + (2f * p0[c] - 5f * p1[c] + 4f * p2[c] - p3[c]) * a2
-                    + (-p0[c] + 3f * p1[c] - 3f * p2[c] + p3[c]) * a3
+                        (2f * p1[c])
+                                + (-p0[c] + p2[c]) * alpha
+                                + (2f * p0[c] - 5f * p1[c] + 4f * p2[c] - p3[c]) * a2
+                                + (-p0[c] + 3f * p1[c] - 3f * p2[c] + p3[c]) * a3
                 );
             }
         }
 
         private static boolean approxEqual3(float[] a, float[] b) {
             return Math.abs(a[0] - b[0]) <= 1e-3f
-                && Math.abs(a[1] - b[1]) <= 1e-3f
-                && Math.abs(a[2] - b[2]) <= 1e-3f;
+                    && Math.abs(a[1] - b[1]) <= 1e-3f
+                    && Math.abs(a[2] - b[2]) <= 1e-3f;
         }
     }
 
@@ -193,7 +197,7 @@ public final class BedrockAnimation {
 
             float length = ao.has("animation_length") ? ao.get("animation_length").getAsFloat() : 0f;
             boolean loop = ao.has("loop") && ao.get("loop").isJsonPrimitive()
-                && ao.get("loop").getAsJsonPrimitive().isBoolean() && ao.get("loop").getAsBoolean();
+                    && ao.get("loop").getAsJsonPrimitive().isBoolean() && ao.get("loop").getAsBoolean();
 
             Map<String, BoneTrack> boneTracks = new LinkedHashMap<>();
             if (ao.has("bones") && ao.get("bones").isJsonObject()) {
@@ -213,8 +217,11 @@ public final class BedrockAnimation {
             if (ao.has("sound_effects") && ao.get("sound_effects").isJsonObject()) {
                 for (Map.Entry<String, JsonElement> se : ao.getAsJsonObject("sound_effects").entrySet()) {
                     float t;
-                    try { t = Float.parseFloat(se.getKey()); }
-                    catch (NumberFormatException ignored) { continue; }
+                    try {
+                        t = Float.parseFloat(se.getKey());
+                    } catch (NumberFormatException ignored) {
+                        continue;
+                    }
                     if (se.getValue().isJsonObject()) {
                         JsonObject so = se.getValue().getAsJsonObject();
                         if (so.has("effect") && so.get("effect").isJsonPrimitive()) {
@@ -259,8 +266,11 @@ public final class BedrockAnimation {
             } else {
                 for (Map.Entry<String, JsonElement> ke : obj.entrySet()) {
                     float t;
-                    try { t = Float.parseFloat(ke.getKey()); }
-                    catch (NumberFormatException ignored) { continue; }
+                    try {
+                        t = Float.parseFloat(ke.getKey());
+                    } catch (NumberFormatException ignored) {
+                        continue;
+                    }
                     Keyframe kf = parseKeyframe(t, ke.getValue(), toRadians, divide16);
                     if (kf != null) list.add(kf);
                 }
@@ -278,7 +288,7 @@ public final class BedrockAnimation {
         if (el.isJsonObject()) {
             JsonObject o = el.getAsJsonObject();
             LerpMode mode = (o.has("lerp_mode") && "catmullrom".equalsIgnoreCase(o.get("lerp_mode").getAsString()))
-                ? LerpMode.CATMULLROM : LerpMode.LINEAR;
+                    ? LerpMode.CATMULLROM : LerpMode.LINEAR;
             if (o.has("vector")) {
                 float[] v = parseVec3(o.get("vector"), toRadians, divide16);
                 return v == null ? null : new Keyframe(time, v, v, mode);
@@ -319,8 +329,11 @@ public final class BedrockAnimation {
             var p = el.getAsJsonPrimitive();
             if (p.isNumber()) return p.getAsFloat();
             if (p.isString()) {
-                try { return Float.parseFloat(p.getAsString().trim()); }
-                catch (NumberFormatException ignored) { return 0f; }
+                try {
+                    return Float.parseFloat(p.getAsString().trim());
+                } catch (NumberFormatException ignored) {
+                    return 0f;
+                }
             }
         }
         return 0f;
@@ -428,7 +441,7 @@ public final class BedrockAnimation {
                     time += dt;
                     if (soundCallback != null && !anim.soundKeyframes.isEmpty()) {
                         while (nextSoundIdx < anim.soundKeyframes.size()
-                            && anim.soundKeyframes.get(nextSoundIdx).time <= time) {
+                                && anim.soundKeyframes.get(nextSoundIdx).time <= time) {
                             soundCallback.accept(anim.soundKeyframes.get(nextSoundIdx).effect);
                             nextSoundIdx++;
                         }
@@ -491,16 +504,16 @@ public final class BedrockAnimation {
          * synchronized to {@code walkDist % 2.0}.
          */
         public void updateMovement(
-            boolean smoothEnabled,
-            boolean sprintEnabled,
-            boolean moving,
-            boolean sprinting,
-            boolean onGround,
-            boolean forward,
-            boolean backward,
-            boolean strafe,
-            float walkDist,
-            Map<String, BedrockAnimation> anims
+                boolean smoothEnabled,
+                boolean sprintEnabled,
+                boolean moving,
+                boolean sprinting,
+                boolean onGround,
+                boolean forward,
+                boolean backward,
+                boolean strafe,
+                float walkDist,
+                Map<String, BedrockAnimation> anims
         ) {
             if (!smoothEnabled) {
                 if (moveState != MoveState.NONE) {
@@ -650,8 +663,8 @@ public final class BedrockAnimation {
             BedrockAnimation cur = track.anim;
             if (cur == null || weight <= 1e-4f) return;
             float rawBlend = (track.prevAnim != null && track.transitionDur > 1e-5f)
-                ? Math.min(1f, Math.max(0f, track.transitionElapsed / track.transitionDur))
-                : 1f;
+                    ? Math.min(1f, Math.max(0f, track.transitionElapsed / track.transitionDur))
+                    : 1f;
             float blend = rawBlend < 1f ? smoothstep(rawBlend) : 1f;
 
             boolean curLoop = track.loop || cur.loop;
@@ -663,7 +676,7 @@ public final class BedrockAnimation {
                 if (part == null) continue;
                 BoneTrack bt = entry.getValue();
                 BoneTrack prevBt = (blend < 1f && track.prevAnim != null)
-                    ? track.prevAnim.boneTracks.get(entry.getKey()) : null;
+                        ? track.prevAnim.boneTracks.get(entry.getKey()) : null;
 
                 if (bt.position != null) {
                     float[] pos = bt.position.sample(track.time, curLoop, cur.length, tmpA);
@@ -673,7 +686,11 @@ public final class BedrockAnimation {
                             float prevX = 0f, prevY = 0f, prevZ = 0f;
                             if (prevBt != null && prevBt.position != null) {
                                 float[] prev = prevBt.position.sample(track.prevTime, prevLoop, prevLen, tmpB);
-                                if (prev != null) { prevX = prev[0]; prevY = prev[1]; prevZ = prev[2]; }
+                                if (prev != null) {
+                                    prevX = prev[0];
+                                    prevY = prev[1];
+                                    prevZ = prev[2];
+                                }
                             }
                             px = prevX + (px - prevX) * blend;
                             py = prevY + (py - prevY) * blend;
@@ -733,7 +750,11 @@ public final class BedrockAnimation {
                             float psx = 1f, psy = 1f, psz = 1f;
                             if (prevBt != null && prevBt.scale != null) {
                                 float[] prev = prevBt.scale.sample(track.prevTime, prevLoop, prevLen, tmpB);
-                                if (prev != null) { psx = prev[0]; psy = prev[1]; psz = prev[2]; }
+                                if (prev != null) {
+                                    psx = prev[0];
+                                    psy = prev[1];
+                                    psz = prev[2];
+                                }
                             }
                             sx = psx + (sx - psx) * blend;
                             sy = psy + (sy - psy) * blend;

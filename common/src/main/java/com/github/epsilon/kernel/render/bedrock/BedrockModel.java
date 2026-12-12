@@ -13,20 +13,11 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
+import org.joml.*;
 
 import java.io.Reader;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.lang.Math;
+import java.util.*;
 
 /**
  * Self-contained Bedrock Geometry (1.12.0) model loader and MC 26.3 {@link SubmitNodeCollector} renderer,
@@ -116,27 +107,27 @@ public final class BedrockModel {
      * with optional real-time LabPBR metallic specular highlight and fullbright emissive layers.
      */
     public void submit(
-        PoseStack poseStack,
-        SubmitNodeCollector queue,
-        Identifier texture,
-        int light,
-        boolean firstPerson,
-        HandRenderCallback handCallback
+            PoseStack poseStack,
+            SubmitNodeCollector queue,
+            Identifier texture,
+            int light,
+            boolean firstPerson,
+            HandRenderCallback handCallback
     ) {
         submit(poseStack, queue, texture, null, null, 0f, false, light, firstPerson, handCallback);
     }
 
     public void submit(
-        PoseStack poseStack,
-        SubmitNodeCollector queue,
-        Identifier diffuseTexture,
-        Identifier specularTexture,
-        Identifier emissiveTexture,
-        float metallicStrength,
-        boolean pbrShading,
-        int light,
-        boolean firstPerson,
-        HandRenderCallback handCallback
+            PoseStack poseStack,
+            SubmitNodeCollector queue,
+            Identifier diffuseTexture,
+            Identifier specularTexture,
+            Identifier emissiveTexture,
+            float metallicStrength,
+            boolean pbrShading,
+            int light,
+            boolean firstPerson,
+            HandRenderCallback handCallback
     ) {
         List<BakedMeshPart> normalParts = new ArrayList<>();
         List<BakedMeshPart> litParts = new ArrayList<>();
@@ -212,13 +203,13 @@ public final class BedrockModel {
     }
 
     private void collectRecursive(
-        Part part,
-        PoseStack poseStack,
-        boolean firstPerson,
-        boolean renderHands,
-        List<BakedMeshPart> normalParts,
-        List<BakedMeshPart> litParts,
-        List<CapturedHand> capturedHands
+            Part part,
+            PoseStack poseStack,
+            boolean firstPerson,
+            boolean renderHands,
+            List<BakedMeshPart> normalParts,
+            List<BakedMeshPart> litParts,
+            List<CapturedHand> capturedHands
     ) {
         if (!part.visible) return;
 
@@ -344,17 +335,17 @@ public final class BedrockModel {
                     float ox, oy, oz;
                     if (cObj.has("rotation") && cObj.get("rotation").isJsonArray()) {
                         float[] cPivot = cObj.has("pivot") && cObj.get("pivot").isJsonArray()
-                            ? readVec3(cObj.getAsJsonArray("pivot"), pivot[0], pivot[1], pivot[2])
-                            : pivot;
+                                ? readVec3(cObj.getAsJsonArray("pivot"), pivot[0], pivot[1], pivot[2])
+                                : pivot;
                         float[] cRot = readVec3(cObj.getAsJsonArray("rotation"), 0f, 0f, 0f);
                         ox = origin[0] - cPivot[0];
                         oy = cPivot[1] - origin[1] - size[1];
                         oz = origin[2] - cPivot[2];
                         bakeMatrix = new Matrix4f()
-                            .translation(cPivot[0] - pivot[0], pivot[1] - cPivot[1], cPivot[2] - pivot[2])
-                            .rotate(Axis.ZP.rotation((float) Math.toRadians(cRot[2])))
-                            .rotate(Axis.YP.rotation((float) Math.toRadians(cRot[1])))
-                            .rotate(Axis.XP.rotation((float) Math.toRadians(cRot[0])));
+                                .translation(cPivot[0] - pivot[0], pivot[1] - cPivot[1], cPivot[2] - pivot[2])
+                                .rotate(Axis.ZP.rotation((float) Math.toRadians(cRot[2])))
+                                .rotate(Axis.YP.rotation((float) Math.toRadians(cRot[1])))
+                                .rotate(Axis.XP.rotation((float) Math.toRadians(cRot[0])));
                     } else {
                         ox = origin[0] - pivot[0];
                         oy = pivot[1] - origin[1] - size[1];
@@ -384,7 +375,8 @@ public final class BedrockModel {
 
     // ---- Runtime Data Structures ----
 
-    private record CapturedHand(boolean isLeft, Matrix4f poseMat, Matrix3f normalMat) {}
+    private record CapturedHand(boolean isLeft, Matrix4f poseMat, Matrix3f normalMat) {
+    }
 
     private record BakedMeshPart(Matrix4f poseMat, Matrix3f normalMat, List<Cube> cubes) {
         // Studio key light (upper-right-front) & cool rim light (left-back) in view space
@@ -444,9 +436,13 @@ public final class BedrockModel {
                     for (int i = 0; i < 4; i++) {
                         Vertex v = q.vertices[i];
                         pts[i].set(v.x / 16f, v.y / 16f, v.z / 16f, 1f).mul(m);
-                        cx += pts[i].x; cy += pts[i].y; cz += pts[i].z;
+                        cx += pts[i].x;
+                        cy += pts[i].y;
+                        cz += pts[i].z;
                     }
-                    cx *= 0.25f; cy *= 0.25f; cz *= 0.25f;
+                    cx *= 0.25f;
+                    cy *= 0.25f;
+                    cz *= 0.25f;
 
                     float vLen = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
                     float vx = vLen > 1e-5f ? -cx / vLen : 0f;
@@ -591,17 +587,17 @@ public final class BedrockModel {
             float vb = (v2 - insetV) / texH;
 
             float[][] uvCorners = new float[][]{
-                {ub, va},
-                {ua, va},
-                {ua, vb},
-                {ub, vb}
+                    {ub, va},
+                    {ua, va},
+                    {ua, vb},
+                    {ub, vb}
             };
             int rotSteps = ((uvRotation / 90) % 4 + 4) % 4;
             this.vertices = new Vertex[]{
-                rawVerts[0].withUv(uvCorners[(0 + rotSteps) & 3][0], uvCorners[(0 + rotSteps) & 3][1]),
-                rawVerts[1].withUv(uvCorners[(1 + rotSteps) & 3][0], uvCorners[(1 + rotSteps) & 3][1]),
-                rawVerts[2].withUv(uvCorners[(2 + rotSteps) & 3][0], uvCorners[(2 + rotSteps) & 3][1]),
-                rawVerts[3].withUv(uvCorners[(3 + rotSteps) & 3][0], uvCorners[(3 + rotSteps) & 3][1])
+                    rawVerts[0].withUv(uvCorners[(0 + rotSteps) & 3][0], uvCorners[(0 + rotSteps) & 3][1]),
+                    rawVerts[1].withUv(uvCorners[(1 + rotSteps) & 3][0], uvCorners[(1 + rotSteps) & 3][1]),
+                    rawVerts[2].withUv(uvCorners[(2 + rotSteps) & 3][0], uvCorners[(2 + rotSteps) & 3][1]),
+                    rawVerts[3].withUv(uvCorners[(3 + rotSteps) & 3][0], uvCorners[(3 + rotSteps) & 3][1])
             };
             if (mirror) {
                 int len = this.vertices.length;
@@ -635,12 +631,12 @@ public final class BedrockModel {
         }
 
         static Cube createBox(
-            float texOffX, float texOffY,
-            float x, float y, float z,
-            float w, float h, float d,
-            float inflate, boolean mirror,
-            float texW, float texH,
-            Matrix4fc bakeMatrix
+                float texOffX, float texOffY,
+                float x, float y, float z,
+                float w, float h, float d,
+                float inflate, boolean mirror,
+                float texW, float texH,
+                Matrix4fc bakeMatrix
         ) {
             float x1 = x - inflate;
             float y1 = y - inflate;
@@ -679,24 +675,24 @@ public final class BedrockModel {
             float tv2 = texOffY + dz + dy;
 
             Quad[] quads = new Quad[]{
-                new Quad(new Vertex[]{v5, v1, v2, v6}, u2, tv1, u4, tv2, texW, texH, mirror, 0, Direction.EAST),
-                new Quad(new Vertex[]{v0, v4, v7, v3}, u0, tv1, u1, tv2, texW, texH, mirror, 0, Direction.WEST),
-                new Quad(new Vertex[]{v5, v4, v0, v1}, u1, tv0, u2, tv1, texW, texH, mirror, 0, Direction.DOWN),
-                new Quad(new Vertex[]{v2, v3, v7, v6}, u2, tv1, u3, tv0, texW, texH, mirror, 0, Direction.UP),
-                new Quad(new Vertex[]{v1, v0, v3, v2}, u1, tv1, u2, tv2, texW, texH, mirror, 0, Direction.NORTH),
-                new Quad(new Vertex[]{v4, v5, v6, v7}, u4, tv1, u5, tv2, texW, texH, mirror, 0, Direction.SOUTH)
+                    new Quad(new Vertex[]{v5, v1, v2, v6}, u2, tv1, u4, tv2, texW, texH, mirror, 0, Direction.EAST),
+                    new Quad(new Vertex[]{v0, v4, v7, v3}, u0, tv1, u1, tv2, texW, texH, mirror, 0, Direction.WEST),
+                    new Quad(new Vertex[]{v5, v4, v0, v1}, u1, tv0, u2, tv1, texW, texH, mirror, 0, Direction.DOWN),
+                    new Quad(new Vertex[]{v2, v3, v7, v6}, u2, tv1, u3, tv0, texW, texH, mirror, 0, Direction.UP),
+                    new Quad(new Vertex[]{v1, v0, v3, v2}, u1, tv1, u2, tv2, texW, texH, mirror, 0, Direction.NORTH),
+                    new Quad(new Vertex[]{v4, v5, v6, v7}, u4, tv1, u5, tv2, texW, texH, mirror, 0, Direction.SOUTH)
             };
             bakeQuads(quads, bakeMatrix);
             return new Cube(quads);
         }
 
         static Cube createPerFace(
-            float x, float y, float z,
-            float w, float h, float d,
-            float inflate,
-            float texW, float texH,
-            JsonObject uvObj,
-            Matrix4fc bakeMatrix
+                float x, float y, float z,
+                float w, float h, float d,
+                float inflate,
+                float texW, float texH,
+                JsonObject uvObj,
+                Matrix4fc bakeMatrix
         ) {
             float x1 = x - inflate;
             float y1 = y - inflate;
@@ -716,12 +712,12 @@ public final class BedrockModel {
 
             // Matches TACZ FaceUVsItem.getFace(Direction): Bedrock X/Y are mirrored in MC entity space
             Quad[] quads = new Quad[]{
-                faceQuad(new Vertex[]{v5, v1, v2, v6}, "west", uvObj, texW, texH, Direction.EAST),
-                faceQuad(new Vertex[]{v0, v4, v7, v3}, "east", uvObj, texW, texH, Direction.WEST),
-                faceQuad(new Vertex[]{v5, v4, v0, v1}, "up", uvObj, texW, texH, Direction.DOWN),
-                faceQuad(new Vertex[]{v2, v3, v7, v6}, "down", uvObj, texW, texH, Direction.UP),
-                faceQuad(new Vertex[]{v1, v0, v3, v2}, "north", uvObj, texW, texH, Direction.NORTH),
-                faceQuad(new Vertex[]{v4, v5, v6, v7}, "south", uvObj, texW, texH, Direction.SOUTH)
+                    faceQuad(new Vertex[]{v5, v1, v2, v6}, "west", uvObj, texW, texH, Direction.EAST),
+                    faceQuad(new Vertex[]{v0, v4, v7, v3}, "east", uvObj, texW, texH, Direction.WEST),
+                    faceQuad(new Vertex[]{v5, v4, v0, v1}, "up", uvObj, texW, texH, Direction.DOWN),
+                    faceQuad(new Vertex[]{v2, v3, v7, v6}, "down", uvObj, texW, texH, Direction.UP),
+                    faceQuad(new Vertex[]{v1, v0, v3, v2}, "north", uvObj, texW, texH, Direction.NORTH),
+                    faceQuad(new Vertex[]{v4, v5, v6, v7}, "south", uvObj, texW, texH, Direction.SOUTH)
             };
             bakeQuads(quads, bakeMatrix);
             return new Cube(quads);

@@ -2,20 +2,11 @@ package com.github.epsilon.modules.impl.render
 
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.AttackEntityEvent
-import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.KeyPressEvent
-import com.github.epsilon.events.impl.MousePressEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.client.KeybindUtils
-import com.github.epsilon.kernel.render.bedrock.BedrockAnimation
-import com.github.epsilon.kernel.render.bedrock.BedrockModel
-import com.github.epsilon.kernel.render.bedrock.DeltaForceMeleePack
+import com.github.epsilon.kernel.render.bedrock.*
 import com.github.epsilon.kernel.render.bedrock.DeltaForceMeleePack.KnifeType
 import com.github.epsilon.kernel.render.bedrock.DeltaForceMeleePack.LoadedKnife
-import com.github.epsilon.kernel.render.bedrock.HdWeaponTexture
-import com.github.epsilon.kernel.render.bedrock.HeishangRenderer
-import com.github.epsilon.kernel.render.bedrock.StoppableMeleeSound
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.SettingGroup
@@ -41,12 +32,7 @@ import net.minecraft.world.item.Items
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 import java.util.concurrent.ThreadLocalRandom
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sqrt
-import kotlin.math.tanh
+import kotlin.math.*
 
 /**
  * Replaces vanilla swords/melee items with embedded DeltaForce Melee Pack (delta_wt) Bedrock 3D models
@@ -322,6 +308,7 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
             ReplaceMode.SwordsAndAxes -> stack.`is`(ItemTags.SWORDS) || stack.`is`(ItemTags.AXES)
             ReplaceMode.AllMelee -> stack.`is`(ItemTags.SWORDS) || stack.`is`(ItemTags.AXES) ||
                     stack.`is`(Items.MACE) || stack.`is`(Items.TRIDENT)
+
             ReplaceMode.CustomItems -> customItems.contains(stack.item)
         }
     }
