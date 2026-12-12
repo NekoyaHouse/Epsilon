@@ -97,25 +97,8 @@ class CategoryPanel : AbstractDropdownPanel {
     private fun visibleButtons(): List<ModuleButton> = visibleState.value
 
     private fun getComparator(sortMode: ClientSetting.ModuleSort): Comparator<ModuleButton> {
-        val nameComparator: Comparator<ModuleButton> =
-            Comparator.comparing(
-                { button -> normalizedName(button.module) },
-                String.CASE_INSENSITIVE_ORDER
-            )
-        return when (sortMode) {
-            ClientSetting.ModuleSort.EnabledFirst ->
-                Comparator.comparing<ModuleButton, Boolean> { button -> button.module.isEnabled }.reversed()
-                    .thenComparing(nameComparator)
-
-            ClientSetting.ModuleSort.Name -> nameComparator
-        }
-    }
-
-    private fun normalizedName(module: Module): String {
-        val translated = module.translatedName
-        if (translated.isNotBlank()) return translated
-        val name = module.name
-        return name
+        val moduleComparator = sortMode.comparator()
+        return Comparator { a, b -> moduleComparator.compare(a.module, b.module) }
     }
 
 }

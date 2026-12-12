@@ -68,6 +68,23 @@ object ClientSetting : Module("Client Setting", null) {
     enum class ModuleSort {
         Name,
         EnabledFirst,
+        FavoriteFirst;
+
+        fun comparator(): Comparator<Module> {
+            val nameComparator: Comparator<Module> =
+                Comparator.comparing(
+                    { module: Module ->
+                        val translated = module.translatedName
+                        if (translated.isNotBlank()) translated else module.name
+                    },
+                    String.CASE_INSENSITIVE_ORDER
+                )
+            return when (this) {
+                Name -> nameComparator
+                EnabledFirst -> compareByDescending<Module> { it.isEnabled }.thenComparing(nameComparator)
+                FavoriteFirst -> compareByDescending<Module> { it.isFavorite }.thenComparing(nameComparator)
+            }
+        }
     }
 
     enum class ThemePreset {
@@ -142,8 +159,10 @@ object ClientSetting : Module("Client Setting", null) {
 
     val guiMode by guiModeSetting
 
-    val moduleSort by enumSetting("Module Sort", ModuleSort.Name)
+    internal val moduleSortSetting = enumSetting("Module Sort", ModuleSort.Name)
         .group(sgGeneral)
+
+    val moduleSort by moduleSortSetting
 
     var language by enumSetting(
         "Language",
@@ -424,6 +443,13 @@ object ClientSetting : Module("Client Setting", null) {
         CommonKit::give,
         CommonKit::isAvailable
     ).group(sgKits)
+
+    fun cycleModuleSort(): ModuleSort {
+        val modes = ModuleSort.entries
+        val next = modes[(modes.indexOf(moduleSort) + 1) % modes.size]
+        moduleSortSetting.setMode(next)
+        return next
+    }
 
     fun getGuiScreen(): Screen {
         return when (guiMode) {

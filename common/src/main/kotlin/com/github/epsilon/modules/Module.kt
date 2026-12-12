@@ -27,6 +27,7 @@ open class Module(
     var keyBind: Int by mutableStateOf(-1)
     var bindMode: BindMode by mutableStateOf(BindMode.Toggle)
     var isHidden: Boolean by mutableStateOf(true)
+    var isFavorite: Boolean by mutableStateOf(false)
 
     private val enableCallbacks = ArrayList<() -> Unit>()
     private val disableCallbacks = ArrayList<() -> Unit>()
@@ -100,6 +101,7 @@ open class Module(
         keyBind = -1
         bindMode = BindMode.Toggle
         isHidden = defaultHidden
+        isFavorite = false
         resetCustomState()
         for (setting in settings) {
             setting.reset()
