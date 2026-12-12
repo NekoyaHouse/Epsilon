@@ -2739,6 +2739,51 @@
         "glitch strength": "Glitch Strength",
         "scanline strength": "Scanline Strength",
         "noise strength": "Noise Strength"
+      },
+      "potion": {
+        "_value": "Potion",
+        "style": {
+          "_value": "Style",
+          "card": "Card",
+          "compact": "Compact"
+        },
+        "sort mode": {
+          "_value": "Sort Mode",
+          "duration": "Duration",
+          "shortest": "Shortest",
+          "alphabetical": "Alphabetical"
+        },
+        "scale": "Scale",
+        "corner radius": "Corner Radius",
+        "gap": "Gap",
+        "max per row": "Max Per Row",
+        "show ambient": "Show Ambient",
+        "show level": "Show Level",
+        "show duration": "Show Duration",
+        "low time warning": "Low Time Warning",
+        "duration arc": "Duration Arc",
+        "arc width": "Arc Width",
+        "arc color": {
+          "_value": "Arc Color",
+          "effect": "Effect",
+          "custom": "Custom"
+        },
+        "custom arc color": "Custom Arc Color",
+        "background color": "Background Color",
+        "text color": "Text Color",
+        "duration color": "Duration Color",
+        "text glow": "Text Glow",
+        "drop shadow": "Drop Shadow",
+        "shadow blur": "Shadow Blur",
+        "shadow color mode": {
+          "_value": "Shadow Color Mode",
+          "effect": "Effect",
+          "custom": "Custom"
+        },
+        "shadow color": "Shadow Color",
+        "shadow opacity": "Shadow Opacity",
+        "background blur": "Background Blur",
+        "blur strength": "Blur Strength"
       }
     },
     "notification": {

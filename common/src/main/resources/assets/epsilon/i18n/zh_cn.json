@@ -2739,6 +2739,51 @@
         "glitch strength": "故障强度",
         "scanline strength": "扫描线强度",
         "noise strength": "噪声强度"
+      },
+      "potion": {
+        "_value": "药水效果",
+        "style": {
+          "_value": "样式",
+          "card": "卡片",
+          "compact": "紧凑"
+        },
+        "sort mode": {
+          "_value": "排序方式",
+          "duration": "时长降序",
+          "shortest": "即将过期",
+          "alphabetical": "名称排序"
+        },
+        "scale": "缩放",
+        "corner radius": "圆角半径",
+        "gap": "间距",
+        "max per row": "每行上限",
+        "show ambient": "显示环境效果",
+        "show level": "显示等级",
+        "show duration": "显示时长",
+        "low time warning": "即将过期警告",
+        "duration arc": "时长圆弧",
+        "arc width": "圆弧宽度",
+        "arc color": {
+          "_value": "圆弧颜色",
+          "effect": "跟随效果",
+          "custom": "自定义"
+        },
+        "custom arc color": "自定义圆弧颜色",
+        "background color": "背景颜色",
+        "text color": "文本颜色",
+        "duration color": "时长颜色",
+        "text glow": "文字辉光",
+        "drop shadow": "阴影",
+        "shadow blur": "阴影模糊",
+        "shadow color mode": {
+          "_value": "阴影颜色模式",
+          "effect": "跟随效果",
+          "custom": "自定义"
+        },
+        "shadow color": "阴影颜色",
+        "shadow opacity": "阴影不透明度",
+        "background blur": "背景模糊",
+        "blur strength": "模糊强度"
       }
     },
     "notification": {
