@@ -3,7 +3,10 @@ package com.github.epsilon.mixins;
 import com.github.epsilon.graphics.render3d.Render3DContext;
 import com.github.epsilon.graphics.shaders.HandOpacityShader;
 import com.github.epsilon.managers.ShaderManager;
-import com.github.epsilon.modules.impl.render.*;
+import com.github.epsilon.modules.impl.render.CameraClip;
+import com.github.epsilon.modules.impl.render.FreeCamera;
+import com.github.epsilon.modules.impl.render.NoRender;
+import com.github.epsilon.modules.impl.render.Shaders;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -93,13 +96,6 @@ public class MixinGameRenderer {
     private void hookBobView(PoseStack instance, float xo, float yo, float zo, Operation<Void> original) {
         CameraClip cameraClip = CameraClip.INSTANCE;
         if (!cameraClip.isEnabled() || !cameraClip.getBetterBobView()) original.call(instance, xo, yo, zo);
-    }
-
-    @WrapOperation(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V"))
-    private void epsilon$cancelVanillaHandBobForDeltaForce(GameRenderer instance, CameraRenderState cameraState, PoseStack poseStack, Operation<Void> original) {
-        if (!DeltaForceMelee.INSTANCE.shouldCancelHandBobbing()) {
-            original.call(instance, cameraState, poseStack);
-        }
     }
 
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"))

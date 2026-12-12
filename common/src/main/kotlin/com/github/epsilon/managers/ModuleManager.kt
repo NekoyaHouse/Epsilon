@@ -129,7 +129,6 @@ object ModuleManager : AlwaysListening {
         addModule(Chams)
         addModule(CrystalChams)
         addModule(CustomSky)
-        addModule(DeltaForceMelee)
         addModule(ESP2D)
         addModule(Filter)
         addModule(FreeCamera)
