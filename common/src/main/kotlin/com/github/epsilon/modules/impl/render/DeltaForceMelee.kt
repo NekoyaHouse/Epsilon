@@ -177,6 +177,7 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
     private var lastPosZ: Double = Double.NaN
     private var lastOnGround: Boolean = true
     private var jumpingSwayTarget: Float = 0f
+    private var lastHeishangDt: Float = 0.016f
 
     init {
         onEnable {
@@ -204,6 +205,8 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
                 wasHoldingReplaced = false
                 wasSwinging = false
                 lastSelectedSlot = slot
+                lastPosX = Double.NaN
+                lastPosZ = Double.NaN
                 return@safeEventHandler
             }
 
@@ -291,6 +294,7 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
         lastPosZ = Double.NaN
         lastOnGround = true
         jumpingSwayTarget = 0f
+        lastHeishangDt = 0.016f
     }
 
     private fun onKnifeChanged() {
@@ -539,10 +543,10 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
             poseStack.pushPose()
             val deltaPitch = handState.viewXRot - handState.xBob
             val deltaYaw = handState.viewYRot - handState.yBob
-            poseStack.rotateDegrees(Axis.XP, -0.1f * deltaPitch)
             poseStack.rotateDegrees(Axis.YP, -0.1f * deltaYaw)
+            poseStack.rotateDegrees(Axis.XP, -0.1f * deltaPitch)
 
-            val approxDt = 0.016f
+            val approxDt = lastHeishangDt
             if (viewSway) {
                 val rawX = (tanh(deltaPitch / 25.0) * 25.0).toFloat()
                 val rawY = (tanh(deltaYaw / 25.0) * 25.0).toFloat()
@@ -567,7 +571,7 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
             if (sc != 1f) poseStack.scale(sc, sc, sc)
 
             val avatarState = playerState?.avatarRenderState
-            heishangRenderer.renderFirstPerson(
+            lastHeishangDt = heishangRenderer.renderFirstPerson(
                 avatarState,
                 poseStack,
                 queue,
@@ -618,8 +622,8 @@ object DeltaForceMelee : Module("Delta Force Melee", Category.RENDER) {
         // Undo vanilla hand sway rotation applied in FirstPersonHandsAndItemsRenderer.submitHandsWithItems
         val deltaPitch = handState.viewXRot - handState.xBob
         val deltaYaw = handState.viewYRot - handState.yBob
-        poseStack.rotateDegrees(Axis.XP, -0.1f * deltaPitch)
         poseStack.rotateDegrees(Axis.YP, -0.1f * deltaYaw)
+        poseStack.rotateDegrees(Axis.XP, -0.1f * deltaPitch)
 
         // Smooth TACZ-style inertia sway + SecondOrderDynamics jumping/landing weight on root bone
         val root = model.rootNode

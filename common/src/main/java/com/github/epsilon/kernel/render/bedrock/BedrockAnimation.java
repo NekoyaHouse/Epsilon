@@ -57,14 +57,45 @@ public final class BedrockAnimation {
         }
 
         public float[] sample(float t, float[] out) {
+            return sample(t, false, 0f, out);
+        }
+
+        public float[] sample(float t, boolean loop, float animLength, float[] out) {
             int n = frames.size();
             if (n == 0) return null;
-            if (n == 1 || t <= frames.get(0).time) {
+            if (n == 1) {
                 float[] v = frames.get(0).post;
                 out[0] = v[0]; out[1] = v[1]; out[2] = v[2];
                 return out;
             }
+
+            Keyframe first = frames.get(0);
             Keyframe last = frames.get(n - 1);
+
+            if (loop && animLength > 1e-4f) {
+                t = t - (float) Math.floor(t / animLength) * animLength;
+                float wrapGap = Math.max(0f, animLength - last.time) + Math.max(0f, first.time);
+                if (wrapGap > 1e-4f && (t < first.time || t > last.time)) {
+                    float elapsed = t < first.time ? Math.max(0f, animLength - last.time) + t : (t - last.time);
+                    float alpha = Math.min(1f, Math.max(0f, elapsed / wrapGap));
+                    if (last.lerpMode == LerpMode.CATMULLROM || first.lerpMode == LerpMode.CATMULLROM) {
+                        float[] p0 = frames.get(n - 2).post;
+                        float[] p1 = last.post;
+                        float[] p2 = first.pre;
+                        float[] p3 = frames.get(1).pre;
+                        catmullRom(p0, p1, p2, p3, alpha, out);
+                    } else {
+                        lerp3(last.post, first.pre, alpha, out);
+                    }
+                    return out;
+                }
+            }
+
+            if (t <= first.time) {
+                float[] v = first.post;
+                out[0] = v[0]; out[1] = v[1]; out[2] = v[2];
+                return out;
+            }
             if (t >= last.time) {
                 float[] v = last.post;
                 out[0] = v[0]; out[1] = v[1]; out[2] = v[2];
@@ -83,28 +114,57 @@ public final class BedrockAnimation {
             float alpha = dt <= 1e-6f ? 0f : (t - k1.time) / dt;
 
             if (k1.lerpMode == LerpMode.CATMULLROM || k2.lerpMode == LerpMode.CATMULLROM) {
-                float[] p0 = lo > 0 ? frames.get(lo - 1).post : k1.post;
+                boolean cyclic = loop && animLength > 1e-4f
+                    && (Math.max(0f, animLength - last.time) + Math.max(0f, first.time) > 1e-4f);
+                float[] p0 = lo > 0 ? frames.get(lo - 1).post : (cyclic ? last.post : k1.post);
                 float[] p1 = k1.post;
                 float[] p2 = k2.pre;
-                float[] p3 = (lo + 2 < n) ? frames.get(lo + 2).pre : k2.pre;
-                float a2 = alpha * alpha;
-                float a3 = a2 * alpha;
-                for (int c = 0; c < 3; c++) {
-                    out[c] = 0.5f * (
-                        (2f * p1[c])
-                        + (-p0[c] + p2[c]) * alpha
-                        + (2f * p0[c] - 5f * p1[c] + 4f * p2[c] - p3[c]) * a2
-                        + (-p0[c] + 3f * p1[c] - 3f * p2[c] + p3[c]) * a3
-                    );
-                }
+                float[] p3 = (lo + 2 < n) ? frames.get(lo + 2).pre : (cyclic ? first.pre : k2.pre);
+                catmullRom(p0, p1, p2, p3, alpha, out);
             } else {
-                float[] p1 = k1.post;
-                float[] p2 = k2.pre;
-                for (int c = 0; c < 3; c++) {
-                    out[c] = p1[c] + (p2[c] - p1[c]) * alpha;
+                lerp3(k1.post, k2.pre, alpha, out);
+            }
+
+            // Close hard loop seams where keyframes span [0, animLength] but start != end
+            if (loop && animLength > 1e-4f
+                && Math.max(0f, animLength - last.time) + Math.max(0f, first.time) <= 1e-4f
+                && !approxEqual3(first.post, last.post)) {
+                float prevT = frames.get(n - 2).time;
+                float blendWin = Math.min(animLength * 0.14f, Math.max(0f, last.time - prevT));
+                if (blendWin > 1e-4f && t > last.time - blendWin) {
+                    float u = (t - (last.time - blendWin)) / blendWin;
+                    float s = u * u * (3f - 2f * u);
+                    out[0] += (first.post[0] - out[0]) * s;
+                    out[1] += (first.post[1] - out[1]) * s;
+                    out[2] += (first.post[2] - out[2]) * s;
                 }
             }
             return out;
+        }
+
+        private static void lerp3(float[] p1, float[] p2, float alpha, float[] out) {
+            out[0] = p1[0] + (p2[0] - p1[0]) * alpha;
+            out[1] = p1[1] + (p2[1] - p1[1]) * alpha;
+            out[2] = p1[2] + (p2[2] - p1[2]) * alpha;
+        }
+
+        private static void catmullRom(float[] p0, float[] p1, float[] p2, float[] p3, float alpha, float[] out) {
+            float a2 = alpha * alpha;
+            float a3 = a2 * alpha;
+            for (int c = 0; c < 3; c++) {
+                out[c] = 0.5f * (
+                    (2f * p1[c])
+                    + (-p0[c] + p2[c]) * alpha
+                    + (2f * p0[c] - 5f * p1[c] + 4f * p2[c] - p3[c]) * a2
+                    + (-p0[c] + 3f * p1[c] - 3f * p2[c] + p3[c]) * a3
+                );
+            }
+        }
+
+        private static boolean approxEqual3(float[] a, float[] b) {
+            return Math.abs(a[0] - b[0]) <= 1e-3f
+                && Math.abs(a[1] - b[1]) <= 1e-3f
+                && Math.abs(a[2] - b[2]) <= 1e-3f;
         }
     }
 
@@ -281,6 +341,7 @@ public final class BedrockAnimation {
             float transitionDur;
             float transitionElapsed;
             boolean loop;
+            boolean holdOnFinish;
             boolean finished;
             boolean externalTime;
             float fadeOutDur;
@@ -288,6 +349,10 @@ public final class BedrockAnimation {
             int nextSoundIdx;
 
             void play(BedrockAnimation next, boolean loop, float transitionSec, boolean externalTime) {
+                play(next, loop, false, transitionSec, externalTime);
+            }
+
+            void play(BedrockAnimation next, boolean loop, boolean holdOnFinish, float transitionSec, boolean externalTime) {
                 if (next == null) return;
                 if (transitionSec > 0f && this.anim != null) {
                     this.prevAnim = this.anim;
@@ -302,6 +367,7 @@ public final class BedrockAnimation {
                 this.anim = next;
                 this.time = 0f;
                 this.loop = loop;
+                this.holdOnFinish = holdOnFinish;
                 this.finished = false;
                 this.externalTime = externalTime;
                 this.fadeOutDur = 0f;
@@ -318,13 +384,14 @@ public final class BedrockAnimation {
             void stop() {
                 this.anim = null;
                 this.prevAnim = null;
+                this.holdOnFinish = false;
                 this.finished = true;
                 this.fadeOutDur = 0f;
                 this.fadeOutElapsed = 0f;
             }
 
             boolean isActive() {
-                return anim != null && (!finished || fadeOutElapsed < fadeOutDur);
+                return anim != null && (!finished || holdOnFinish || fadeOutElapsed < fadeOutDur);
             }
 
             boolean isPlayingAction() {
@@ -333,7 +400,7 @@ public final class BedrockAnimation {
 
             float currentWeight() {
                 if (anim == null) return 0f;
-                if (!finished) return 1f;
+                if (!finished || holdOnFinish) return 1f;
                 if (fadeOutDur <= 1e-5f) return 0f;
                 float t = Math.min(1f, Math.max(0f, fadeOutElapsed / fadeOutDur));
                 return 1f - smoothstep(t);
@@ -349,7 +416,7 @@ public final class BedrockAnimation {
                     }
                 }
                 if (finished) {
-                    if (fadeOutDur > 0f) {
+                    if (!holdOnFinish && fadeOutDur > 0f) {
                         fadeOutElapsed += dt;
                         if (fadeOutElapsed >= fadeOutDur) {
                             stop();
@@ -373,7 +440,7 @@ public final class BedrockAnimation {
                         } else {
                             time = anim.length;
                             finished = true;
-                            fadeOutDur = autoFadeOutDur;
+                            fadeOutDur = holdOnFinish ? 0f : autoFadeOutDur;
                             fadeOutElapsed = 0f;
                         }
                     }
@@ -459,22 +526,29 @@ public final class BedrockAnimation {
                         moveState = MoveState.RUN_HOLD;
                     }
                 } else {
-                    if (moveState != MoveState.RUN_START && moveState != MoveState.RUN) {
+                    if (moveState == MoveState.RUN_HOLD) {
+                        BedrockAnimation run = anims.get("run");
+                        if (run != null) {
+                            walkDistAnchor = walkDist;
+                            moveTrack.play(run, true, false, 0.20f, true);
+                            moveState = MoveState.RUN;
+                        }
+                    } else if (moveState != MoveState.RUN_START && moveState != MoveState.RUN) {
                         BedrockAnimation runStart = anims.get("run_start");
                         BedrockAnimation run = anims.get("run");
                         walkDistAnchor = walkDist;
                         if (runStart != null) {
-                            moveTrack.play(runStart, false, 0.14f, false);
+                            moveTrack.play(runStart, false, true, 0.14f, false);
                             moveState = MoveState.RUN_START;
                         } else if (run != null) {
-                            moveTrack.play(run, true, 0.20f, true);
+                            moveTrack.play(run, true, false, 0.20f, true);
                             moveState = MoveState.RUN;
                         }
                     } else if (moveState == MoveState.RUN_START && moveTrack.finished) {
                         BedrockAnimation run = anims.get("run");
                         if (run != null) {
                             walkDistAnchor = walkDist;
-                            moveTrack.play(run, true, 0.12f, true);
+                            moveTrack.play(run, true, false, 0.12f, true);
                             moveState = MoveState.RUN;
                         }
                     }
@@ -490,7 +564,7 @@ public final class BedrockAnimation {
             if (moveState == MoveState.RUN || moveState == MoveState.RUN_START || moveState == MoveState.RUN_HOLD) {
                 BedrockAnimation runEnd = anims.get("run_end");
                 if (runEnd != null && !actionBusy) {
-                    moveTrack.play(runEnd, false, 0.14f, false);
+                    moveTrack.play(runEnd, false, true, 0.14f, false);
                     moveState = MoveState.RUN_END;
                     return;
                 }
@@ -580,6 +654,10 @@ public final class BedrockAnimation {
                 : 1f;
             float blend = rawBlend < 1f ? smoothstep(rawBlend) : 1f;
 
+            boolean curLoop = track.loop || cur.loop;
+            boolean prevLoop = track.prevAnim != null && track.prevAnim.loop;
+            float prevLen = track.prevAnim != null ? track.prevAnim.length : 0f;
+
             for (Map.Entry<String, BoneTrack> entry : cur.boneTracks.entrySet()) {
                 BedrockModel.Part part = model.getPart(entry.getKey());
                 if (part == null) continue;
@@ -588,13 +666,13 @@ public final class BedrockAnimation {
                     ? track.prevAnim.boneTracks.get(entry.getKey()) : null;
 
                 if (bt.position != null) {
-                    float[] pos = bt.position.sample(track.time, tmpA);
+                    float[] pos = bt.position.sample(track.time, curLoop, cur.length, tmpA);
                     if (pos != null) {
                         float px = pos[0], py = pos[1], pz = pos[2];
                         if (blend < 1f) {
                             float prevX = 0f, prevY = 0f, prevZ = 0f;
                             if (prevBt != null && prevBt.position != null) {
-                                float[] prev = prevBt.position.sample(track.prevTime, tmpB);
+                                float[] prev = prevBt.position.sample(track.prevTime, prevLoop, prevLen, tmpB);
                                 if (prev != null) { prevX = prev[0]; prevY = prev[1]; prevZ = prev[2]; }
                             }
                             px = prevX + (px - prevX) * blend;
@@ -618,12 +696,12 @@ public final class BedrockAnimation {
                 }
 
                 if (bt.rotation != null) {
-                    float[] rot = bt.rotation.sample(track.time, tmpA);
+                    float[] rot = bt.rotation.sample(track.time, curLoop, cur.length, tmpA);
                     if (rot != null) {
                         toBedrockQuat(rot[0], rot[1], rot[2], qTmpA);
                         if (blend < 1f) {
                             if (prevBt != null && prevBt.rotation != null) {
-                                float[] prev = prevBt.rotation.sample(track.prevTime, tmpB);
+                                float[] prev = prevBt.rotation.sample(track.prevTime, prevLoop, prevLen, tmpB);
                                 if (prev != null) toBedrockQuat(prev[0], prev[1], prev[2], qTmpB);
                                 else qTmpB.identity();
                             } else {
@@ -648,13 +726,13 @@ public final class BedrockAnimation {
                 }
 
                 if (bt.scale != null) {
-                    float[] scl = bt.scale.sample(track.time, tmpA);
+                    float[] scl = bt.scale.sample(track.time, curLoop, cur.length, tmpA);
                     if (scl != null) {
                         float sx = scl[0], sy = scl[1], sz = scl[2];
                         if (blend < 1f) {
                             float psx = 1f, psy = 1f, psz = 1f;
                             if (prevBt != null && prevBt.scale != null) {
-                                float[] prev = prevBt.scale.sample(track.prevTime, tmpB);
+                                float[] prev = prevBt.scale.sample(track.prevTime, prevLoop, prevLen, tmpB);
                                 if (prev != null) { psx = prev[0]; psy = prev[1]; psz = prev[2]; }
                             }
                             sx = psx + (sx - psx) * blend;
@@ -688,7 +766,7 @@ public final class BedrockAnimation {
                         if (part == null) continue;
                         BoneTrack prevBt = entry.getValue();
                         if (prevBt.position != null) {
-                            float[] prev = prevBt.position.sample(track.prevTime, tmpB);
+                            float[] prev = prevBt.position.sample(track.prevTime, prevLoop, prevLen, tmpB);
                             if (prev != null) {
                                 if (additive) {
                                     part.offsetX += prev[0] * rem;
@@ -702,7 +780,7 @@ public final class BedrockAnimation {
                             }
                         }
                         if (prevBt.rotation != null) {
-                            float[] prev = prevBt.rotation.sample(track.prevTime, tmpB);
+                            float[] prev = prevBt.rotation.sample(track.prevTime, prevLoop, prevLen, tmpB);
                             if (prev != null) {
                                 toBedrockQuat(prev[0], prev[1], prev[2], qTmpB);
                                 if (additive) {
