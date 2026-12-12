@@ -2380,6 +2380,25 @@
         "quartz": "石英",
         "water": "水",
         "lava": "岩浆"
+      },
+      "auto hit crystal": {
+        "_value": "自动引爆水晶",
+        "stop in air": "空中暂停",
+        "sword only": "仅持剑",
+        "pause on kill": "击杀暂停",
+        "min place delay": "最小放置延迟",
+        "max place delay": "最大放置延迟",
+        "perfect timing": "完美时机",
+        "crystal": {
+          "_value": "水晶模式",
+          "none": "无",
+          "singletap": "单炸",
+          "doubletap": "双炸",
+          "infinite": "无限"
+        },
+        "min crystal delay": "最小水晶延迟",
+        "max crystal delay": "最大水晶延迟",
+        "silent rotations": "静默转头"
       }
     },
     "elements": {

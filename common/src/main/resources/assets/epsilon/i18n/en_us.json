@@ -2380,6 +2380,25 @@
         "quartz": "Quartz",
         "water": "Water",
         "lava": "Lava"
+      },
+      "auto hit crystal": {
+        "_value": "Auto Hit Crystal",
+        "stop in air": "Stop In Air",
+        "sword only": "Sword Only",
+        "pause on kill": "Pause On Kill",
+        "min place delay": "Min Place Delay",
+        "max place delay": "Max Place Delay",
+        "perfect timing": "Perfect Timing",
+        "crystal": {
+          "_value": "Crystal",
+          "none": "None",
+          "singletap": "Single Tap",
+          "doubletap": "Double Tap",
+          "infinite": "Infinite"
+        },
+        "min crystal delay": "Min Crystal Delay",
+        "max crystal delay": "Max Crystal Delay",
+        "silent rotations": "Silent Rotations"
       }
     },
     "elements": {
