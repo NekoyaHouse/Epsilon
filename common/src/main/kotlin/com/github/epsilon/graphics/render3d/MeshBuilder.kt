@@ -34,9 +34,11 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     private var vertices: ByteBuffer? = null
     private var verticesPointerStart: Long = 0L
     private var verticesPointer: Long = 0L
+    private var verticesPointerEnd: Long = 0L
 
     private var indices: ByteBuffer? = null
     private var indicesPointer: Long = 0L
+    private var indicesCapacity: Int = 0
     val indexType: IndexType = IndexType.INT
 
     private var vertexI: Int = 0
@@ -86,7 +88,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     }
 
     fun vec3(x: Double, y: Double, z: Double): MeshBuilder {
-        debugVertexBufferCapacity()
+        ensureVertexBytes(12)
 
         val p = verticesPointer
         memPutFloat(p, (x - cameraX).toFloat())
@@ -98,7 +100,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     }
 
     fun vec3(matrix: Matrix4fc, x: Float, y: Float, z: Float): MeshBuilder {
-        debugVertexBufferCapacity()
+        ensureVertexBytes(12)
 
         matrix.transformPosition(x, y, z, tmpVec)
         val p = verticesPointer
@@ -111,7 +113,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     }
 
     fun vec2(x: Double, y: Double): MeshBuilder {
-        debugVertexBufferCapacity()
+        ensureVertexBytes(8)
 
         val p = verticesPointer
         memPutFloat(p, x.toFloat())
@@ -122,7 +124,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     }
 
     fun vec2(x: Float, y: Float): MeshBuilder {
-        debugVertexBufferCapacity()
+        ensureVertexBytes(8)
 
         val p = verticesPointer
         memPutFloat(p, x)
@@ -146,7 +148,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     }
 
     fun color(r: Int, g: Int, b: Int, a: Int): MeshBuilder {
-        debugVertexBufferCapacity()
+        ensureVertexBytes(4)
 
         val p = verticesPointer
         memPutByte(p, r.toByte())
@@ -159,7 +161,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     }
 
     fun normal(nx: Float, ny: Float, nz: Float): MeshBuilder {
-        debugVertexBufferCapacity()
+        ensureVertexBytes(4)
 
         val p = verticesPointer
         memPutByte(p, packNormal(nx))
@@ -172,7 +174,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     }
 
     fun lineWidth(width: Float): MeshBuilder {
-        debugVertexBufferCapacity()
+        ensureVertexBytes(4)
 
         val p = verticesPointer
         memPutFloat(p, width)
@@ -188,7 +190,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     fun next(): Int = vertexI++
 
     fun line(i1: Int, i2: Int) {
-        debugIndexBufferCapacity()
+        ensureIndexCapacity(2)
 
         val p = indicesPointer + indicesCount.toLong() * indexType.bytes
         putIndex(p, i1)
@@ -198,7 +200,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     }
 
     fun quad(i1: Int, i2: Int, i3: Int, i4: Int) {
-        debugIndexBufferCapacity()
+        ensureIndexCapacity(6)
 
         val p = indicesPointer + indicesCount.toLong() * indexType.bytes
         val step = indexType.bytes.toLong()
@@ -214,7 +216,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     }
 
     fun triangle(i1: Int, i2: Int, i3: Int) {
-        debugIndexBufferCapacity()
+        ensureIndexCapacity(3)
 
         val p = indicesPointer + indicesCount.toLong() * indexType.bytes
         val step = indexType.bytes.toLong()
@@ -225,72 +227,86 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
         indicesCount += 3
     }
 
-    fun ensureQuadCapacity() {
-        ensureCapacity(4, 6)
-    }
-
-    fun ensureTriCapacity() {
-        ensureCapacity(3, 3)
-    }
-
-    fun ensureLineCapacity() {
-        ensureCapacity(2, 2)
-    }
-
     fun ensureCapacity(vertexCount: Int, indexCount: Int) {
-        if (DEBUG && indexCount % primitiveIndicesCount != 0) {
+        if (vertexCount > 0) {
+            val requiredBytes = (verticesPointer - verticesPointerStart) + vertexCount.toLong() * primitiveVerticesSize
+            if (verticesPointerStart + requiredBytes > verticesPointerEnd) {
+                growVertexBuffer(requiredBytes)
+            }
+        }
+        if (indexCount > 0) {
+            ensureIndexCapacity(indexCount)
+        }
+    }
+
+    private fun ensureVertexBytes(bytes: Int) {
+        if (verticesPointer + bytes > verticesPointerEnd) {
+            growVertexBuffer((verticesPointer - verticesPointerStart) + bytes)
+        }
+    }
+
+    private fun ensureIndexCapacity(additionalIndices: Int) {
+        if (DEBUG && additionalIndices % primitiveIndicesCount != 0) {
             throw IllegalArgumentException("Unexpected amount of indices written to MeshBuilder.")
         }
+        val required = indicesCount + additionalIndices
+        if (required > indicesCapacity) {
+            growIndexBuffer(required)
+        }
+    }
 
-        val currentVertices = vertices
-        val currentIndices = indices
-        if (currentVertices == null || currentIndices == null) {
-            allocateBuffers(maxOf(INITIAL_VERTICES, vertexCount), maxOf(INITIAL_INDICES, indexCount))
-            return
+    private fun growVertexBuffer(minBytes: Long) {
+        val current = vertices
+        val initialBytes = primitiveVerticesSize.toLong() * INITIAL_VERTICES
+        val targetBytes = if (current == null) {
+            maxOf(initialBytes, minBytes)
+        } else {
+            maxOf(current.capacity().toLong() * 2L, minBytes)
+        }
+        val newSize = Math.toIntExact(targetBytes)
+        val newVertices = BufferUtils.createByteBuffer(newSize)
+        val offset = verticesPointer - verticesPointerStart
+        if (current != null && offset > 0L) {
+            memCopy(verticesPointerStart, memAddress0(newVertices), offset)
         }
 
-        val requiredVertexBytes = (vertexI + vertexCount).toLong() * primitiveVerticesSize
-        if (requiredVertexBytes > currentVertices.capacity().toLong()) {
-            val offset = getVerticesOffset()
-            val newSize = maxOf(
-                currentVertices.capacity() * 2,
-                Math.toIntExact(requiredVertexBytes)
-            )
-            val newVertices = BufferUtils.createByteBuffer(newSize)
-            memCopy(memAddress0(currentVertices), memAddress0(newVertices), offset.toLong())
+        vertices = newVertices
+        verticesPointerStart = memAddress0(newVertices)
+        verticesPointer = verticesPointerStart + offset
+        verticesPointerEnd = verticesPointerStart + newSize
+    }
 
-            vertices = newVertices
-            verticesPointerStart = memAddress0(newVertices)
-            verticesPointer = verticesPointerStart + offset
+    private fun growIndexBuffer(minIndices: Int) {
+        val current = indices
+        val targetIndices = if (current == null) {
+            maxOf(INITIAL_INDICES, minIndices)
+        } else {
+            maxOf(indicesCapacity * 2, minIndices)
+        }
+        val newBytes = Math.multiplyExact(targetIndices, indexType.bytes)
+        val newIndices = BufferUtils.createByteBuffer(newBytes)
+        if (current != null && indicesCount > 0) {
+            memCopy(indicesPointer, memAddress0(newIndices), indicesCount.toLong() * indexType.bytes)
         }
 
-        val requiredIndexBytes = (indicesCount + indexCount).toLong() * indexType.bytes
-        if (requiredIndexBytes > currentIndices.capacity().toLong()) {
-            val newSize = maxOf(
-                currentIndices.capacity() * 2,
-                Math.toIntExact(requiredIndexBytes)
-            )
-            val newIndices = BufferUtils.createByteBuffer(newSize)
-            memCopy(
-                memAddress0(currentIndices),
-                memAddress0(newIndices),
-                indicesCount.toLong() * indexType.bytes
-            )
-
-            indices = newIndices
-            indicesPointer = memAddress0(newIndices)
-        }
+        indices = newIndices
+        indicesPointer = memAddress0(newIndices)
+        indicesCapacity = targetIndices
     }
 
     private fun allocateBuffers(vertexCount: Int, indexCount: Int) {
-        val vBuf = BufferUtils.createByteBuffer(primitiveVerticesSize * vertexCount)
+        val vertexBytes = Math.multiplyExact(primitiveVerticesSize, vertexCount)
+        val vBuf = BufferUtils.createByteBuffer(vertexBytes)
         vertices = vBuf
         verticesPointerStart = memAddress0(vBuf)
         verticesPointer = verticesPointerStart
+        verticesPointerEnd = verticesPointerStart + vertexBytes
 
-        val iBuf = BufferUtils.createByteBuffer(indexCount * indexType.bytes)
+        val indexBytes = Math.multiplyExact(indexCount, indexType.bytes)
+        val iBuf = BufferUtils.createByteBuffer(indexBytes)
         indices = iBuf
         indicesPointer = memAddress0(iBuf)
+        indicesCapacity = indexCount
     }
 
     fun end() {
@@ -337,20 +353,6 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
                 }
                 memPutShort(pointer, index.toShort())
             }
-        }
-    }
-
-    private fun debugVertexBufferCapacity() {
-        val vBuf = vertices
-        if (DEBUG && (vBuf == null || vertexI.toLong() * primitiveVerticesSize >= vBuf.capacity().toLong())) {
-            throw IndexOutOfBoundsException("Vertices written to MeshBuilder without calling 'ensureCapacity()' first!")
-        }
-    }
-
-    private fun debugIndexBufferCapacity() {
-        val iBuf = indices
-        if (DEBUG && (iBuf == null || indicesCount.toLong() * indexType.bytes >= iBuf.capacity().toLong())) {
-            throw IndexOutOfBoundsException("Indices written to MeshBuilder without calling 'ensureCapacity()' first!")
         }
     }
 }

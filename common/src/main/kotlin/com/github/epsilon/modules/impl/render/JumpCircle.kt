@@ -111,7 +111,6 @@ object JumpCircle : Module("Jump Circle", Category.RENDER) {
         val scale = sizeAnim * 2.0f
         val matrix = poseStack.last().pose()
 
-        mesh.ensureQuadCapacity()
         mesh.quad(
             mesh.vec3(matrix, -sizeAnim, -sizeAnim + scale, 0.0f).vec2(0f, 1f)
                 .color(applyOpacity(syncColor(270), 1.0f - colorAnim)).next(),

@@ -171,7 +171,6 @@ object Particles : Module("Particles", Category.RENDER) {
 
                     if (physics == Physics.Rain && !particle.bounced) {
                         val alpha = (particle.remaining / 20.0f).coerceIn(0.0f, 1.0f) / 3.0f
-                        trailMesh.ensureLineCapacity()
                         trailMesh.line(
                             trailMesh.vec3(x, y, z).color(withAlpha(particle.color, alpha)).next(),
                             trailMesh.vec3(x, y + 3.0, z).color(withAlpha(particle.color, 0.0f)).next()
@@ -254,7 +253,6 @@ object Particles : Module("Particles", Category.RENDER) {
     private fun drawQuad(stack: PoseStack, mesh: MeshBuilder, size: Float, color: Int) {
         stack.translate(-size / 2.0, -size / 2.0, -0.01)
         val matrix = stack.last().pose()
-        mesh.ensureQuadCapacity()
         mesh.quad(
             mesh.vec3(matrix, 0.0f, size, 0.0f).vec2(1f, 0f).color(color).next(),
             mesh.vec3(matrix, size, size, 0.0f).vec2(0f, 0f).color(color).next(),

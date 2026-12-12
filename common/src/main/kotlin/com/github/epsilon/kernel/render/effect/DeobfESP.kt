@@ -197,7 +197,6 @@ object DeobfESP {
         val halfHeight = drawHeight / 2.0f
         val argb = tint.rgb
 
-        mesh.ensureQuadCapacity()
         mesh.quad(
             mesh.vec3(matrix, -halfWidth, halfHeight, 0.0f).vec2(0.0f, 1.0f).color(argb).next(),
             mesh.vec3(matrix, halfWidth, halfHeight, 0.0f).vec2(1.0f, 1.0f).color(argb).next(),

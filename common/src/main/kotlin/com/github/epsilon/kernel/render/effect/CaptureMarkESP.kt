@@ -45,7 +45,6 @@ object CaptureMarkESP {
         val c4 = getColorForProgress(0.75f, waveSpeed, color1, color2, timeSeconds)
 
         mesh.begin(worldSpace = false)
-        mesh.ensureQuadCapacity()
         mesh.quad(
             mesh.vec3(matrix, -size, -size, 0f).vec2(0f, 0f).color(c1).next(),
             mesh.vec3(matrix, -size, size, 0f).vec2(0f, 1f).color(c2).next(),

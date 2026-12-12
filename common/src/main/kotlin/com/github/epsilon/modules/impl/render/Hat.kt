@@ -94,7 +94,6 @@ object Hat : Module("Hat", Category.RENDER) {
         val matrix = stack.last().pose()
 
         val lineMesh = renderer.lines
-        lineMesh.ensureCapacity(pointCount, pointCount * 2)
         val ringLineIndices = IntArray(pointCount)
         for (i in 0 until pointCount) {
             val pos = this.positions[i]
@@ -106,7 +105,6 @@ object Hat : Module("Hat", Category.RENDER) {
         }
 
         val triMesh = renderer.triangles
-        triMesh.ensureCapacity(pointCount + 1, pointCount * 3)
         val apex = triMesh.vec3(matrix, 0.0f, (radius / 2.0).toFloat(), 0.0f)
             .color(Color(255, 255, 255, 128).rgb)
             .next()

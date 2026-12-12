@@ -188,7 +188,6 @@ object HitParticles : Module("Hit Particles", Category.RENDER) {
             val matrix = poseStack.last().pose()
             val argb = particleColor.rgb
 
-            mesh.ensureQuadCapacity()
             mesh.quad(
                 mesh.vec3(matrix, 0.0f, size, 0.0f).vec2(0f, 1f).color(argb).next(),
                 mesh.vec3(matrix, size, size, 0.0f).vec2(1f, 1f).color(argb).next(),

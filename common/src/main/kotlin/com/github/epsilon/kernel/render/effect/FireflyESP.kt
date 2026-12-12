@@ -93,7 +93,6 @@ object FireflyESP {
                         rainbowBrightness.toFloat()
                     ).rgb
 
-                    mesh.ensureQuadCapacity()
                     mesh.quad(
                         mesh.vec3(matrix, -scale, scale, 0f).vec2(0f, 1f).color(renderColor).next(),
                         mesh.vec3(matrix, scale, scale, 0f).vec2(1f, 1f).color(renderColor).next(),

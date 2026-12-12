@@ -39,7 +39,6 @@ object CircleESP {
 
         val skirtSegments = 64
         val triMesh = renderer.triangles
-        triMesh.ensureCapacity(skirtSegments * 2, skirtSegments * 6)
         val topIndices = IntArray(skirtSegments)
         val bottomIndices = IntArray(skirtSegments)
         for (i in 0 until skirtSegments) {
@@ -62,7 +61,6 @@ object CircleESP {
             (lineColor.alpha * alpha).roundToInt().coerceIn(0, 255)
         ).rgb
 
-        renderer.wideLines.ensureCapacity(lineSegments * 4, lineSegments * 6)
         for (j in 0 until lineSegments) {
             val a1 = j * (PI * 2.0 / lineSegments)
             val a2 = (j + 1) * (PI * 2.0 / lineSegments)

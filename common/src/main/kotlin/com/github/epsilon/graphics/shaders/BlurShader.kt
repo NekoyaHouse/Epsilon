@@ -336,8 +336,6 @@ object BlurShader {
     }
 
     private fun emitBoxToMesh(mesh: MeshBuilder, box: AABB) {
-        mesh.ensureCapacity(8, 36)
-
         val blb = mesh.vec3(box.minX, box.minY, box.minZ).next()
         val blf = mesh.vec3(box.minX, box.minY, box.maxZ).next()
         val brb = mesh.vec3(box.maxX, box.minY, box.minZ).next()

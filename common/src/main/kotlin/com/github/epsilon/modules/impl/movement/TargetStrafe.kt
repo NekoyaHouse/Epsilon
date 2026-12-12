@@ -215,7 +215,6 @@ object TargetStrafe : Module("Target Strafe", Category.MOVEMENT) {
         val argb = color.rgb
 
         val lineMesh = renderer.lines
-        lineMesh.ensureCapacity(pointCount, pointCount * 2)
         val ringIndices = IntArray(pointCount)
         for (i in 0 until pointCount) {
             val angle = i * (PI * 2.0 / pointCount)

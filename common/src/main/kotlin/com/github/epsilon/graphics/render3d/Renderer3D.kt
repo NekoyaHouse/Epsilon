@@ -77,7 +77,6 @@ class Renderer3D(
         lineWidth: Float = 1.0f,
     ) {
         if (lineWidth == 1.0f) {
-            lines.ensureLineCapacity()
             lines.line(lines.vec3(x1, y1, z1).color(color1).next(), lines.vec3(x2, y2, z2).color(color2).next())
         } else {
             val dx = x2 - x1
@@ -89,7 +88,6 @@ class Renderer3D(
             val ny = (dy / len).toFloat()
             val nz = (dz / len).toFloat()
 
-            wideLines.ensureQuadCapacity()
             val v0 = wideLines.vec3(x1, y1, z1).color(color1).normal(nx, ny, nz).lineWidth(lineWidth).next()
             val v1 = wideLines.vec3(x1, y1, z1).color(color1).normal(nx, ny, nz).lineWidth(-lineWidth).next()
             val v2 = wideLines.vec3(x2, y2, z2).color(color2).normal(nx, ny, nz).lineWidth(-lineWidth).next()
@@ -183,8 +181,6 @@ class Renderer3D(
         excludeDir: Int = 0,
     ) {
         if (lineWidth == 1.0f) {
-            lines.ensureCapacity(8, 24)
-
             val blb = lines.vec3(x1, y1, z1).color(bottomColor).next()
             val blf = lines.vec3(x1, y1, z2).color(bottomColor).next()
             val brb = lines.vec3(x2, y1, z1).color(bottomColor).next()
@@ -226,7 +222,6 @@ class Renderer3D(
                 if (Dir.isNot(excludeDir, Dir.SOUTH) && Dir.isNot(excludeDir, Dir.UP)) lines.line(tlf, trf)
             }
         } else {
-            wideLines.ensureCapacity(48, 72)
             if (excludeDir == 0) {
                 line(x1, y1, z1, x1, y2, z1, bottomColor, topColor, lineWidth)
                 line(x1, y1, z2, x1, y2, z2, bottomColor, topColor, lineWidth)
@@ -269,7 +264,6 @@ class Renderer3D(
         x3: Double, y3: Double, z3: Double,
         color1: Int, color2: Int, color3: Int,
     ) {
-        triangles.ensureTriCapacity()
         triangles.triangle(
             triangles.vec3(x1, y1, z1).color(color1).next(),
             triangles.vec3(x2, y2, z2).color(color2).next(),
@@ -284,7 +278,6 @@ class Renderer3D(
         x4: Double, y4: Double, z4: Double,
         topLeft: Int, topRight: Int, bottomRight: Int, bottomLeft: Int,
     ) {
-        triangles.ensureQuadCapacity()
         triangles.quad(
             triangles.vec3(x1, y1, z1).color(bottomLeft).next(),
             triangles.vec3(x2, y2, z2).color(topLeft).next(),
@@ -371,7 +364,6 @@ class Renderer3D(
     ) {
         if (lineWidth <= 0.0f) return
         if (lineWidth == 1.0f) {
-            lines.ensureCapacity(4, 8)
             val i1 = lines.vec3(x1, y1, z1).color(color).next()
             val i2 = lines.vec3(x2, y2, z2).color(color).next()
             val i3 = lines.vec3(x3, y3, z3).color(color).next()
@@ -382,7 +374,6 @@ class Renderer3D(
             lines.line(i3, i4)
             lines.line(i4, i1)
         } else {
-            wideLines.ensureCapacity(16, 24)
             line(x1, y1, z1, x2, y2, z2, color, color, lineWidth)
             line(x2, y2, z2, x3, y3, z3, color, color, lineWidth)
             line(x3, y3, z3, x4, y4, z4, color, color, lineWidth)
@@ -533,8 +524,6 @@ class Renderer3D(
         bottomColor: Int, topColor: Int,
         excludeDir: Int = 0,
     ) {
-        triangles.ensureCapacity(8, 36)
-
         val blb = triangles.vec3(x1, y1, z1).color(bottomColor).next()
         val blf = triangles.vec3(x1, y1, z2).color(bottomColor).next()
         val brb = triangles.vec3(x2, y1, z1).color(bottomColor).next()
@@ -561,19 +550,6 @@ class Renderer3D(
             if (Dir.isNot(excludeDir, Dir.DOWN)) triangles.quad(blb, brb, brf, blf)
             if (Dir.isNot(excludeDir, Dir.UP)) triangles.quad(tlb, tlf, trf, trb)
         }
-    }
-
-    fun blockSides(x: Int, y: Int, z: Int, color: Color, excludeDir: Int = 0) {
-        boxSides(
-            x.toDouble(),
-            y.toDouble(),
-            z.toDouble(),
-            (x + 1).toDouble(),
-            (y + 1).toDouble(),
-            (z + 1).toDouble(),
-            color.rgb,
-            excludeDir
-        )
     }
 
     fun box(
