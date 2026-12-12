@@ -318,7 +318,7 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
             )
             searchField.draw(
                 this, searchX, searchY, searchWidth, searchHeight, contentMouseX, contentMouseY,
-                EpsilonTranslations.Gui.SEARCH.getTranslatedName(), 0.58f
+                EpsilonTranslations.Gui.SEARCH.getTranslatedName(), DropdownTheme.SETTING_TEXT_SCALE
             )
             drawHints()
         }

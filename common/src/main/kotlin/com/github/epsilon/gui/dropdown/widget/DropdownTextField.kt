@@ -39,14 +39,14 @@ class DropdownTextField(private val maxLength: Int, inputFilter: Predicate<Strin
 
     fun draw(
         scope: UiScope, x: Float, y: Float, width: Float, height: Float,
-        mouseX: Int, mouseY: Int, placeholder: String, textScale: Float,
+        mouseX: Int, mouseY: Int, placeholder: String, fontSize: Float,
     ) {
-        draw(scope, x, y, width, height, mouseX, mouseY, placeholder, textScale, false)
+        draw(scope, x, y, width, height, mouseX, mouseY, placeholder, fontSize, false)
     }
 
     fun draw(
         scope: UiScope, x: Float, y: Float, width: Float, height: Float,
-        mouseX: Int, mouseY: Int, placeholder: String, textScale: Float, textShadow: Boolean,
+        mouseX: Int, mouseY: Int, placeholder: String, fontSize: Float, textShadow: Boolean,
     ) {
         with(scope) {
             RoundRect(x, y, width, height, DropdownTheme.INPUT_RADIUS, DropdownTheme.inputSurface(isFocused))
@@ -62,22 +62,22 @@ class DropdownTextField(private val maxLength: Int, inputFilter: Predicate<Strin
 
             val showPlaceholder = text.isEmpty() && !isFocused
             val display = if (showPlaceholder) placeholder else text
-            val textY = y + (height - metrics.textHeight(textScale)) / 2.0f
+            val textY = y + (height - metrics.textHeight(fontSize)) / 2.0f
             val textX = x + 4.0f
             // 光标布局用于鼠标点击定位与 IME 候选框，两者都要求屏幕绝对坐标。
-            updateCursorLayout(metrics, origin.x + textX, textScale)
-            val visibleText = trimToWidth(display, textScale, width - 8.0f, metrics)
+            updateCursorLayout(metrics, origin.x + textX, fontSize)
+            val visibleText = trimToWidth(display, fontSize, width - 8.0f, metrics)
             val textColor = if (showPlaceholder) MD3Theme.TEXT_MUTED else MD3Theme.TEXT_PRIMARY
             if (textShadow) {
-                TextWithShadow(visibleText, textX, textY, textScale, textColor)
+                TextWithShadow(visibleText, textX, textY, fontSize, textColor)
             } else {
-                Text(visibleText, textX, textY, textScale, textColor)
+                Text(visibleText, textX, textY, fontSize, textColor)
             }
 
             if (isFocused) {
                 val safeCursor = cursor.coerceIn(0, text.length)
-                val caretX = textX + metrics.textWidth(text.substring(0, safeCursor), textScale)
-                drawCaret(metrics, caretX, textY, textScale)
+                val caretX = textX + metrics.textWidth(text.substring(0, safeCursor), fontSize)
+                drawCaret(metrics, caretX, textY, fontSize)
                 IMEFocusHelper.updateCursorPos(origin.x + caretX, origin.y + textY)
             }
         }
@@ -85,7 +85,7 @@ class DropdownTextField(private val maxLength: Int, inputFilter: Predicate<Strin
 
     fun drawCentered(
         scope: UiScope, x: Float, y: Float, width: Float, height: Float,
-        mouseX: Int, mouseY: Int, placeholder: String, textScale: Float,
+        mouseX: Int, mouseY: Int, placeholder: String, fontSize: Float,
     ) {
         with(scope) {
             RoundRect(x, y, width, height, DropdownTheme.INPUT_RADIUS, DropdownTheme.inputSurface(isFocused))
@@ -102,24 +102,24 @@ class DropdownTextField(private val maxLength: Int, inputFilter: Predicate<Strin
             val showPlaceholder = text.isEmpty() && !isFocused
             val display = if (showPlaceholder) placeholder else text
 
-            val textY = y + (height - metrics.textHeight(textScale)) / 2.0f
-            val visibleText = trimToWidth(display, textScale, width - 8.0f, metrics)
-            val textX = x + (width - metrics.textWidth(visibleText, textScale)) * 0.5f
-            val caretBaseX = x + (width - metrics.textWidth(text, textScale)) * 0.5f
-            updateCursorLayout(metrics, origin.x + caretBaseX, textScale)
+            val textY = y + (height - metrics.textHeight(fontSize)) / 2.0f
+            val visibleText = trimToWidth(display, fontSize, width - 8.0f, metrics)
+            val textX = x + (width - metrics.textWidth(visibleText, fontSize)) * 0.5f
+            val caretBaseX = x + (width - metrics.textWidth(text, fontSize)) * 0.5f
+            updateCursorLayout(metrics, origin.x + caretBaseX, fontSize)
             Text(
                 visibleText,
                 textX,
                 textY,
-                textScale,
+                fontSize,
                 if (showPlaceholder) MD3Theme.TEXT_MUTED else MD3Theme.TEXT_PRIMARY
             )
 
             if (isFocused) {
                 val safeCursor = cursor.coerceIn(0, text.length)
                 val beforeCursor = text.substring(0, safeCursor)
-                val caretX = caretBaseX + metrics.textWidth(beforeCursor, textScale)
-                drawCaret(metrics, caretX, textY, textScale)
+                val caretX = caretBaseX + metrics.textWidth(beforeCursor, fontSize)
+                drawCaret(metrics, caretX, textY, fontSize)
                 IMEFocusHelper.updateCursorPos(origin.x + caretX, origin.y + textY)
             }
         }
@@ -276,7 +276,7 @@ class DropdownTextField(private val maxLength: Int, inputFilter: Predicate<Strin
         return if (value.length > maxLength) value.substring(0, maxLength) else value
     }
 
-    private fun updateCursorLayout(textMetrics: UiTextMetrics, textX: Float, textScale: Float) {
+    private fun updateCursorLayout(textMetrics: UiTextMetrics, textX: Float, fontSize: Float) {
         if (text.isEmpty()) {
             cursorMidpoints = FloatArray(0)
             return
@@ -286,7 +286,7 @@ class DropdownTextField(private val maxLength: Int, inputFilter: Predicate<Strin
         }
         var left = 0.0f
         for (i in 0 until text.length) {
-            val right = textMetrics.textWidth(text.substring(0, i + 1), textScale)
+            val right = textMetrics.textWidth(text.substring(0, i + 1), fontSize)
             cursorMidpoints[i] = textX + (left + right) * 0.5f
             left = right
         }
@@ -301,24 +301,24 @@ class DropdownTextField(private val maxLength: Int, inputFilter: Predicate<Strin
         return text.length
     }
 
-    private fun UiScope.drawCaret(textMetrics: UiTextMetrics, x: Float, y: Float, textScale: Float) {
+    private fun UiScope.drawCaret(textMetrics: UiTextMetrics, x: Float, y: Float, fontSize: Float) {
         if (luminBlink(this@DropdownTextField to "caret")) {
-            Rect(x, y, 0.8f, textMetrics.textHeight(textScale), MD3Theme.TEXT_PRIMARY)
+            Rect(x, y, 0.8f, textMetrics.textHeight(fontSize), MD3Theme.TEXT_PRIMARY)
         }
     }
 
-    private fun trimToWidth(value: String?, scale: Float, maxWidth: Float, textMetrics: UiTextMetrics): String {
+    private fun trimToWidth(value: String?, fontSize: Float, maxWidth: Float, textMetrics: UiTextMetrics): String {
         if (value.isNullOrEmpty()) return ""
-        if (textMetrics.textWidth(value, scale) <= maxWidth) return value
+        if (textMetrics.textWidth(value, fontSize) <= maxWidth) return value
         val ellipsis = "..."
-        val ellipsisWidth = textMetrics.textWidth(ellipsis, scale)
+        val ellipsisWidth = textMetrics.textWidth(ellipsis, fontSize)
         if (ellipsisWidth >= maxWidth) return ellipsis
         var low = 0
         var high = value.length
         while (low < high) {
             val mid = (low + high + 1) / 2
             val candidate = value.substring(0, mid) + ellipsis
-            if (textMetrics.textWidth(candidate, scale) <= maxWidth) {
+            if (textMetrics.textWidth(candidate, fontSize) <= maxWidth) {
                 low = mid
             } else {
                 high = mid - 1
