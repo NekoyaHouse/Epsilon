@@ -2,9 +2,7 @@ package com.github.epsilon.fabric.mixins.iris;
 
 import com.github.epsilon.graphics.shaders.HandOpacityShader;
 import com.github.epsilon.managers.ShaderManager;
-import com.github.epsilon.modules.impl.render.DeltaForceMelee;
 import com.github.epsilon.modules.impl.render.Shaders;
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
@@ -19,16 +17,6 @@ import static com.github.epsilon.kernel.MinecraftWrapper.mc;
 @Pseudo
 @Mixin(targets = "net.irisshaders.iris.pathways.HandRenderer", remap = false)
 public abstract class MixinIrisHandRenderer {
-
-    @ModifyExpressionValue(
-            method = "setupGlState",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;"),
-            remap = true,
-            require = 0
-    )
-    private Object epsilon$cancelIrisHandBobForDeltaForce(Object original) {
-        return original instanceof Boolean && DeltaForceMelee.INSTANCE.shouldCancelHandBobbing() ? Boolean.FALSE : original;
-    }
 
     @Inject(method = {"renderSolid", "renderTranslucent"}, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;getColorTextureView()Lcom/mojang/renderpearl/api/textures/GpuTextureView;"), remap = true)
     private void epsilon$captureHandBackground(CallbackInfo ci) {
