@@ -21,7 +21,6 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.tags.ItemTags
 import net.minecraft.world.InteractionHand
-import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.entity.player.Player
@@ -121,8 +120,7 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
             if (player.mainHandItem.`is`(Items.NETHERITE_SPEAR)) return@safeEventHandler
             if (stage == 0 && swordOnly && !player.mainHandItem.`is`(ItemTags.SWORDS)) return@safeEventHandler
 
-            val enemy =
-                TargetManager.acquirePrimary(range = MAX_TARGET_RANGE) { it !== cameraEntity && it.health > 0f } as? Player
+            val enemy = TargetManager.acquirePrimary(range = MAX_TARGET_RANGE) as? Player
 
             when (stage) {
                 0 -> acquire(enemy)
@@ -170,7 +168,9 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
                 return@safeEventHandler
             }
 
-            attack(crystal)
+            gameMode.attack(player, crystal)
+            SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
+
             taps++
             crystalTimer.reset()
             rollDelays()
@@ -313,7 +313,10 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
             InvUtils.swap(result.slot, false)
         }
 
-        interactBlock(hit)
+        if (gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit).consumesAction()) {
+            SwingMode.Both.interactSwing(InteractionHand.MAIN_HAND)
+        }
+
         return true
     }
 
@@ -323,16 +326,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
             return FindItemResult(player.inventory.selectedSlot, stack.count, stack.maxStackSize)
         }
         return InvUtils.find({ it.`is`(item) }, 0, 8)
-    }
-
-    private fun NonNullContext.interactBlock(hit: BlockHitResult) {
-        val wasSneaking = player.isShiftKeyDown
-        player.isShiftKeyDown = false
-        val result = gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit)
-        if (result.consumesAction()) {
-            SwingMode.Both.interactSwing(InteractionHand.MAIN_HAND)
-        }
-        player.isShiftKeyDown = wasSneaking
     }
 
     private fun resetCycle() {
@@ -463,11 +456,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
                 state.`is`(Blocks.FIRE) ||
                 state.`is`(Blocks.SHORT_GRASS) ||
                 (state.`is`(Blocks.SNOW) && state.getValue(SnowLayerBlock.LAYERS) == 1)
-    }
-
-    private fun NonNullContext.attack(target: Entity) {
-        gameMode.attack(player, target)
-        SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
     }
 
     private fun rollDelays() {
