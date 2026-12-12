@@ -537,7 +537,17 @@ object SelfTrap : Module("Self Trap", Category.COMBAT) {
             SwingMode.of(placeSwingHand).interactSwing(InteractionHand.MAIN_HAND)
             pending[pos] = tick
             if (render) {
-                renderBoxes.add(RenderInfo(AABB(pos), lineColor, sideColor, lineWidth.toFloat(), System.currentTimeMillis(), fade, shrink))
+                renderBoxes.add(
+                    RenderInfo(
+                        AABB(pos),
+                        lineColor,
+                        sideColor,
+                        lineWidth.toFloat(),
+                        System.currentTimeMillis(),
+                        fade,
+                        shrink
+                    )
+                )
             }
             return true
         } finally {

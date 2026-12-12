@@ -3,13 +3,7 @@ package com.github.epsilon.modules.impl.combat
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientEntityEvent
-import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.PacketEvent
-import com.github.epsilon.events.impl.Render2DEvent
-import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.events.impl.RespawnEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.kernel.client.KeybindUtils
@@ -32,7 +26,9 @@ import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
+import net.minecraft.network.protocol.game.ServerboundAttackPacket
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.effect.MobEffects
@@ -49,12 +45,8 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import java.awt.Color
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
+import java.util.*
+import kotlin.math.*
 
 object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
 
@@ -518,8 +510,26 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                         event.renderer.quadHorizontal(x, y, z, x + 1.0, z + 1.0, sideColor)
                         event.renderer.gradientQuadVertical(x, y, z, x + 1.0, y - height, z, bottomSide, sideColor)
                         event.renderer.gradientQuadVertical(x, y, z, x, y - height, z + 1.0, bottomSide, sideColor)
-                        event.renderer.gradientQuadVertical(x + 1.0, y, z, x + 1.0, y - height, z + 1.0, bottomSide, sideColor)
-                        event.renderer.gradientQuadVertical(x, y, z + 1.0, x + 1.0, y - height, z + 1.0, bottomSide, sideColor)
+                        event.renderer.gradientQuadVertical(
+                            x + 1.0,
+                            y,
+                            z,
+                            x + 1.0,
+                            y - height,
+                            z + 1.0,
+                            bottomSide,
+                            sideColor
+                        )
+                        event.renderer.gradientQuadVertical(
+                            x,
+                            y,
+                            z + 1.0,
+                            x + 1.0,
+                            y - height,
+                            z + 1.0,
+                            bottomSide,
+                            sideColor
+                        )
                     }
 
                     if (shapeMode.lines()) {
@@ -532,7 +542,17 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
                         event.renderer.line(x, y, z, x, y - height, z, lineColor, bottomLine, width)
                         event.renderer.line(x + 1.0, y, z, x + 1.0, y - height, z, lineColor, bottomLine, width)
                         event.renderer.line(x, y, z + 1.0, x, y - height, z + 1.0, lineColor, bottomLine, width)
-                        event.renderer.line(x + 1.0, y, z + 1.0, x + 1.0, y - height, z + 1.0, lineColor, bottomLine, width)
+                        event.renderer.line(
+                            x + 1.0,
+                            y,
+                            z + 1.0,
+                            x + 1.0,
+                            y - height,
+                            z + 1.0,
+                            lineColor,
+                            bottomLine,
+                            width
+                        )
                     }
                 }
 
@@ -697,7 +717,7 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
     }
 
     private fun NonNullContext.attackCrystal(entity: Entity) {
-        gameMode.attack(player, entity)
+        connection.send(ServerboundAttackPacket(entity.id))
         swingMode.attackSwing(InteractionHand.MAIN_HAND)
         attacks++
     }
@@ -883,48 +903,59 @@ object CrystalAura : Module("Crystal Aura", Category.COMBAT) {
         // 放置
         if (supportBlock == null) {
             // 放置水晶
-            val action = gameMode.useItemOn(player, hand, result)
-            if (action.consumesAction()) {
-                swingMode.interactSwing(hand)
+            connection.send(
+                ServerboundUseItemOnPacket(
+                    hand,
+                    result,
+                    level.blockStatePredictionHandler.startPredicting().currentSequence()
+                )
+            )
 
-                placing = true
-                placingTimer = 4
-                placingCrystalBlockPos.set(result.blockPos).move(0, 1, 0)
+            swingMode.interactSwing(hand)
 
-                placeRenderPos.set(result.blockPos)
-                hasPlaceRenderPos = true
-                renderDamage = damage
+            placing = true
+            placingTimer = 4
+            placingCrystalBlockPos.set(result.blockPos).move(0, 1, 0)
 
-                if (renderMode == RenderMode.Normal) {
-                    placeRenderTimer = placeRenderTime
-                } else {
-                    placeRenderTimer = renderTime
-                    if (renderMode == RenderMode.Fading && renderTime > 0) {
-                        fadingBlocks.removeAll { it.pos == placeRenderPos }
-                        fadingBlocks.add(
-                            FadingBlock(
-                                placeRenderPos.immutable(),
-                                sideColor,
-                                lineColor,
-                                lineWidth.toFloat(),
-                                shapeMode,
-                                renderTime,
-                            ),
-                        )
-                    }
+            placeRenderPos.set(result.blockPos)
+            hasPlaceRenderPos = true
+            renderDamage = damage
+
+            if (renderMode == RenderMode.Normal) {
+                placeRenderTimer = placeRenderTime
+            } else {
+                placeRenderTimer = renderTime
+                if (renderMode == RenderMode.Fading && renderTime > 0) {
+                    fadingBlocks.removeAll { it.pos == placeRenderPos }
+                    fadingBlocks.add(
+                        FadingBlock(
+                            placeRenderPos.immutable(),
+                            sideColor,
+                            lineColor,
+                            lineWidth.toFloat(),
+                            shapeMode,
+                            renderTime,
+                        ),
+                    )
                 }
             }
         } else {
             // 放置支撑方块
             val supportHit = getPlaceInfo(supportBlock)
-            val action = gameMode.useItemOn(player, hand, supportHit)
-            if (action.consumesAction()) {
-                swingMode.interactSwing(hand)
-                placeTimer += supportDelay
 
-                if (supportDelay == 0) {
-                    placeCrystal(result, damage, null)
-                }
+            connection.send(
+                ServerboundUseItemOnPacket(
+                    hand,
+                    supportHit,
+                    level.blockStatePredictionHandler.startPredicting().currentSequence()
+                )
+            )
+
+            swingMode.interactSwing(hand)
+            placeTimer += supportDelay
+
+            if (supportDelay == 0) {
+                placeCrystal(result, damage, null)
             }
         }
 
