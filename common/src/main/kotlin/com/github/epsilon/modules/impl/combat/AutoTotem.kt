@@ -47,13 +47,7 @@ object AutoTotem : Module("Auto Totem", Category.COMBAT) {
             return true
         }
 
-        // Keep an empty offhand safe by filling it with a totem.
         if (player.offhandItem.isEmpty) {
-            return true
-        }
-
-        // Simple void safety check for modern overworld min Y.
-        if (player.y < -64.0) {
             return true
         }
 
