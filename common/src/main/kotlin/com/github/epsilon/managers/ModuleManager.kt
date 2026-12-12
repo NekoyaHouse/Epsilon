@@ -68,6 +68,7 @@ object ModuleManager : AlwaysListening {
         addModule(SafeAnchor)
         addModule(SilentAim)
         addModule(SpeedMine)
+        addModule(TriggerBot)
 
         // Player
         addModule(AutoArmor)
