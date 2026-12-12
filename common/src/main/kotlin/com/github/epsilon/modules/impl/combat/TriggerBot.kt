@@ -269,9 +269,17 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
             resetState()
         }
 
-        handler<GameLeftEvent> { resetState() }
-        handler<LevelUpdateEvent> { resetState() }
-        handler<RespawnEvent> { resetState() }
+        handler<GameLeftEvent> {
+            resetState()
+        }
+
+        handler<LevelUpdateEvent> {
+            resetState()
+        }
+
+        handler<RespawnEvent> {
+            resetState()
+        }
 
         safeEventHandler<PacketEvent.Send> { event ->
             when (val packet = event.packet) {
@@ -558,8 +566,10 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
 
     private fun pressLegitAttack() {
         mc.options.keyAttack.isDown = true
-        val pressMs =
-            MathUtils.getRandom(minOf(minPressDuration, maxPressDuration), maxOf(minPressDuration, maxPressDuration))
+        val pressMs = MathUtils.getRandom(
+            minOf(minPressDuration, maxPressDuration),
+            maxOf(minPressDuration, maxPressDuration)
+        )
         val releaseTicks = msToTicks(pressMs.toLong())
         if (releaseTicks <= 0) {
             mc.options.keyAttack.isDown = false
