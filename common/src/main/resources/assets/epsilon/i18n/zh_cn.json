@@ -1651,7 +1651,8 @@
         "lightning": "闪电",
         "explosion": "爆炸",
         "squid": "鱿鱼",
-        "blood": "血液"
+        "blood": "血液",
+        "only players": "仅限玩家"
       },
       "anti alias": {
         "_value": "抗锯齿",

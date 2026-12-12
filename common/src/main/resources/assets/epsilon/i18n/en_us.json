@@ -1651,7 +1651,8 @@
         "lightning": "Lightning",
         "explosion": "Explosion",
         "squid": "Squid",
-        "blood": "Blood"
+        "blood": "Blood",
+        "only players": "Only Players"
       },
       "anti alias": {
         "_value": "Anti Alias",
