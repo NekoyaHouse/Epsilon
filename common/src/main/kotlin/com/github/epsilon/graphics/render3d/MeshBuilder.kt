@@ -34,7 +34,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
     private var vertices: ByteBuffer? = null
     private var verticesPointerStart: Long = 0L
     private var verticesPointer: Long = 0L
-    private var verticesPointerEnd: Long = 0L
+    private var verticesPointerEnd: Long = 0L 
 
     private var indices: ByteBuffer? = null
     private var indicesPointer: Long = 0L
@@ -348,7 +348,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
         when (indexType) {
             IndexType.INT -> memPutInt(pointer, index)
             IndexType.SHORT -> {
-                if (DEBUG && (index < 0 || index > 0xFFFF)) {
+                if (DEBUG && index !in 0..0xFFFF) {
                     throw IndexOutOfBoundsException("Index $index cannot be represented by $indexType.")
                 }
                 memPutShort(pointer, index.toShort())
