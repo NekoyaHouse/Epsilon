@@ -395,7 +395,7 @@ object PlayerAlarms : Module("Player Alarms", Category.PLAYER) {
         val info = runSafe { connection.getPlayerInfo(id) }
         if (info != null) {
             val mode = info.gameMode
-            if (mode != null) return translateGamemode(mode)
+            return translateGamemode(mode)
         }
         return EpsilonTranslations.PlayerAlarms.UNKNOWN_GAMEMODE.getTranslatedName()
     }

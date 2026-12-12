@@ -82,22 +82,12 @@ public class MixinLocalPlayer extends AbstractClientPlayer {
     @Inject(method = "sendPosition", at = @At("HEAD"), cancellable = true)
     private void onPreSendPosition(CallbackInfo ci) {
         LocalPlayer player = (LocalPlayer) (Object) this;
-        epsilon$sendPositionEvent = new SendPositionEvent(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), player.onGround(), new Vec3(xLast, yLast, zLast), yRotLast, xRotLast, positionReminder);
+        epsilon$sendPositionEvent = new SendPositionEvent(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), player.onGround());
         epsilon$sendPositionEvent.post();
         if (epsilon$sendPositionEvent.isCancelled()) {
             ci.cancel();
             new AfterSendPositionEvent().post();
         }
-    }
-
-    @ModifyVariable(method = "sendPosition", at = @At("STORE"), name = "move")
-    private boolean forcePositionPacket(boolean move) {
-        return move || epsilon$sendPositionEvent.getForcePosition();
-    }
-
-    @ModifyVariable(method = "sendPosition", at = @At("STORE"), name = "rot")
-    private boolean forceRotationPacket(boolean rot) {
-        return rot || epsilon$sendPositionEvent.getForceRotation();
     }
 
     @Inject(method = "sendPosition", at = @At("TAIL"))

@@ -12,14 +12,7 @@ class SendPositionEvent(
     var z: Double,
     var yaw: Float,
     var pitch: Float,
-    var isOnGround: Boolean,
-    val lastSentPosition: Vec3,
-    val lastSentYaw: Float,
-    val lastSentPitch: Float,
-    val positionReminder: Int,
+    var isOnGround: Boolean
 ) : Cancellable(), IEvent, IPosting by Companion {
-    var forcePosition = false
-    var forceRotation = false
-
     companion object : EventBus()
 }

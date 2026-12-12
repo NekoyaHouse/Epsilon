@@ -79,7 +79,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
         1.0,
         { crystalMode == CrystalMode.DoubleTap || crystalMode == CrystalMode.Infinite },
     )
-    private val silentRotations by boolSetting("Silent Rotations", true)
 
     private var stage = 0
     private var lastPlace = 0L
@@ -89,10 +88,7 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
     private var taps = 0
     private var waitTicks = 0
 
-    /** 作为循环基底的黑曜石方块；水晶将放置在其上方一格。 */
     private var baseCell: BlockPos? = null
-
-    /** 当前等待放置黑曜石的目标格子。 */
     private var targetCell: BlockPos? = null
 
     private var pendingHit: BlockHitResult? = null
@@ -115,11 +111,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
             resetCycle()
         }
 
-        handler<GameLeftEvent> { resetCycle() }
-        handler<LevelUpdateEvent> { resetCycle() }
-        handler<RespawnEvent> { resetCycle() }
-
-        // 在客户端 tick 末决定下一步动作，并留到下一 tick 的发包前执行。
         safeEventHandler<ClientTickEvent.Post> {
             if (mc.gui.screen() != null || !mc.isWindowActive) return@safeEventHandler
             if (pendingHit != null || pendingBreak != null) return@safeEventHandler
@@ -142,26 +133,14 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
             }
         }
 
-        // 启用静默转头时在玩家移动前注册托管旋转，让 MovementFix 同步修正移动方向。
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH) {
-            if (!silentRotations) return@safeEventHandler
             val point = pendingAimPoint() ?: return@safeEventHandler
-            requestRotation(point)
+            val rotation = RotationUtils.calculate(point)
+            RotationManager.setRotations(rotation, 360.0, RotationPriority.Highest)
         }
 
-        // 在 RotationManager 写入发包朝向之后、实际发出位置包之前执行队列交互。
         safeEventHandler<SendPositionEvent>(EventPriority.LOWEST - 1) { event ->
             if (pendingHit == null && pendingBreak == null) return@safeEventHandler
-
-            if (!silentRotations) {
-                val point = pendingAimPoint()
-                if (point != null) {
-                    val rotation = RotationUtils.calculate(point)
-                    event.yaw = rotation.yaw
-                    event.pitch = rotation.pitch.coerceIn(-90.0f, 90.0f)
-                    event.forceRotation = true
-                }
-            }
 
             val hit = pendingHit
             if (hit != null) {
@@ -204,7 +183,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
         }
     }
 
-    /** 优先从准星选取目标或基底方块，否则在最近敌方玩家周围寻找可放置格子。 */
     private fun NonNullContext.acquire(enemy: Player?) {
         val hit = mc.hitResult
 
@@ -279,7 +257,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
         stage = 1
     }
 
-    /** 在黑曜石基底顶面放置末影水晶。 */
     private fun NonNullContext.placeCrystal() {
         if (crystalMode == CrystalMode.None) {
             toggle()
@@ -322,7 +299,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
         pendingBreak = crystal
     }
 
-    /** 等待连炸间隔后再进入下一轮水晶放置。 */
     private fun rearm() {
         if (!crystalDelayElapsed()) return
         stage = 3
@@ -381,11 +357,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
         return pendingHit?.location
     }
 
-    private fun NonNullContext.requestRotation(point: Vec3) {
-        val rotation = RotationUtils.calculate(point)
-        RotationManager.setRotations(rotation, 360.0, RotationPriority.Highest)
-    }
-
     private fun NonNullContext.findEnemy(): Player? {
         val maxRangeSq = MAX_TARGET_RANGE * MAX_TARGET_RANGE
         return level.players().asSequence()
@@ -402,7 +373,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
             .minByOrNull { player.distanceToSqr(it) }
     }
 
-    /** 在目标周围寻找离玩家视点最近、可点击放置的空闲格子。 */
     private fun NonNullContext.findCellNear(target: Player): BlockPos? {
         val base = target.blockPosition()
         var best: BlockPos? = null
@@ -427,7 +397,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
         return best
     }
 
-    /** 查找目标格子在方块交互距离内最近的实心相邻支撑面。 */
     private fun NonNullContext.buildPlacementHit(cell: BlockPos): BlockHitResult? {
         var best: BlockHitResult? = null
         var bestDistance = Double.MAX_VALUE
@@ -469,7 +438,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
         return null
     }
 
-    /** 格子可被方块替换且其中没有阻挡实体（忽略掉落物）时返回 true。 */
     private fun NonNullContext.isCellFree(pos: BlockPos): Boolean {
         if (!level.getBlockState(pos).canBeReplaced()) return false
 
@@ -481,7 +449,6 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
         return true
     }
 
-    /** 与方块检查一致，但允许末影水晶放置在玩家自身所在格。 */
     private fun NonNullContext.isCrystalCellFree(pos: BlockPos): Boolean {
         if (!level.getBlockState(pos).canBeReplaced()) return false
 
