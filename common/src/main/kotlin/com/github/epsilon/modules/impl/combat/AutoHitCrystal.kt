@@ -12,6 +12,7 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.math.MathUtils
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.managers.target.TargetManager
@@ -61,31 +62,29 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
     private val stopInAir by boolSetting("Stop In Air", false)
     private val swordOnly by boolSetting("Sword Only", false)
     private val pauseOnKill by boolSetting("Pause On Kill", false)
-    private val minPlaceDelay by doubleSetting("Min Place Delay", 0.0, 0.0..200.0, 1.0)
-    private val maxPlaceDelay by doubleSetting("Max Place Delay", 0.0, 0.0..200.0, 1.0)
+    private val minPlaceDelay by intSetting("Min Place Delay", 0, 0..200, 1)
+    private val maxPlaceDelay by intSetting("Max Place Delay", 0, 0..200, 1)
     private val perfectTiming by boolSetting("Perfect Timing", false)
     private val crystalModeSetting = enumSetting("Crystal", CrystalMode.SingleTap)
     private val crystalMode by crystalModeSetting
-    private val minCrystalDelay by doubleSetting(
+    private val minCrystalDelay by intSetting(
         "Min Crystal Delay",
-        50.0,
-        0.0..200.0,
-        1.0,
+        50,
+        0..200,
+        1,
         { crystalMode == CrystalMode.DoubleTap || crystalMode == CrystalMode.Infinite },
     )
-    private val maxCrystalDelay by doubleSetting(
+    private val maxCrystalDelay by intSetting(
         "Max Crystal Delay",
-        150.0,
-        0.0..200.0,
-        1.0,
+        150,
+        0..200,
+        1,
         { crystalMode == CrystalMode.DoubleTap || crystalMode == CrystalMode.Infinite },
     )
 
     private var stage = 0
-    private var lastPlace = 0L
-    private var lastTap = 0L
-    private var delayRoll = 0.0
-    private var crystalDelayRoll = 0.0
+    private var delayRoll = 0
+    private var crystalDelayRoll = 0
     private var taps = 0
     private var waitTicks = 0
 
@@ -97,15 +96,17 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
     private var pendingItem: Item? = null
     private var pendingStage = 0
 
+    private val placeTimer = TickTimer()
+    private val crystalTimer = TickTimer()
+
     override fun getInfo(): String = crystalModeSetting.translatedValue
 
     init {
         onEnable {
             resetCycle()
             rollDelays()
-            val now = System.currentTimeMillis()
-            lastPlace = now
-            lastTap = now
+            placeTimer.reset()
+            crystalTimer.reset()
         }
 
         onDisable {
@@ -156,7 +157,7 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
                 }
 
                 stage = next
-                lastPlace = System.currentTimeMillis()
+                placeTimer.reset()
                 rollDelays()
                 return@safeEventHandler
             }
@@ -171,7 +172,7 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
 
             attack(crystal)
             taps++
-            lastTap = System.currentTimeMillis()
+            crystalTimer.reset()
             rollDelays()
 
             if (crystalMode == CrystalMode.Infinite) {
@@ -221,7 +222,7 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
     }
 
     private fun NonNullContext.placeObsidian() {
-        if (!placeDelayElapsed()) return
+        if (!placeTimer.tick(delayRoll)) return
 
         val cell = targetCell
         if (cell == null) {
@@ -270,7 +271,7 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
             return
         }
 
-        if (!placeDelayElapsed()) return
+        if (!placeTimer.tick(delayRoll)) return
         if (!isCrystalCellFree(base.above())) return
 
         pendingHit = BlockHitResult(
@@ -301,8 +302,7 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
     }
 
     private fun rearm() {
-        if (!crystalDelayElapsed()) return
-        stage = 3
+        if (crystalTimer.tick(crystalDelayRoll)) stage = 3
     }
 
     private fun NonNullContext.place(item: Item, hit: BlockHitResult): Boolean {
@@ -363,15 +363,14 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
         return level.players().asSequence()
             .filter { enemy ->
                 enemy !== player &&
-                    enemy !== cameraEntity &&
-                    enemy.isAlive &&
-                    !enemy.isDeadOrDying &&
-                    enemy.health > 0f &&
-                    !FriendManager.isFriend(enemy) &&
-                    !TargetManager.isSameTeam(enemy) &&
-                    player.distanceToSqr(enemy) <= maxRangeSq
-            }
-            .minByOrNull { player.distanceToSqr(it) }
+                        enemy !== cameraEntity &&
+                        enemy.isAlive &&
+                        !enemy.isDeadOrDying &&
+                        enemy.health > 0f &&
+                        !FriendManager.isFriend(enemy) &&
+                        !TargetManager.isSameTeam(enemy) &&
+                        player.distanceToSqr(enemy) <= maxRangeSq
+            }.minByOrNull { player.distanceToSqr(it) }
     }
 
     private fun NonNullContext.findCellNear(target: Player): BlockPos? {
@@ -479,9 +478,9 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
     private fun NonNullContext.isClickableHit(hit: BlockHitResult): Boolean {
         val state = level.getBlockState(hit.blockPos)
         return !state.canBeReplaced() ||
-            state.`is`(Blocks.FIRE) ||
-            state.`is`(Blocks.SHORT_GRASS) ||
-            (state.`is`(Blocks.SNOW) && state.getValue(SnowLayerBlock.LAYERS) == 1)
+                state.`is`(Blocks.FIRE) ||
+                state.`is`(Blocks.SHORT_GRASS) ||
+                (state.`is`(Blocks.SNOW) && state.getValue(SnowLayerBlock.LAYERS) == 1)
     }
 
     private fun NonNullContext.attack(target: Entity) {
@@ -490,15 +489,14 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
     }
 
     private fun rollDelays() {
-        delayRoll = MathUtils.getRandom(minOf(minPlaceDelay, maxPlaceDelay), maxOf(minPlaceDelay, maxPlaceDelay))
+        delayRoll = MathUtils.getRandom(
+            minOf(minPlaceDelay, maxPlaceDelay),
+            maxOf(minPlaceDelay, maxPlaceDelay)
+        )
         crystalDelayRoll = MathUtils.getRandom(
             minOf(minCrystalDelay, maxCrystalDelay),
             maxOf(minCrystalDelay, maxCrystalDelay),
         )
     }
-
-    private fun placeDelayElapsed(): Boolean = System.currentTimeMillis() - lastPlace >= delayRoll
-
-    private fun crystalDelayElapsed(): Boolean = System.currentTimeMillis() - lastTap >= crystalDelayRoll
 
 }
