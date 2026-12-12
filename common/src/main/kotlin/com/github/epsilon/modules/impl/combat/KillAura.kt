@@ -396,9 +396,9 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
             val stack = event.poseStack
 
-            AntiAlias.render {
-                when (espMode) {
-                    ESPMode.CaptureMark -> {
+            when (espMode) {
+                ESPMode.CaptureMark -> {
+                    AntiAlias.render {
                         CaptureMarkESP.render(
                             stack,
                             currentTarget,
@@ -409,18 +409,20 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                             espColor2,
                         )
                     }
+                }
 
-                    ESPMode.Circle -> {
-                        CircleESP.render(
-                            stack,
-                            currentTarget,
-                            sideColor,
-                            lineColor,
-                            circleAlphaFactor.toFloat(),
-                        )
-                    }
+                ESPMode.Circle -> {
+                    CircleESP.render(
+                        event,
+                        currentTarget,
+                        sideColor,
+                        lineColor,
+                        circleAlphaFactor.toFloat(),
+                    )
+                }
 
-                    ESPMode.Firefly -> {
+                ESPMode.Firefly -> {
+                    AntiAlias.render {
                         FireflyESP.render(
                             stack,
                             currentTarget,
@@ -438,9 +440,9 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                             fireflyRainbowBrightness,
                         )
                     }
-
-                    ESPMode.Deobf -> {}
                 }
+
+                ESPMode.Deobf -> {}
             }
         }
     }

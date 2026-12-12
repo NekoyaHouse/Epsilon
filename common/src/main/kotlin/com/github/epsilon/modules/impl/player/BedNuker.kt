@@ -3,7 +3,6 @@ package com.github.epsilon.modules.impl.player
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
@@ -103,13 +102,13 @@ object BedNuker : Module("Bed Nuker", Category.PLAYER) {
             }
         }
 
-        safeEventHandler<Render3DEvent> {
+        safeEventHandler<Render3DEvent> { event ->
             if (!esp || currentTarget == null) return@safeEventHandler
 
             val target = currentTarget ?: return@safeEventHandler
             val shape = level.getBlockState(target).getShape(level, target)
             val box = if (shape.isEmpty) AABB(target) else shape.bounds().move(target)
-            Render3DScheduler.addFilledBox(box, Color(255, 0, 0, 50))
+            event.renderer.boxSides(box, Color(255, 0, 0, 50))
         }
     }
 

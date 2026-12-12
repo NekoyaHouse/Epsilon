@@ -1,21 +1,20 @@
 package com.github.epsilon.kernel.render.effect
 
 import com.github.epsilon.assets.resources.ResourceLocationUtils
-import com.github.epsilon.graphics.immediate.LuminImmediateRenderer
+import com.github.epsilon.graphics.render3d.MeshBuilder
+import com.github.epsilon.graphics.render3d.MeshRenderer
+import com.github.epsilon.graphics.render3d.Render3DPipelines
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.impl.combat.KillAura
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import com.mojang.renderpearl.api.pipeline.*
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
-import org.joml.Matrix4f
 import java.awt.Color
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -31,13 +30,7 @@ object DeobfESP {
     private const val KILL_DURATION_MS = 1800L
     private const val CONTINUOUS_ROTATION_SPEED = 180.0f
 
-    private val PIPELINE = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation("pipeline/epsilon_deobf_esp")
-        .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT))
-        .withDepthStencilState(DepthStencilState(CompareOp.ALWAYS_PASS, false))
-        .withCull(false)
-        .build()
-
+    private val mesh: MeshBuilder by lazy { MeshBuilder(Render3DPipelines.WORLD_TEXTURED) }
     private val effects: MutableMap<Int, Effect> = LinkedHashMap()
 
     /**
@@ -100,7 +93,7 @@ object DeobfESP {
 
         val now = System.currentTimeMillis()
         val texture = KillAura.deobfMode.texture
-        val renderer = LuminImmediateRenderer.beginPosTexColorQuads(PIPELINE, texture)
+        mesh.begin(worldSpace = false)
         val iterator = effects.values.iterator()
 
         while (iterator.hasNext()) {
@@ -124,15 +117,19 @@ object DeobfESP {
                 continue
             }
 
-            renderEffect(poseStack, renderer, effect, now, size, spins, wobble, flyHeight)
+            renderEffect(poseStack, mesh, effect, now, size, spins, wobble, flyHeight)
         }
 
-        renderer.end()
+        MeshRenderer.begin()
+            .pipeline(Render3DPipelines.WORLD_TEXTURED)
+            .mesh(mesh)
+            .texture("u_Texture", texture)
+            .end()
     }
 
     private fun renderEffect(
         poseStack: PoseStack,
-        renderer: LuminImmediateRenderer.PosTexColorQuads,
+        mesh: MeshBuilder,
         effect: Effect,
         now: Long,
         size: Float,
@@ -195,15 +192,18 @@ object DeobfESP {
         poseStack.translate(offsetX, offsetY, 0.0f)
         poseStack.rotateDegrees(Axis.ZP, rotation)
 
-        val matrix: Matrix4f = poseStack.last().pose()
+        val matrix = poseStack.last().pose()
         val halfWidth = drawWidth / 2.0f
         val halfHeight = drawHeight / 2.0f
         val argb = tint.rgb
 
-        renderer.vertex(matrix, -halfWidth, halfHeight, 0.0f, 0.0f, 1.0f, argb)
-        renderer.vertex(matrix, halfWidth, halfHeight, 0.0f, 1.0f, 1.0f, argb)
-        renderer.vertex(matrix, halfWidth, -halfHeight, 0.0f, 1.0f, 0.0f, argb)
-        renderer.vertex(matrix, -halfWidth, -halfHeight, 0.0f, 0.0f, 0.0f, argb)
+        mesh.ensureQuadCapacity()
+        mesh.quad(
+            mesh.vec3(matrix, -halfWidth, halfHeight, 0.0f).vec2(0.0f, 1.0f).color(argb).next(),
+            mesh.vec3(matrix, halfWidth, halfHeight, 0.0f).vec2(1.0f, 1.0f).color(argb).next(),
+            mesh.vec3(matrix, halfWidth, -halfHeight, 0.0f).vec2(1.0f, 0.0f).color(argb).next(),
+            mesh.vec3(matrix, -halfWidth, -halfHeight, 0.0f).vec2(0.0f, 0.0f).color(argb).next(),
+        )
 
         poseStack.popPose()
     }
@@ -245,5 +245,4 @@ object DeobfESP {
             this.deathAnchor = target.getEyePosition(mc.deltaTracker.getGameTimeDeltaPartialTick(true))
         }
     }
-
 }

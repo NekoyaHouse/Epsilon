@@ -3,7 +3,10 @@ package com.github.epsilon.graphics.shaders
 import com.github.epsilon.assets.resources.ResourceLocationUtils
 import com.github.epsilon.graphics.LuminBindGroupLayouts
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.immediate.LuminImmediateRenderer
+import com.github.epsilon.graphics.render3d.MeshBuilder
+import com.github.epsilon.graphics.render3d.MeshRenderer
+import com.github.epsilon.graphics.render3d.Render3DContext
+import com.github.epsilon.graphics.render3d.Render3DPipelines
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.mojang.blaze3d.buffers.Std140Builder
 import com.mojang.blaze3d.buffers.Std140SizeCalculator
@@ -13,7 +16,9 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.GpuFormat
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice
 import com.mojang.renderpearl.api.commands.CommandEncoder
-import com.mojang.renderpearl.api.pipeline.*
+import com.mojang.renderpearl.api.pipeline.BlendFunction
+import com.mojang.renderpearl.api.pipeline.ColorTargetState
+import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.textures.GpuTexture
 import com.mojang.renderpearl.api.textures.GpuTextureView
@@ -21,7 +26,6 @@ import net.minecraft.client.renderer.DynamicGpuDataStorage
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.resources.Identifier
 import net.minecraft.world.phys.AABB
-import org.joml.Matrix4f
 import java.nio.ByteBuffer
 import java.util.*
 
@@ -30,7 +34,6 @@ object BlurShader {
     private const val MAX_SEGMENTS = 64
 
     private val BLUR_PATH: Identifier = ResourceLocationUtils.getIdentifier("blur")
-    private val BLUR_3D_BOX_PATH: Identifier = ResourceLocationUtils.getIdentifier("blur_3d_box")
 
     private val UNIFORMS_SIZE: Int = blurUniformsSize()
 
@@ -51,8 +54,8 @@ object BlurShader {
 
     private var pipeline: RenderPipeline? = null
     private var alphaPreservingPipeline: RenderPipeline? = null
-    private var boxPipeline: RenderPipeline? = null
     private var input: RenderTarget? = null
+    private val boxMesh: MeshBuilder by lazy { MeshBuilder(Render3DPipelines.WORLD_BLUR_BOX) }
 
     private fun ensureProgram(preserveAlpha: Boolean) {
         if (this.pipeline == null) {
@@ -80,21 +83,6 @@ object BlurShader {
                         ColorTargetState.WRITE_COLOR
                     )
                 )
-                .withCull(false)
-                .build()
-        }
-    }
-
-    private fun ensureBoxProgram() {
-        if (this.boxPipeline == null) {
-            this.boxPipeline = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-                .withLocation(ResourceLocationUtils.getIdentifier("pipeline/blur_3d_box"))
-                .withVertexShader(BLUR_3D_BOX_PATH)
-                .withFragmentShader(BLUR_3D_BOX_PATH)
-                .withBindGroupLayout(LuminBindGroupLayouts.BOX_BLUR)
-                .withBindGroupLayout(LuminBindGroupLayouts.INPUT_SAMPLER)
-                .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT))
-                .withDepthStencilState(DepthStencilState(CompareOp.ALWAYS_PASS, false))
                 .withCull(false)
                 .build()
         }
@@ -280,7 +268,11 @@ object BlurShader {
     }
 
     fun render3DBox(box: AABB, blurStrength: Double) {
-        this.ensureBoxProgram()
+        render3DBoxes(listOf(Render3DContext.BlurredBoxRequest(box, blurStrength)))
+    }
+
+    fun render3DBoxes(requests: List<Render3DContext.BlurredBoxRequest>) {
+        if (requests.isEmpty()) return
 
         val fb: RenderTarget = mc.gameRenderer.mainRenderTarget()
         if (fb.width <= 0 || fb.height <= 0) {
@@ -313,74 +305,54 @@ object BlurShader {
             fb.width, fb.height
         )
 
-        val quality = maxOf(0.0f, blurStrength.toFloat())
-        val boxBlurUniforms: GpuBufferSlice = LuminRenderSystem.writeDynamicUniform(
-            "box_blur_uniforms",
-            "Lumin 3D Box Blur UBO",
-            BOX_UNIFORMS_SIZE,
-            16,
-            BoxBlurUniforms(fb.width.toFloat(), fb.height.toFloat(), quality)
-        )
+        val linearSampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
+        val grouped = LinkedHashMap<Float, MutableList<AABB>>()
+        for (request in requests) {
+            val quality = maxOf(0.0f, request.blurStrength.toFloat())
+            grouped.computeIfAbsent(quality) { ArrayList() }.add(request.box)
+        }
 
-        val renderer: LuminImmediateRenderer.PosColorQuads =
-            LuminImmediateRenderer.beginPosColorQuads(boxPipeline!!) { pass ->
-                pass.setUniform("BoxBlurUniforms", boxBlurUniforms)
-                pass.setUniform(
-                    "InputSampler",
-                    inputTarget.colorTextureView,
-                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
-                )
+        for ((quality, boxes) in grouped) {
+            val boxBlurUniforms: GpuBufferSlice = LuminRenderSystem.writeDynamicUniform(
+                "box_blur_uniforms",
+                "Lumin 3D Box Blur UBO",
+                BOX_UNIFORMS_SIZE,
+                16,
+                BoxBlurUniforms(fb.width.toFloat(), fb.height.toFloat(), quality)
+            )
+
+            boxMesh.begin()
+            for (box in boxes) {
+                emitBoxToMesh(boxMesh, box)
             }
-        addBoxVertices(renderer, box)
-        renderer.end()
+            MeshRenderer.begin()
+                .attachments(fb)
+                .pipeline(Render3DPipelines.WORLD_BLUR_BOX)
+                .mesh(boxMesh)
+                .uniform("BoxBlurUniforms", boxBlurUniforms)
+                .sampler("InputSampler", inputTarget.colorTextureView, linearSampler)
+                .end()
+        }
     }
 
-    private fun addBoxVertices(renderer: LuminImmediateRenderer.PosColorQuads, box: AABB) {
-        val camPos = mc.entityRenderDispatcher.camera!!.position()
+    private fun emitBoxToMesh(mesh: MeshBuilder, box: AABB) {
+        mesh.ensureCapacity(8, 36)
 
-        val minX = (box.minX - camPos.x).toFloat()
-        val minY = (box.minY - camPos.y).toFloat()
-        val minZ = (box.minZ - camPos.z).toFloat()
-        val maxX = (box.maxX - camPos.x).toFloat()
-        val maxY = (box.maxY - camPos.y).toFloat()
-        val maxZ = (box.maxZ - camPos.z).toFloat()
+        val blb = mesh.vec3(box.minX, box.minY, box.minZ).next()
+        val blf = mesh.vec3(box.minX, box.minY, box.maxZ).next()
+        val brb = mesh.vec3(box.maxX, box.minY, box.minZ).next()
+        val brf = mesh.vec3(box.maxX, box.minY, box.maxZ).next()
+        val tlb = mesh.vec3(box.minX, box.maxY, box.minZ).next()
+        val tlf = mesh.vec3(box.minX, box.maxY, box.maxZ).next()
+        val trb = mesh.vec3(box.maxX, box.maxY, box.minZ).next()
+        val trf = mesh.vec3(box.maxX, box.maxY, box.maxZ).next()
 
-        val matrix: Matrix4f =
-            mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.viewRotationMatrix
-
-        vertex(renderer, matrix, minX, minY, minZ)
-        vertex(renderer, matrix, minX, minY, maxZ)
-        vertex(renderer, matrix, maxX, minY, maxZ)
-        vertex(renderer, matrix, maxX, minY, minZ)
-
-        vertex(renderer, matrix, minX, maxY, minZ)
-        vertex(renderer, matrix, maxX, maxY, minZ)
-        vertex(renderer, matrix, maxX, maxY, maxZ)
-        vertex(renderer, matrix, minX, maxY, maxZ)
-
-        vertex(renderer, matrix, minX, minY, minZ)
-        vertex(renderer, matrix, minX, maxY, minZ)
-        vertex(renderer, matrix, maxX, maxY, minZ)
-        vertex(renderer, matrix, maxX, minY, minZ)
-
-        vertex(renderer, matrix, maxX, minY, minZ)
-        vertex(renderer, matrix, maxX, maxY, minZ)
-        vertex(renderer, matrix, maxX, maxY, maxZ)
-        vertex(renderer, matrix, maxX, minY, maxZ)
-
-        vertex(renderer, matrix, minX, minY, maxZ)
-        vertex(renderer, matrix, maxX, minY, maxZ)
-        vertex(renderer, matrix, maxX, maxY, maxZ)
-        vertex(renderer, matrix, minX, maxY, maxZ)
-
-        vertex(renderer, matrix, minX, minY, minZ)
-        vertex(renderer, matrix, minX, minY, maxZ)
-        vertex(renderer, matrix, minX, maxY, maxZ)
-        vertex(renderer, matrix, minX, maxY, minZ)
-    }
-
-    private fun vertex(renderer: LuminImmediateRenderer.PosColorQuads, matrix: Matrix4f, x: Float, y: Float, z: Float) {
-        renderer.vertex(matrix, x, y, z, -1)
+        mesh.quad(blb, blf, tlf, tlb)
+        mesh.quad(brb, trb, trf, brf)
+        mesh.quad(blb, tlb, trb, brb)
+        mesh.quad(blf, brf, trf, tlf)
+        mesh.quad(blb, brb, brf, blf)
+        mesh.quad(tlb, tlf, trf, trb)
     }
 
     private data class BlurUniforms(

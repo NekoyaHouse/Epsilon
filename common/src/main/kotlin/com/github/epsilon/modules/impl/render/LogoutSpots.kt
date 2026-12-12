@@ -7,7 +7,6 @@ import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.interfaces.WalkAnimationStateAccessor
 import com.github.epsilon.kernel.client.ChatUtils
 import com.github.epsilon.kernel.render.RenderUtils
@@ -18,7 +17,6 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.google.common.collect.Maps
 import com.mojang.authlib.GameProfile
-import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.RemotePlayer
 import net.minecraft.network.chat.Component
@@ -98,33 +96,23 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
         handler<Render3DEvent> { event ->
             when (renderMode) {
                 RenderMode.Model -> {
-                    var batching = false
                     for (logoutPlayer in logoutCache.values) {
                         if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
-                        if (!batching) {
-                            WireframeEntityRenderer.beginBatch(event.poseStack, useDebugLines = true)
-                            batching = true
-                        }
-                        logoutPlayer.render(event.poseStack)
-                    }
-
-                    if (batching) {
-                        WireframeEntityRenderer.endBatch()
+                        logoutPlayer.render(event)
                     }
                 }
 
                 RenderMode.Skeleton -> {
                     for (logoutPlayer in logoutCache.values) {
                         if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
-                        SkeletonRenderer.render(logoutPlayer, lineColor, 2.0f)
+                        SkeletonRenderer.render(event.renderer, logoutPlayer, lineColor)
                     }
                 }
 
                 RenderMode.Box -> {
                     for (logoutPlayer in logoutCache.values) {
                         if (!RenderUtils.isEntityInRenderView(logoutPlayer)) continue
-                        Render3DScheduler.addFilledBox(logoutPlayer.boundingBox, sideColor)
-                        Render3DScheduler.addOutlineBox(logoutPlayer.boundingBox, lineColor)
+                        event.renderer.box(logoutPlayer.boundingBox, sideColor, lineColor)
                     }
                 }
             }
@@ -211,16 +199,13 @@ object LogoutSpots : Module("Logout Spots", Category.RENDER) {
             swing = player.currentSwing
         }
 
-        fun render(poseStack: PoseStack) {
+        fun render(event: Render3DEvent) {
             val tickDelta =
                 if (level.tickRateManager().isFrozen()) 1.0f
                 else mc.deltaTracker.getGameTimeDeltaPartialTick(true)
             (walkAnimation as WalkAnimationStateAccessor).freeze(walkPosition, walkSpeed, tickDelta)
 
-            WireframeEntityRenderer.render(
-                poseStack, this, 1.0,
-                sideColor, lineColor, 2.0f
-            )
+            WireframeEntityRenderer.render(event, this, 1.0, sideColor, lineColor)
         }
 
         override fun shouldShowName(): Boolean = false

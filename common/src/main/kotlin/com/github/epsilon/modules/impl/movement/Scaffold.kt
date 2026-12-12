@@ -8,7 +8,6 @@ import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.movement.FallingPlayer
@@ -203,7 +202,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
             }
         }
 
-        handler<Render3DEvent>(alwaysListening = true) {
+        handler<Render3DEvent>(alwaysListening = true) { event ->
             if (!render || renderBoxes.isEmpty()) return@handler
 
             val time = System.currentTimeMillis()
@@ -240,8 +239,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
                     )
                 }
 
-                Render3DScheduler.addFilledBox(renderBox, side)
-                Render3DScheduler.addOutlineBox(renderBox, line)
+                event.renderer.box(renderBox, side, line)
             }
         }
 

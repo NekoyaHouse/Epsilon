@@ -54,9 +54,7 @@ object PopChams : Module("Pop Chams", Category.RENDER) {
                     return@synchronized
                 }
 
-                WireframeEntityRenderer.beginBatch(event.poseStack)
                 ghosts.removeAll { ghostPlayer -> ghostPlayer.render(event) }
-                WireframeEntityRenderer.endBatch()
             }
         }
     }
@@ -126,7 +124,7 @@ object PopChams : Module("Pop Chams", Category.RENDER) {
             val side = withAlpha(sideColor, (alphaSide * fadeFactor).roundToInt())
             val line = withAlpha(lineColor, (alphaLine * fadeFactor).roundToInt())
 
-            WireframeEntityRenderer.render(event.poseStack, this, scale, side, line, 2.0f)
+            WireframeEntityRenderer.render(event, this, scale, side, line)
             return false
         }
 

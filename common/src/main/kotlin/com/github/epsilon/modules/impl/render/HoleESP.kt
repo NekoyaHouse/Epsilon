@@ -6,7 +6,7 @@ import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.events.impl.RespawnEvent
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
+import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.animation.Animation
 import com.github.epsilon.kernel.render.animation.Easing
@@ -84,7 +84,7 @@ object HoleESP : Module("Hole ESP", Category.RENDER) {
             }
         }
 
-        safeEventHandler<Render3DEvent>(alwaysListening = true) {
+        safeEventHandler<Render3DEvent>(alwaysListening = true) { event ->
             if (!isEnabled && fadingHoles.isEmpty()) return@safeEventHandler
             val eye = player.eyePosition
             val visible = HashSet<AABB>()
@@ -107,7 +107,7 @@ object HoleESP : Module("Hole ESP", Category.RENDER) {
                 if (!active && opacity == 0.0f) {
                     iterator.remove()
                 } else if (opacity > 0.0f) {
-                    render(box, marker.color, opacity)
+                    render(event.renderer, box, marker.color, opacity)
                 }
             }
         }
@@ -180,7 +180,7 @@ object HoleESP : Module("Hole ESP", Category.RENDER) {
         }
     }
 
-    private fun render(holeBox: AABB, color: Color, opacity: Float) {
+    private fun render(renderer: Renderer3D, holeBox: AABB, color: Color, opacity: Float) {
         val box = when (renderMode) {
             RenderMode.Glow -> AABB(
                 holeBox.minX,
@@ -201,24 +201,19 @@ object HoleESP : Module("Hole ESP", Category.RENDER) {
         val transparent = color.rgb and 0xFFFFFF
         if (filled && fillOpacity > 0) {
             when (renderMode) {
-                RenderMode.Glow -> Render3DScheduler.addFilledFadeBox(box, fillColor, transparent)
-                RenderMode.Flat -> Render3DScheduler.addFilledSide(box, fillColor, Direction.DOWN)
-                else -> Render3DScheduler.addFilledBox(box, fillColor)
+                RenderMode.Glow -> renderer.boxSidesFade(box, fillColor, transparent)
+                RenderMode.Flat -> renderer.boxSideFilled(box, Direction.DOWN, fillColor)
+                else -> renderer.boxSides(box, fillColor)
             }
         }
         if (outline && lineOpacity > 0) {
             when {
                 renderMode == RenderMode.Flat || renderMode == RenderMode.Glow && flatOutline ->
-                    Render3DScheduler.addSideOutline(box, lineColor, width.toFloat(), Direction.DOWN)
+                    renderer.boxSideOutline(box, Direction.DOWN, lineColor)
 
-                renderMode == RenderMode.Glow -> Render3DScheduler.addOutlineFadeBox(
-                    box,
-                    lineColor,
-                    transparent,
-                    width.toFloat()
-                )
+                renderMode == RenderMode.Glow -> renderer.boxLinesFade(box, lineColor, transparent)
 
-                else -> Render3DScheduler.addOutlineBox(box, lineColor, width.toFloat())
+                else -> renderer.boxLines(box, lineColor)
             }
         }
     }

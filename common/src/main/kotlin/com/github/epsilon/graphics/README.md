@@ -151,9 +151,8 @@ scheduler.flush() // New geometry remains valid alongside earlier GPU work.
 
 Immediate mode requires no stable key. `clear()` discards unsubmitted records, while `resetCache()` releases retained
 caches. To replay consumed work, explicitly submit it again. A flush is an ordering barrier: flush before vanilla
-rendering, target changes, blur passes or `LuminImmediateRenderer` / 3D rendering. These independent renderers retain
-their existing APIs. Standalone `RectRenderer.draw()` and other renderer draws still replay their buffers; their
-behavior differs from the consuming scheduler.
+rendering, target changes, blur passes or `Renderer3D` / `MeshRenderer` 3D rendering. Standalone `RectRenderer.draw()`
+and other 2D renderer draws still replay their buffers; their behavior differs from the consuming scheduler.
 
 ### Deferred properties and geometry
 

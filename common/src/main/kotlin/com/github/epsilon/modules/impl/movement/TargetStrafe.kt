@@ -6,7 +6,7 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
+import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -107,12 +107,11 @@ object TargetStrafe : Module("Target Strafe", Category.MOVEMENT) {
             event.forward = 1.0f
         }
 
-        handler<Render3DEvent> {
+        handler<Render3DEvent> { event ->
             if (!drawRadius || target == null) return@handler
 
             val color = getTargetColor(target!!)
-            drawCircle(target!!, darken(color, 0.2f), 3.0f)
-            drawCircle(target!!, color, 1.5f)
+            drawCircle(event.renderer, target!!, color)
         }
     }
 
@@ -206,20 +205,25 @@ object TargetStrafe : Module("Target Strafe", Category.MOVEMENT) {
         )
     }
 
-    private fun drawCircle(entity: LivingEntity, color: Color, width: Float) {
+    private fun drawCircle(renderer: Renderer3D, entity: LivingEntity, color: Color) {
         val tickDelta = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
         val x = Mth.lerp(tickDelta.toDouble(), entity.xOld, entity.x)
         val y = Mth.lerp(tickDelta.toDouble(), entity.yOld, entity.y)
         val z = Mth.lerp(tickDelta.toDouble(), entity.zOld, entity.z)
         val pointCount = points
         val orbitRadius = radius
+        val argb = color.rgb
 
+        val lineMesh = renderer.lines
+        lineMesh.ensureCapacity(pointCount, pointCount * 2)
+        val ringIndices = IntArray(pointCount)
         for (i in 0 until pointCount) {
             val angle = i * (PI * 2.0 / pointCount)
-            val nextAngle = (i + 1) * (PI * 2.0 / pointCount)
-            val from = Vec3(x + cos(angle) * orbitRadius, y, z + sin(angle) * orbitRadius)
-            val to = Vec3(x + cos(nextAngle) * orbitRadius, y, z + sin(nextAngle) * orbitRadius)
-            Render3DScheduler.addLine(from, to, color, width)
+            ringIndices[i] =
+                lineMesh.vec3(x + cos(angle) * orbitRadius, y, z + sin(angle) * orbitRadius).color(argb).next()
+        }
+        for (i in 0 until pointCount) {
+            lineMesh.line(ringIndices[i], ringIndices[(i + 1) % pointCount])
         }
     }
 

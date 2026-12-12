@@ -5,7 +5,6 @@ import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.managers.target.TargetManager
@@ -232,7 +231,7 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT) {
         handler<MousePressEvent> { onMousePress(it) }
 
         // 渲染 4 格期望方向，便于区分直飞、A* 航点和避障意图。
-        handler<Render3DEvent> { onRender3D() }
+        handler<Render3DEvent> { onRender3D(it) }
     }
 
     fun getControlInput(): ElytraCombatInput? {
@@ -421,18 +420,17 @@ object ElytraCombat : Module("Elytra Combat", Category.COMBAT) {
         }
     }
 
-    private fun onRender3D() {
+    private fun onRender3D(event: Render3DEvent) {
         if (!this.render || this.controlInput == null) return
         val player = this.mc.player ?: return
         val velocity = this.latestIntent.desiredVelocity
         if (velocity.lengthSqr() < 1.0E-8) return
 
         val start = player.position().add(0.0, player.bbHeight * 0.5, 0.0)
-        Render3DScheduler.addLine(
+        event.renderer.line(
             start,
             start.add(velocity.normalize().scale(4.0)),
             this.renderColor,
-            this.renderWidth.toFloat(),
         )
     }
 

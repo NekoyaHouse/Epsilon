@@ -1,19 +1,18 @@
 package com.github.epsilon.modules.impl.render
 
-import com.github.epsilon.assets.resources.ResourceLocationUtils
 import com.github.epsilon.assets.resources.TextureStorage
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.graphics.immediate.LuminImmediateRenderer
+import com.github.epsilon.graphics.render3d.MeshBuilder
+import com.github.epsilon.graphics.render3d.MeshRenderer
+import com.github.epsilon.graphics.render3d.Render3DPipelines
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.math.MathUtils
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import com.mojang.renderpearl.api.pipeline.*
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 import net.minecraft.world.level.ClipContext
@@ -63,26 +62,8 @@ object Particles : Module("Particles", Category.RENDER) {
     private val ripples = ArrayList<Ripple>()
     private val splashes = ArrayList<Splash>()
 
-    private val particlePipeline = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation(ResourceLocationUtils.getIdentifier("pipeline/particles"))
-        .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))
-        .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-        .withCull(false)
-        .build()
-
-    private val translucentParticlePipeline = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation(ResourceLocationUtils.getIdentifier("pipeline/particles_translucent"))
-        .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT))
-        .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-        .withCull(false)
-        .build()
-
-    private val trailPipeline = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
-        .withLocation(ResourceLocationUtils.getIdentifier("pipeline/particle_trails"))
-        .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))
-        .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-        .withCull(false)
-        .build()
+    private val quadMesh: MeshBuilder by lazy { MeshBuilder(Render3DPipelines.WORLD_TEXTURED_ADDITIVE_DEPTH) }
+    private val trailMesh: MeshBuilder by lazy { MeshBuilder(Render3DPipelines.WORLD_COLORED_LINES_ADDITIVE_DEPTH) }
 
     init {
         onDisable {
@@ -152,13 +133,16 @@ object Particles : Module("Particles", Category.RENDER) {
             val camera = mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState
             val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
             val texture = mode.texture
-            val lines = LuminImmediateRenderer.beginLines(trailPipeline)
+
+            trailMesh.begin(worldSpace = false)
 
             if (particles.isNotEmpty()) {
-                val particleQuads = LuminImmediateRenderer.beginPosTexColorQuads(
-                    if (texture == TextureStorage.SHIT) translucentParticlePipeline else particlePipeline,
-                    texture
-                )
+                val activeParticlePipeline = if (texture == TextureStorage.SHIT) {
+                    Render3DPipelines.WORLD_TEXTURED_DEPTH
+                } else {
+                    Render3DPipelines.WORLD_TEXTURED_ADDITIVE_DEPTH
+                }
+                quadMesh.begin(worldSpace = false)
 
                 for (particle in particles) {
                     if (!particle.visible || !camera.cullFrustum.pointInFrustum(
@@ -182,28 +166,28 @@ object Particles : Module("Particles", Category.RENDER) {
                     if (physics == Physics.Rain) {
                         stack.rotateDegrees(Axis.ZP, Mth.lerp(partialTick, particle.prevRotation, particle.rotation))
                     }
-                    drawQuad(stack, particleQuads, size.toFloat(), particleColor)
+                    drawQuad(stack, quadMesh, size.toFloat(), particleColor)
                     stack.popPose()
 
                     if (physics == Physics.Rain && !particle.bounced) {
                         val alpha = (particle.remaining / 20.0f).coerceIn(0.0f, 1.0f) / 3.0f
-                        val pose = stack.last()
-                        lines.vertex(
-                            pose.pose(), pose, x.toFloat(), y.toFloat(), z.toFloat(),
-                            withAlpha(particle.color, alpha), 0.0f, 1.0f, 0.0f, 1.0f
-                        )
-                        lines.vertex(
-                            pose.pose(), pose, x.toFloat(), (y + 3.0).toFloat(), z.toFloat(),
-                            withAlpha(particle.color, 0.0f), 0.0f, 1.0f, 0.0f, 1.0f
+                        trailMesh.ensureLineCapacity()
+                        trailMesh.line(
+                            trailMesh.vec3(x, y, z).color(withAlpha(particle.color, alpha)).next(),
+                            trailMesh.vec3(x, y + 3.0, z).color(withAlpha(particle.color, 0.0f)).next()
                         )
                     }
                 }
 
-                particleQuads.end()
+                MeshRenderer.begin()
+                    .pipeline(activeParticlePipeline)
+                    .mesh(quadMesh)
+                    .texture("u_Texture", texture)
+                    .end()
             }
 
             if (ripples.isNotEmpty()) {
-                val rippleQuads = LuminImmediateRenderer.beginPosTexColorQuads(particlePipeline, TextureStorage.CIRCLE)
+                quadMesh.begin(worldSpace = false)
 
                 for (ripple in ripples) {
                     if (!camera.cullFrustum.pointInFrustum(
@@ -221,15 +205,19 @@ object Particles : Module("Particles", Category.RENDER) {
                     )
                     stack.rotateDegrees(Axis.YP, -camera.yRot)
                     stack.rotateDegrees(Axis.XP, 90.0f)
-                    drawQuad(stack, rippleQuads, 0.5f + age / 15.0f, withAlpha(ripple.color, 1.0f - age / 15.0f))
+                    drawQuad(stack, quadMesh, 0.5f + age / 15.0f, withAlpha(ripple.color, 1.0f - age / 15.0f))
                     stack.popPose()
                 }
 
-                rippleQuads.end()
+                MeshRenderer.begin()
+                    .pipeline(Render3DPipelines.WORLD_TEXTURED_ADDITIVE_DEPTH)
+                    .mesh(quadMesh)
+                    .texture("u_Texture", TextureStorage.CIRCLE)
+                    .end()
             }
 
             if (splashes.isNotEmpty()) {
-                val splashQuads = LuminImmediateRenderer.beginPosTexColorQuads(particlePipeline, Mode.FireFly.texture)
+                quadMesh.begin(worldSpace = false)
 
                 for (splash in splashes) {
                     if (!camera.cullFrustum.pointInFrustum(
@@ -245,24 +233,34 @@ object Particles : Module("Particles", Category.RENDER) {
                     stack.translate(position)
                     stack.rotateDegrees(Axis.YP, -camera.yRot)
                     stack.rotateDegrees(Axis.XP, camera.xRot)
-                    drawQuad(stack, splashQuads, 0.1f * progress, withAlpha(splash.color, progress))
+                    drawQuad(stack, quadMesh, 0.1f * progress, withAlpha(splash.color, progress))
                     stack.popPose()
                 }
 
-                splashQuads.end()
+                MeshRenderer.begin()
+                    .pipeline(Render3DPipelines.WORLD_TEXTURED_ADDITIVE_DEPTH)
+                    .mesh(quadMesh)
+                    .texture("u_Texture", Mode.FireFly.texture)
+                    .end()
             }
 
-            lines.end()
+            MeshRenderer.begin()
+                .pipeline(Render3DPipelines.WORLD_COLORED_LINES_ADDITIVE_DEPTH)
+                .mesh(trailMesh)
+                .end()
         }
     }
 
-    private fun drawQuad(stack: PoseStack, renderer: LuminImmediateRenderer.PosTexColorQuads, size: Float, color: Int) {
+    private fun drawQuad(stack: PoseStack, mesh: MeshBuilder, size: Float, color: Int) {
         stack.translate(-size / 2.0, -size / 2.0, -0.01)
         val matrix = stack.last().pose()
-        renderer.vertex(matrix, 0.0f, size, 0.0f, 1f, 0f, color)
-        renderer.vertex(matrix, size, size, 0.0f, 0f, 0f, color)
-        renderer.vertex(matrix, size, 0.0f, 0.0f, 0f, 1f, color)
-        renderer.vertex(matrix, 0.0f, 0.0f, 0.0f, 1f, 1f, color)
+        mesh.ensureQuadCapacity()
+        mesh.quad(
+            mesh.vec3(matrix, 0.0f, size, 0.0f).vec2(1f, 0f).color(color).next(),
+            mesh.vec3(matrix, size, size, 0.0f).vec2(0f, 0f).color(color).next(),
+            mesh.vec3(matrix, size, 0.0f, 0.0f).vec2(0f, 1f).color(color).next(),
+            mesh.vec3(matrix, 0.0f, 0.0f, 0.0f).vec2(1f, 1f).color(color).next(),
+        )
     }
 
     private fun resolveColor(offset: Int): Color {

@@ -21,7 +21,7 @@ object Skeleton : Module("Skeleton", Category.RENDER) {
     private val friendColor by colorSetting("Friend Color", Color(0x30FF00), visible = { friends })
 
     init {
-        safeEventHandler<Render3DEvent> {
+        safeEventHandler<Render3DEvent> { event ->
             for (candidate in level.players()) {
                 if (!candidate.isAlive || candidate.isSpectator) continue
                 if (candidate.isInvisible && !invisibles) continue
@@ -37,9 +37,9 @@ object Skeleton : Module("Skeleton", Category.RENDER) {
                 if (friend && !friends) continue
 
                 SkeletonRenderer.render(
+                    event.renderer,
                     candidate,
                     if (friend) friendColor else color,
-                    lineWidth.toFloat()
                 )
             }
         }

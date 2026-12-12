@@ -110,8 +110,8 @@ scheduler.flush() // 同帧新分配不会覆盖已提交的数据。
 ```
 
 立即模式不要求稳定 key。`clear()` 丢弃未提交记录，`resetCache()` 独立释放持久缓存。需要重放时显式再次提交。flush
-是顺序屏障：与原版、目标切换、模糊处理、`LuminImmediateRenderer` 或 3D 绘制交错前先 flush。独立立即 renderer 与 3D API 保持现状。
-`RectRenderer.draw()` 等独立 renderer 仍会重放自身缓冲，其语义与消费式 scheduler 不同。
+是顺序屏障：与原版、目标切换、模糊处理或 `Renderer3D` / `MeshRenderer` 3D 绘制交错前先 flush。
+`RectRenderer.draw()` 等独立 2D renderer 仍会重放自身缓冲，其语义与消费式 scheduler 不同。
 
 ### 延迟属性与几何
 

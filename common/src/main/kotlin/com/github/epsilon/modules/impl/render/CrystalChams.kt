@@ -42,22 +42,18 @@ object CrystalChams : Module("Crystal Chams", Category.RENDER) {
 
             if (candidates.isEmpty()) return@safeEventHandler
 
-            WireframeEntityRenderer.beginBatch(event.poseStack, throughWalls)
-            try {
-                for ((entity) in candidates.sortedWith(NEAREST_FIRST)) {
-                    WireframeEntityRenderer.render(
-                        event.poseStack,
-                        entity,
-                        scale,
-                        sideColor,
-                        lineColor,
-                        lineWidth.toFloat(),
-                        spinSpeed.toFloat(),
-                        floatSpeed.toFloat(),
-                    )
-                }
-            } finally {
-                WireframeEntityRenderer.endBatch()
+            val targetRenderer = if (throughWalls) event.renderer else event.depthRenderer
+            for ((entity) in candidates.sortedWith(NEAREST_FIRST)) {
+                WireframeEntityRenderer.render(
+                    event = event,
+                    entity = entity,
+                    scale = scale,
+                    sideColor = sideColor,
+                    lineColor = lineColor,
+                    renderer = targetRenderer,
+                    spinSpeed = spinSpeed.toFloat(),
+                    floatSpeed = floatSpeed.toFloat(),
+                )
             }
         }
     }

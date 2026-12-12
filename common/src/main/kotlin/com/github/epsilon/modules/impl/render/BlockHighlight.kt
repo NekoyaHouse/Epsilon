@@ -2,7 +2,7 @@ package com.github.epsilon.modules.impl.render
 
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
+import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.world.phys.AABB
@@ -13,13 +13,13 @@ import java.awt.Color
 object BlockHighlight : Module("Block Highlight", Category.RENDER) {
 
     init {
-        safeEventHandler<Render3DEvent> {
+        safeEventHandler<Render3DEvent> { event ->
             val hitResult = mc.hitResult
             if (hitResult == null || hitResult.type != HitResult.Type.BLOCK || hitResult !is BlockHitResult) {
                 return@safeEventHandler
             }
 
-            val thickness = lineWidth.toFloat()
+            val renderer = event.renderer
             val box = AABB(hitResult.blockPos)
             val fillColor = sideColor.rgb
             val outlineColor = lineColor.rgb
@@ -27,32 +27,30 @@ object BlockHighlight : Module("Block Highlight", Category.RENDER) {
 
             when (mode) {
                 Mode.Both -> {
-                    drawBlur(box)
-                    Render3DScheduler.addFilledBox(box, fillColor)
-                    Render3DScheduler.addOutlineBox(box, outlineColor, thickness)
+                    drawBlur(renderer, box)
+                    renderer.box(box, fillColor, outlineColor)
                 }
 
                 Mode.BothSide -> {
-                    drawBlur(box)
-                    Render3DScheduler.addSideOutline(box, outlineColor, thickness, direction)
-                    Render3DScheduler.addFilledSide(box, fillColor, direction)
+                    drawBlur(renderer, box)
+                    renderer.boxSide(box, direction, fillColor, outlineColor)
                 }
 
                 Mode.Fill -> {
-                    drawBlur(box)
-                    Render3DScheduler.addFilledBox(box, fillColor)
+                    drawBlur(renderer, box)
+                    renderer.boxSides(box, fillColor)
                 }
 
                 Mode.FilledSide -> {
-                    Render3DScheduler.addFilledSide(box, fillColor, direction)
+                    renderer.boxSideFilled(box, direction, fillColor)
                 }
 
                 Mode.Outline -> {
-                    Render3DScheduler.addOutlineBox(box, outlineColor, thickness)
+                    renderer.boxLines(box, outlineColor)
                 }
 
                 Mode.OutlinedSide -> {
-                    Render3DScheduler.addSideOutline(box, outlineColor, thickness, direction)
+                    renderer.boxSideOutline(box, direction, outlineColor)
                 }
             }
         }
@@ -89,8 +87,8 @@ object BlockHighlight : Module("Block Highlight", Category.RENDER) {
         }
     )
 
-    private fun drawBlur(aabb: AABB) {
-        if (blur) Render3DScheduler.addBlurredBox(aabb, blurStrength)
+    private fun drawBlur(renderer: Renderer3D, aabb: AABB) {
+        if (blur) renderer.blurredBox(aabb, blurStrength)
     }
 
 }

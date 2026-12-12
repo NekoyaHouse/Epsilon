@@ -1,0 +1,623 @@
+package com.github.epsilon.graphics.render3d
+
+import com.mojang.blaze3d.vertex.PoseStack
+import com.mojang.renderpearl.api.pipeline.RenderPipeline
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
+import java.awt.Color
+
+class Renderer3D(
+    private val linesPipeline: RenderPipeline,
+    private val trianglesPipeline: RenderPipeline,
+) {
+
+    val lines: MeshBuilder = MeshBuilder(linesPipeline)
+    val triangles: MeshBuilder = MeshBuilder(trianglesPipeline)
+
+    fun begin() {
+        lines.begin()
+        triangles.begin()
+    }
+
+    fun isEmpty(): Boolean = lines.indicesCount == 0 && triangles.indicesCount == 0
+
+    fun render(matrices: PoseStack? = null) {
+        if (triangles.indicesCount > 0) {
+            val renderer = MeshRenderer.begin()
+                .pipeline(trianglesPipeline)
+            if (matrices != null) renderer.mesh(triangles, matrices) else renderer.mesh(triangles)
+            renderer.end()
+        } else if (triangles.isBuilding) {
+            triangles.end()
+        }
+
+        if (lines.indicesCount > 0) {
+            val renderer = MeshRenderer.begin()
+                .pipeline(linesPipeline)
+            if (matrices != null) renderer.mesh(lines, matrices) else renderer.mesh(lines)
+            renderer.end()
+        } else if (lines.isBuilding) {
+            lines.end()
+        }
+    }
+
+    // Blur
+
+    fun blurredBox(box: AABB, blurStrength: Double) {
+        Render3DContext.addBlurredBox(box, blurStrength)
+    }
+
+    // Lines
+
+    fun line(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        color1: Int, color2: Int,
+    ) {
+        lines.ensureLineCapacity()
+        lines.line(
+            lines.vec3(x1, y1, z1).color(color1).next(),
+            lines.vec3(x2, y2, z2).color(color2).next()
+        )
+    }
+
+    fun line(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        color1: Color, color2: Color,
+    ) {
+        line(x1, y1, z1, x2, y2, z2, color1.rgb, color2.rgb)
+    }
+
+    fun line(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        color: Int,
+    ) {
+        line(x1, y1, z1, x2, y2, z2, color, color)
+    }
+
+    fun line(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        color: Color,
+    ) {
+        line(x1, y1, z1, x2, y2, z2, color.rgb, color.rgb)
+    }
+
+    fun line(from: Vec3, to: Vec3, color: Color) {
+        line(from.x, from.y, from.z, to.x, to.y, to.z, color.rgb, color.rgb)
+    }
+
+    fun line(from: Vec3, to: Vec3, color: Int) {
+        line(from.x, from.y, from.z, to.x, to.y, to.z, color, color)
+    }
+
+    fun line(from: Vec3, to: Vec3, color1: Int, color2: Int) {
+        line(from.x, from.y, from.z, to.x, to.y, to.z, color1, color2)
+    }
+
+    fun boxLines(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        color: Color, excludeDir: Int = 0,
+    ) {
+        boxLines(x1, y1, z1, x2, y2, z2, color.rgb, excludeDir)
+    }
+
+    fun boxLines(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        color: Int, excludeDir: Int = 0,
+    ) {
+        boxLinesFade(x1, y1, z1, x2, y2, z2, color, color, excludeDir)
+    }
+
+    fun boxLines(box: AABB, color: Color, excludeDir: Int = 0) {
+        boxLines(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, color.rgb, excludeDir)
+    }
+
+    fun boxLines(box: AABB, color: Int, excludeDir: Int = 0) {
+        boxLines(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, color, excludeDir)
+    }
+
+    fun boxLinesFade(
+        box: AABB,
+        bottomColor: Int,
+        topColor: Int,
+        excludeDir: Int = 0,
+    ) {
+        boxLinesFade(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, bottomColor, topColor, excludeDir)
+    }
+
+    fun boxLinesFade(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        bottomColor: Int, topColor: Int,
+        excludeDir: Int = 0,
+    ) {
+        lines.ensureCapacity(8, 24)
+
+        val blb = lines.vec3(x1, y1, z1).color(bottomColor).next()
+        val blf = lines.vec3(x1, y1, z2).color(bottomColor).next()
+        val brb = lines.vec3(x2, y1, z1).color(bottomColor).next()
+        val brf = lines.vec3(x2, y1, z2).color(bottomColor).next()
+        val tlb = lines.vec3(x1, y2, z1).color(topColor).next()
+        val tlf = lines.vec3(x1, y2, z2).color(topColor).next()
+        val trb = lines.vec3(x2, y2, z1).color(topColor).next()
+        val trf = lines.vec3(x2, y2, z2).color(topColor).next()
+
+        if (excludeDir == 0) {
+            lines.line(blb, tlb)
+            lines.line(blf, tlf)
+            lines.line(brb, trb)
+            lines.line(brf, trf)
+
+            lines.line(blb, blf)
+            lines.line(brb, brf)
+            lines.line(blb, brb)
+            lines.line(blf, brf)
+
+            lines.line(tlb, tlf)
+            lines.line(trb, trf)
+            lines.line(tlb, trb)
+            lines.line(tlf, trf)
+        } else {
+            if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.NORTH)) lines.line(blb, tlb)
+            if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.SOUTH)) lines.line(blf, tlf)
+            if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.NORTH)) lines.line(brb, trb)
+            if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.SOUTH)) lines.line(brf, trf)
+
+            if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.DOWN)) lines.line(blb, blf)
+            if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.DOWN)) lines.line(brb, brf)
+            if (Dir.isNot(excludeDir, Dir.NORTH) && Dir.isNot(excludeDir, Dir.DOWN)) lines.line(blb, brb)
+            if (Dir.isNot(excludeDir, Dir.SOUTH) && Dir.isNot(excludeDir, Dir.DOWN)) lines.line(blf, brf)
+
+            if (Dir.isNot(excludeDir, Dir.WEST) && Dir.isNot(excludeDir, Dir.UP)) lines.line(tlb, tlf)
+            if (Dir.isNot(excludeDir, Dir.EAST) && Dir.isNot(excludeDir, Dir.UP)) lines.line(trb, trf)
+            if (Dir.isNot(excludeDir, Dir.NORTH) && Dir.isNot(excludeDir, Dir.UP)) lines.line(tlb, trb)
+            if (Dir.isNot(excludeDir, Dir.SOUTH) && Dir.isNot(excludeDir, Dir.UP)) lines.line(tlf, trf)
+        }
+    }
+
+    fun blockLines(x: Int, y: Int, z: Int, color: Color, excludeDir: Int = 0) {
+        boxLines(
+            x.toDouble(),
+            y.toDouble(),
+            z.toDouble(),
+            (x + 1).toDouble(),
+            (y + 1).toDouble(),
+            (z + 1).toDouble(),
+            color.rgb,
+            excludeDir
+        )
+    }
+
+    // Triangles & Quads
+
+    fun triangle(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        x3: Double, y3: Double, z3: Double,
+        color1: Int, color2: Int, color3: Int,
+    ) {
+        triangles.ensureTriCapacity()
+        triangles.triangle(
+            triangles.vec3(x1, y1, z1).color(color1).next(),
+            triangles.vec3(x2, y2, z2).color(color2).next(),
+            triangles.vec3(x3, y3, z3).color(color3).next()
+        )
+    }
+
+    fun quad(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        x3: Double, y3: Double, z3: Double,
+        x4: Double, y4: Double, z4: Double,
+        topLeft: Int, topRight: Int, bottomRight: Int, bottomLeft: Int,
+    ) {
+        triangles.ensureQuadCapacity()
+        triangles.quad(
+            triangles.vec3(x1, y1, z1).color(bottomLeft).next(),
+            triangles.vec3(x2, y2, z2).color(topLeft).next(),
+            triangles.vec3(x3, y3, z3).color(topRight).next(),
+            triangles.vec3(x4, y4, z4).color(bottomRight).next()
+        )
+    }
+
+    fun quad(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        x3: Double, y3: Double, z3: Double,
+        x4: Double, y4: Double, z4: Double,
+        topLeft: Color, topRight: Color, bottomRight: Color, bottomLeft: Color,
+    ) {
+        quad(
+            x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4,
+            topLeft.rgb, topRight.rgb, bottomRight.rgb, bottomLeft.rgb
+        )
+    }
+
+    fun quad(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        x3: Double, y3: Double, z3: Double,
+        x4: Double, y4: Double, z4: Double,
+        color: Int,
+    ) {
+        quad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, color, color, color, color)
+    }
+
+    fun quad(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        x3: Double, y3: Double, z3: Double,
+        x4: Double, y4: Double, z4: Double,
+        color: Color,
+    ) {
+        quad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, color.rgb)
+    }
+
+    fun quadVertical(x1: Double, y1: Double, z1: Double, x2: Double, y2: Double, z2: Double, color: Color) {
+        quad(x1, y1, z1, x1, y2, z1, x2, y2, z2, x2, y1, z2, color.rgb)
+    }
+
+    fun quadHorizontal(x1: Double, y: Double, z1: Double, x2: Double, z2: Double, color: Color) {
+        quad(x1, y, z1, x1, y, z2, x2, y, z2, x2, y, z1, color.rgb)
+    }
+
+    fun gradientQuadVertical(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        topColor: Color, bottomColor: Color,
+    ) {
+        quad(
+            x1,
+            y1,
+            z1,
+            x1,
+            y2,
+            z1,
+            x2,
+            y2,
+            z2,
+            x2,
+            y1,
+            z2,
+            topColor.rgb,
+            topColor.rgb,
+            bottomColor.rgb,
+            bottomColor.rgb
+        )
+    }
+
+    // Sides
+
+    fun side(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        x3: Double, y3: Double, z3: Double,
+        x4: Double, y4: Double, z4: Double,
+        sideColor: Int, lineColor: Int,
+        renderSides: Boolean = true, renderLines: Boolean = true,
+    ) {
+        if (renderLines) {
+            lines.ensureCapacity(4, 8)
+            val i1 = lines.vec3(x1, y1, z1).color(lineColor).next()
+            val i2 = lines.vec3(x2, y2, z2).color(lineColor).next()
+            val i3 = lines.vec3(x3, y3, z3).color(lineColor).next()
+            val i4 = lines.vec3(x4, y4, z4).color(lineColor).next()
+
+            lines.line(i1, i2)
+            lines.line(i2, i3)
+            lines.line(i3, i4)
+            lines.line(i4, i1)
+        }
+
+        if (renderSides) {
+            quad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, sideColor)
+        }
+    }
+
+    fun side(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        x3: Double, y3: Double, z3: Double,
+        x4: Double, y4: Double, z4: Double,
+        sideColor: Color, lineColor: Color,
+        renderSides: Boolean = true, renderLines: Boolean = true,
+    ) {
+        side(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, sideColor.rgb, lineColor.rgb, renderSides, renderLines)
+    }
+
+    fun sideVertical(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        sideColor: Color, lineColor: Color,
+        renderSides: Boolean = true, renderLines: Boolean = true,
+    ) {
+        side(x1, y1, z1, x1, y2, z1, x2, y2, z2, x2, y1, z2, sideColor.rgb, lineColor.rgb, renderSides, renderLines)
+    }
+
+    fun sideHorizontal(
+        x1: Double, y: Double, z1: Double,
+        x2: Double, z2: Double,
+        sideColor: Color, lineColor: Color,
+        renderSides: Boolean = true, renderLines: Boolean = true,
+    ) {
+        side(x1, y, z1, x1, y, z2, x2, y, z2, x2, y, z1, sideColor.rgb, lineColor.rgb, renderSides, renderLines)
+    }
+
+    fun boxSide(
+        box: AABB,
+        direction: Direction,
+        sideColor: Int,
+        lineColor: Int,
+        renderSides: Boolean = true,
+        renderLines: Boolean = true,
+    ) {
+        val x1 = box.minX
+        val y1 = box.minY
+        val z1 = box.minZ
+        val x2 = box.maxX
+        val y2 = box.maxY
+        val z2 = box.maxZ
+
+        when (direction) {
+            Direction.DOWN -> side(
+                x1,
+                y1,
+                z1,
+                x2,
+                y1,
+                z1,
+                x2,
+                y1,
+                z2,
+                x1,
+                y1,
+                z2,
+                sideColor,
+                lineColor,
+                renderSides,
+                renderLines
+            )
+
+            Direction.UP -> side(
+                x1,
+                y2,
+                z1,
+                x1,
+                y2,
+                z2,
+                x2,
+                y2,
+                z2,
+                x2,
+                y2,
+                z1,
+                sideColor,
+                lineColor,
+                renderSides,
+                renderLines
+            )
+
+            Direction.NORTH -> side(
+                x1,
+                y1,
+                z1,
+                x1,
+                y2,
+                z1,
+                x2,
+                y2,
+                z1,
+                x2,
+                y1,
+                z1,
+                sideColor,
+                lineColor,
+                renderSides,
+                renderLines
+            )
+
+            Direction.SOUTH -> side(
+                x1,
+                y1,
+                z2,
+                x2,
+                y1,
+                z2,
+                x2,
+                y2,
+                z2,
+                x1,
+                y2,
+                z2,
+                sideColor,
+                lineColor,
+                renderSides,
+                renderLines
+            )
+
+            Direction.WEST -> side(
+                x1,
+                y1,
+                z1,
+                x1,
+                y1,
+                z2,
+                x1,
+                y2,
+                z2,
+                x1,
+                y2,
+                z1,
+                sideColor,
+                lineColor,
+                renderSides,
+                renderLines
+            )
+
+            Direction.EAST -> side(
+                x2,
+                y1,
+                z1,
+                x2,
+                y2,
+                z1,
+                x2,
+                y2,
+                z2,
+                x2,
+                y1,
+                z2,
+                sideColor,
+                lineColor,
+                renderSides,
+                renderLines
+            )
+        }
+    }
+
+    fun boxSideFilled(box: AABB, direction: Direction, color: Int) {
+        boxSide(box, direction, color, color, renderSides = true, renderLines = false)
+    }
+
+    fun boxSideOutline(box: AABB, direction: Direction, color: Int) {
+        boxSide(box, direction, color, color, renderSides = false, renderLines = true)
+    }
+
+    // Boxes
+
+    fun boxSides(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        color: Color, excludeDir: Int = 0,
+    ) {
+        boxSides(x1, y1, z1, x2, y2, z2, color.rgb, excludeDir)
+    }
+
+    fun boxSides(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        color: Int, excludeDir: Int = 0,
+    ) {
+        boxSidesFade(x1, y1, z1, x2, y2, z2, color, color, excludeDir)
+    }
+
+    fun boxSides(box: AABB, color: Color, excludeDir: Int = 0) {
+        boxSides(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, color.rgb, excludeDir)
+    }
+
+    fun boxSides(box: AABB, color: Int, excludeDir: Int = 0) {
+        boxSides(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, color, excludeDir)
+    }
+
+    fun boxSidesFade(
+        box: AABB,
+        bottomColor: Int,
+        topColor: Int,
+        excludeDir: Int = 0,
+    ) {
+        boxSidesFade(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, bottomColor, topColor, excludeDir)
+    }
+
+    fun boxSidesFade(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        bottomColor: Int, topColor: Int,
+        excludeDir: Int = 0,
+    ) {
+        triangles.ensureCapacity(8, 36)
+
+        val blb = triangles.vec3(x1, y1, z1).color(bottomColor).next()
+        val blf = triangles.vec3(x1, y1, z2).color(bottomColor).next()
+        val brb = triangles.vec3(x2, y1, z1).color(bottomColor).next()
+        val brf = triangles.vec3(x2, y1, z2).color(bottomColor).next()
+        val tlb = triangles.vec3(x1, y2, z1).color(topColor).next()
+        val tlf = triangles.vec3(x1, y2, z2).color(topColor).next()
+        val trb = triangles.vec3(x2, y2, z1).color(topColor).next()
+        val trf = triangles.vec3(x2, y2, z2).color(topColor).next()
+
+        if (excludeDir == 0) {
+            triangles.quad(blb, blf, tlf, tlb)
+            triangles.quad(brb, trb, trf, brf)
+            triangles.quad(blb, tlb, trb, brb)
+            triangles.quad(blf, brf, trf, tlf)
+
+            triangles.quad(blb, brb, brf, blf)
+            triangles.quad(tlb, tlf, trf, trb)
+        } else {
+            if (Dir.isNot(excludeDir, Dir.WEST)) triangles.quad(blb, blf, tlf, tlb)
+            if (Dir.isNot(excludeDir, Dir.EAST)) triangles.quad(brb, trb, trf, brf)
+            if (Dir.isNot(excludeDir, Dir.NORTH)) triangles.quad(blb, tlb, trb, brb)
+            if (Dir.isNot(excludeDir, Dir.SOUTH)) triangles.quad(blf, brf, trf, tlf)
+
+            if (Dir.isNot(excludeDir, Dir.DOWN)) triangles.quad(blb, brb, brf, blf)
+            if (Dir.isNot(excludeDir, Dir.UP)) triangles.quad(tlb, tlf, trf, trb)
+        }
+    }
+
+    fun blockSides(x: Int, y: Int, z: Int, color: Color, excludeDir: Int = 0) {
+        boxSides(
+            x.toDouble(),
+            y.toDouble(),
+            z.toDouble(),
+            (x + 1).toDouble(),
+            (y + 1).toDouble(),
+            (z + 1).toDouble(),
+            color.rgb,
+            excludeDir
+        )
+    }
+
+    fun box(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        sideColor: Int, lineColor: Int,
+        excludeDir: Int = 0,
+    ) {
+        boxLines(x1, y1, z1, x2, y2, z2, lineColor, excludeDir)
+        boxSides(x1, y1, z1, x2, y2, z2, sideColor, excludeDir)
+    }
+
+    fun box(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        sideColor: Color, lineColor: Color,
+        excludeDir: Int = 0,
+    ) {
+        box(x1, y1, z1, x2, y2, z2, sideColor.rgb, lineColor.rgb, excludeDir)
+    }
+
+    fun box(
+        pos: BlockPos,
+        sideColor: Color, lineColor: Color,
+        excludeDir: Int = 0,
+    ) {
+        box(
+            pos.x.toDouble(), pos.y.toDouble(), pos.z.toDouble(),
+            (pos.x + 1).toDouble(), (pos.y + 1).toDouble(), (pos.z + 1).toDouble(),
+            sideColor.rgb, lineColor.rgb, excludeDir
+        )
+    }
+
+    fun box(
+        box: AABB,
+        sideColor: Color, lineColor: Color,
+        excludeDir: Int = 0,
+    ) {
+        box(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, sideColor.rgb, lineColor.rgb, excludeDir)
+    }
+
+    fun box(
+        box: AABB,
+        sideColor: Int, lineColor: Int,
+        excludeDir: Int = 0,
+    ) {
+        box(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, sideColor, lineColor, excludeDir)
+    }
+}

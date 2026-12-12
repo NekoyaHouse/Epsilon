@@ -5,7 +5,6 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -137,7 +136,7 @@ object SelfTrap : Module("Self Trap", Category.COMBAT) {
             resetRuntime()
         }
 
-        handler<Render3DEvent>(alwaysListening = true) {
+        handler<Render3DEvent>(alwaysListening = true) { event ->
             if (!render || renderBoxes.isEmpty()) return@handler
 
             val time = System.currentTimeMillis()
@@ -174,8 +173,7 @@ object SelfTrap : Module("Self Trap", Category.COMBAT) {
                     )
                 }
 
-                Render3DScheduler.addFilledBox(renderBox, side)
-                Render3DScheduler.addOutlineBox(renderBox, line)
+                event.renderer.box(renderBox, side, line)
             }
         }
 

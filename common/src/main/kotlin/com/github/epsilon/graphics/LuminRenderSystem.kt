@@ -1,6 +1,7 @@
 package com.github.epsilon.graphics
 
 import com.github.epsilon.assets.resources.ResourceLocationUtils
+import com.github.epsilon.graphics.render3d.MeshUniforms
 import com.github.epsilon.graphics.shaders.FXAAShader
 import com.github.epsilon.graphics.shaders.MotionBlurShader
 import com.github.epsilon.graphics.shaders.OverlayAntiAlias
@@ -65,6 +66,7 @@ object LuminRenderSystem {
         FXAAShader.close()
         MotionBlurShader.close()
         OverlayAntiAlias.close()
+        MeshUniforms.close()
         ShaderUniforms.closeAll()
         RenderTargetManager.destroyAll()
         RendererManager.destroyAll()

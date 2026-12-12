@@ -1,17 +1,16 @@
 package com.github.epsilon.kernel.render.effect
 
 import com.github.epsilon.assets.resources.TextureStorage
-import com.github.epsilon.graphics.immediate.LuminImmediateRenderer
+import com.github.epsilon.graphics.render3d.MeshBuilder
+import com.github.epsilon.graphics.render3d.MeshRenderer
+import com.github.epsilon.graphics.render3d.Render3DPipelines
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.render.ColorUtils
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import com.mojang.renderpearl.api.pipeline.*
 import net.minecraft.client.Camera
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.LivingEntity
-import org.joml.Matrix4f
 import java.awt.Color
 import kotlin.math.cos
 import kotlin.math.sin
@@ -23,38 +22,8 @@ object FireflyESP {
         Rainbow
     }
 
-    private val TARGET_ICON_NO_DEPTH_PIPELINE = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation("pipeline/epsilon_firefly_no_depth")
-        .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))
-        .withDepthStencilState(DepthStencilState(CompareOp.ALWAYS_PASS, false))
-        .withCull(false)
-        .build()
+    private val mesh: MeshBuilder by lazy { MeshBuilder(Render3DPipelines.WORLD_TEXTURED_ADDITIVE) }
 
-    private val TARGET_ICON_PIPELINE = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation("pipeline/epsilon_firefly")
-        .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))
-        .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-        .withCull(false)
-        .build()
-
-    /**
-     * 在目标周围渲染萤火轨迹 ESP。
-     *
-     * @param stack             渲染姿态栈
-     * @param target            目标实体
-     * @param espLength         轨迹长度
-     * @param factor            轨迹采样因子
-     * @param shaking           轨迹抖动幅度
-     * @param amplitude         轨迹振幅
-     * @param color             主颜色
-     * @param colorMode         颜色模式
-     * @param secondColor       第二种颜色
-     * @param colorMix          双色混合比例
-     * @param colorSpeed        颜色动画速度
-     * @param rainbowSpeed      彩虹颜色变化速度
-     * @param rainbowSaturation 彩虹颜色饱和度
-     * @param rainbowBrightness 彩虹颜色亮度
-     */
     fun render(
         stack: PoseStack,
         target: LivingEntity,
@@ -82,8 +51,12 @@ object FireflyESP {
             val tPosZ = Mth.lerp(tickDelta.toDouble(), target.zOld, target.z) - camera.position().z
             val iAge = (target.tickCount - 1).toFloat() + tickDelta
 
-            val pipeline = if (canSee) TARGET_ICON_PIPELINE else TARGET_ICON_NO_DEPTH_PIPELINE
-            val renderer = LuminImmediateRenderer.beginPosTexColorQuads(pipeline, TextureStorage.FIREFLY)
+            val pipeline = if (canSee) {
+                Render3DPipelines.WORLD_TEXTURED_ADDITIVE_DEPTH
+            } else {
+                Render3DPipelines.WORLD_TEXTURED_ADDITIVE
+            }
+            mesh.begin(worldSpace = false)
 
             for (j in 0 until 3) {
                 for (i in 0..espLength) {
@@ -102,9 +75,8 @@ object FireflyESP {
                     stack.rotateDegrees(Axis.YP, -camera.yRot())
                     stack.rotateDegrees(Axis.XP, camera.xRot())
 
-                    val matrix: Matrix4f = stack.last().pose()
-
-                    val scale = maxOf(0.24f * (offset), 0.2f)
+                    val matrix = stack.last().pose()
+                    val scale = maxOf(0.24f * offset, 0.2f)
 
                     val renderColor = resolveColor(
                         iAge,
@@ -121,16 +93,23 @@ object FireflyESP {
                         rainbowBrightness.toFloat()
                     ).rgb
 
-                    renderer.vertex(matrix, -scale, scale, 0f, 0f, 1f, renderColor)
-                    renderer.vertex(matrix, scale, scale, 0f, 1f, 1f, renderColor)
-                    renderer.vertex(matrix, scale, -scale, 0f, 1f, 0f, renderColor)
-                    renderer.vertex(matrix, -scale, -scale, 0f, 0f, 0f, renderColor)
+                    mesh.ensureQuadCapacity()
+                    mesh.quad(
+                        mesh.vec3(matrix, -scale, scale, 0f).vec2(0f, 1f).color(renderColor).next(),
+                        mesh.vec3(matrix, scale, scale, 0f).vec2(1f, 1f).color(renderColor).next(),
+                        mesh.vec3(matrix, scale, -scale, 0f).vec2(1f, 0f).color(renderColor).next(),
+                        mesh.vec3(matrix, -scale, -scale, 0f).vec2(0f, 0f).color(renderColor).next(),
+                    )
 
                     stack.popPose()
                 }
             }
 
-            renderer.end()
+            MeshRenderer.begin()
+                .pipeline(pipeline)
+                .mesh(mesh)
+                .texture("u_Texture", TextureStorage.FIREFLY)
+                .end()
         }
     }
 

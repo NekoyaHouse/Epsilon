@@ -6,7 +6,6 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.MoveEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
 import com.github.epsilon.kernel.gameplay.world.hole.Hole
 import com.github.epsilon.kernel.gameplay.world.hole.HoleType
 import com.github.epsilon.kernel.gameplay.world.hole.Holes.getHole
@@ -169,17 +168,16 @@ object HoleSnap : Module("Hole Snap", Category.MOVEMENT) {
             event.cancel()
         }
 
-        safeEventHandler<Render3DEvent> {
+        safeEventHandler<Render3DEvent> { event ->
             if (!render || targetHole == null) return@safeEventHandler
 
             val hole = targetHole ?: return@safeEventHandler
             val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
             val playerPos = player.getPosition(partialTick)
             val topEdge = getTopEdge(hole, playerPos)
-            val width = lineWidth.toFloat()
 
-            Render3DScheduler.addLine(playerPos, topEdge, color, width)
-            Render3DScheduler.addLine(topEdge, hole.middle, color, width)
+            event.renderer.line(playerPos, topEdge, color)
+            event.renderer.line(topEdge, hole.middle, color)
         }
     }
 

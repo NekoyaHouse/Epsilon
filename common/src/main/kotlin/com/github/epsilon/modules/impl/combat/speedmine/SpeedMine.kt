@@ -4,7 +4,7 @@ import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
-import com.github.epsilon.graphics.schedulers.render3d.Render3DScheduler
+import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
@@ -211,10 +211,10 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
                 else -> Unit
             }
         }
-        safeEventHandler<Render3DEvent> {
+        safeEventHandler<Render3DEvent> { event ->
             if (mode == Mode.Packet && render) {
-                primary?.let { draw(it) }
-                secondary?.takeIf { it.pos != primary?.pos && !it.broken }?.let { draw(it) }
+                primary?.let { draw(event.renderer, it) }
+                secondary?.takeIf { it.pos != primary?.pos && !it.broken }?.let { draw(event.renderer, it) }
             }
         }
     }
@@ -548,7 +548,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
         }
     }
 
-    private fun NonNullContext.draw(target: Target) {
+    private fun NonNullContext.draw(renderer: Renderer3D, target: Target) {
         val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
         val progress = easing.function.apply(
             (target.previousProgress + (target.progress - target.previousProgress) * partialTick).coerceIn(
@@ -565,7 +565,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
             (from.blue + (to.blue - from.blue) * progress).toInt(),
             (from.alpha + (to.alpha - from.alpha) * progress).toInt()
         )
-        if (boxMode != BoxMode.Outline) Render3DScheduler.addFilledBox(box, mix(startSide, endSide))
-        if (boxMode != BoxMode.Fill) Render3DScheduler.addOutlineBox(box, mix(startLine, endLine))
+        if (boxMode != BoxMode.Outline) renderer.boxSides(box, mix(startSide, endSide))
+        if (boxMode != BoxMode.Fill) renderer.boxLines(box, mix(startLine, endLine))
     }
 }

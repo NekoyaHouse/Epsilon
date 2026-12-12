@@ -1,19 +1,14 @@
 package com.github.epsilon.modules.impl.render
 
-import com.github.epsilon.assets.resources.ResourceLocationUtils
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.graphics.immediate.LuminImmediateRenderer
+import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import com.mojang.renderpearl.api.pipeline.*
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.player.Player
-import org.joml.Matrix4f
 import java.awt.Color
 import kotlin.math.PI
 
@@ -27,7 +22,7 @@ object Hat : Module("Hat", Category.RENDER) {
                 computeChineseHatPoints(lastPoints, lastSize)
             }
 
-            drawHat(event.poseStack, player)
+            drawHat(event.poseStack, event.depthRenderer, player)
         }
     }
 
@@ -49,23 +44,6 @@ object Hat : Module("Hat", Category.RENDER) {
     private var lastPoints = 0
     private var lastSize = 0.0
 
-    private val HAT_CONE_PIPELINE: RenderPipeline =
-        RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(ResourceLocationUtils.getIdentifier("pipeline/hat_cone"))
-            .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-            .withCull(false)
-            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-            .withPrimitiveTopology(PrimitiveTopology.TRIANGLE_FAN)
-            .build()
-
-    private val HAT_OUTLINE_PIPELINE: RenderPipeline =
-        RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
-            .withLocation(ResourceLocationUtils.getIdentifier("pipeline/hat_outline"))
-            .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-            .withCull(false)
-            .build()
-
     private fun computeChineseHatPoints(points: Int, radius: Double) {
         for (i in 0..points) {
             val circleX = radius * StrictMath.cos(i * PI * 2 / points)
@@ -75,7 +53,7 @@ object Hat : Module("Hat", Category.RENDER) {
         }
     }
 
-    fun drawHat(stack: PoseStack, player: Player) {
+    fun drawHat(stack: PoseStack, renderer: Renderer3D, player: Player) {
         if (player === mc.player && mc.options.cameraType.isFirstPerson && onlyThirdPerson) {
             return
         }
@@ -95,13 +73,12 @@ object Hat : Module("Hat", Category.RENDER) {
 
         val camera = mc.gameRenderer.mainCamera().position()
         val tickDelta = mc.deltaTracker.getGameTimeDeltaPartialTick(false)
-        val x = Mth.lerp(tickDelta.toDouble(), player.xOld, player.x) - camera.x
-        val y = Mth.lerp(tickDelta.toDouble(), player.yOld, player.y) - camera.y
-        val z = Mth.lerp(tickDelta.toDouble(), player.zOld, player.z) - camera.z
+        val x = Mth.lerp(tickDelta.toDouble(), player.xOld, player.x)
+        val y = Mth.lerp(tickDelta.toDouble(), player.yOld, player.y)
+        val z = Mth.lerp(tickDelta.toDouble(), player.zOld, player.z)
 
         stack.pushPose()
-
-        stack.translate(x, y + 1.9, z)
+        stack.translate(x - camera.x, y - camera.y + 1.9, z - camera.z)
 
         if (player.isCrouching) {
             stack.translate(0.0, -0.2, 0.0)
@@ -114,64 +91,34 @@ object Hat : Module("Hat", Category.RENDER) {
         stack.rotateDegrees(Axis.XP, pitch / 3.0f)
         stack.translate(0.0, 0.0, pitch / 270.0)
 
-        val matrix: Matrix4f = stack.last().pose()
-        val entry: PoseStack.Pose = stack.last()
+        val matrix = stack.last().pose()
 
-        val lineWidth = 2.0f
-        val outlineBuffer = LuminImmediateRenderer.beginLines(HAT_OUTLINE_PIPELINE)
-
+        val lineMesh = renderer.lines
+        lineMesh.ensureCapacity(pointCount, pointCount * 2)
+        val ringLineIndices = IntArray(pointCount)
         for (i in 0 until pointCount) {
-            val next = (i + 1) % pointCount
-
-            val p1 = this.positions[i]
-            val p2 = this.positions[next]
-
-            val dx = (p2[0] - p1[0]).toFloat()
-            val dz = (p2[1] - p1[1]).toFloat()
-            val len = Mth.sqrt(dx * dx + dz * dz)
-            val nx = if (len == 0.0f) 1.0f else dx / len
-            val nz = if (len == 0.0f) 0.0f else dz / len
-
-            val c1 = colors[i]!!
-            val c2 = colors[next]!!
-
-            outlineBuffer.vertex(
-                matrix,
-                entry,
-                p1[0].toFloat(),
-                0.0f,
-                p1[1].toFloat(),
-                withAlpha(c1, 255).rgb,
-                nx,
-                0.0f,
-                nz,
-                lineWidth
-            )
-            outlineBuffer.vertex(
-                matrix,
-                entry,
-                p2[0].toFloat(),
-                0.0f,
-                p2[1].toFloat(),
-                withAlpha(c2, 255).rgb,
-                nx,
-                0.0f,
-                nz,
-                lineWidth
-            )
+            val pos = this.positions[i]
+            val c = withAlpha(colors[i]!!, 255).rgb
+            ringLineIndices[i] = lineMesh.vec3(matrix, pos[0].toFloat(), 0.0f, pos[1].toFloat()).color(c).next()
         }
-        outlineBuffer.end()
-
-        val coneBuffer = LuminImmediateRenderer.beginPosColorTriangleFan(HAT_CONE_PIPELINE)
-
-        coneBuffer.vertex(matrix, 0.0f, (radius / 2).toFloat(), 0.0f, Color(255, 255, 255, 128).rgb)
-
-        for (i in 0..pointCount) {
-            val pos = this.positions[i % pointCount]
-            val clr = colors[i % colors.size]!!
-            coneBuffer.vertex(matrix, pos[0].toFloat(), 0.0f, pos[1].toFloat(), withAlpha(clr, 128).rgb)
+        for (i in 0 until pointCount) {
+            lineMesh.line(ringLineIndices[i], ringLineIndices[(i + 1) % pointCount])
         }
-        coneBuffer.end()
+
+        val triMesh = renderer.triangles
+        triMesh.ensureCapacity(pointCount + 1, pointCount * 3)
+        val apex = triMesh.vec3(matrix, 0.0f, (radius / 2.0).toFloat(), 0.0f)
+            .color(Color(255, 255, 255, 128).rgb)
+            .next()
+        val ringTriIndices = IntArray(pointCount)
+        for (i in 0 until pointCount) {
+            val pos = this.positions[i]
+            val c = withAlpha(colors[i % colors.size]!!, 128).rgb
+            ringTriIndices[i] = triMesh.vec3(matrix, pos[0].toFloat(), 0.0f, pos[1].toFloat()).color(c).next()
+        }
+        for (i in 0 until pointCount) {
+            triMesh.triangle(apex, ringTriIndices[i], ringTriIndices[(i + 1) % pointCount])
+        }
 
         stack.popPose()
     }
