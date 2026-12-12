@@ -2429,6 +2429,11 @@
         "pause while eating": "Pause While Eating",
         "pause on death": "Pause On Death"
       },
+      "crystal obi assist": {
+        "_value": "Crystal Obi Assist",
+        "advanced": "Advanced",
+        "crystal box keep ms": "Crystal Box Keep MS",
+        "trigger key": "Trigger Key"
       }
     },
     "elements": {

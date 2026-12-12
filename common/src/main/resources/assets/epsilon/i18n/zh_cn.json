@@ -2429,6 +2429,11 @@
         "pause while eating": "进食时暂停",
         "pause on death": "目标死亡暂停"
       },
+      "crystal obi assist": {
+        "_value": "黑曜石水晶宏",
+        "advanced": "防误触保护",
+        "crystal box keep ms": "水晶碰撞箱保留 (ms)",
+        "trigger key": "触发按键"
       }
     },
     "elements": {
