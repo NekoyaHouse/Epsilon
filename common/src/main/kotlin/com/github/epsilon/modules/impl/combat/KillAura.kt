@@ -7,6 +7,7 @@ import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
+import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -198,6 +199,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 if (pauseOnEat && PlayerUtils.isEating() || NoSlowdown.isWorking()) return@safeEventHandler
 
                 val entity = getAttackEntity() ?: return@safeEventHandler
+                if (!canHit(entity)) return@safeEventHandler
                 gameMode.attack(player, entity)
                 SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
 
@@ -284,7 +286,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 rotation,
                 rotationSpeed.toDouble(),
                 { rot ->
-                    val hit = RaycastUtils.raycast(rot, 3.0)
+                    val hit = RaycastUtils.raycast(rot, aimRange)
                     hit is EntityHitResult && hit.entity === currentTarget
                 },
                 rotationPriority,
@@ -351,19 +353,35 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         }
     }
 
-    private fun NonNullContext.getAttackEntity(): Entity? {
-        if (throughWalls) {
-            val currentTarget = target ?: return null
-            if (!currentTarget.isAlive || currentTarget.isDeadOrDying) return null
-            return if (RotationUtils.getEyeDistanceToEntity(currentTarget) <= aimRange) currentTarget else null
+    private fun getAttackEntity(): LivingEntity? {
+        val currentTarget = target ?: return null
+        val entity = if (throughWalls) {
+            currentTarget
+        } else {
+            val hit = RotationManager.getHitResult() as? EntityHitResult ?: return null
+            val aimed = hit.entity as? LivingEntity ?: return null
+            if (rotate && aimed !== currentTarget) return null
+            if (!rotate && aimed !in targets) return null
+            aimed
+        }
+        return entity.takeIf { it.isAlive && !it.isDeadOrDying }
+    }
+
+    private fun NonNullContext.canHit(entity: LivingEntity): Boolean {
+        val eye = player.eyePosition
+        val box = entity.boundingBox
+        val range = player.getAttackRangeWith(player.mainHandItem)
+        val reach = minOf(aimRange, range.effectiveMaxRange(player).toDouble())
+        if (box.contains(eye)) return range.isInRange(player, eye)
+
+        fun hits(rotation: Rotation): Boolean {
+            val direction = Entity.calculateViewVector(rotation.pitch, rotation.yaw)
+            val hit = box.clip(eye, eye.add(direction.scale(reach))).orElse(null) ?: return false
+            return range.isInRange(player, hit) && (throughWalls || RaycastUtils.canSeePointFrom(eye, hit))
         }
 
-        val hitResult = RotationManager.getHitResult() as? EntityHitResult ?: return null
-        val entity = hitResult.entity
-        if (!entity.isAlive) return null
-        if (!rotate && entity !in targets) return null
-
-        return entity
+        // PlayerTickEvent.Pre runs before this tick's rotation is sent.
+        return hits(RotationManager.getLastRotation()) && hits(RotationManager.getRotation())
     }
 
     private fun resetState() {
