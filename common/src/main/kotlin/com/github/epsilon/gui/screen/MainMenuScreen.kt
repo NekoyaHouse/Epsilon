@@ -478,14 +478,15 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val now = Util.getMillis()
         val width = LuminRenderSystem.getScaledWidthInt()
         val height = LuminRenderSystem.getScaledHeightInt()
-        val scale = resolutionScale(width, height)
-        val layoutWidth = (MENU_REFERENCE_WIDTH * scale).roundToInt()
-        val layoutHeight = (MENU_REFERENCE_HEIGHT * scale).roundToInt()
-        val layoutX = (width - layoutWidth).toFloat()
-        val layoutY = (height - layoutHeight).toFloat()
-        val layoutMouseX = mouseX - layoutX
-        val layoutMouseY = mouseY - layoutY
-        val menuCenterCorrectionX = (width - layoutWidth) * 0.2f
+        val scaleX = width / MENU_REFERENCE_WIDTH
+        val scaleY = height / MENU_REFERENCE_HEIGHT
+        val scale = minOf(scaleX, scaleY)
+        val layoutWidth = width
+        val layoutHeight = height
+        val layoutX = 0.0f
+        val layoutY = 0.0f
+        val layoutMouseX = mouseX.toFloat()
+        val layoutMouseY = mouseY.toFloat()
         val introElapsed = maxOf(0L, now - introStartMs)
         val titleProgress = Easing.EASE_OUT_CUBIC.function.apply(
             ((introElapsed - COLUMBINA_TITLE_DELAY_MS) / COLUMBINA_TITLE_DURATION_MS.toFloat()).coerceIn(0.0f, 1.0f)
@@ -504,32 +505,33 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val titleVisibility = titleProgress * menuVisibility
         val subtitleVisibility = subtitleProgress * menuVisibility
 
-        val rightMargin = maxOf(46.5f * scale, layoutWidth * 0.055f)
-        val menuWidth = (layoutWidth * 0.25f).coerceIn(294.5f * scale, 418.5f * scale)
-        val restingMenuX = layoutWidth - rightMargin - menuWidth - menuCenterCorrectionX
-        val menuX = restingMenuX + exit * 34.1f * scale
+        val rightMargin = maxOf(46.5f * scaleX, layoutWidth * 0.055f)
+        val menuWidth = (layoutWidth * 0.25f).coerceIn(294.5f * scaleX, 418.5f * scaleX)
+        val restingMenuX = layoutWidth - rightMargin - menuWidth
+        val menuX = restingMenuX + exit * 34.1f * scaleX
         val titleCenterX = restingMenuX + menuWidth * 0.53f
         val titleBlurBase = 8.6025f * scale
         val titleFontSize = 89.3f * scale
         val metrics = scene.scheduler().textMetrics()
         val titleWidth = metrics.getWidth(clientName, titleFontSize, StaticFontLoader.CINZEL_DECORATIVE)
         val titleHeight = metrics.getHeight(titleFontSize, StaticFontLoader.CINZEL_DECORATIVE)
-        val titleX = titleCenterX - titleWidth * 0.5f + (1.0f - titleProgress) * 18.6f * scale + exit * 27.9f * scale
-        val titleBaseY = maxOf(37.2f * scale, layoutHeight * 0.095f)
-        val titleY = titleBaseY + (1.0f - titleProgress) * 4.65f * scale
+        val referenceTitleHeight = metrics.getHeight(89.3f * scaleY, StaticFontLoader.CINZEL_DECORATIVE)
+        val titleX = titleCenterX - titleWidth * 0.5f + (1.0f - titleProgress) * 18.6f * scaleX + exit * 27.9f * scaleX
+        val titleBaseY = maxOf(37.2f * scaleY, layoutHeight * 0.095f) + (referenceTitleHeight - titleHeight) * 0.5f
+        val titleY = titleBaseY + (1.0f - titleProgress) * 4.65f * scaleY
         val subtitleBlurBase = 1.705f * scale
         val subtitleFontSize = 18.1f * scale
         val subtitle = "COLUMBINA / " + Constants.VERSION
         val subtitleWidth = metrics.getWidth(subtitle, subtitleFontSize)
         val subtitleX =
-            titleCenterX - subtitleWidth * 0.5f + (1.0f - subtitleProgress) * 18.6f * scale + exit * 27.9f * scale
+            titleCenterX - subtitleWidth * 0.5f + (1.0f - subtitleProgress) * 18.6f * scaleX + exit * 27.9f * scaleX
         val subtitleBaseY = titleBaseY + titleHeight - 6.2f * scale
-        val subtitleY = subtitleBaseY + (1.0f - subtitleProgress) * 4.65f * scale
+        val subtitleY = subtitleBaseY + (1.0f - subtitleProgress) * 4.65f * scaleY
         val menuTop = maxOf(layoutHeight * 0.315f, subtitleBaseY + 52.7f * scale)
-        val footerReserve = 52.7f * scale
+        val footerReserve = 52.7f * scaleY
         val availableRows = maxOf(1.0f, layoutHeight - menuTop - footerReserve)
-        val rowStride = minOf(80.6f * scale, availableRows / entries.size)
-        val rowHeight = minOf(58.9f * scale, rowStride * 0.78f)
+        val rowStride = minOf(80.6f * scaleY, availableRows / entries.size)
+        val rowHeight = minOf(58.9f * scaleY, rowStride * 0.78f)
 
         scene.beginFrame()
         val tree =
@@ -604,10 +606,10 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                         )
                         val itemVisibility = itemProgress * menuVisibility
                         val rowY =
-                            menuTop + index * rowStride + (1.0f - itemProgress) * COLUMBINA_ITEM_ENTER_RISE * scale
+                            menuTop + index * rowStride + (1.0f - itemProgress) * COLUMBINA_ITEM_ENTER_RISE * scaleY
                         val offsets = floatArrayOf(-31.0f, 57.35f, 90.0f, 80.0f, 48.0f, -15.0f)
-                        val rowX = menuX + menuWidth * 0.20f + offsets[index] * scale +
-                                (1.0f - itemProgress) * COLUMBINA_ITEM_ENTER_OFFSET * scale
+                        val rowX = menuX + menuWidth * 0.20f + offsets[index] * scaleX +
+                                (1.0f - itemProgress) * COLUMBINA_ITEM_ENTER_OFFSET * scaleX
                         if (itemProgress <= 0.001f || menuVisibility <= 0.001f) {
                             entry.setBounds(0.0f, 0.0f, 0.0f, 0.0f)
                         } else {
@@ -710,17 +712,17 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                         }
                     }
 
-                    val footerY = layoutHeight - maxOf(27.9f * scale, layoutHeight * 0.045f)
+                    val footerY = layoutHeight - maxOf(27.9f * scaleY, layoutHeight * 0.045f)
                     val user = this.minecraft.user.name
                     content.layer(MenuZ.Glow) { layer ->
                         val userFontSize = 16.4f * scale
                         val userWidth = metrics.getWidth(user, userFontSize)
-                        val userX = layoutWidth - rightMargin - userWidth + 50.0f * scale - menuCenterCorrectionX
+                        val userX = layoutWidth - rightMargin - userWidth + 50.0f * scaleX
                         layer.blurredText(
-                            user, userX, footerY - 6.2f * scale, userFontSize, 3.1f * scale, 2,
+                            user, userX, footerY - 6.2f * scaleY, userFontSize, 3.1f * scale, 2,
                             applyAlpha(secondary, 0.42f)
                         )
-                        layer.text(user, userX, footerY - 6.2f * scale, userFontSize, secondary)
+                        layer.text(user, userX, footerY - 6.2f * scaleY, userFontSize, secondary)
                     }
                 }
             }
