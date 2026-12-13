@@ -1,10 +1,5 @@
 package com.github.epsilon.graphics.text
 
-/**
- * Material Symbols 图标码位表。
- *
- * 由 Java 版 IconChars 迁移而来，保持 IconChars.NAME 的 Java 可见签名（const val 会编译为静态字段）。
- */
 object IconChars {
 
     const val _10K = "\ue951"
@@ -1898,6 +1893,7 @@ object IconChars {
     const val MIC_NONE = "\ue31d"
     const val MIC_OFF = "\ue02b"
     const val MICROBIOLOGY = "\ue10c"
+    const val MICROSOFT = "\uf8fc"
     const val MICROWAVE = "\uf204"
     const val MICROWAVE_GEN = "\ue847"
     const val MILITARY_TECH = "\uea3f"

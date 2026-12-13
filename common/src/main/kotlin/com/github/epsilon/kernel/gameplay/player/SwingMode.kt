@@ -43,7 +43,7 @@ enum class SwingMode {
 
     companion object {
 
-        fun of(client: Boolean): SwingMode = if (client) Both else Packet
+        fun of(swing: Boolean): SwingMode = if (swing) Both else Packet
 
     }
 

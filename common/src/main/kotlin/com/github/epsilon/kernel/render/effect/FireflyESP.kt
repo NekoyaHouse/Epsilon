@@ -4,6 +4,7 @@ import com.github.epsilon.assets.resources.TextureStorage
 import com.github.epsilon.graphics.render3d.MeshBuilder
 import com.github.epsilon.graphics.render3d.MeshRenderer
 import com.github.epsilon.graphics.render3d.Render3DPipelines
+import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.ColorUtils
 import com.mojang.blaze3d.vertex.PoseStack
@@ -13,7 +14,6 @@ import net.minecraft.world.entity.LivingEntity
 import java.awt.Color
 import kotlin.math.cos
 import kotlin.math.sin
-import com.github.epsilon.kernel.MinecraftWrapper.mc
 
 object FireflyESP {
 
@@ -42,75 +42,75 @@ object FireflyESP {
         rainbowSaturation: Double,
         rainbowBrightness: Double
     ) {
-            val canSee = nn.player.hasLineOfSight(target)
+        val canSee = nn.player.hasLineOfSight(target)
 
-            val camera = mc.gameRenderer.mainCamera()
-            val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
+        val camera = mc.gameRenderer.mainCamera()
+        val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
 
-            val tPosX = Mth.lerp(partialTick.toDouble(), target.xOld, target.x) - camera.position().x
-            val tPosY = Mth.lerp(partialTick.toDouble(), target.yOld, target.y) - camera.position().y
-            val tPosZ = Mth.lerp(partialTick.toDouble(), target.zOld, target.z) - camera.position().z
-            val iAge = (target.tickCount - 1).toFloat() + partialTick
+        val tPosX = Mth.lerp(partialTick.toDouble(), target.xOld, target.x) - camera.position().x
+        val tPosY = Mth.lerp(partialTick.toDouble(), target.yOld, target.y) - camera.position().y
+        val tPosZ = Mth.lerp(partialTick.toDouble(), target.zOld, target.z) - camera.position().z
+        val iAge = (target.tickCount - 1).toFloat() + partialTick
 
-            val pipeline = if (canSee) {
-                Render3DPipelines.WORLD_TEXTURED_ADDITIVE_DEPTH
-            } else {
-                Render3DPipelines.WORLD_TEXTURED_ADDITIVE
+        val pipeline = if (canSee) {
+            Render3DPipelines.WORLD_TEXTURED_ADDITIVE_DEPTH
+        } else {
+            Render3DPipelines.WORLD_TEXTURED_ADDITIVE
+        }
+
+        mesh.begin(worldSpace = false)
+
+        for (j in 0 until 3) {
+            for (i in 0..espLength) {
+                val radians =
+                    Math.toRadians((((i.toFloat() / 1.5f + iAge) * factor + (j * 120)) % (factor * 360)).toDouble())
+                val sinQuad = sin(Math.toRadians((iAge * 2.5f + i * (j + 1)).toDouble()) * amplitude) / shaking
+
+                val offset = i.toFloat() / espLength.toFloat()
+
+                stack.pushPose()
+                stack.translate(
+                    tPosX + cos(radians) * target.bbWidth,
+                    tPosY + target.bbHeight * 0.5 + sinQuad,
+                    tPosZ + sin(radians) * target.bbWidth
+                )
+                stack.rotateDegrees(Axis.YP, -camera.yRot())
+                stack.rotateDegrees(Axis.XP, camera.xRot())
+
+                val matrix = stack.last().pose()
+                val scale = maxOf(0.24f * offset, 0.2f)
+
+                val renderColor = resolveColor(
+                    iAge,
+                    i,
+                    j,
+                    espLength,
+                    colorMode,
+                    color,
+                    secondColor,
+                    colorMix.toFloat(),
+                    colorSpeed.toFloat(),
+                    rainbowSpeed.toFloat(),
+                    rainbowSaturation.toFloat(),
+                    rainbowBrightness.toFloat()
+                ).rgb
+
+                mesh.quad(
+                    mesh.vec3(matrix, -scale, scale, 0f).vec2(0f, 1f).color(renderColor).next(),
+                    mesh.vec3(matrix, scale, scale, 0f).vec2(1f, 1f).color(renderColor).next(),
+                    mesh.vec3(matrix, scale, -scale, 0f).vec2(1f, 0f).color(renderColor).next(),
+                    mesh.vec3(matrix, -scale, -scale, 0f).vec2(0f, 0f).color(renderColor).next(),
+                )
+
+                stack.popPose()
             }
+        }
 
-            mesh.begin(worldSpace = false)
-
-            for (j in 0 until 3) {
-                for (i in 0..espLength) {
-                    val radians =
-                        Math.toRadians((((i.toFloat() / 1.5f + iAge) * factor + (j * 120)) % (factor * 360)).toDouble())
-                    val sinQuad = sin(Math.toRadians((iAge * 2.5f + i * (j + 1)).toDouble()) * amplitude) / shaking
-
-                    val offset = i.toFloat() / espLength.toFloat()
-
-                    stack.pushPose()
-                    stack.translate(
-                        tPosX + cos(radians) * target.bbWidth,
-                        tPosY + target.bbHeight * 0.5 + sinQuad,
-                        tPosZ + sin(radians) * target.bbWidth
-                    )
-                    stack.rotateDegrees(Axis.YP, -camera.yRot())
-                    stack.rotateDegrees(Axis.XP, camera.xRot())
-
-                    val matrix = stack.last().pose()
-                    val scale = maxOf(0.24f * offset, 0.2f)
-
-                    val renderColor = resolveColor(
-                        iAge,
-                        i,
-                        j,
-                        espLength,
-                        colorMode,
-                        color,
-                        secondColor,
-                        colorMix.toFloat(),
-                        colorSpeed.toFloat(),
-                        rainbowSpeed.toFloat(),
-                        rainbowSaturation.toFloat(),
-                        rainbowBrightness.toFloat()
-                    ).rgb
-
-                    mesh.quad(
-                        mesh.vec3(matrix, -scale, scale, 0f).vec2(0f, 1f).color(renderColor).next(),
-                        mesh.vec3(matrix, scale, scale, 0f).vec2(1f, 1f).color(renderColor).next(),
-                        mesh.vec3(matrix, scale, -scale, 0f).vec2(1f, 0f).color(renderColor).next(),
-                        mesh.vec3(matrix, -scale, -scale, 0f).vec2(0f, 0f).color(renderColor).next(),
-                    )
-
-                    stack.popPose()
-                }
-            }
-
-            MeshRenderer.begin()
-                .pipeline(pipeline)
-                .mesh(mesh)
-                .texture("u_Texture", TextureStorage.FIREFLY)
-                .end()
+        MeshRenderer.begin()
+            .pipeline(pipeline)
+            .mesh(mesh)
+            .texture("u_Texture", TextureStorage.FIREFLY)
+            .end()
     }
 
     private fun resolveColor(
