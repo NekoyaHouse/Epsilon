@@ -26,15 +26,11 @@ import java.awt.Color
 import java.util.function.Supplier
 import kotlin.math.*
 
-/**
- * 药水状态效果 HUD：展示当前玩家的激活状态效果，支持圆弧剩余时间进度环（Arc）、
- * 柔和外阴影（Shadow）与磨砂背景模糊（Blur）。
- */
-object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
+object Potion : HudModule("Potion", 12.0f, 120.0f, 96.0f, 22.0f) {
 
-    private enum class Style {
-        Card,
-        Compact,
+    private enum class LayoutMode {
+        Vertical,
+        Horizontal,
     }
 
     private enum class SortMode {
@@ -53,18 +49,16 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
         Custom,
     }
 
-    private val style by enumSetting("Style", Style.Card)
+    private val layoutMode by enumSetting("Layout", LayoutMode.Vertical)
     private val sortMode by enumSetting("Sort Mode", SortMode.Duration)
     private val scale by doubleSetting("Scale", 1.0, 0.5..2.0, 0.05)
-    private val cornerRadius by doubleSetting("Corner Radius", 7.0, 0.0..18.0, 0.5)
-    private val cardGap by doubleSetting("Gap", 4.0, 0.0..12.0, 0.5)
-    private val maxPerRow by intSetting("Max Per Row", 6, 1..12, 1, { style == Style.Compact })
+    private val capsuleGap by doubleSetting("Gap", 4.0, 0.0..12.0, 0.5)
     private val showAmbient by boolSetting("Show Ambient", true)
     private val showLevel by boolSetting("Show Level", true)
     private val showDuration by boolSetting("Show Duration", true)
     private val lowTimeWarning by boolSetting("Low Time Warning", true)
     private val arcProgress by boolSetting("Duration Arc", true)
-    private val arcStroke by doubleSetting("Arc Width", 1.8, 0.8..4.0, 0.1, { arcProgress })
+    private val arcStroke by doubleSetting("Arc Width", 1.6, 0.8..3.0, 0.1, { arcProgress })
     private val arcColorMode by enumSetting("Arc Color", ArcColorMode.Effect, { arcProgress })
     private val customArcColor by colorSetting(
         "Custom Arc Color",
@@ -74,7 +68,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
     )
     private val backgroundColor by colorSetting("Background Color", Color(16, 19, 24, 138))
     private val textColor by colorSetting("Text Color", Color(246, 248, 252, 242))
-    private val durationColor by colorSetting("Duration Color", Color(196, 206, 222, 210))
+    private val durationColor by colorSetting("Duration Color", Color(196, 206, 222, 210), true, { showDuration })
     private val textGlow by boolSetting("Text Glow", false)
     private val drawShadow by boolSetting("Drop Shadow", true)
     private val shadowBlur by doubleSetting("Shadow Blur", 10.0, 2.0..28.0, 1.0, { drawShadow })
@@ -95,25 +89,30 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
     private val backgroundBlur by boolSetting("Background Blur", true)
     private val blurStrength by intSetting("Blur Strength", 6, 1..16, 1, { backgroundBlur })
 
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextRenderer> = Suppliers.memoize { TextRenderer.create() }
 
     private val effectStates: LinkedHashMap<Holder<MobEffect>, EffectAnimState> = LinkedHashMap()
     private val trackedMaxDurations: HashMap<Holder<MobEffect>, Int> = HashMap()
     private var lastFrameTimeMs: Long = 0L
-    private var lastLayoutStyle: Style = Style.Card
+    private var lastLayoutMode: LayoutMode = LayoutMode.Vertical
 
-    /** 本帧布局快照：measure 阶段写入，drawUi 阶段只读。 */
-    private var frameItems: List<LayoutItem> = emptyList()
+    private var frameItems: List<CapsuleItem> = emptyList()
     private var frameBlurBatches: List<BlurBatch> = emptyList()
-    private var frameStyle: Style = Style.Card
     private var frameScale: Float = 1.0f
     private var frameSpinAngleDeg: Float = 0.0f
 
     init {
-        onEnable { resetState() }
-        onDisable { resetState() }
-        handler<GameLeftEvent> { resetState() }
+        onEnable {
+            resetState()
+        }
+
+        onDisable {
+            resetState()
+        }
+
+        handler<GameLeftEvent> {
+            resetState()
+        }
     }
 
     override fun measure(deltaTracker: DeltaTracker) {
@@ -126,13 +125,14 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
         lastFrameTimeMs = nowMs
 
         val scaled = scale.toFloat()
-        val currentStyle = style
-        if (lastLayoutStyle != currentStyle) {
-            lastLayoutStyle = currentStyle
+        val currentLayout = layoutMode
+        if (lastLayoutMode != currentLayout) {
+            lastLayoutMode = currentLayout
             for (state in effectStates.values) {
                 state.positionInitialized = false
             }
         }
+
         val textRenderer = textRendererSupplier.get()
         val partialTick = deltaTracker.getGameTimeDeltaPartialTick(false).coerceIn(0.0f, 1.0f)
 
@@ -143,21 +143,19 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
         if (visibleStates.isEmpty()) {
             frameItems = emptyList()
             frameBlurBatches = emptyList()
-            frameStyle = currentStyle
             frameScale = scaled
-            setBounds(minBoundsWidth(currentStyle, scaled), minBoundsHeight(currentStyle, scaled))
+            setBounds(CAPSULE_MIN_WIDTH * scaled, CAPSULE_HEIGHT * scaled)
             return
         }
 
         val sortedStates = sortStates(visibleStates)
         frameSpinAngleDeg = ((nowMs % 6000L) / 6000.0f) * 360.0f
-        frameStyle = currentStyle
         frameScale = scaled
 
-        if (currentStyle == Style.Card) {
-            measureCards(textRenderer, sortedStates, scaled, deltaSec)
+        if (currentLayout == LayoutMode.Vertical) {
+            measureVertical(textRenderer, sortedStates, scaled, deltaSec)
         } else {
-            measureCompact(textRenderer, sortedStates, scaled, deltaSec)
+            measureHorizontal(textRenderer, sortedStates, scaled, deltaSec)
         }
     }
 
@@ -175,7 +173,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
         if (drawShadow) {
             val blurRadius = shadowBlur.toFloat() * scaled
             for (item in items) {
-                val cardShadowColor = resolveCardShadowColor(item.accentColor, item.alpha)
+                val itemShadowColor = resolveCapsuleShadowColor(item.accentColor, item.alpha)
                 Shadow(
                     item.x,
                     item.y,
@@ -183,31 +181,24 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
                     item.height,
                     item.radius,
                     blurRadius,
-                    cardShadowColor
+                    itemShadowColor
                 )
             }
         }
 
-        if (frameStyle == Style.Card) {
-            for (item in items) {
-                drawCard(textRenderer, item, scaled)
-            }
-        } else {
-            for (item in items) {
-                drawCompactTile(textRenderer, item, scaled)
-            }
+        for (item in items) {
+            drawCapsule(textRenderer, item, scaled)
         }
     }
 
     private fun collectSnapshots(partialTick: Float): List<EffectSnapshot> {
         val player = mc.player
-        val level = mc.level
-        val tickrate = level?.tickRateManager()?.tickrate() ?: 20.0f
+        val tickRate = mc.level?.tickRateManager()?.tickrate() ?: 20.0f
         val liveEffects = player?.activeEffects?.filter { showAmbient || !it.isAmbient }.orEmpty()
 
         if (liveEffects.isEmpty()) {
             return if (mc.gui.screen() is HudEditorScreen) {
-                buildPreviewSnapshots(tickrate)
+                buildPreviewSnapshots(tickRate)
             } else {
                 emptyList()
             }
@@ -218,11 +209,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
             val holder = instance.effect
             val infinite = instance.isInfiniteDuration
             val rawTicks = instance.duration
-            val maxTicks = if (infinite) {
-                1
-            } else {
-                updateTrackedMaxDuration(holder, rawTicks)
-            }
+            val maxTicks = if (infinite) 1 else updateTrackedMaxDuration(holder, rawTicks)
             val smoothTicks = if (infinite) -1.0f else maxOf(0.0f, rawTicks - partialTick)
             val progress = if (infinite) 1.0f else (smoothTicks / maxOf(1.0f, maxTicks.toFloat())).coerceIn(0.0f, 1.0f)
 
@@ -230,12 +217,10 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
                 EffectSnapshot(
                     effect = holder,
                     displayName = formatEffectTitle(holder, instance.amplifier),
-                    levelTag = formatLevelTag(instance.amplifier),
-                    durationText = formatDurationText(rawTicks, infinite, tickrate),
+                    durationText = formatDurationText(rawTicks, infinite, tickRate),
                     durationTicks = rawTicks,
                     amplifier = instance.amplifier,
                     infinite = infinite,
-                    ambient = instance.isAmbient,
                     progress = progress,
                     accentColor = resolveEffectAccentColor(holder.value().color),
                     isPreview = false,
@@ -260,12 +245,10 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
             EffectSnapshot(
                 effect = spec.effect,
                 displayName = formatEffectTitle(spec.effect, spec.amplifier),
-                levelTag = formatLevelTag(spec.amplifier),
                 durationText = formatDurationText(spec.durationTicks, spec.infinite, tickrate),
                 durationTicks = spec.durationTicks,
                 amplifier = spec.amplifier,
                 infinite = spec.infinite,
-                ambient = false,
                 progress = progress,
                 accentColor = resolveEffectAccentColor(spec.effect.value().color),
                 isPreview = true,
@@ -305,7 +288,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
         val inEditor = mc.gui.screen() is HudEditorScreen
         val iterator = effectStates.entries.iterator()
         while (iterator.hasNext()) {
-            val (holder, state) = iterator.next()
+            val [holder, state] = iterator.next()
             if (activeSet.contains(holder)) continue
             if (state.snapshot.isPreview && !inEditor) {
                 iterator.remove()
@@ -339,51 +322,53 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
         }
     }
 
-    private fun measureCards(
+    private fun computeCapsuleWidth(textRenderer: TextRenderer, snapshot: EffectSnapshot, scaled: Float): Float {
+        val capsuleH = CAPSULE_HEIGHT * scaled
+        val fontSize = TEXT_FONT_SIZE * scaled
+        val textW = textRenderer.getWidth(snapshot.displayName, fontSize)
+        val textGap = TEXT_GAP * scaled
+        val padRight = PAD_RIGHT * scaled
+        val durationPart = if (showDuration) {
+            DURATION_GAP * scaled + textRenderer.getWidth(snapshot.durationText, DURATION_FONT_SIZE * scaled)
+        } else {
+            0.0f
+        }
+        return maxOf(CAPSULE_MIN_WIDTH * scaled, capsuleH + textGap + textW + durationPart + padRight)
+    }
+
+    private fun measureVertical(
         textRenderer: TextRenderer,
         states: List<EffectAnimState>,
         scaled: Float,
         deltaSec: Float,
     ) {
-        val nameFontSize = CARD_NAME_FONT_SIZE * scaled
-        val durationFontSize = CARD_DURATION_FONT_SIZE * scaled
-        val showDur = showDuration
-        val baseCardHeight = (if (showDur) CARD_HEIGHT else CARD_HEIGHT_NO_DURATION) * scaled
-        val ringDiameter = (if (showDur) CARD_RING_SIZE else CARD_RING_SIZE_NO_DURATION) * scaled
-        val padLeft = CARD_PAD_LEFT * scaled
-        val padRight = CARD_PAD_RIGHT * scaled
-        val iconTextGap = CARD_ICON_TEXT_GAP * scaled
-        val gap = cardGap.toFloat() * scaled
-        val minWidth = CARD_MIN_WIDTH * scaled
+        val capsuleH = CAPSULE_HEIGHT * scaled
+        val gap = capsuleGap.toFloat() * scaled
         val posBlend = 1.0f - exp(-deltaSec * POSITION_LERP_SPEED)
 
         val widths = FloatArray(states.size)
-        var maxCardWidth = minWidth
-        var totalHeight = 0.0f
+        var maxW = CAPSULE_MIN_WIDTH * scaled
+        var totalH = 0.0f
 
         for (i in states.indices) {
             val state = states[i]
-            val nameWidth = textRenderer.getWidth(state.snapshot.displayName, nameFontSize)
-            val durationWidth =
-                if (showDur) textRenderer.getWidth(state.snapshot.durationText, durationFontSize) else 0.0f
-            val cardWidth =
-                maxOf(minWidth, padLeft + ringDiameter + iconTextGap + maxOf(nameWidth, durationWidth) + padRight)
-            widths[i] = cardWidth
-            maxCardWidth = maxOf(maxCardWidth, cardWidth)
-            totalHeight += (baseCardHeight + gap) * state.visibility
+            val w = computeCapsuleWidth(textRenderer, state.snapshot, scaled)
+            widths[i] = w
+            maxW = maxOf(maxW, w)
+            totalH += (capsuleH + gap) * state.visibility
         }
         if (states.isNotEmpty()) {
-            totalHeight -= gap * states.last().visibility
+            totalH -= gap * states.last().visibility
         }
 
-        val boundsWidth = maxOf(minWidth, maxCardWidth)
-        val boundsHeight = maxOf(baseCardHeight, totalHeight)
-        setBounds(boundsWidth, boundsHeight)
+        val boundsW = maxOf(CAPSULE_MIN_WIDTH * scaled, maxW)
+        val boundsH = maxOf(capsuleH, totalH)
+        setBounds(boundsW, boundsH)
 
         val rightSide = x + width * 0.5f > LuminRenderSystem.getScaledWidth() * 0.5f
-
-        val layoutItems = ArrayList<LayoutItem>(states.size)
+        val items = ArrayList<CapsuleItem>(states.size)
         var cursorY = 0.0f
+
         for (i in states.indices) {
             val state = states[i]
             val anim = state.visibility
@@ -393,269 +378,148 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
                 state.posY = targetY
                 state.positionInitialized = true
             } else {
-                state.posY = if (abs(targetY - state.posY) > 0.1f) {
-                    Mth.lerp(posBlend, state.posY, targetY)
-                } else {
-                    targetY
-                }
-            }
-
-            val cardW = widths[i]
-            val animatedH = baseCardHeight * anim
-            val slide = SLIDE_OFFSET * scaled * (1.0f - anim)
-            val cardX = if (rightSide) boundsWidth - cardW + slide else -slide
-            val radius = minOf(cornerRadius.toFloat() * scaled, animatedH * 0.5f, cardW * 0.5f)
-
-            layoutItems.add(
-                LayoutItem(
-                    snapshot = state.snapshot,
-                    x = cardX,
-                    y = state.posY,
-                    width = cardW,
-                    height = animatedH,
-                    baseHeight = baseCardHeight,
-                    radius = radius,
-                    ringDiameter = ringDiameter,
-                    alpha = anim,
-                    progress = state.displayedProgress,
-                    accentColor = state.snapshot.accentColor,
-                )
-            )
-            cursorY += (baseCardHeight + gap) * anim
-        }
-
-        frameItems = layoutItems
-        frameBlurBatches = buildBlurBatches(layoutItems)
-    }
-
-    private fun measureCompact(
-        textRenderer: TextRenderer,
-        states: List<EffectAnimState>,
-        scaled: Float,
-        deltaSec: Float,
-    ) {
-        val showDur = showDuration
-        val durationFontSize = COMPACT_DURATION_FONT_SIZE * scaled
-        val durationHeight = if (showDur) textRenderer.getHeight(durationFontSize) else 0.0f
-        val tilePad = COMPACT_TILE_PAD * scaled
-        val ringDiameter = COMPACT_RING_SIZE * scaled
-        val tileW = COMPACT_TILE_WIDTH * scaled
-        val tileH = if (showDur) {
-            tilePad + ringDiameter + COMPACT_TEXT_GAP * scaled + durationHeight + tilePad
-        } else {
-            tileW
-        }
-        val gap = cardGap.toFloat() * scaled
-        val columns = maxOf(1, maxPerRow)
-        val count = states.size
-        val usedColumns = minOf(columns, count)
-        val rows = (count + columns - 1) / columns
-
-        val boundsWidth = maxOf(tileW, usedColumns * tileW + maxOf(0, usedColumns - 1) * gap)
-        val boundsHeight = maxOf(tileH, rows * tileH + maxOf(0, rows - 1) * gap)
-        setBounds(boundsWidth, boundsHeight)
-
-        val rightSide = x + width * 0.5f > LuminRenderSystem.getScaledWidth() * 0.5f
-
-        val posBlend = 1.0f - exp(-deltaSec * POSITION_LERP_SPEED)
-        val layoutItems = ArrayList<LayoutItem>(count)
-
-        for (i in states.indices) {
-            val state = states[i]
-            val anim = state.visibility
-            val row = i / columns
-            val col = i % columns
-            val itemsInRow = minOf(columns, count - row * columns)
-            val rowWidth = itemsInRow * tileW + maxOf(0, itemsInRow - 1) * gap
-            val rowStartX = if (rightSide) boundsWidth - rowWidth else 0.0f
-            val targetX = if (rightSide) {
-                rowStartX + (itemsInRow - 1 - col) * (tileW + gap)
-            } else {
-                rowStartX + col * (tileW + gap)
-            }
-            val targetY = row * (tileH + gap)
-
-            if (!state.positionInitialized) {
-                state.posX = targetX
-                state.posY = targetY
-                state.positionInitialized = true
-            } else {
-                state.posX = if (abs(targetX - state.posX) > 0.1f) Mth.lerp(posBlend, state.posX, targetX) else targetX
                 state.posY = if (abs(targetY - state.posY) > 0.1f) Mth.lerp(posBlend, state.posY, targetY) else targetY
             }
 
-            val scaleAnim = Mth.lerp(anim, 0.78f, 1.0f)
-            val drawW = tileW * scaleAnim
-            val drawH = tileH * scaleAnim
-            val drawX = state.posX + (tileW - drawW) * 0.5f
-            val drawY = state.posY + (tileH - drawH) * 0.5f
-            val radius = minOf(cornerRadius.toFloat() * scaled * scaleAnim, drawW * 0.5f, drawH * 0.5f)
+            val baseW = widths[i]
+            val scaleAnim = Mth.lerp(anim, ENTER_SCALE, 1.0f)
+            val drawW = baseW * scaleAnim
+            val drawH = capsuleH * scaleAnim
+            val slide = SLIDE_OFFSET * scaled * (1.0f - anim)
+            val baseX = if (rightSide) boundsW - baseW + slide else -slide
+            val drawX = baseX + (baseW - drawW) * (if (rightSide) 1.0f else 0.0f)
+            val drawY = state.posY + (capsuleH - drawH) * 0.5f
 
-            layoutItems.add(
-                LayoutItem(
+            items.add(
+                CapsuleItem(
                     snapshot = state.snapshot,
                     x = drawX,
                     y = drawY,
                     width = drawW,
                     height = drawH,
-                    baseHeight = tileH,
-                    radius = radius,
-                    ringDiameter = ringDiameter * scaleAnim,
+                    radius = drawH * 0.5f,
+                    scaleFactor = scaleAnim,
                     alpha = anim,
                     progress = state.displayedProgress,
                     accentColor = state.snapshot.accentColor,
                 )
             )
+            cursorY += (capsuleH + gap) * anim
         }
 
-        frameItems = layoutItems
-        frameBlurBatches = buildBlurBatches(layoutItems)
+        frameItems = items
+        frameBlurBatches = buildBlurBatches(items)
     }
 
-    private fun UiScope.drawCard(textRenderer: TextRenderer, item: LayoutItem, scaled: Float) {
-        val alpha = item.alpha
-        val lowUrgency = computeLowTimeUrgency(item.snapshot)
-        val activeAccent = applyWarningTint(resolveArcBaseColor(item.accentColor), lowUrgency)
-        val surfaceBg = withAlpha(backgroundColor, alpha)
-        val rimColor = withAlpha(ColorUtils.interpolateColor(Color.WHITE, activeAccent, 0.45f), 0.18f * alpha)
-
-        RoundRect(item.x, item.y, item.width, item.height, item.radius, surfaceBg)
-        Outline(item.x, item.y, item.width, item.height, item.radius, maxOf(0.55f, 0.75f * scaled), rimColor)
-
-        ClipIf(alpha < 0.99f, item.x, item.y, item.width, item.height) {
-            val padLeft = CARD_PAD_LEFT * scaled
-            val iconTextGap = CARD_ICON_TEXT_GAP * scaled
-            val ringCenterX = item.x + padLeft + item.ringDiameter * 0.5f
-            val ringCenterY = item.y + item.height * 0.5f
-
-            drawEffectRingAndIcon(item, ringCenterX, ringCenterY, item.ringDiameter, activeAccent, lowUrgency, scaled)
-
-            val textX = item.x + padLeft + item.ringDiameter + iconTextGap
-            val nameFontSize = CARD_NAME_FONT_SIZE * scaled
-            val nameHeight = textRenderer.getHeight(nameFontSize)
-            val resolvedNameColor = withAlpha(textColor, alpha)
-
-            if (showDuration) {
-                val durationFontSize = CARD_DURATION_FONT_SIZE * scaled
-                val durationHeight = textRenderer.getHeight(durationFontSize)
-                val lineGap = CARD_LINE_GAP * scaled
-                val blockHeight = nameHeight + lineGap + durationHeight
-                val topY = item.y + (item.height - blockHeight) * 0.5f
-
-                drawStyledText(item.snapshot.displayName, textX, topY, nameFontSize, resolvedNameColor)
-
-                val resolvedDurationColor = withAlpha(applyWarningTint(durationColor, lowUrgency), alpha)
-                drawStyledText(
-                    item.snapshot.durationText,
-                    textX,
-                    topY + nameHeight + lineGap,
-                    durationFontSize,
-                    resolvedDurationColor
-                )
-            } else {
-                val textY = item.y + (item.height - nameHeight) * 0.5f
-                drawStyledText(item.snapshot.displayName, textX, textY, nameFontSize, resolvedNameColor)
-            }
-        }
-    }
-
-    private fun UiScope.drawCompactTile(textRenderer: TextRenderer, item: LayoutItem, scaled: Float) {
-        val alpha = item.alpha
-        val lowUrgency = computeLowTimeUrgency(item.snapshot)
-        val activeAccent = applyWarningTint(resolveArcBaseColor(item.accentColor), lowUrgency)
-        val surfaceBg = withAlpha(backgroundColor, alpha)
-        val rimColor = withAlpha(ColorUtils.interpolateColor(Color.WHITE, activeAccent, 0.45f), 0.18f * alpha)
-
-        RoundRect(item.x, item.y, item.width, item.height, item.radius, surfaceBg)
-        Outline(item.x, item.y, item.width, item.height, item.radius, maxOf(0.55f, 0.75f * scaled), rimColor)
-
-        val tilePad = COMPACT_TILE_PAD * scaled * (item.height / maxOf(1.0f, item.baseHeight))
-        val ringCenterX = item.x + item.width * 0.5f
-        val ringCenterY = if (showDuration) {
-            item.y + tilePad + item.ringDiameter * 0.5f
-        } else {
-            item.y + item.height * 0.5f
-        }
-
-        drawEffectRingAndIcon(item, ringCenterX, ringCenterY, item.ringDiameter, activeAccent, lowUrgency, scaled)
-
-        if (showLevel && item.snapshot.levelTag.isNotEmpty()) {
-            val badgeFontSize = COMPACT_LEVEL_FONT_SIZE * scaled
-            val badgeText = item.snapshot.levelTag
-            val textW = textRenderer.getWidth(badgeText, badgeFontSize)
-            val textH = textRenderer.getHeight(badgeFontSize)
-            val badgePadX = 2.6f * scaled
-            val badgePadY = 1.1f * scaled
-            val badgeW = maxOf(textH + badgePadY * 2.0f, textW + badgePadX * 2.0f)
-            val badgeH = textH + badgePadY * 2.0f
-            val badgeX = item.x + item.width - badgeW - 2.0f * scaled
-            val badgeY = item.y + 2.0f * scaled
-            val badgeBg = withAlpha(Color(14, 17, 22, 215), alpha)
-            val badgeRim = withAlpha(activeAccent, 0.65f * alpha)
-
-            RoundRect(badgeX, badgeY, badgeW, badgeH, badgeH * 0.5f, badgeBg)
-            Outline(badgeX, badgeY, badgeW, badgeH, badgeH * 0.5f, maxOf(0.5f, 0.6f * scaled), badgeRim)
-            Text(
-                badgeText,
-                badgeX + (badgeW - textW) * 0.5f,
-                badgeY + (badgeH - textH) * 0.5f,
-                badgeFontSize,
-                withAlpha(textColor, alpha)
-            )
-        }
-
-        if (showDuration) {
-            val durationFontSize = COMPACT_DURATION_FONT_SIZE * scaled
-            val textW = textRenderer.getWidth(item.snapshot.durationText, durationFontSize)
-            val textH = textRenderer.getHeight(durationFontSize)
-            val textX = item.x + (item.width - textW) * 0.5f
-            val textY = item.y + item.height - tilePad - textH
-            val resolvedDurationColor = withAlpha(applyWarningTint(durationColor, lowUrgency), alpha)
-            drawStyledText(item.snapshot.durationText, textX, textY, durationFontSize, resolvedDurationColor)
-        }
-    }
-
-    private fun UiScope.drawEffectRingAndIcon(
-        item: LayoutItem,
-        centerX: Float,
-        centerY: Float,
-        ringDiameter: Float,
-        activeAccent: Color,
-        lowUrgency: Float,
+    private fun measureHorizontal(
+        textRenderer: TextRenderer,
+        states: List<EffectAnimState>,
         scaled: Float,
+        deltaSec: Float,
     ) {
-        val alpha = item.alpha
-        val stroke = arcStroke.toFloat() * scaled
-        val ringRadius = maxOf(1.5f, (ringDiameter - stroke) * 0.5f)
-        val innerDiskRadius = maxOf(1.0f, ringRadius - stroke * 0.45f)
+        val capsuleH = CAPSULE_HEIGHT * scaled
+        val gap = capsuleGap.toFloat() * scaled
+        val posBlend = 1.0f - exp(-deltaSec * POSITION_LERP_SPEED)
 
-        RoundRect(
-            centerX - innerDiskRadius,
-            centerY - innerDiskRadius,
-            innerDiskRadius * 2.0f,
-            innerDiskRadius * 2.0f,
-            innerDiskRadius,
-            withAlpha(Color(8, 10, 14, 105), alpha)
-        )
+        val widths = FloatArray(states.size)
+        var totalW = 0.0f
+        for (i in states.indices) {
+            val state = states[i]
+            val w = computeCapsuleWidth(textRenderer, state.snapshot, scaled)
+            widths[i] = w
+            totalW += (w + gap) * state.visibility
+        }
+        if (states.isNotEmpty()) {
+            totalW -= gap * states.last().visibility
+        }
+
+        val boundsW = maxOf(CAPSULE_MIN_WIDTH * scaled, totalW)
+        setBounds(boundsW, capsuleH)
+
+        val rightSide = x + width * 0.5f > LuminRenderSystem.getScaledWidth() * 0.5f
+        val items = ArrayList<CapsuleItem>(states.size)
+        var cursorX = if (rightSide) boundsW else 0.0f
+
+        for (i in states.indices) {
+            val state = states[i]
+            val anim = state.visibility
+            val baseW = widths[i]
+            val slotAdvance = (baseW + gap) * anim
+            val targetX = if (rightSide) cursorX - baseW else cursorX
+
+            if (!state.positionInitialized) {
+                state.posX = targetX
+                state.posY = 0.0f
+                state.positionInitialized = true
+            } else {
+                state.posX = if (abs(targetX - state.posX) > 0.1f) Mth.lerp(posBlend, state.posX, targetX) else targetX
+                state.posY = 0.0f
+            }
+
+            val scaleAnim = Mth.lerp(anim, ENTER_SCALE, 1.0f)
+            val drawW = baseW * scaleAnim
+            val drawH = capsuleH * scaleAnim
+            val drawX = state.posX + (baseW - drawW) * 0.5f
+            val drawY = state.posY + (capsuleH - drawH) * 0.5f
+
+            items.add(
+                CapsuleItem(
+                    snapshot = state.snapshot,
+                    x = drawX,
+                    y = drawY,
+                    width = drawW,
+                    height = drawH,
+                    radius = drawH * 0.5f,
+                    scaleFactor = scaleAnim,
+                    alpha = anim,
+                    progress = state.displayedProgress,
+                    accentColor = state.snapshot.accentColor,
+                )
+            )
+            cursorX = if (rightSide) cursorX - slotAdvance else cursorX + slotAdvance
+        }
+
+        frameItems = items
+        frameBlurBatches = buildBlurBatches(items)
+    }
+
+    private fun UiScope.drawCapsule(textRenderer: TextRenderer, item: CapsuleItem, scaled: Float) {
+        val alpha = item.alpha
+        val itemScale = scaled * item.scaleFactor
+        val lowUrgency = computeLowTimeUrgency(item.snapshot)
+        val activeAccent = applyWarningTint(resolveArcBaseColor(item.accentColor), lowUrgency)
+        val surfaceBg = withAlpha(backgroundColor, alpha)
+        val rimColor = withAlpha(ColorUtils.interpolateColor(Color.WHITE, activeAccent, 0.42f), 0.20f * alpha)
+
+        RoundRect(item.x, item.y, item.width, item.height, item.radius, surfaceBg)
+        Outline(item.x, item.y, item.width, item.height, item.radius, maxOf(0.55f, 0.7f * itemScale), rimColor)
+
+        val capRadius = item.height * 0.5f
+        val ringCenterX = item.x + capRadius
+        val ringCenterY = item.y + capRadius
 
         val pulseMul = if (lowUrgency > 0.0f) {
             val wave = 0.5f + 0.5f * cos((System.currentTimeMillis() / 170.0) * PI).toFloat()
-            Mth.lerp(lowUrgency, 1.0f, 0.62f + 0.38f * wave)
+            Mth.lerp(lowUrgency, 1.0f, 0.60f + 0.40f * wave)
         } else {
             1.0f
         }
 
+        val stroke = arcStroke.toFloat() * itemScale
+        val ringInset = RING_INSET * itemScale
+        val ringRadius = maxOf(1.5f, capRadius - ringInset - stroke * 0.5f)
+
         if (arcProgress) {
-            val trackColor = withAlpha(Color(255, 255, 255, 42), alpha)
-            Circle(centerX, centerY, ringRadius, stroke, trackColor)
+            val trackColor = withAlpha(Color(255, 255, 255, 38), alpha)
+            Circle(ringCenterX, ringCenterY, ringRadius, stroke, trackColor)
 
             if (item.snapshot.infinite) {
                 val baseColor = withAlpha(activeAccent, 0.78f * alpha)
-                val brightColor = withAlpha(brighten(activeAccent, 0.32f), alpha)
-                val softColor = withAlpha(activeAccent, 0.30f * alpha)
+                val brightColor = withAlpha(brighten(activeAccent, 0.34f), alpha)
+                val softColor = withAlpha(activeAccent, 0.28f * alpha)
                 GradientArc(
-                    centerX,
-                    centerY,
+                    ringCenterX,
+                    ringCenterY,
                     ringRadius,
                     stroke,
                     -90.0f,
@@ -672,8 +536,8 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
                 val midColor = withAlpha(activeAccent, alpha * pulseMul)
                 val endColor = withAlpha(shiftHue(activeAccent, 0.05f, 0.88f), alpha * pulseMul)
                 GradientArc(
-                    centerX,
-                    centerY,
+                    ringCenterX,
+                    ringCenterY,
                     ringRadius,
                     stroke,
                     -90.0f,
@@ -687,35 +551,67 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
             }
         }
 
-        val sprite = resolveEffectSprite(item.snapshot.effect) ?: return
-        val iconSize = ringDiameter * ICON_RATIO
-        val iconX = centerX - iconSize * 0.5f
-        val iconY = centerY - iconSize * 0.5f
-        val iconColor = withAlpha(Color.WHITE, alpha * pulseMul)
-
-        Texture(
-            sprite.atlasLocation(),
-            iconX,
-            iconY,
-            iconSize,
-            iconSize,
-            sprite.u0,
-            sprite.v0,
-            sprite.u1,
-            sprite.v1,
-            iconColor,
-            linearFilter = false
-        )
-    }
-
-    private fun UiScope.drawStyledText(text: String, x: Float, y: Float, fontSize: Float, color: Color) {
-        if (textGlow) {
-            BlurredText(text, x, y, fontSize, color, 2.4f * (fontSize / 10.6f), 2)
+        val sprite = resolveEffectSprite(item.snapshot.effect)
+        if (sprite != null) {
+            val innerDiameter = maxOf(4.0f, (ringRadius - stroke * 0.5f) * 2.0f)
+            val iconSize = minOf(ICON_SIZE * itemScale, innerDiameter * 0.78f)
+            Texture(
+                sprite.atlasLocation(),
+                ringCenterX - iconSize * 0.5f,
+                ringCenterY - iconSize * 0.5f,
+                iconSize,
+                iconSize,
+                sprite.u0,
+                sprite.v0,
+                sprite.u1,
+                sprite.v1,
+                withAlpha(Color.WHITE, alpha * pulseMul),
+                linearFilter = false
+            )
         }
-        Text(text, x, y, fontSize, color)
+
+        val fontSize = TEXT_FONT_SIZE * itemScale
+        val textHeight = textRenderer.getHeight(fontSize)
+        val textX = item.x + item.height + TEXT_GAP * itemScale
+        val textY = item.y + (item.height - textHeight) * 0.5f
+        val resolvedTextColor = withAlpha(applyWarningTint(textColor, lowUrgency * 0.65f), alpha)
+
+        if (textGlow) {
+            BlurredText(
+                item.snapshot.displayName,
+                textX,
+                textY,
+                fontSize,
+                resolvedTextColor,
+                2.4f * (fontSize / 10.6f),
+                2
+            )
+        }
+        Text(item.snapshot.displayName, textX, textY, fontSize, resolvedTextColor)
+
+        if (showDuration) {
+            val durationFontSize = DURATION_FONT_SIZE * itemScale
+            val durationWidth = textRenderer.getWidth(item.snapshot.durationText, durationFontSize)
+            val durationHeight = textRenderer.getHeight(durationFontSize)
+            val durationX = item.x + item.width - PAD_RIGHT * itemScale - durationWidth
+            val durationY = item.y + (item.height - durationHeight) * 0.5f
+            val resolvedDurationColor = withAlpha(applyWarningTint(durationColor, lowUrgency), alpha)
+            if (textGlow) {
+                BlurredText(
+                    item.snapshot.durationText,
+                    durationX,
+                    durationY,
+                    durationFontSize,
+                    resolvedDurationColor,
+                    2.4f * (durationFontSize / 10.6f),
+                    2
+                )
+            }
+            Text(item.snapshot.durationText, durationX, durationY, durationFontSize, resolvedDurationColor)
+        }
     }
 
-    private fun buildBlurBatches(items: List<LayoutItem>): List<BlurBatch> {
+    private fun buildBlurBatches(items: List<CapsuleItem>): List<BlurBatch> {
         if (items.isEmpty()) return emptyList()
         val batches = ArrayList<BlurBatch>((items.size + MAX_BLUR_SEGMENTS - 1) / MAX_BLUR_SEGMENTS)
         var offset = 0
@@ -787,7 +683,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
         return if (arcColorMode == ArcColorMode.Custom) customArcColor else effectAccent
     }
 
-    private fun resolveCardShadowColor(effectAccent: Color, alphaMul: Float): Color {
+    private fun resolveCapsuleShadowColor(effectAccent: Color, alphaMul: Float): Color {
         if (shadowColorMode == ShadowColorMode.Custom) {
             return withAlpha(shadowColor, alphaMul)
         }
@@ -811,18 +707,13 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
     private fun formatEffectTitle(holder: Holder<MobEffect>, amplifier: Int): String {
         val baseName = holder.value().displayName.string
         if (!showLevel || amplifier < 1) return baseName
-        val level = formatLevelTag(amplifier)
-        return if (level.isEmpty()) baseName else "$baseName $level"
-    }
-
-    private fun formatLevelTag(amplifier: Int): String {
-        if (amplifier < 1) return ""
         val level = amplifier + 1
-        return if (level <= 10) {
+        val levelText = if (level <= 10) {
             Component.translatable("enchantment.level.$level").string
         } else {
             level.toString()
         }
+        return "$baseName $levelText"
     }
 
     private fun formatDurationText(durationTicks: Int, infinite: Boolean, tickrate: Float): String {
@@ -860,14 +751,6 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
     private fun withAlpha(color: Color, multiplier: Float): Color {
         val alpha = (color.alpha * multiplier.coerceIn(0.0f, 1.0f)).roundToInt().coerceIn(0, 255)
         return Color(color.red, color.green, color.blue, alpha)
-    }
-
-    private fun minBoundsWidth(currentStyle: Style, scaled: Float): Float {
-        return (if (currentStyle == Style.Card) CARD_MIN_WIDTH else COMPACT_TILE_WIDTH) * scaled
-    }
-
-    private fun minBoundsHeight(currentStyle: Style, scaled: Float): Float {
-        return (if (currentStyle == Style.Card) CARD_HEIGHT else COMPACT_TILE_WIDTH) * scaled
     }
 
     private fun resetState() {
@@ -910,12 +793,10 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
     private data class EffectSnapshot(
         val effect: Holder<MobEffect>,
         val displayName: String,
-        val levelTag: String,
         val durationText: String,
         val durationTicks: Int,
         val amplifier: Int,
         val infinite: Boolean,
-        val ambient: Boolean,
         val progress: Float,
         val accentColor: Color,
         val isPreview: Boolean,
@@ -929,15 +810,14 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
         val infinite: Boolean,
     )
 
-    private data class LayoutItem(
+    private data class CapsuleItem(
         val snapshot: EffectSnapshot,
         val x: Float,
         val y: Float,
         val width: Float,
         val height: Float,
-        val baseHeight: Float,
         val radius: Float,
-        val ringDiameter: Float,
+        val scaleFactor: Float,
         val alpha: Float,
         val progress: Float,
         val accentColor: Color,
@@ -953,26 +833,16 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 124.0f, 32.0f) {
         val count: Int,
     )
 
-    private const val CARD_MIN_WIDTH = 104.0f
-    private const val CARD_HEIGHT = 30.0f
-    private const val CARD_HEIGHT_NO_DURATION = 24.0f
-    private const val CARD_RING_SIZE = 21.0f
-    private const val CARD_RING_SIZE_NO_DURATION = 17.5f
-    private const val CARD_PAD_LEFT = 6.0f
-    private const val CARD_PAD_RIGHT = 8.5f
-    private const val CARD_ICON_TEXT_GAP = 6.0f
-    private const val CARD_LINE_GAP = 1.5f
-    private const val CARD_NAME_FONT_SIZE = 7.2f
-    private const val CARD_DURATION_FONT_SIZE = 6.0f
-
-    private const val COMPACT_TILE_WIDTH = 34.0f
-    private const val COMPACT_RING_SIZE = 24.0f
-    private const val COMPACT_TILE_PAD = 4.0f
-    private const val COMPACT_TEXT_GAP = 2.5f
-    private const val COMPACT_DURATION_FONT_SIZE = 5.8f
-    private const val COMPACT_LEVEL_FONT_SIZE = 4.8f
-
-    private const val ICON_RATIO = 0.58f
+    private const val CAPSULE_HEIGHT = 22.0f
+    private const val CAPSULE_MIN_WIDTH = 72.0f
+    private const val RING_INSET = 2.0f
+    private const val ICON_SIZE = 10.5f
+    private const val TEXT_GAP = 2.5f
+    private const val DURATION_GAP = 5.5f
+    private const val PAD_RIGHT = 6.5f
+    private const val TEXT_FONT_SIZE = 7.4f
+    private const val DURATION_FONT_SIZE = 6.8f
+    private const val ENTER_SCALE = 0.90f
     private const val SLIDE_OFFSET = 10.0f
     private const val ANIMATION_DURATION_MS = 220L
     private const val POSITION_LERP_SPEED = 14.0f

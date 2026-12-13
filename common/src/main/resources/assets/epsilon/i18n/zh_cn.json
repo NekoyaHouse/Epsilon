@@ -2858,10 +2858,10 @@
       },
       "potion": {
         "_value": "药水效果",
-        "style": {
-          "_value": "样式",
-          "card": "卡片",
-          "compact": "紧凑"
+        "layout": {
+          "_value": "排列方向",
+          "vertical": "纵向",
+          "horizontal": "横向"
         },
         "sort mode": {
           "_value": "排序方式",
@@ -2870,9 +2870,7 @@
           "alphabetical": "名称排序"
         },
         "scale": "缩放",
-        "corner radius": "圆角半径",
         "gap": "间距",
-        "max per row": "每行上限",
         "show ambient": "显示环境效果",
         "show level": "显示等级",
         "show duration": "显示时长",

@@ -35,7 +35,7 @@ object Island : HudModule("Island", 0.0f, 0.0f, 154.0f, 24.0f) {
     val backgroundColor by colorSetting("Background Color", Color(15, 15, 15, 50))
     val drawShadow by boolSetting("Drop Shadow", true)
     val backgroundBlur by boolSetting("Background Blur", true)
-    val blurStrength by doubleSetting("Blur Strength", 5.0, 1.0..20.0, 1.0, { backgroundBlur })
+    val blurStrength by intSetting("Blur Strength", 5, 1..20, 1, { backgroundBlur })
     val shadowBlur by doubleSetting("Shadow Blur", 10.0, 2.0..32.0, 1.0, { drawShadow })
     val shadowColor by colorSetting("Shadow Color", Color(255, 255, 255, 110), true, { drawShadow })
     val outline by boolSetting("Outline", false)

@@ -2858,10 +2858,10 @@
       },
       "potion": {
         "_value": "Potion",
-        "style": {
-          "_value": "Style",
-          "card": "Card",
-          "compact": "Compact"
+        "layout": {
+          "_value": "Layout",
+          "vertical": "Vertical",
+          "horizontal": "Horizontal"
         },
         "sort mode": {
           "_value": "Sort Mode",
@@ -2870,9 +2870,7 @@
           "alphabetical": "Alphabetical"
         },
         "scale": "Scale",
-        "corner radius": "Corner Radius",
         "gap": "Gap",
-        "max per row": "Max Per Row",
         "show ambient": "Show Ambient",
         "show level": "Show Level",
         "show duration": "Show Duration",
