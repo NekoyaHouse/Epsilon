@@ -59,6 +59,7 @@ object ModuleManager : AlwaysListening {
         addModule(AutoMend)
         addModule(AutoMine)
         addModule(AutoTotem)
+        addModule(AutoWeapon)
         addModule(CrystalAura)
         addModule(Criticals)
         addModule(FeetTrap)

@@ -46,19 +46,20 @@
         "current": "当前使用",
         "login": "切换账号",
         "delete": {
+          "confirm": "确认移除",
           "title": "移除账号？",
-          "hint": "仅从本机列表移除，之后可以重新添加。",
-          "confirm": "确认移除"
+          "hint": "仅从本机列表移除，之后可以重新添加。"
         },
-        "cancel": "取消",
         "add": {
           "_value": "添加",
+          "title": "添加账号",
           "cracked": "离线账号",
           "altening": "TheAltening",
           "session": "会话",
-          "microsoft": "Microsoft",
-          "title": "添加账号"
+          "microsoft": "Microsoft"
         },
+        "busy": "处理中…",
+        "cancel": "取消",
         "name": {
           "placeholder": "玩家名称"
         },
@@ -79,8 +80,7 @@
           "added": "添加顺序",
           "name": "名称",
           "type": "类型"
-        },
-        "busy": "处理中…"
+        }
       },
       "tab": {
         "general": "常规",
@@ -711,6 +711,66 @@
         "bow range": "弓瞄准距离",
         "bow smooth": "弓瞄平滑"
       },
+      "auto crystal": {
+        "_value": "自动水晶",
+        "general": "通用",
+        "attack": "攻击",
+        "swing fix": "挥手修复",
+        "on crystal": "手持水晶触发",
+        "on totem": "手持图腾触发",
+        "on sword": "手持剑触发",
+        "anti weakness": "防虚弱",
+        "anti weakness mode": {
+          "_value": "防虚弱模式",
+          "legit": "合法",
+          "silent": "静默",
+          "fast": "快速"
+        },
+        "swap back ms": "切回延迟 (ms)",
+        "on right click": "按住右键触发",
+        "range": "攻击范围",
+        "light speed crystal": "光速水晶",
+        "min attack delay": "最小攻击延迟",
+        "max attack delay": "最大攻击延迟",
+        "min place delay": "最小放置延迟",
+        "max place delay": "最大放置延迟",
+        "break delay": "破坏延迟 (ms)",
+        "place delay": "放置延迟 (ms)",
+        "ignore walls": "穿墙检测",
+        "pause on eat": "进食时暂停",
+        "pause on death": "目标死亡暂停"
+      },
+      "auto hit crystal": {
+        "_value": "自动引爆水晶",
+        "stop in air": "空中暂停",
+        "sword only": "仅持剑",
+        "pause on kill": "击杀暂停",
+        "min place delay": "最小放置延迟",
+        "max place delay": "最大放置延迟",
+        "perfect timing": "完美时机",
+        "crystal": {
+          "_value": "水晶模式",
+          "none": "无",
+          "singletap": "单炸",
+          "doubletap": "双炸",
+          "infinite": "无限"
+        },
+        "min crystal delay": "最小水晶延迟",
+        "max crystal delay": "最大水晶延迟"
+      },
+      "crystal obi assist": {
+        "_value": "黑曜石水晶宏",
+        "trigger key": "触发按键",
+        "advanced": "防误触保护",
+        "crystal box keep ms": "水晶碰撞箱保留 (ms)"
+      },
+      "crystal optimizer": {
+        "_value": "水晶优化",
+        "remove entities": "客户端移除实体",
+        "fast crystal": "快速水晶",
+        "chance": "触发概率",
+        "stop bobbing": "禁止物品晃动"
+      },
       "self trap": {
         "_value": "自我封闭",
         "timing": {
@@ -800,6 +860,48 @@
         "strict": "严格模式",
         "health": "生命值",
         "check gapple": "检查金苹果"
+      },
+      "auto weapon": {
+        "_value": "自动武器",
+        "general": "通用",
+        "swapping": "切换策略",
+        "sword enchants": "剑附魔",
+        "mace enchants": "重锤附魔",
+        "other enchants": "其他附魔",
+        "weapon": "武器",
+        "pause on eat": "进食时暂停",
+        "mode": {
+          "_value": "模式",
+          "simple": "简单",
+          "smart": "智能"
+        },
+        "target slot": "目标槽位",
+        "swap back": "切换回来",
+        "swap back delay": "切回延迟 (ms)",
+        "smart durability saver": "智能省耐久",
+        "smart shield breaker": "智能破盾",
+        "sword swapping": "切剑",
+        "mace swapping": "切重锤",
+        "other swapping": "其他切换",
+        "fire aspect": "火焰附加",
+        "looting": "抢夺",
+        "sharpness": "锋利",
+        "smite": "亡灵杀手",
+        "bane of arthropods": "节肢杀手",
+        "sweeping edge": "横扫之刃",
+        "regular mace": "普通重锤",
+        "density": "致密",
+        "breach": "破甲",
+        "wind burst": "风爆",
+        "impaling": "穿刺",
+        "only on weapon": "仅手持武器时",
+        "sword": "剑",
+        "axe": "斧",
+        "pickaxe": "镐",
+        "shovel": "锹",
+        "hoe": "锄",
+        "mace": "重锤",
+        "trident": "三叉戟"
       },
       "crystal aura": {
         "_value": "水晶光环",
@@ -952,6 +1054,7 @@
           "highest": "最高"
         },
         "cps": "每秒点击数",
+        "swing hand": "挥手",
         "players": "玩家",
         "mobs": "怪物",
         "animals": "动物",
@@ -960,7 +1063,6 @@
         "water": "水生生物",
         "others": "其他",
         "invisible": "隐身",
-        "swing hand": "挥手",
         "esp": "ESP",
         "esp mode": {
           "_value": "ESP模式",
@@ -1014,6 +1116,33 @@
         "switch back": "切换回来",
         "switch delay": "切换延迟",
         "swing hand": "挥手"
+      },
+      "legit totem": {
+        "_value": "合法图腾",
+        "auto switch to totem": "自动切换至图腾",
+        "hotbar totem": "快捷栏补图腾",
+        "hotbar slot": "快捷栏槽位",
+        "tick delay": "刻延迟"
+      },
+      "safe anchor": {
+        "_value": "安全重生锚",
+        "activate key": "激活按键",
+        "min switch delay": "最小切换延迟 (ms)",
+        "max switch delay": "最大切换延迟 (ms)",
+        "block mode": {
+          "_value": "挡伤方块",
+          "obsidian": "黑曜石",
+          "glowstone": "萤石"
+        },
+        "strict raytrace": "严格射线检测",
+        "swing hand": "挥手",
+        "render": "渲染",
+        "fade": "淡出",
+        "fade time": "淡出时间 (ms)",
+        "shrink": "收缩",
+        "side color": "填充颜色",
+        "line color": "线条颜色",
+        "line width": "线条宽度"
       },
       "silent aim": {
         "_value": "静默瞄准",
@@ -1150,6 +1279,105 @@
         },
         "block outline": "使用方块轮廓",
         "box animation": "方框动画"
+      },
+      "trigger bot": {
+        "_value": "自动攻击",
+        "general": "常规",
+        "attack": "攻击",
+        "weapons": "武器",
+        "bypass": "绕过",
+        "require mouse down": "需按住左键",
+        "tps sync": "TPS 同步",
+        "vanilla cooldown": "原版攻击冷却",
+        "cooldown": "冷却进度",
+        "allow attribute swap": "允许属性切刀",
+        "random range": "随机攻击距离",
+        "min range": "最小攻击距离",
+        "max range": "最大攻击距离",
+        "min delay": "最小攻击延迟",
+        "max delay": "最大攻击延迟",
+        "lock target": "锁定目标",
+        "lock target range": "锁定目标距离",
+        "swing mode": {
+          "_value": "挥手模式",
+          "packet": "发包",
+          "legit": "合法按键",
+          "key": "原生按键",
+          "simulate": "模拟攻击"
+        },
+        "packet mode": {
+          "_value": "发包模式",
+          "prehandswing": "先挥手后攻击",
+          "posthandswing": "先攻击后挥手",
+          "none": "仅攻击不挥手",
+          "spoof": "伪造挥手",
+          "clientonly": "仅客户端挥手"
+        },
+        "raytrace mode": {
+          "_value": "目标检测模式",
+          "crosshairtarget": "准星目标",
+          "raytrace": "射线检测"
+        },
+        "optimized crit": "优化暴击",
+        "stun slam delay ms": "破盾重锤延迟 (ms)",
+        "smart crit": "智能暴击",
+        "crit fall distance": "暴击下落距离",
+        "only crit": "仅暴击攻击",
+        "auto jump": "自动起跳",
+        "ignore walls": "穿墙攻击",
+        "ignore teams": "忽略队友",
+        "pause while eating": "进食时暂停",
+        "min press duration": "最小按键时长 (ms)",
+        "max press duration": "最大按键时长 (ms)",
+        "fast break": "快速破盾",
+        "break shield": "自动破盾",
+        "shield break mode": {
+          "_value": "破盾模式",
+          "stunslam": "破盾接重锤",
+          "normal": "普通破盾",
+          "spam": "连击破盾",
+          "tickreverse": "反转刻破盾"
+        },
+        "random fail": "随机失误",
+        "fail chance": "失误概率 (%)",
+        "fail mode": {
+          "_value": "失误模式",
+          "noaxedouble": "不切斧双击",
+          "axesingle": "切斧单击",
+          "noaxesingle": "不切斧单击",
+          "random": "随机"
+        },
+        "randomize breaker delay": "随机破盾延迟",
+        "min breaker delay": "最小破盾延迟 (ms)",
+        "max breaker delay": "最大破盾延迟 (ms)",
+        "attack count": "连击次数",
+        "swap back delay": "切回延迟 (刻)",
+        "only weapon": "仅手持武器时攻击",
+        "re-swap slot": "自动归位槽位",
+        "reset slot": "归位槽位",
+        "min reset slot delay": "最小归位延迟 (ms)",
+        "max reset slot delay": "最大归位延迟 (ms)",
+        "reset to previous slot": "切回上一个槽位",
+        "custom items": "自定义允许物品",
+        "allowed items": "允许的物品",
+        "use reset": "重置使用状态",
+        "reset delay": "重置延迟 (ms)",
+        "swap mace": "切重锤攻击",
+        "smart mace": "智能重锤",
+        "breach swap": "破甲重锤切换",
+        "keybind swap": "按键控制切重锤",
+        "swap key mode": {
+          "_value": "切换按键模式",
+          "hold": "按住生效",
+          "switch": "切换开关"
+        },
+        "swap keybind": "切换按键",
+        "min hit delay": "最小命中延迟 (ms)",
+        "max hit delay": "最大命中延迟 (ms)",
+        "raytrace": "二次射线校验",
+        "snap rotation": "使用服务端视角",
+        "accurate hitting": "精准命中校验",
+        "aim offset": "瞄准偏移容差"
       },
       "auto armor": {
         "_value": "自动穿甲",
@@ -1652,11 +1880,11 @@
       "ac spoof": "反作弊伪装",
       "kill effect": {
         "_value": "击杀特效",
+        "only players": "仅限玩家",
         "lightning": "闪电",
         "explosion": "爆炸",
         "squid": "鱿鱼",
-        "blood": "血液",
-        "only players": "仅限玩家"
+        "blood": "血液"
       },
       "anti alias": {
         "_value": "抗锯齿",
@@ -2388,189 +2616,6 @@
         "quartz": "石英",
         "water": "水",
         "lava": "岩浆"
-      },
-      "auto hit crystal": {
-        "_value": "自动引爆水晶",
-        "stop in air": "空中暂停",
-        "sword only": "仅持剑",
-        "pause on kill": "击杀暂停",
-        "min place delay": "最小放置延迟",
-        "max place delay": "最大放置延迟",
-        "perfect timing": "完美时机",
-        "crystal": {
-          "_value": "水晶模式",
-          "none": "无",
-          "singletap": "单炸",
-          "doubletap": "双炸",
-          "infinite": "无限"
-        },
-        "min crystal delay": "最小水晶延迟",
-        "max crystal delay": "最大水晶延迟",
-        "silent rotations": "静默转头"
-      },
-      "auto crystal": {
-        "_value": "自动水晶",
-        "general": "通用",
-        "attack": "攻击",
-        "swing fix": "挥手修复",
-        "on crystal": "手持水晶触发",
-        "on totem": "手持图腾触发",
-        "on sword": "手持剑触发",
-        "anti weakness": "防虚弱",
-        "anti weakness mode": {
-          "_value": "防虚弱模式",
-          "legit": "合法",
-          "silent": "静默",
-          "fast": "快速"
-        },
-        "swap back ms": "切回延迟 (ms)",
-        "on right click": "按住右键触发",
-        "range": "攻击范围",
-        "light speed crystal": "光速水晶",
-        "min attack delay": "最小攻击延迟",
-        "max attack delay": "最大攻击延迟",
-        "min place delay": "最小放置延迟",
-        "max place delay": "最大放置延迟",
-        "break delay": "破坏延迟 (ms)",
-        "place delay": "放置延迟 (ms)",
-        "ignore walls": "穿墙检测",
-        "pause while eating": "进食时暂停",
-        "pause on death": "目标死亡暂停"
-      },
-      "crystal obi assist": {
-        "_value": "黑曜石水晶宏",
-        "advanced": "防误触保护",
-        "crystal box keep ms": "水晶碰撞箱保留 (ms)",
-        "trigger key": "触发按键"
-      },
-      "crystal optimizer": {
-        "_value": "水晶优化",
-        "remove entities": "客户端移除实体",
-        "fast crystal": "快速水晶",
-        "chance": "触发概率",
-        "stop bobbing": "禁止物品晃动"
-      },
-      "legit totem": {
-        "_value": "合法图腾",
-        "auto switch to totem": "自动切换至图腾",
-        "hotbar totem": "快捷栏补图腾",
-        "hotbar slot": "快捷栏槽位",
-        "tick delay": "刻延迟"
-      },
-      "safe anchor": {
-        "_value": "安全重生锚",
-        "activate key": "激活按键",
-        "min switch delay": "最小切换延迟 (ms)",
-        "max switch delay": "最大切换延迟 (ms)",
-        "block mode": {
-          "_value": "挡伤方块",
-          "obsidian": "黑曜石",
-          "glowstone": "萤石"
-        },
-        "rotate silent": "静默转头",
-        "strict raytrace": "严格射线检测",
-        "render aim box": "渲染瞄准盒",
-        "aim box size": "瞄准盒大小",
-        "render aim face quad": "渲染瞄准面"
-      },
-      "trigger bot": {
-        "_value": "自动攻击",
-        "general": "常规",
-        "attack": "攻击",
-        "weapons": "武器",
-        "bypass": "绕过",
-        "require mouse down": "需按住左键",
-        "tps sync": "TPS 同步",
-        "vanilla cooldown": "原版攻击冷却",
-        "cooldown": "冷却进度",
-        "allow attribute swap": "允许属性切刀",
-        "random range": "随机攻击距离",
-        "min range": "最小攻击距离",
-        "max range": "最大攻击距离",
-        "min delay": "最小攻击延迟",
-        "max delay": "最大攻击延迟",
-        "lock target": "锁定目标",
-        "lock target range": "锁定目标距离",
-        "swing mode": {
-          "_value": "挥手模式",
-          "packet": "发包",
-          "legit": "合法按键",
-          "key": "原生按键",
-          "simulate": "模拟攻击"
-        },
-        "packet mode": {
-          "_value": "发包模式",
-          "prehandswing": "先挥手后攻击",
-          "posthandswing": "先攻击后挥手",
-          "none": "仅攻击不挥手",
-          "spoof": "伪造挥手",
-          "clientonly": "仅客户端挥手"
-        },
-        "raytrace mode": {
-          "_value": "目标检测模式",
-          "crosshairtarget": "准星目标",
-          "raytrace": "射线检测"
-        },
-        "optimized crit": "优化暴击",
-        "stun slam delay ms": "破盾重锤延迟 (ms)",
-        "smart crit": "智能暴击",
-        "crit fall distance": "暴击下落距离",
-        "only crit": "仅暴击攻击",
-        "auto jump": "自动起跳",
-        "ignore walls": "穿墙攻击",
-        "ignore teams": "忽略队友",
-        "pause while eating": "进食时暂停",
-        "min press duration": "最小按键时长 (ms)",
-        "max press duration": "最大按键时长 (ms)",
-        "fast break": "快速破盾",
-        "break shield": "自动破盾",
-        "shield break mode": {
-          "_value": "破盾模式",
-          "stunslam": "破盾接重锤",
-          "normal": "普通破盾",
-          "spam": "连击破盾",
-          "tickreverse": "反转刻破盾"
-        },
-        "random fail": "随机失误",
-        "fail chance": "失误概率 (%)",
-        "fail mode": {
-          "_value": "失误模式",
-          "noaxedouble": "不切斧双击",
-          "axesingle": "切斧单击",
-          "noaxesingle": "不切斧单击",
-          "random": "随机"
-        },
-        "randomize breaker delay": "随机破盾延迟",
-        "min breaker delay": "最小破盾延迟 (ms)",
-        "max breaker delay": "最大破盾延迟 (ms)",
-        "attack count": "连击次数",
-        "swap back delay": "切回延迟 (刻)",
-        "only weapon": "仅手持武器时攻击",
-        "re-swap slot": "自动归位槽位",
-        "reset slot": "归位槽位",
-        "min reset slot delay": "最小归位延迟 (ms)",
-        "max reset slot delay": "最大归位延迟 (ms)",
-        "reset to previous slot": "切回上一个槽位",
-        "custom items": "自定义允许物品",
-        "allowed items": "允许的物品",
-        "use reset": "重置使用状态",
-        "reset delay": "重置延迟 (ms)",
-        "swap mace": "切重锤攻击",
-        "smart mace": "智能重锤",
-        "breach swap": "破甲重锤切换",
-        "keybind swap": "按键控制切重锤",
-        "swap key mode": {
-          "_value": "切换按键模式",
-          "hold": "按住生效",
-          "switch": "切换开关"
-        },
-        "swap keybind": "切换按键",
-        "min hit delay": "最小命中延迟 (ms)",
-        "max hit delay": "最大命中延迟 (ms)",
-        "raytrace": "二次射线校验",
-        "snap rotation": "使用服务端视角",
-        "accurate hitting": "精准命中校验",
-        "aim offset": "瞄准偏移容差"
       }
     },
     "elements": {
@@ -2750,6 +2795,49 @@
         "speed": "速度",
         "color": "颜色"
       },
+      "potion": {
+        "_value": "药水效果",
+        "layout": {
+          "_value": "排列方向",
+          "vertical": "纵向",
+          "horizontal": "横向"
+        },
+        "sort mode": {
+          "_value": "排序方式",
+          "duration": "时长降序",
+          "shortest": "即将过期",
+          "alphabetical": "名称排序"
+        },
+        "scale": "缩放",
+        "gap": "间距",
+        "show ambient": "显示环境效果",
+        "show level": "显示等级",
+        "show duration": "显示时长",
+        "low time warning": "即将过期警告",
+        "duration arc": "时长圆弧",
+        "arc width": "圆弧宽度",
+        "arc color": {
+          "_value": "圆弧颜色",
+          "effect": "跟随效果",
+          "custom": "自定义"
+        },
+        "custom arc color": "自定义圆弧颜色",
+        "background color": "背景颜色",
+        "text color": "文本颜色",
+        "duration color": "时长颜色",
+        "text glow": "文字辉光",
+        "drop shadow": "阴影",
+        "shadow blur": "阴影模糊",
+        "shadow color mode": {
+          "_value": "阴影颜色模式",
+          "effect": "跟随效果",
+          "custom": "自定义"
+        },
+        "shadow color": "阴影颜色",
+        "shadow opacity": "阴影不透明度",
+        "background blur": "背景模糊",
+        "blur strength": "模糊强度"
+      },
       "scaffold block": {
         "_value": "搭路方块",
         "scale": "缩放",
@@ -2859,49 +2947,6 @@
         "glitch strength": "故障强度",
         "scanline strength": "扫描线强度",
         "noise strength": "噪声强度"
-      },
-      "potion": {
-        "_value": "药水效果",
-        "layout": {
-          "_value": "排列方向",
-          "vertical": "纵向",
-          "horizontal": "横向"
-        },
-        "sort mode": {
-          "_value": "排序方式",
-          "duration": "时长降序",
-          "shortest": "即将过期",
-          "alphabetical": "名称排序"
-        },
-        "scale": "缩放",
-        "gap": "间距",
-        "show ambient": "显示环境效果",
-        "show level": "显示等级",
-        "show duration": "显示时长",
-        "low time warning": "即将过期警告",
-        "duration arc": "时长圆弧",
-        "arc width": "圆弧宽度",
-        "arc color": {
-          "_value": "圆弧颜色",
-          "effect": "跟随效果",
-          "custom": "自定义"
-        },
-        "custom arc color": "自定义圆弧颜色",
-        "background color": "背景颜色",
-        "text color": "文本颜色",
-        "duration color": "时长颜色",
-        "text glow": "文字辉光",
-        "drop shadow": "阴影",
-        "shadow blur": "阴影模糊",
-        "shadow color mode": {
-          "_value": "阴影颜色模式",
-          "effect": "跟随效果",
-          "custom": "自定义"
-        },
-        "shadow color": "阴影颜色",
-        "shadow opacity": "阴影不透明度",
-        "background blur": "背景模糊",
-        "blur strength": "模糊强度"
       }
     },
     "notification": {
