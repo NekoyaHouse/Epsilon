@@ -14,8 +14,6 @@ import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.render.effect.CaptureMarkESP
 import com.github.epsilon.kernel.render.effect.CircleESP
 import com.github.epsilon.kernel.render.effect.DeobfESP
-import com.github.epsilon.kernel.render.effect.DeobfESP.render
-import com.github.epsilon.kernel.render.effect.DeobfESP.retainRisingEffects
 import com.github.epsilon.kernel.render.effect.FireflyESP
 import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.RotationManager
@@ -62,17 +60,14 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         Deobf,
     }
 
+    // Combat
     private val pauseOnEat by boolSetting("Pause On Eat", true)
     private val pauseOnScaffold by boolSetting("Pause On Scaffold", true)
     private val hitSelect by boolSetting("Hit Select", true)
     private val throughWalls by boolSetting("Through Walls", false)
     private val mode by enumSetting("Mode", Mode.OnePointEight)
     private val targetMode by enumSetting("Target Mode", TargetMode.Single)
-    private val switchDelay by intSetting(
-        "Switch Delay",
-        100,
-        0..500,
-        1, { targetMode == TargetMode.Switch })
+    private val switchDelay by intSetting("Switch Delay", 100, 0..500, 1, { targetMode == TargetMode.Switch })
     private val priorityMode by enumSetting("Priority Mode", PriorityMode.None)
     val searchRange by doubleSetting("Search Range", 4.0, 1.0..6.0, 0.1)
     val aimRange by doubleSetting("Aim Range", 3.0, 1.0..6.0, 0.1)
@@ -81,7 +76,9 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     private val rotationSpeed by intSetting("Rotation Speed", 180, 10..180, 10, { rotate })
     private val rotationPriority by enumSetting("Rotation Priority", RotationPriority.High, { rotate })
     private val cps by intSetting("CPS", 12, 1..20, 1, { mode == Mode.OnePointEight })
+    private val swingHand by boolSetting("Swing Hand", true)
 
+    // Targets
     private val players by boolSetting("Players", true)
     private val mobs by boolSetting("Mobs", true)
     private val animals by boolSetting("Animals", true)
@@ -91,138 +88,84 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     private val others by boolSetting("Others", false)
     private val invisible by boolSetting("Invisible", true)
 
-    private val swingHand by boolSetting("Swing Hand", true)
+    // ESP
     private val esp by boolSetting("ESP", true)
     private val espMode by enumSetting("ESP Mode", ESPMode.Circle, { esp })
-    val deobfMode by enumSetting(
-        "Deobf Mode",
-        DeobfESP.TextureMode.Mengcha, { esp && espMode == ESPMode.Deobf })
-    private val deobfSize by doubleSetting(
-        "Deobf Size",
-        0.75,
-        0.25..2.0,
-        0.05, { esp && espMode == ESPMode.Deobf })
-    private val deobfSpins by doubleSetting(
-        "Deobf Spins",
-        3.0,
-        0.5..8.0,
-        0.25, { esp && espMode == ESPMode.Deobf })
-    private val deobfWobble by doubleSetting(
-        "Deobf Wobble",
-        1.0,
-        0.0..2.0,
-        0.1, { esp && espMode == ESPMode.Deobf })
-    private val deobfFlyHeight by doubleSetting(
-        "Deobf Fly Height",
-        5.0,
-        1.0..12.0,
-        0.5, { esp && espMode == ESPMode.Deobf })
-    private val espColor1 by colorSetting(
-        "ESP Main",
-        Color(255, 183, 197), visible = { esp && espMode == ESPMode.CaptureMark })
-    private val espColor2 by colorSetting(
-        "ESP Second",
-        Color(255, 133, 161), visible = { esp && espMode == ESPMode.CaptureMark })
-    private val espSize by doubleSetting(
-        "ESP Size",
-        1.2,
-        0.5..3.0,
-        0.1, { esp && espMode == ESPMode.CaptureMark })
-    private val espRotSpeed by doubleSetting(
-        "Rot Speed",
-        2.0,
-        0.5..10.0,
-        0.1, { esp && espMode == ESPMode.CaptureMark })
-    private val waveSpeed by doubleSetting(
-        "Wave Speed",
-        3.0,
-        0.5..10.0,
-        0.1, { esp && espMode == ESPMode.CaptureMark })
-    private val sideColor by colorSetting(
-        "Side Color",
-        Color.WHITE,
-        false, { esp && espMode == ESPMode.Circle })
-    private val lineColor by colorSetting(
-        "Line Color",
-        Color(255, 255, 255, 233), visible = { esp && espMode == ESPMode.Circle })
+
+    val deobfMode by enumSetting("Deobf Mode", DeobfESP.TextureMode.Mengcha, { isEsp(ESPMode.Deobf) })
+    private val deobfSize by doubleSetting("Deobf Size", 0.75, 0.25..2.0, 0.05, { isEsp(ESPMode.Deobf) })
+    private val deobfSpins by doubleSetting("Deobf Spins", 3.0, 0.5..8.0, 0.25, { isEsp(ESPMode.Deobf) })
+    private val deobfWobble by doubleSetting("Deobf Wobble", 1.0, 0.0..2.0, 0.1, { isEsp(ESPMode.Deobf) })
+    private val deobfFlyHeight by doubleSetting("Deobf Fly Height", 5.0, 1.0..12.0, 0.5, { isEsp(ESPMode.Deobf) })
+
+    private val espColor1 by colorSetting("ESP Main", Color(255, 183, 197), visible = { isEsp(ESPMode.CaptureMark) })
+    private val espColor2 by colorSetting("ESP Second", Color(255, 133, 161), visible = { isEsp(ESPMode.CaptureMark) })
+    private val espSize by doubleSetting("ESP Size", 1.2, 0.5..3.0, 0.1, { isEsp(ESPMode.CaptureMark) })
+    private val espRotSpeed by doubleSetting("Rot Speed", 2.0, 0.5..10.0, 0.1, { isEsp(ESPMode.CaptureMark) })
+    private val waveSpeed by doubleSetting("Wave Speed", 3.0, 0.5..10.0, 0.1, { isEsp(ESPMode.CaptureMark) })
+
+    private val sideColor by colorSetting("Side Color", Color.WHITE, false, { isEsp(ESPMode.Circle) })
+    private val lineColor by colorSetting("Line Color", Color(255, 255, 255, 233), visible = { isEsp(ESPMode.Circle) })
     private val circleAlphaFactor by doubleSetting(
         "Circle Alpha Factor",
         1.0,
         0.0..2.0,
-        0.05, { esp && espMode == ESPMode.Circle })
+        0.05,
+        { isEsp(ESPMode.Circle) })
+
     private val fireflyColorMode by enumSetting(
         "Firefly Color Mode",
-        FireflyESP.ColorMode.Blend, { esp && espMode == ESPMode.Firefly })
+        FireflyESP.ColorMode.Blend,
+        { isEsp(ESPMode.Firefly) })
     private val fireflyColor by colorSetting(
         "Firefly Color",
-        Color(149, 149, 149, 255), visible = { esp && espMode == ESPMode.Firefly })
+        Color(149, 149, 149, 255),
+        visible = { isEsp(ESPMode.Firefly) })
     private val fireflyColor2 by colorSetting(
         "Firefly Color 2",
         Color(255, 133, 161, 255),
-        visible = { esp && espMode == ESPMode.Firefly && fireflyColorMode == FireflyESP.ColorMode.Blend })
+        visible = { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Blend },
+    )
     private val fireflyColorMix by doubleSetting(
-        "Firefly Color Mix",
-        0.65,
-        0.0..1.0,
-        0.05, { esp && espMode == ESPMode.Firefly && fireflyColorMode == FireflyESP.ColorMode.Blend })
+        "Firefly Color Mix", 0.65, 0.0..1.0, 0.05,
+        { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Blend },
+    )
     private val fireflyColorSpeed by doubleSetting(
-        "Firefly Color Speed",
-        1.2,
-        0.1..6.0,
-        0.1, { esp && espMode == ESPMode.Firefly && fireflyColorMode == FireflyESP.ColorMode.Blend })
+        "Firefly Color Speed", 1.2, 0.1..6.0, 0.1,
+        { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Blend },
+    )
     private val fireflyRainbowSpeed by doubleSetting(
-        "Firefly Rainbow Speed",
-        1.0,
-        0.1..6.0,
-        0.1, { esp && espMode == ESPMode.Firefly && fireflyColorMode == FireflyESP.ColorMode.Rainbow })
+        "Firefly Rainbow Speed", 1.0, 0.1..6.0, 0.1,
+        { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Rainbow },
+    )
     private val fireflyRainbowSaturation by doubleSetting(
-        "Firefly Rainbow Saturation",
-        0.85,
-        0.1..1.0,
-        0.05, { esp && espMode == ESPMode.Firefly && fireflyColorMode == FireflyESP.ColorMode.Rainbow })
+        "Firefly Rainbow Saturation", 0.85, 0.1..1.0, 0.05,
+        { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Rainbow },
+    )
     private val fireflyRainbowBrightness by doubleSetting(
-        "Firefly Rainbow Brightness",
-        1.0,
-        0.1..1.0,
-        0.05, { esp && espMode == ESPMode.Firefly && fireflyColorMode == FireflyESP.ColorMode.Rainbow })
-    private val fireflyLength by intSetting(
-        "Firefly Length",
-        14,
-        8..128,
-        1, { esp && espMode == ESPMode.Firefly })
-    private val fireflyFactor by intSetting(
-        "Firefly Factor",
-        8,
-        1..10,
-        1, { esp && espMode == ESPMode.Firefly })
-    private val fireflyShaking by doubleSetting(
-        "Firefly Shaking",
-        1.8,
-        0.25..10.0,
-        0.25, { esp && espMode == ESPMode.Firefly })
-    private val fireflyAmplitude by doubleSetting(
-        "Firefly Amplitude",
-        3.0,
-        0.0..10.0,
-        0.25, { esp && espMode == ESPMode.Firefly })
+        "Firefly Rainbow Brightness", 1.0, 0.1..1.0, 0.05,
+        { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Rainbow },
+    )
+    private val fireflyLength by intSetting("Firefly Length", 14, 8..128, 1, { isEsp(ESPMode.Firefly) })
+    private val fireflyFactor by intSetting("Firefly Factor", 8, 1..10, 1, { isEsp(ESPMode.Firefly) })
+    private val fireflyShaking by doubleSetting("Firefly Shaking", 1.8, 0.25..10.0, 0.25, { isEsp(ESPMode.Firefly) })
+    private val fireflyAmplitude by doubleSetting("Firefly Amplitude", 3.0, 0.0..10.0, 0.25, { isEsp(ESPMode.Firefly) })
 
     var target: LivingEntity? = null
-    private var targets: MutableList<LivingEntity>? = null
+    private var targets: MutableList<LivingEntity> = ArrayList()
     private var targetIndex = 0
-
     private var attacks = 0
     private var lastAttackTime = 0L
-
     private val switchTimer = TickTimer()
 
     init {
         onDisable {
             resetState()
-            runSafe { retainRisingEffects() }
+            runSafe { DeobfESP.retainRisingEffects() }
         }
 
         safeEventHandler<Render3DEvent>(alwaysListening = true) { event ->
-            render(
+            DeobfESP.render(
                 event.poseStack,
                 deobfSize.toFloat(),
                 deobfSpins.toFloat(),
@@ -232,7 +175,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         }
 
         safeEventHandler<ClientTickEvent.Pre> {
-            if (!esp || espMode != ESPMode.Deobf) {
+            if (!isEsp(ESPMode.Deobf)) {
                 DeobfESP.clear()
             }
 
@@ -241,115 +184,12 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 return@safeEventHandler
             }
 
-            targets = ArrayList(
-                TargetManager.acquireTargets(
-                    range = searchRange,
-                    fov = fov.toFloat(),
-                    player = players,
-                    mob = mobs,
-                    animal = animals,
-                    villager = villagers,
-                    ambient = ambient,
-                    water = water,
-                    others = others,
-                    invisible = invisible,
-                    maxTargets = 64,
-                )
-            )
-
-            val velocity = Velocity
-
-            if (velocity.delay) {
-                targets!!.sortBy { o -> abs(velocity.yaw - RotationUtils.calculate(o).yaw).toDouble() }
-            }
-
-            when (targetMode) {
-                TargetMode.Single -> targetIndex = 0
-
-                TargetMode.Switch -> {
-                    if (switchTimer.tickAndReset(switchDelay)) {
-                        if (++targetIndex >= targets!!.size) {
-                            targetIndex = 0
-                        }
-                    }
-                }
-            }
-
-            if (targetIndex >= targets!!.size) {
-                targetIndex = 0
-            }
-
-            if (targets!!.isEmpty()) {
-                target = null
+            val currentTarget = updateTarget() ?: return@safeEventHandler
+            if (rotate && !updateRotation(currentTarget)) {
                 return@safeEventHandler
             }
 
-            when (priorityMode) {
-                PriorityMode.Range -> targets!!.sortBy { o -> o.distanceTo(player).toDouble() }
-
-                PriorityMode.Fov -> {
-                    targets!!.sortBy { o -> abs(Mth.wrapDegrees(player.xRot - RotationUtils.calculate(o).yaw)).toDouble() }
-                }
-
-                PriorityMode.Health -> {
-                    targets!!.sortBy { o -> o.health.toDouble() }
-                }
-
-                PriorityMode.None -> {}
-            }
-
-            target = targets!![targetIndex]
-            val currentTarget = target!!
-
-            val ignoreWalls = throughWalls
-
-            if (rotate) {
-                val calculate = RotationUtils.calculate(currentTarget, true, aimRange)
-
-                if (!ignoreWalls && RaycastUtils.raycast(calculate, aimRange)?.type == HitResult.Type.BLOCK) {
-                    return@safeEventHandler
-                }
-
-                if (ignoreWalls) {
-                    RotationManager.setRotations(calculate, rotationSpeed.toDouble(), rotationPriority)
-                } else {
-                    RotationManager.setRotations(
-                        calculate,
-                        rotationSpeed.toDouble(),
-                        { rotation ->
-                            val hit = RaycastUtils.raycast(rotation, 3.0)
-                            hit is EntityHitResult && hit.entity === currentTarget
-                        },
-                        rotationPriority,
-                    )
-                }
-            }
-
-            val attackEntity = getAttackEntity()
-            if (hitSelect && attackEntity is Player && !TargetManager.isSameTeam(
-                    attackEntity
-                ) && velocity.attackQueue <= 0
-            ) {
-                val localPlayerInfo = connection.getPlayerInfo(player.uuid)
-                val latencyTicks = localPlayerInfo?.latency?.div(50) ?: 0
-                if (attackEntity.hurtTime <= latencyTicks + 1 || (player.hurtTime >= 6 && !Velocity.isEnabled) || Criticals.fallTicks == 2) {
-                    when (mode) {
-                        Mode.OnePointNinePlus -> {
-                            if (attacks == 0 && player.getAttackStrengthScale(0.5f) >= 1.0f) {
-                                attacks++
-                            }
-                        }
-
-                        Mode.OnePointEight -> {
-                            val time = System.currentTimeMillis()
-                            if (time - lastAttackTime >= (1000.0 / cps).toLong()) {
-                                attacks++
-                                lastAttackTime = time
-                            }
-                        }
-                    }
-                }
-            }
+            handleHitSelect()
         }
 
         safeEventHandler<PlayerTickEvent.Pre> {
@@ -358,94 +198,157 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 if (pauseOnEat && PlayerUtils.isEating() || NoSlowdown.isWorking()) return@safeEventHandler
 
                 val entity = getAttackEntity() ?: return@safeEventHandler
-
                 gameMode.attack(player, entity)
-
-                if (espMode == ESPMode.Deobf) DeobfESP.markHit(entity)
-
                 SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
+
+                if (isEsp(ESPMode.Deobf)) {
+                    DeobfESP.markHit(entity)
+                }
             }
         }
 
         safeEventHandler<Render3DEvent> { event ->
             if (target != null && Velocity.attackQueue <= 0) {
                 if (!hitSelect || getAttackEntity() !is Player) {
-                    when (mode) {
-                        Mode.OnePointNinePlus -> {
-                            if (attacks == 0 && player.getAttackStrengthScale(0.5f) >= 1.0f) {
-                                attacks++
-                            }
-                        }
-
-                        Mode.OnePointEight -> {
-                            val time = System.currentTimeMillis()
-                            if (time - lastAttackTime >= (1000.0 / cps).toLong()) {
-                                attacks++
-                                lastAttackTime = time
-                            }
-                        }
-                    }
+                    tryQueueAttack()
                 }
             }
 
             val currentTarget = target
-            if (!esp || espMode == ESPMode.Deobf || currentTarget == null) return@safeEventHandler
-
-            val stack = event.poseStack
-
-            when (espMode) {
-                ESPMode.CaptureMark -> {
-                    AntiAlias.render {
-                        CaptureMarkESP.render(
-                            stack,
-                            currentTarget,
-                            espSize,
-                            espRotSpeed,
-                            waveSpeed,
-                            espColor1,
-                            espColor2,
-                        )
-                    }
-                }
-
-                ESPMode.Circle -> {
-                    CircleESP.render(
-                        event,
-                        currentTarget,
-                        sideColor,
-                        lineColor,
-                        circleAlphaFactor.toFloat(),
-                    )
-                }
-
-                ESPMode.Firefly -> {
-                    AntiAlias.render {
-                        FireflyESP.render(
-                            stack,
-                            currentTarget,
-                            fireflyLength,
-                            fireflyFactor,
-                            fireflyShaking,
-                            fireflyAmplitude,
-                            fireflyColor,
-                            fireflyColorMode,
-                            fireflyColor2,
-                            fireflyColorMix,
-                            fireflyColorSpeed,
-                            fireflyRainbowSpeed,
-                            fireflyRainbowSaturation,
-                            fireflyRainbowBrightness,
-                        )
-                    }
-                }
-
-                ESPMode.Deobf -> {}
+            if (esp && espMode != ESPMode.Deobf && currentTarget != null) {
+                renderEsp(event, currentTarget)
             }
         }
     }
 
-    override fun getInfo(): String? {
-        return target?.name?.string
+    override fun getInfo(): String? = target?.name?.string
+
+    private fun isEsp(mode: ESPMode): Boolean = esp && espMode == mode
+
+    private fun NonNullContext.updateTarget(): LivingEntity? {
+        targets = ArrayList(
+            TargetManager.acquireTargets(
+                range = searchRange,
+                fov = fov.toFloat(),
+                player = players,
+                mob = mobs,
+                animal = animals,
+                villager = villagers,
+                ambient = ambient,
+                water = water,
+                others = others,
+                invisible = invisible,
+                maxTargets = 64,
+            )
+        )
+
+        if (targets.isEmpty()) {
+            target = null
+            targetIndex = 0
+            return null
+        }
+
+        if (Velocity.delay) {
+            targets.sortBy { abs(Velocity.yaw - RotationUtils.calculate(it).yaw).toDouble() }
+        }
+
+        when (priorityMode) {
+            PriorityMode.Range -> targets.sortBy { it.distanceTo(player).toDouble() }
+            PriorityMode.Fov -> targets.sortBy { abs(Mth.wrapDegrees(player.yRot - RotationUtils.calculate(it).yaw)).toDouble() }
+            PriorityMode.Health -> targets.sortBy { it.health.toDouble() }
+            PriorityMode.None -> {}
+        }
+
+        targetIndex = when (targetMode) {
+            TargetMode.Single -> 0
+            TargetMode.Switch -> {
+                if (switchTimer.tickAndReset(switchDelay)) (targetIndex + 1) % targets.size
+                else targetIndex.coerceIn(0, targets.lastIndex)
+            }
+        }
+
+        return targets[targetIndex].also { target = it }
+    }
+
+    private fun NonNullContext.updateRotation(currentTarget: LivingEntity): Boolean {
+        val rotation = RotationUtils.calculate(currentTarget, true, aimRange)
+
+        if (!throughWalls && RaycastUtils.raycast(rotation, aimRange)?.type == HitResult.Type.BLOCK) {
+            return false
+        }
+
+        if (throughWalls) {
+            RotationManager.setRotations(rotation, rotationSpeed.toDouble(), rotationPriority)
+        } else {
+            RotationManager.setRotations(
+                rotation,
+                rotationSpeed.toDouble(),
+                { rot ->
+                    val hit = RaycastUtils.raycast(rot, 3.0)
+                    hit is EntityHitResult && hit.entity === currentTarget
+                },
+                rotationPriority,
+            )
+        }
+        return true
+    }
+
+    private fun NonNullContext.handleHitSelect() {
+        if (!hitSelect || Velocity.attackQueue > 0) return
+
+        val attackEntity = getAttackEntity() as? Player ?: return
+        if (TargetManager.isSameTeam(attackEntity)) return
+
+        val latencyTicks = connection.getPlayerInfo(player.uuid)?.latency?.div(50) ?: 0
+        val shouldAttack = attackEntity.hurtTime <= latencyTicks + 1
+                || (player.hurtTime >= 6 && !Velocity.isEnabled)
+                || Criticals.fallTicks == 2
+
+        if (shouldAttack) {
+            tryQueueAttack()
+        }
+    }
+
+    private fun NonNullContext.tryQueueAttack() {
+        when (mode) {
+            Mode.OnePointNinePlus -> {
+                if (attacks == 0 && player.getAttackStrengthScale(0.5f) >= 1.0f) {
+                    attacks++
+                }
+            }
+
+            Mode.OnePointEight -> {
+                val now = System.currentTimeMillis()
+                if (now - lastAttackTime >= (1000.0 / cps).toLong()) {
+                    attacks++
+                    lastAttackTime = now
+                }
+            }
+        }
+    }
+
+    private fun NonNullContext.renderEsp(event: Render3DEvent, currentTarget: LivingEntity) {
+        val stack = event.poseStack
+        when (espMode) {
+            ESPMode.CaptureMark -> AntiAlias.render {
+                CaptureMarkESP.render(stack, currentTarget, espSize, espRotSpeed, waveSpeed, espColor1, espColor2)
+            }
+
+            ESPMode.Circle -> CircleESP.render(
+                event, currentTarget, sideColor, lineColor, circleAlphaFactor.toFloat()
+            )
+
+            ESPMode.Firefly -> AntiAlias.render {
+                FireflyESP.render(
+                    stack, currentTarget, fireflyLength, fireflyFactor,
+                    fireflyShaking, fireflyAmplitude, fireflyColor, fireflyColorMode,
+                    fireflyColor2, fireflyColorMix, fireflyColorSpeed,
+                    fireflyRainbowSpeed, fireflyRainbowSaturation, fireflyRainbowBrightness,
+                )
+            }
+
+            ESPMode.Deobf -> {}
+        }
     }
 
     private fun NonNullContext.getAttackEntity(): Entity? {
@@ -455,20 +358,18 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
             return if (RotationUtils.getEyeDistanceToEntity(currentTarget) <= aimRange) currentTarget else null
         }
 
-        val hitResult = RotationManager.getHitResult()
-        if (hitResult !is EntityHitResult) return null
-
+        val hitResult = RotationManager.getHitResult() as? EntityHitResult ?: return null
         val entity = hitResult.entity
         if (!entity.isAlive) return null
-
-        if (!rotate && (targets == null || !targets!!.contains(entity))) return null
+        if (!rotate && entity !in targets) return null
 
         return entity
     }
 
     private fun resetState() {
-        targets = null
+        targets.clear()
         target = null
+        targetIndex = 0
         attacks = 0
         lastAttackTime = 0L
     }

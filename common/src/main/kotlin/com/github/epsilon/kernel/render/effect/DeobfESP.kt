@@ -58,7 +58,8 @@ object DeobfESP {
     /**
      * 仅保留仍处于上升阶段的命中特效。
      */
-    fun NonNullContext.retainRisingEffects() {
+    context(nn: NonNullContext)
+    fun retainRisingEffects() {
         if (effects.isEmpty()) return
         val now = System.currentTimeMillis()
         val iterator = effects.values.iterator()
@@ -67,7 +68,7 @@ object DeobfESP {
             val effect = iterator.next()
             val target = effect.target
 
-            if (target.level() !== level) {
+            if (target.level() !== nn.level) {
                 iterator.remove()
             } else if (effect.killedAtMs < 0L) {
                 if (target.isDeadOrDying) {
@@ -88,7 +89,8 @@ object DeobfESP {
      * @param wobble    摆动幅度
      * @param flyHeight 特效上升高度
      */
-    fun NonNullContext.render(poseStack: PoseStack, size: Float, spins: Float, wobble: Float, flyHeight: Float) {
+    context(nn: NonNullContext)
+    fun render(poseStack: PoseStack, size: Float, spins: Float, wobble: Float, flyHeight: Float) {
         if (effects.isEmpty()) return
 
         val now = System.currentTimeMillis()
@@ -100,7 +102,7 @@ object DeobfESP {
             val effect = iterator.next()
             val target = effect.target
 
-            if (target.level() !== level) {
+            if (target.level() !== nn.level) {
                 iterator.remove()
                 continue
             }

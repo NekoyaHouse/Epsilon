@@ -43,8 +43,7 @@ enum class SwingMode {
 
     companion object {
 
-        @JvmStatic
-        fun of(client: Boolean): SwingMode = if (client) Client else Packet
+        fun of(client: Boolean): SwingMode = if (client) Both else Packet
 
     }
 
