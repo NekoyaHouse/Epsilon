@@ -1602,6 +1602,11 @@
           "nya": "Nya",
           "moan": "Moan",
           "off": "Off"
+        },
+        "death sound": {
+          "_value": "Death Sound",
+          "normalmode": "Normal Mode",
+          "off": "Off"
         }
       },
       "stealer": {

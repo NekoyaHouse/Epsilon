@@ -1602,6 +1602,11 @@
           "nya": "Nya",
           "moan": "呻吟",
           "off": "关闭"
+        },
+        "death sound": {
+          "_value": "死亡音效",
+          "normalmode": "普通模式",
+          "off": "关闭"
         }
       },
       "stealer": {

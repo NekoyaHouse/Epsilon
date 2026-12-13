@@ -69,5 +69,10 @@
     "sounds": [
       "epsilon:moan4"
     ]
+  },
+  "death_normal_mode": {
+    "sounds": [
+      "epsilon:death/normal_mode"
+    ]
   }
 }

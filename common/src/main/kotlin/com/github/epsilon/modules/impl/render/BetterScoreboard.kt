@@ -29,6 +29,8 @@ object BetterScoreboard : Module("Better Scoreboard", Category.RENDER) {
     private val scheduler: Supplier<Render2DScheduler> = Suppliers.memoize { Render2DScheduler() }
 
     init {
+        setDefaultEnabled(true)
+
         onEnable {
             pendingBounds = null
         }
@@ -36,8 +38,6 @@ object BetterScoreboard : Module("Better Scoreboard", Category.RENDER) {
         onDisable {
             pendingBounds = null
         }
-
-        setDefaultEnabled(true)
     }
 
 

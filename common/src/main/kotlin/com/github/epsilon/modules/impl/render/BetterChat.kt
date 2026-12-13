@@ -54,6 +54,8 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
     private var chatTextScissor: ScreenRectangle? = null
 
     init {
+        setDefaultEnabled(true)
+
         onEnable {
             resetAnimations()
         }
@@ -61,8 +63,6 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
         onDisable {
             resetAnimations()
         }
-
-        setDefaultEnabled(true)
     }
 
     init {
