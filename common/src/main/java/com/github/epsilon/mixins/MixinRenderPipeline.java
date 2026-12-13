@@ -1,7 +1,7 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.interfaces.LineSmoothPipelineAccessor;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
@@ -20,4 +20,5 @@ public abstract class MixinRenderPipeline implements LineSmoothPipelineAccessor 
     public void setLineSmooth(boolean lineSmooth) {
         this.epsilon$lineSmooth = lineSmooth;
     }
+
 }

@@ -11,7 +11,8 @@ import com.github.epsilon.managers.AssetManager.ffmpegUrl
 import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
-import net.minecraft.client.renderer.texture.DynamicTexture
+import net.minecraft.client.renderer.texture.ExternalTextureProvider
+import net.minecraft.client.renderer.texture.TextureResources
 import net.minecraft.resources.Identifier
 import java.io.IOException
 import java.nio.file.*
@@ -195,6 +196,7 @@ object AssetManager {
 
     private val declinedThisSession: MutableSet<Asset> = EnumSet.noneOf(Asset::class.java)
     private val registeredTextures = LinkedHashMap<String, Identifier>()
+    private val registeredTextureResources = LinkedHashMap<String, TextureResources>()
 
     @Volatile
     private var activeJob: DownloadJob? = null
@@ -618,11 +620,13 @@ object AssetManager {
 
         try {
             Files.newInputStream(file).use { input ->
-                val image = NativeImage.read(input)
-                val texture = DynamicTexture({ "Epsilon $label" }, image)
+                val resources = NativeImage.read(input).use { image ->
+                    TextureResources.from2dImage({ "Epsilon $label" }, image)
+                }
                 val identifier = Identifier.fromNamespaceAndPath("epsilon_assets", resourcePath)
-                mc.textureManager.register(identifier, texture)
+                mc.textureManager.registerProvider(identifier, ExternalTextureProvider(resources))
                 registeredTextures[key] = identifier
+                registeredTextureResources[key] = resources
                 return identifier
             }
         } catch (e: IOException) {
@@ -633,11 +637,14 @@ object AssetManager {
 
     fun releaseRegisteredTextures() {
         val registered = LinkedHashMap(registeredTextures)
+        val resources = LinkedHashMap(registeredTextureResources)
         registeredTextures.clear()
+        registeredTextureResources.clear()
         if (registered.isEmpty() || !RenderSystem.isOnRenderThread()) {
             return
         }
         registered.values.forEach { identifier -> mc.textureManager.release(identifier) }
+        resources.values.forEach(TextureResources::close)
     }
 
     /**

@@ -9,6 +9,7 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice
 import com.mojang.renderpearl.api.commands.RenderPass
+import net.minecraft.client.renderer.RenderPassLayouts
 import net.minecraft.client.renderer.rendertype.TextureTransform
 import net.minecraft.util.ARGB
 import org.joml.Vector3f
@@ -134,12 +135,14 @@ class TriangleRenderer private constructor() : IRenderer {
             TextureTransform.DEFAULT_TEXTURING.createMatrix()
         )
 
+        val layout = if (depthView != null) RenderPassLayouts.COLOR_DEPTH else RenderPassLayouts.COLOR_ONLY
         RenderSystem.getDevice().createCommandEncoder().createRenderPass(
             { "Triangle Draw" },
+            layout,
             colorView, Optional.empty<Vector4fc>(),
             depthView, OptionalDouble.empty()
         ).use { pass ->
-            pass.setPipeline(RenderSystem.getCompiledPipeline(LuminRenderPipelines.TRIANGLE))
+            pass.setPipeline(RenderSystem.getCompiledPipeline(LuminRenderPipelines.TRIANGLE, pass.activeSubpass()))
             if (scissorEnabled) {
                 ScissorUtils.enableScissor(pass, scissorX, scissorY, scissorW, scissorH)
             }

@@ -2,15 +2,16 @@ package com.github.epsilon.graphics.render3d
 
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.kernel.MinecraftWrapper.mc
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice
 import com.mojang.renderpearl.api.pipeline.IndexType
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.textures.GpuSampler
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
+import net.minecraft.client.renderer.RenderPassLayouts
 import net.minecraft.resources.Identifier
 import org.joml.Matrix4fc
 import org.joml.Vector4f
@@ -118,7 +119,7 @@ class MeshRenderer private constructor() {
 
     fun texture(name: String, textureId: Identifier): MeshRenderer {
         val texture = mc.textureManager.getTexture(textureId)
-        return sampler(name, texture.textureView, texture.sampler)
+        return sampler(name, texture.textureView(), texture.sampler())
     }
 
     fun end() {
@@ -165,6 +166,7 @@ class MeshRenderer private constructor() {
                 val renderPass = if (resolvedDepth != null && wantsDepth) {
                     encoder.createRenderPass(
                         { "Epsilon MeshRenderer" },
+                        RenderPassLayouts.COLOR_DEPTH,
                         resolvedColor,
                         clearColorOpt,
                         resolvedDepth,
@@ -173,13 +175,14 @@ class MeshRenderer private constructor() {
                 } else {
                     encoder.createRenderPass(
                         { "Epsilon MeshRenderer" },
+                        RenderPassLayouts.COLOR_ONLY,
                         resolvedColor,
                         clearColorOpt
                     )
                 }
 
                 renderPass.use { pass ->
-                    pass.setPipeline(RenderSystem.getCompiledPipeline(activePipeline))
+                    pass.setPipeline(RenderSystem.getCompiledPipeline(activePipeline, pass.activeSubpass()))
                     pass.setUniform("MeshData", meshData)
 
                     for ((name, slice) in uniforms) {

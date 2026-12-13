@@ -33,7 +33,7 @@ object LegitTotem : Module("Legit Totem", Category.COMBAT) {
                 return@safeEventHandler
             }
 
-            val focusedSlot = screen.hoveredSlot ?: return@safeEventHandler
+            val focusedSlot = screen.hoveredSlot?.slot() ?: return@safeEventHandler
             if (focusedSlot.container !== player.inventory || focusedSlot.containerSlot !in 0..35) {
                 return@safeEventHandler
             }

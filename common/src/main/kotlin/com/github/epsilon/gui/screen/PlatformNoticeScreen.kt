@@ -65,8 +65,8 @@ object PlatformNoticeScreen : Screen(Component.empty()) {
         if (parent === DropdownScreen) DropdownScreen.resumeWithoutEntrance()
     })
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) =
-        DialogCard.extractRenderState(this, graphics, mouseX, mouseY)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) =
+        DialogCard.extractRenderState(this, graphics, graphics.mouseX(), graphics.mouseY())
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean =
         DialogCard.mouseClicked(event, doubleClick)

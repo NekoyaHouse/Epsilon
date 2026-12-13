@@ -335,7 +335,7 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
 
             if (mc.gui.screen() != null || mc.gui.overlay() != null || !mc.isWindowActive) return@safeEventHandler
             if (pauseEating && player.isUsingItem) return@safeEventHandler
-            if (requireMouseDown && !mc.mouseHandler.isLeftPressed) return@safeEventHandler
+            if (requireMouseDown && !KeybindUtils.isPressed(KeybindUtils.encodeMouseButton(InputConstants.MOUSE_BUTTON_LEFT))) return@safeEventHandler
             if (handleBypassPending()) return@safeEventHandler
             if (!mc.options.keyJump.isDown && player.onGround() && autoJump) {
                 player.jumpFromGround()

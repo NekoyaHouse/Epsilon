@@ -66,7 +66,7 @@ class MusicInstance(
             )
             var view: GpuTextureView? = null
             try {
-                device.createCommandEncoder().writeToTexture(texture, image)
+                image.writeToGpuTexture(device.createCommandEncoder(), texture)
                 view = device.createTextureView(texture)
                 coverTexture = LuminTexture(
                     texture, view,

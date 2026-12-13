@@ -3,6 +3,7 @@ package com.github.epsilon.graphics.render3d
 import com.github.epsilon.assets.resources.ResourceLocationUtils
 import com.github.epsilon.graphics.LuminBindGroupLayouts
 import com.github.epsilon.interfaces.LineSmoothPipelineAccessor
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.renderpearl.api.pipeline.*
 import net.minecraft.client.renderer.BindGroupLayouts

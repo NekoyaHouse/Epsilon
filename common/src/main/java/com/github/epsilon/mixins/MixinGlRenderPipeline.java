@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GlRenderPipeline.class)
 public abstract class MixinGlRenderPipeline implements LineSmoothPipelineAccessor {
+
     @Unique
     private boolean epsilon$lineSmooth;
 
@@ -33,4 +34,5 @@ public abstract class MixinGlRenderPipeline implements LineSmoothPipelineAccesso
             GL11C.glDisable(GL11C.GL_LINE_SMOOTH);
         }
     }
+
 }

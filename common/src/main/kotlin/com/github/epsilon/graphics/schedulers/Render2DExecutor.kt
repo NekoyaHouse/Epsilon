@@ -7,6 +7,7 @@ import com.github.epsilon.graphics.schedulers.Render2DDrawPlan.Packet
 import com.github.epsilon.graphics.schedulers.Render2DDrawPlan.Range
 import com.github.epsilon.graphics.schedulers.Render2DDrawPlan.Texture
 import com.github.epsilon.graphics.schedulers.render2d.AbstractRecordingPass
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice
@@ -14,9 +15,10 @@ import com.mojang.renderpearl.api.commands.GpuQueryPool
 import com.mojang.renderpearl.api.commands.RenderPass
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline
 import com.mojang.renderpearl.api.pipeline.IndexType
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout
 import com.mojang.renderpearl.api.textures.GpuSampler
 import com.mojang.renderpearl.api.textures.GpuTextureView
+import net.minecraft.client.renderer.RenderPassLayouts
 import org.lwjgl.PointerBuffer
 import org.lwjgl.system.MemoryUtil
 import java.nio.ByteBuffer
@@ -58,8 +60,11 @@ internal class Render2DExecutor(private val arena: GeometryArena, private val st
         val useIndirect = features.multiDrawIndirect() && features.nonZeroFirstInstance()
         if (useIndirect) arena.compactGeometry()
         LuminRenderSystem.applyOrthoProjection()
-        val originals = Render2DPipelines.sources.associateBy { RenderSystem.getCompiledPipeline(it) }
-        val recorder = RecordingPass(originals)
+        val depthView = LuminRenderSystem.resolveDepthView()
+        val layout = if (depthView != null) RenderPassLayouts.COLOR_DEPTH else RenderPassLayouts.COLOR_ONLY
+        val subpass = layout.subpass(0)
+        val originals = Render2DPipelines.sources.associateBy { RenderSystem.getCompiledPipeline(it, subpass) }
+        val recorder = RecordingPass(originals, layout)
         resolved.forEachIndexed { index, draw ->
             recorder.source = draw.pipeline
             recorder.property = index
@@ -75,7 +80,7 @@ internal class Render2DExecutor(private val arena: GeometryArena, private val st
         if (plan.runs.isEmpty()) return
         updateProperties(plan.properties.map { Instance(resolved[it.source].properties, it.textureSlot) })
         val prepared = plan.runs.map { run ->
-            val compiled = RenderSystem.getCompiledPipeline(Render2DPipelines.variant(run.binding.pipeline))
+            val compiled = RenderSystem.getCompiledPipeline(Render2DPipelines.variant(run.binding.pipeline), subpass)
             val commands =
                 if (useIndirect && run.ranges.size > 1 && run.binding.indices != null) indirect(run.ranges) else null
             Triple(run, compiled, commands)
@@ -86,9 +91,10 @@ internal class Render2DExecutor(private val arena: GeometryArena, private val st
         try {
             RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 { "Lumin Ordered 2D" },
+                layout,
                 color,
                 Optional.empty(),
-                LuminRenderSystem.resolveDepthView(),
+                depthView,
                 OptionalDouble.empty()
             ).use { pass ->
                 query?.let { pass.writeTimestamp(it, 0) }
@@ -207,8 +213,14 @@ internal class Render2DExecutor(private val arena: GeometryArena, private val st
         resetCache(); queries.forEach { it.close() }; queries.clear()
     }
 
-    internal class RecordingPass(private val originals: Map<CompiledRenderPipeline, RenderPipeline>) :
+    internal class RecordingPass(
+        private val originals: Map<CompiledRenderPipeline, RenderPipeline>,
+        private val passLayout: RenderPassLayout,
+    ) :
         AbstractRecordingPass() {
+        override fun layout(): RenderPassLayout = passLayout
+        override fun activeSubpass(): RenderPassLayout.Subpass = passLayout.subpass(0)
+        override fun nextSubpass(): Unit = error("录制 pass 不支持切换 subpass")
         lateinit var source: RenderPipeline
         private var cachedBinding: Binding? = null
         private var cachedIndexed = false
@@ -234,6 +246,8 @@ internal class Render2DExecutor(private val arena: GeometryArena, private val st
             if (indices !== indexBuffer || this.indexType != indexType) cachedBinding = null
             indices = indexBuffer; this.indexType = indexType
         }
+
+        override fun setUniform(name: String, textureView: GpuTextureView?) = setUniform(name, textureView, null)
 
         override fun setUniform(name: String, textureView: GpuTextureView?, sampler: GpuSampler?) {
             val value = Texture(textureView, sampler)
@@ -323,8 +337,6 @@ internal class Render2DExecutor(private val arena: GeometryArena, private val st
 
         override fun <T : Any> drawMultipleIndexed(
             draws: Collection<RenderPass.Draw<T>>,
-            defaultIndexBuffer: GpuBuffer?,
-            defaultIndexType: IndexType?,
             dynamicUniforms: Collection<String>,
             uniformArgument: T
         ): Unit = error("录制 pass 只接受基础 draw")

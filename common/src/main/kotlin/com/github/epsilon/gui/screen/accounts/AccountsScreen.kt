@@ -41,7 +41,9 @@ object AccountsScreen : Screen(Component.empty()) {
         AccountManager.getAccounts().forEach { it.cache.loadHead() }
     }
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        val mouseX = graphics.mouseX()
+        val mouseY = graphics.mouseY()
         MD3Theme.syncFromSettings()
         controller.refresh()
         val screen = UiRect(0f, 0f, LuminRenderSystem.getScaledWidth(), LuminRenderSystem.getScaledHeight())

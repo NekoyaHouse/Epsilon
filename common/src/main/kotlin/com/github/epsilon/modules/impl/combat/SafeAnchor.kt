@@ -21,7 +21,6 @@ import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
-import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.Item
@@ -670,9 +669,9 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
         val minZ = pos.z + eps
         val maxZ = pos.z + 1.0 - eps
 
-        var x = Mth.clamp(raw.x, minX, maxX)
-        var y = Mth.clamp(raw.y, minY, maxY)
-        var z = Mth.clamp(raw.z, minZ, maxZ)
+        var x = raw.x.coerceIn(minX, maxX)
+        var y = raw.y.coerceIn(minY, maxY)
+        var z = raw.z.coerceIn(minZ, maxZ)
 
         when (face) {
             Direction.UP -> y = pos.y + 1.0 - eps

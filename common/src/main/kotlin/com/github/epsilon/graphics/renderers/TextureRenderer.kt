@@ -14,6 +14,7 @@ import com.mojang.renderpearl.api.commands.RenderPass
 import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.textures.GpuSampler
 import com.mojang.renderpearl.api.textures.GpuTextureView
+import net.minecraft.client.renderer.RenderPassLayouts
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
 import org.joml.Vector4fc
@@ -296,10 +297,11 @@ class TextureRenderer private constructor() : IRenderer {
         val ibo = LuminRenderSystem.getQuadIndexBuffer(maxIndexCount)
         RenderSystem.getDevice().createCommandEncoder().createRenderPass(
             { "Rounded Texture Draws" },
+            RenderPassLayouts.COLOR_ONLY,
             colorView, Optional.empty<Vector4fc>(),
             null, OptionalDouble.empty()
         ).use { pass ->
-            pass.setPipeline(RenderSystem.getCompiledPipeline(LuminRenderPipelines.TEXTURE))
+            pass.setPipeline(RenderSystem.getCompiledPipeline(LuminRenderPipelines.TEXTURE, pass.activeSubpass()))
             if (scissorEnabled) {
                 ScissorUtils.enableScissor(pass, scissorX, scissorY, scissorW, scissorH)
             }
@@ -361,9 +363,9 @@ class TextureRenderer private constructor() : IRenderer {
             val sampler = if (key.linearFilter) {
                 RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
             } else {
-                abstractTexture.sampler
+                abstractTexture.sampler()
             }
-            return PreparedTexture(abstractTexture.textureView, sampler)
+            return PreparedTexture(abstractTexture.textureView(), sampler)
         }
         if (texture is LuminTexture) {
             return PreparedTexture(texture.textureView, texture.sampler)

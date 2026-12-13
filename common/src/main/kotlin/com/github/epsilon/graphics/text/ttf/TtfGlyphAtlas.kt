@@ -64,8 +64,8 @@ class TtfGlyphAtlas(atlasId: Int) {
         this.alphaTexture = LuminTexture(alphaTexture, alphaTextureView, alphaSampler)
         fillTexture(texture, 0x00.toByte())
         fillTexture(alphaTexture, 0x00.toByte())
-        mc.textureManager.register(this.textureId, this.texture)
-        mc.textureManager.register(this.alphaTextureId, this.alphaTexture)
+        mc.textureManager.registerProvider(this.textureId, this.texture.toProvider())
+        mc.textureManager.registerProvider(this.alphaTextureId, this.alphaTexture.toProvider())
     }
 
     /**
@@ -94,7 +94,7 @@ class TtfGlyphAtlas(atlasId: Int) {
         val glyphY = currentY + GLYPH_GUTTER
 
         uploadToTexture(
-            this.texture.getTexture(),
+            this.texture.texture,
             glyphData,
             glyphX, glyphY,
             glyph.width,
@@ -103,7 +103,7 @@ class TtfGlyphAtlas(atlasId: Int) {
         val alphaData = glyph.alphaData
         if (alphaData != null) {
             uploadToTexture(
-                this.alphaTexture.getTexture(),
+                this.alphaTexture.texture,
                 alphaData,
                 glyphX, glyphY,
                 glyph.width,

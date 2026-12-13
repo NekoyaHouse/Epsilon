@@ -1,13 +1,21 @@
 package com.github.epsilon.graphics
 
 import com.github.epsilon.assets.resources.ResourceLocationUtils
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.blaze3d.vertex.VertexFormat
 import com.mojang.renderpearl.api.pipeline.*
-import com.mojang.renderpearl.api.vertex.VertexFormat
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.renderer.BindGroupLayouts
+import net.minecraft.client.renderer.pipeline.RenderPipelines
 import java.util.*
 
 object LuminRenderPipelines {
+
+    val POST_PROCESSING_SNIPPET: RenderPipeline.Snippet = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+        .withCull(false)
+        .buildSnippet()
 
     private val NO_BLEND_DEPTH_SNIPPET: RenderPipeline.Snippet = RenderPipeline.builder()
         .withBindGroupLayout(BindGroupLayouts.GLOBALS)
@@ -41,6 +49,8 @@ object LuminRenderPipelines {
 
     val TTF_FONT: RenderPipeline =
         textPipeline("pipelines/ttf_font", "ttf_font", DefaultVertexFormat.POSITION_TEX_COLOR, null)
+
+    val TTF_FONT_GUI: GuiPipeline = GuiPipeline.of { TTF_FONT }
 
     val TTF_FONT_BLUR: RenderPipeline =
         textPipeline(

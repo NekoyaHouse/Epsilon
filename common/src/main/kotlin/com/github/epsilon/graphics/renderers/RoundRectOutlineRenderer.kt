@@ -5,10 +5,11 @@ import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.buffer.LuminRingBuffer
 import com.github.epsilon.kernel.render.ScissorUtils
 import com.github.epsilon.managers.RendererManager
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.commands.RenderPass
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
+import net.minecraft.client.renderer.RenderPassLayouts
 import net.minecraft.util.ARGB
 import org.joml.Vector4fc
 import org.lwjgl.system.MemoryUtil
@@ -209,11 +210,12 @@ class RoundRectOutlineRenderer private constructor(
         val colorView = info.colorView
         if (scissorEnabled && !ScissorUtils.isVisible(scissorW, scissorH)) return
 
+        val layout = if (info.depthView != null) RenderPassLayouts.COLOR_DEPTH else RenderPassLayouts.COLOR_ONLY
         RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            { "Round Rect Outline Draw" }, colorView, Optional.empty<Vector4fc>(),
+            { "Round Rect Outline Draw" }, layout, colorView, Optional.empty<Vector4fc>(),
             info.depthView, OptionalDouble.empty()
         ).use { pass ->
-            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
+            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()))
             if (scissorEnabled) ScissorUtils.enableScissor(pass, scissorX, scissorY, scissorW, scissorH)
             RenderSystem.bindDefaultUniforms(pass)
             pass.setUniform("DynamicTransforms", info.dynamicUniforms)

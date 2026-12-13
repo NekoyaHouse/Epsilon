@@ -33,15 +33,15 @@ internal class KnifeSound(
         attenuation = SoundInstance.Attenuation.NONE
     }
 
-    override fun getOrResolve(manager: SoundManager): WeighedSoundEvents {
+    override fun resolveAndSelectSound(soundManager: SoundManager): Boolean {
         if (soundEvent == null) {
             val resolvedSound = Sound(identifier, { 1f }, { 1f }, 1, Sound.Type.FILE, true, false, 16)
             sound = resolvedSound
-            soundEvent = WeighedSoundEvents(identifier, null).apply {
+            soundEvent = WeighedSoundEvents(null).apply {
                 addSound(resolvedSound)
             }
         }
-        return soundEvent!!
+        return true
     }
 
     override fun openAudioStream(loop: Boolean): CompletableFuture<AudioStream> =

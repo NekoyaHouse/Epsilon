@@ -4,7 +4,10 @@ import com.github.epsilon.assets.resources.ResourceLocationUtils
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.network.Http
 import com.mojang.blaze3d.platform.NativeImage
-import net.minecraft.client.renderer.texture.DynamicTexture
+import com.mojang.blaze3d.systems.RenderSystem
+import com.mojang.renderpearl.api.textures.FilterMode
+import net.minecraft.client.renderer.texture.ExternalTextureProvider
+import net.minecraft.client.renderer.texture.TextureResources
 import net.minecraft.resources.Identifier
 import java.awt.Graphics2D
 import java.awt.RenderingHints
@@ -31,7 +34,7 @@ object QQAvatarManager {
     private val QQ_DIRECTORY = Pattern.compile("([1-9][0-9]{5,11})")
     private const val TEXTURE_SIZE = 128
 
-    private var avatarTexture: DynamicTexture? = null
+    private var avatarTexture: TextureResources? = null
     private var state = State.UNINITIALIZED
     private var generation = 0L
 
@@ -62,6 +65,7 @@ object QQAvatarManager {
         state = State.UNINITIALIZED
         if (avatarTexture != null) {
             mc.textureManager.release(AVATAR_TEXTURE)
+            avatarTexture?.close()
             avatarTexture = null
         }
     }
@@ -85,21 +89,24 @@ object QQAvatarManager {
         if (requestGeneration != generation || state != State.LOADING) return
 
         var image: NativeImage? = null
-        var texture: DynamicTexture? = null
+        var texture: TextureResources? = null
         try {
             image = toNativeImage(source)
-            texture = DynamicTexture({ "Epsilon local QQ avatar" }, image)
+            texture = TextureResources.from2dImage(
+                { "Epsilon local QQ avatar" },
+                image,
+                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
+            )
+            image.close()
             image = null
-            mc.textureManager.register(AVATAR_TEXTURE, texture)
+            mc.textureManager.registerProvider(AVATAR_TEXTURE, ExternalTextureProvider(texture))
+            avatarTexture?.close()
             avatarTexture = texture
             texture = null
             state = State.READY
         } catch (_: RuntimeException) {
-            if (texture != null) {
-                texture.close()
-            } else if (image != null) {
-                image.close()
-            }
+            texture?.close()
+            image?.close()
             fail(requestGeneration)
         }
     }

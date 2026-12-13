@@ -1,14 +1,14 @@
 package com.github.epsilon.graphics.render3d
 
 import com.github.epsilon.kernel.MinecraftWrapper.mc
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
+import com.mojang.blaze3d.vertex.VertexFormat
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice
 import com.mojang.renderpearl.api.commands.CommandEncoder
 import com.mojang.renderpearl.api.pipeline.IndexType
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
-import com.mojang.renderpearl.api.vertex.VertexFormat
 import net.minecraft.SharedConstants
 import org.joml.Matrix4fc
 import org.joml.Vector3f
@@ -21,7 +21,7 @@ class MeshBuilder(format: VertexFormat, drawMode: PrimitiveTopology) {
 
     companion object {
         private val DEBUG: Boolean =
-            SharedConstants.IS_RUNNING_IN_IDE || java.lang.Boolean.getBoolean("epsilon.render.debug")
+            SharedConstants.DEBUG_ENABLED || java.lang.Boolean.getBoolean("epsilon.render.debug")
         private const val INITIAL_VERTICES = 256 * 4
         private const val INITIAL_INDICES = 512 * 4
     }

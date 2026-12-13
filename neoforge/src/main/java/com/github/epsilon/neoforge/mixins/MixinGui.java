@@ -14,10 +14,10 @@ import java.util.Stack;
 @Mixin(Gui.class)
 public class MixinGui {
 
-    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/client/ClientHooks;extractScreen(Lnet/minecraft/client/gui/screens/Screen;Ljava/util/Stack;Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private void extractDownloadJob(Screen screen, Stack<Screen> backgroundLayers, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, Operation<Void> original) {
-        original.call(screen, backgroundLayers, graphics, mouseX, mouseY, delta);
-        DownloadJobOverlay.INSTANCE.extractRenderState(screen, graphics, mouseX, mouseY);
+    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/client/ClientHooks;extractScreen(Lnet/minecraft/client/gui/screens/Screen;Ljava/util/Stack;Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void extractDownloadJob(Screen screen, Stack<Screen> backgroundLayers, GuiGraphicsExtractor graphics, Operation<Void> original) {
+        original.call(screen, backgroundLayers, graphics);
+        DownloadJobOverlay.INSTANCE.extractRenderState(screen, graphics, graphics.mouseX(), graphics.mouseY());
     }
 
 }

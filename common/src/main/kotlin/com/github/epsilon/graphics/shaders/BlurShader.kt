@@ -2,6 +2,7 @@ package com.github.epsilon.graphics.shaders
 
 import com.github.epsilon.assets.resources.ResourceLocationUtils
 import com.github.epsilon.graphics.LuminBindGroupLayouts
+import com.github.epsilon.graphics.LuminRenderPipelines
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.render3d.MeshBuilder
 import com.github.epsilon.graphics.render3d.MeshRenderer
@@ -10,6 +11,7 @@ import com.github.epsilon.graphics.render3d.Render3DPipelines
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.mojang.blaze3d.buffers.Std140Builder
 import com.mojang.blaze3d.buffers.Std140SizeCalculator
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.pipeline.TextureTarget
 import com.mojang.blaze3d.systems.RenderSystem
@@ -18,12 +20,11 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice
 import com.mojang.renderpearl.api.commands.CommandEncoder
 import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.textures.GpuTexture
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import net.minecraft.client.renderer.DynamicGpuDataStorage
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.RenderPassLayouts
 import net.minecraft.resources.Identifier
 import net.minecraft.world.phys.AABB
 import java.nio.ByteBuffer
@@ -59,7 +60,7 @@ object BlurShader {
 
     private fun ensureProgram(preserveAlpha: Boolean) {
         if (this.pipeline == null) {
-            this.pipeline = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+            this.pipeline = RenderPipeline.builder(LuminRenderPipelines.POST_PROCESSING_SNIPPET)
                 .withLocation(ResourceLocationUtils.getIdentifier("pipeline/blur"))
                 .withVertexShader(BLUR_PATH)
                 .withFragmentShader(BLUR_PATH)
@@ -70,7 +71,7 @@ object BlurShader {
                 .build()
         }
         if (preserveAlpha && alphaPreservingPipeline == null) {
-            alphaPreservingPipeline = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+            alphaPreservingPipeline = RenderPipeline.builder(LuminRenderPipelines.POST_PROCESSING_SNIPPET)
                 .withLocation(ResourceLocationUtils.getIdentifier("pipeline/blur_preserve_alpha"))
                 .withVertexShader(BLUR_PATH)
                 .withFragmentShader(BLUR_PATH)
@@ -79,7 +80,6 @@ object BlurShader {
                 .withColorTargetState(
                     ColorTargetState(
                         Optional.empty(),
-                        GpuFormat.RGBA8_UNORM,
                         ColorTargetState.WRITE_COLOR
                     )
                 )
@@ -221,10 +221,16 @@ object BlurShader {
 
         encoder.createRenderPass(
             { "Lumin Blur" },
+            RenderPassLayouts.COLOR_ONLY,
             targetView,
             Optional.empty()
         ).use { renderPass ->
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(if (preserveAlpha) alphaPreservingPipeline!! else pipeline!!))
+            renderPass.setPipeline(
+                RenderSystem.getCompiledPipeline(
+                    if (preserveAlpha) alphaPreservingPipeline!! else pipeline!!,
+                    renderPass.activeSubpass()
+                )
+            )
             RenderSystem.bindDefaultUniforms(renderPass)
             renderPass.setUniform("BlurUniforms", blurUniforms)
             renderPass.setUniform(

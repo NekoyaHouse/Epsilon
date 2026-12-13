@@ -1,14 +1,14 @@
 [versions]
 project-java = "25"
-project-minecraft = "26.3"
-project-minecraft-range = "[26.3]"
-project-neoform = "26.3-1"
-project-fabric-api = "0.169.0+26.3"
+project-minecraft = "26.4"
+project-minecraft-range = "[26.4]"
+project-neoform = "26.4-1"
+project-fabric-api = "0.169.3+26.4"
 project-fabric-loader = "0.20.1"
-project-neoforge = "26.3.0.119"
+project-neoforge = "26.4.0.25-beta"
 project-neoforge-loader-range = "[4,)"
-fabric-loom = "1.15.5"
-neoforged-moddev = "2.0.149"
+fabric-loom = "1.20.2"
+neoforged-moddev = "2.0.150"
 buildconfig = "6.1.2"
 foojay-resolver-convention = "1.0.0"
 kotlin = "2.5.0"
@@ -17,10 +17,12 @@ msdfgen = "0.1.0"
 mixin = "0.8.7"
 mixinextras = "0.5.5"
 asm = "9.11.1"
-sodium-fabric = "mc26.3-0.9.3-fabric"
-sodium-neoforge = "mc26.3-0.9.3-neoforge"
-iris-fabric = "1.11.7+26.3-fabric"
-iris-neoforge = "1.11.7+26.3-neoforge"
+sodium-fabric = "mc26.4-0.9.4-fabric"
+sodium-neoforge = "mc26.4-0.9.4-neoforge"
+iris-fabric = "1.12.4+26.4-fabric"
+# Iris 尚未发布 26.4 的 NeoForge 构建，NeoForge 侧暂时复用 Fabric 产物编译 IrisApi/IrisProgram；
+# 两者 API 包名一致，且该依赖仅参与 compileOnly。Iris 发布 26.4 NeoForge 后应换回 -neoforge 版本。
+iris-neoforge = "1.12.4+26.4-fabric"
 
 [libraries]
 minecraft = { module = "com.mojang:minecraft", version.ref = "project-minecraft" }

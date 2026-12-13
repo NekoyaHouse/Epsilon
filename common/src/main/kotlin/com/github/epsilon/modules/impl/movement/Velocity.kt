@@ -143,17 +143,8 @@ object Velocity : Module("Velocity", Category.MOVEMENT) {
             return
         }
 
-        if (explosion && packet is ClientboundExplodePacket && (!explosionOnlyBlock || PlayerUtils.isInBlock())) {
-            event.packet = ClientboundExplodePacket(
-                packet.center,
-                packet.radius,
-                packet.blockCount,
-                Optional.empty(),
-                packet.explosionParticle,
-                packet.explosionSound,
-                packet.blockParticles,
-                packet.playSound
-            )
+        if (explosion && packet is ClientboundAddEntityMotionPacket && packet.id == player.id && (!explosionOnlyBlock || PlayerUtils.isInBlock())) {
+            event.cancel()
         }
     }
 
@@ -161,6 +152,7 @@ object Velocity : Module("Velocity", Category.MOVEMENT) {
         val packet = event.packet
 
         if (packet is ClientboundSetEntityMotionPacket
+            || packet is ClientboundAddEntityMotionPacket
             || packet is ClientboundMoveEntityPacket
             || packet is ClientboundTeleportEntityPacket
             || packet is ClientboundPingPacket

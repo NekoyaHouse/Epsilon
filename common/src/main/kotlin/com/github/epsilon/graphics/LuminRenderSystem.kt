@@ -359,7 +359,7 @@ object LuminRenderSystem {
 
             this.colorTexture = LuminTexture(colorTexture, colorView, sampler)
 
-            mc.textureManager.register(identifier, getColorTexture())
+            mc.textureManager.registerProvider(identifier, getColorTexture().toProvider())
         }
 
         fun resize(newWidth: Int, newHeight: Int) {
@@ -419,6 +419,7 @@ object LuminRenderSystem {
             }
             closed = true
             mc.textureManager.release(identifier)
+            colorTexture?.close()
             depthView?.close()
             depthTexture?.close()
             colorTexture = null

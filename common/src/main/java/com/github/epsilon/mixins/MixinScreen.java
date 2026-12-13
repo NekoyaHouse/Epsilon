@@ -2,8 +2,6 @@ package com.github.epsilon.mixins;
 
 import com.github.epsilon.modules.impl.render.GameAnimation;
 import com.github.epsilon.modules.impl.render.NoRender;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -30,7 +28,7 @@ public class MixinScreen {
     }
 
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"))
-    private void pushInventoryAnimation(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void pushInventoryAnimation(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (!((Screen) (Object) this instanceof AbstractContainerScreen<?>)) return;
 
         epsilon$inventoryScale = GameAnimation.INSTANCE.getInventoryScale();
@@ -41,7 +39,7 @@ public class MixinScreen {
     }
 
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("RETURN"))
-    private void popInventoryAnimation(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void popInventoryAnimation(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (!epsilon$inventoryTransform) return;
 
         graphics.pose().popMatrix();
@@ -64,41 +62,12 @@ public class MixinScreen {
         if (epsilon$inventoryTransform) graphics.pose().popMatrix();
     }
 
-    @WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private void transformBackgroundMouse(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, Operation<Void> original) {
-        original.call(screen, graphics, epsilon$mouseX(graphics, mouseX), epsilon$mouseY(graphics, mouseY), delta);
-    }
-
-    @WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-    private void transformContentMouse(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, Operation<Void> original) {
-        original.call(screen, graphics, epsilon$mouseX(graphics, mouseX), epsilon$mouseY(graphics, mouseY), delta);
-    }
-
-    @WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements(IIF)V"))
-    private void transformDeferredMouse(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, Operation<Void> original) {
-        original.call(graphics, epsilon$mouseX(graphics, mouseX), epsilon$mouseY(graphics, mouseY), delta);
-    }
-
     @Unique
     private void epsilon$scaleAroundCenter(GuiGraphicsExtractor graphics, float scale) {
         graphics.pose().pushMatrix();
         graphics.pose().translate(graphics.guiWidth() / 2.0f, graphics.guiHeight() / 2.0f);
         graphics.pose().scale(scale, scale);
         graphics.pose().translate(-graphics.guiWidth() / 2.0f, -graphics.guiHeight() / 2.0f);
-    }
-
-    @Unique
-    private int epsilon$mouseX(GuiGraphicsExtractor graphics, int mouseX) {
-        if (!epsilon$inventoryTransform) return mouseX;
-        float centerX = graphics.guiWidth() / 2.0f;
-        return Math.round(centerX + (mouseX - centerX) / epsilon$inventoryScale);
-    }
-
-    @Unique
-    private int epsilon$mouseY(GuiGraphicsExtractor graphics, int mouseY) {
-        if (!epsilon$inventoryTransform) return mouseY;
-        float centerY = graphics.guiHeight() / 2.0f;
-        return Math.round(centerY + (mouseY - centerY) / epsilon$inventoryScale);
     }
 
 }

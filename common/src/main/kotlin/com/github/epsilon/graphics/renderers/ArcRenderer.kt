@@ -8,6 +8,7 @@ import com.github.epsilon.managers.RendererManager
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.commands.RenderPass
+import net.minecraft.client.renderer.RenderPassLayouts
 import net.minecraft.util.ARGB
 import org.joml.Vector4fc
 import org.lwjgl.system.MemoryUtil
@@ -163,11 +164,12 @@ class ArcRenderer private constructor() : IRenderer {
         val colorView = info.colorView
         if (scissorEnabled && !ScissorUtils.isVisible(scissorW, scissorH)) return
 
+        val layout = if (info.depthView != null) RenderPassLayouts.COLOR_DEPTH else RenderPassLayouts.COLOR_ONLY
         RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            { "Arc Draw" }, colorView, Optional.empty<Vector4fc>(),
+            { "Arc Draw" }, layout, colorView, Optional.empty<Vector4fc>(),
             info.depthView, OptionalDouble.empty()
         ).use { pass ->
-            pass.setPipeline(RenderSystem.getCompiledPipeline(LuminRenderPipelines.ARC))
+            pass.setPipeline(RenderSystem.getCompiledPipeline(LuminRenderPipelines.ARC, pass.activeSubpass()))
             if (scissorEnabled) ScissorUtils.enableScissor(pass, scissorX, scissorY, scissorW, scissorH)
             RenderSystem.bindDefaultUniforms(pass)
             pass.setUniform("DynamicTransforms", info.dynamicUniforms)
