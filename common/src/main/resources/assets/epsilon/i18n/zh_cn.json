@@ -41,20 +41,23 @@
         "title": "账号管理",
         "empty": {
           "_value": "还没有账号",
-          "hint": "从下方选择一种方式添加账号"
+          "hint": "添加账号后即可切换"
         },
-        "current": "当前",
-        "login": "登录",
+        "current": "当前使用",
+        "login": "切换账号",
         "delete": {
-          "confirm": "确认删除？"
+          "title": "移除账号？",
+          "hint": "仅从本机列表移除，之后可以重新添加。",
+          "confirm": "确认移除"
         },
         "cancel": "取消",
         "add": {
           "_value": "添加",
-          "cracked": "离线",
-          "altening": "Altening",
+          "cracked": "离线账号",
+          "altening": "TheAltening",
           "session": "会话",
-          "microsoft": "微软"
+          "microsoft": "Microsoft",
+          "title": "添加账号"
         },
         "name": {
           "placeholder": "玩家名称"
@@ -69,14 +72,15 @@
           "error": "微软登录失败，请重试。"
         },
         "search": {
-          "placeholder": "搜索账号",
+          "placeholder": "搜索账号或类型",
           "empty": "没有匹配的账号"
         },
         "sort": {
           "added": "添加顺序",
           "name": "名称",
           "type": "类型"
-        }
+        },
+        "busy": "处理中…"
       },
       "tab": {
         "general": "常规",

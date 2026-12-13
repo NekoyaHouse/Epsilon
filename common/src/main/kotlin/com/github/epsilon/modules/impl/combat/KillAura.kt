@@ -7,6 +7,7 @@ import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
+import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -29,8 +30,10 @@ import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
+import net.minecraft.world.phys.Vec3
 import java.awt.Color
 import kotlin.math.abs
 
@@ -64,7 +67,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     private val pauseOnEat by boolSetting("Pause On Eat", true)
     private val pauseOnScaffold by boolSetting("Pause On Scaffold", true)
     private val hitSelect by boolSetting("Hit Select", true)
-    private val throughWalls by boolSetting("Through Walls", false)
+    private val throughWalls by boolSetting("Through Walls", true)
     private val mode by enumSetting("Mode", Mode.OnePointEight)
     private val targetMode by enumSetting("Target Mode", TargetMode.Single)
     private val switchDelay by intSetting("Switch Delay", 100, 0..500, 1, { targetMode == TargetMode.Switch })
@@ -198,6 +201,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 if (pauseOnEat && PlayerUtils.isEating() || NoSlowdown.isWorking()) return@safeEventHandler
 
                 val entity = getAttackEntity() ?: return@safeEventHandler
+                if (!canHit(entity)) return@safeEventHandler
                 gameMode.attack(player, entity)
                 SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
 
@@ -239,6 +243,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 others = others,
                 invisible = invisible,
                 maxTargets = 64,
+                extraFilter = { throughWalls || canSeeTarget(it) },
             )
         )
 
@@ -271,7 +276,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     }
 
     private fun NonNullContext.updateRotation(currentTarget: LivingEntity): Boolean {
-        val rotation = RotationUtils.calculate(currentTarget, true, aimRange)
+        val rotation = RotationUtils.calculate(currentTarget, !throughWalls, aimRange)
 
         if (!throughWalls && RaycastUtils.raycast(rotation, aimRange)?.type == HitResult.Type.BLOCK) {
             return false
@@ -284,7 +289,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 rotation,
                 rotationSpeed.toDouble(),
                 { rot ->
-                    val hit = RaycastUtils.raycast(rot, 3.0)
+                    val hit = RaycastUtils.raycast(rot, aimRange)
                     hit is EntityHitResult && hit.entity === currentTarget
                 },
                 rotationPriority,
@@ -351,19 +356,79 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         }
     }
 
-    private fun NonNullContext.getAttackEntity(): Entity? {
-        if (throughWalls) {
-            val currentTarget = target ?: return null
-            if (!currentTarget.isAlive || currentTarget.isDeadOrDying) return null
-            return if (RotationUtils.getEyeDistanceToEntity(currentTarget) <= aimRange) currentTarget else null
+    private fun NonNullContext.getAttackEntity(): LivingEntity? {
+        val currentTarget = target ?: return null
+        val entity = if (throughWalls || !rotate) {
+            currentTarget
+        } else {
+            val hit = RaycastUtils.raycast(RotationManager.getRotation(), aimRange) as? EntityHitResult
+                ?: return null
+            val aimed = hit.entity as? LivingEntity ?: return null
+            if (aimed !== currentTarget) return null
+            aimed
+        }
+        return entity.takeIf { it.isAlive && !it.isDeadOrDying }
+    }
+
+    private fun NonNullContext.canHit(entity: LivingEntity): Boolean {
+        val eye = player.eyePosition
+        val box = entity.boundingBox
+        val range = player.getAttackRangeWith(player.mainHandItem)
+        val minReach = range.effectiveMinRange(player).toDouble()
+        val reach = aimRange
+        if (box.contains(eye)) return minReach <= 0.0
+
+        fun isWithinReach(point: Vec3): Boolean {
+            val dist = eye.distanceTo(point)
+            return dist in minReach..reach
         }
 
-        val hitResult = RotationManager.getHitResult() as? EntityHitResult ?: return null
-        val entity = hitResult.entity
-        if (!entity.isAlive) return null
-        if (!rotate && entity !in targets) return null
+        if (!rotate) {
+            val closest = closestPointOnBox(eye, box)
+            if (!isWithinReach(closest)) {
+                return false
+            }
+            if (throughWalls) return true
+            return canSeeAnyPoint(eye, entity, closest) { pt -> isWithinReach(pt) }
+        }
 
-        return entity
+        fun hits(rotation: Rotation): Boolean {
+            val direction = Entity.calculateViewVector(rotation.pitch, rotation.yaw)
+            val hit = box.clip(eye, eye.add(direction.scale(reach))).orElse(null) ?: return false
+            return isWithinReach(hit) && (throughWalls || RaycastUtils.canSeePointFrom(eye, hit))
+        }
+
+        // PlayerTickEvent.Pre runs before this tick's rotation is sent.
+        return hits(RotationManager.getLastRotation()) && hits(RotationManager.getRotation())
+    }
+
+    private fun NonNullContext.canSeeTarget(entity: LivingEntity): Boolean {
+        val eye = player.eyePosition
+        if (entity.boundingBox.contains(eye)) return true
+        return canSeeAnyPoint(eye, entity)
+    }
+
+    private fun closestPointOnBox(eye: Vec3, box: AABB): Vec3 {
+        return Vec3(
+            eye.x.coerceIn(box.minX, box.maxX),
+            eye.y.coerceIn(box.minY, box.maxY),
+            eye.z.coerceIn(box.minZ, box.maxZ),
+        )
+    }
+
+    private fun NonNullContext.canSeeAnyPoint(
+        eye: Vec3,
+        entity: LivingEntity,
+        closest: Vec3 = closestPointOnBox(eye, entity.boundingBox),
+        pointFilter: (Vec3) -> Boolean = { true },
+    ): Boolean {
+        val box = entity.boundingBox
+        val candidates = arrayOf(
+            closest,
+            box.center,
+            Vec3(box.center.x, entity.eyeY, box.center.z),
+        )
+        return candidates.any { pt -> pointFilter(pt) && RaycastUtils.canSeePointFrom(eye, pt) }
     }
 
     private fun resetState() {

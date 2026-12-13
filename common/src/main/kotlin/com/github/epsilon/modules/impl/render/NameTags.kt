@@ -168,7 +168,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         if (showHealth) {
             contents.add(
                 Segment(
-                    IconChars.FAVORITE, HealthManager.getHealth(player).toString(), false,
+                    IconChars.FAVORITE, HealthManager.getHealth(player).roundToInt().toString(), false,
                     heartColor, healthColor
                 )
             )

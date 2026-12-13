@@ -41,20 +41,23 @@
         "title": "Accounts",
         "empty": {
           "_value": "No accounts yet",
-          "hint": "Pick a method below to add one"
+          "hint": "Add an account to get started"
         },
-        "current": "Current",
-        "login": "Login",
+        "current": "In use",
+        "login": "Switch account",
         "delete": {
-          "confirm": "Sure?"
+          "title": "Remove account?",
+          "hint": "This only removes it from this device. You can add it again.",
+          "confirm": "Remove"
         },
         "cancel": "Cancel",
         "add": {
           "_value": "Add",
-          "cracked": "Cracked",
-          "altening": "Altening",
+          "cracked": "Offline",
+          "altening": "TheAltening",
           "session": "Session",
-          "microsoft": "Microsoft"
+          "microsoft": "Microsoft",
+          "title": "Add account"
         },
         "name": {
           "placeholder": "Player name"
@@ -69,14 +72,15 @@
           "error": "Microsoft login failed. Please try again."
         },
         "search": {
-          "placeholder": "Search accounts",
+          "placeholder": "Search by name or type",
           "empty": "No matching accounts"
         },
         "sort": {
           "added": "Added",
           "name": "Name",
           "type": "Type"
-        }
+        },
+        "busy": "Working…"
       },
       "tab": {
         "general": "General",
