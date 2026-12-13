@@ -1,6 +1,6 @@
 package com.github.epsilon.mixins;
 
-import com.github.epsilon.modules.impl.combat.CrystalOptimizer;
+import com.github.epsilon.events.impl.EndCrystalUseOnEvent;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.EndCrystalItem;
 import net.minecraft.world.item.context.UseOnContext;
@@ -14,7 +14,7 @@ public abstract class MixinEndCrystalItem {
 
     @Inject(method = "useOn", at = @At("HEAD"))
     private void epsilon$modifyDecrementAmount(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
-        CrystalOptimizer.INSTANCE.onEndCrystalUseOn(context);
+        new EndCrystalUseOnEvent(context).post();
     }
 
 }

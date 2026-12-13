@@ -2,10 +2,10 @@ package com.github.epsilon.modules.impl.combat
 
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.AttackEntityEvent
+import com.github.epsilon.events.impl.EndCrystalUseOnEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.core.BlockPos
@@ -14,7 +14,6 @@ import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal
 import net.minecraft.world.item.Items
-import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.AABB
@@ -34,8 +33,8 @@ object CrystalOptimizer : Module("Crystal Optimizer", Category.COMBAT) {
             if (!fastCrystal) return@safeEventHandler
             if (!rollChance(fastCrystalChance)) return@safeEventHandler
 
-            val holdingCrystal = player.mainHandItem.`is`(Items.END_CRYSTAL) ||
-                    player.offhandItem.`is`(Items.END_CRYSTAL)
+            val holdingCrystal =
+                player.mainHandItem.`is`(Items.END_CRYSTAL) || player.offhandItem.`is`(Items.END_CRYSTAL)
             if (!holdingCrystal) return@safeEventHandler
             if (!mc.options.keyUse.isDown) return@safeEventHandler
 
@@ -56,26 +55,25 @@ object CrystalOptimizer : Module("Crystal Optimizer", Category.COMBAT) {
                 event.entity.setRemoved(Entity.RemovalReason.KILLED)
             }
         }
+
+        safeEventHandler<EndCrystalUseOnEvent> { event ->
+            if (!event.context.level.isClientSide || !isFastCrystal()) return@safeEventHandler
+            if (!player.mainHandItem.`is`(Items.END_CRYSTAL)) return@safeEventHandler
+
+            val lookBlock = level.getBlockState(generalLookPos().blockPos)
+            if (!lookBlock.`is`(Blocks.OBSIDIAN) && !lookBlock.`is`(Blocks.BEDROCK)) return@safeEventHandler
+
+            (hitResult as? BlockHitResult)?.let {
+                if (canPlaceCrystalServer(it.blockPos)) {
+                    event.context.itemInHand.shrink(-1)
+                }
+            }
+        }
     }
 
     fun isFastCrystal(): Boolean = isEnabled && fastCrystal
 
     fun shouldStopBobbing(): Boolean = isEnabled && fastCrystal && stopBobbing
-
-    fun onEndCrystalUseOn(context: UseOnContext) {
-        if (!context.level.isClientSide || !isFastCrystal()) return
-        runSafe {
-            if (!player.mainHandItem.`is`(Items.END_CRYSTAL)) return@runSafe
-
-            val lookBlock = level.getBlockState(generalLookPos().blockPos)
-            if (!lookBlock.`is`(Blocks.OBSIDIAN) && !lookBlock.`is`(Blocks.BEDROCK)) return@runSafe
-
-            val hitResult = mc.hitResult
-            if (hitResult is BlockHitResult && canPlaceCrystalServer(hitResult.blockPos)) {
-                context.itemInHand.shrink(-1)
-            }
-        }
-    }
 
     private fun NonNullContext.generalLookPos(): BlockHitResult {
         val eyePos = player.eyePosition
