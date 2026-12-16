@@ -13,68 +13,65 @@ layout(std140) uniform BlurUniforms {
 
 layout(location = 0) out vec4 fragColor;
 
-vec4 blur() {
+float roundedRectCoverage(vec2 pos, vec2 halfSize, float radius) {
+    float r = clamp(radius, 0.0, min(halfSize.x, halfSize.y));
+    vec2 d = abs(pos) - halfSize + r;
+    float dist = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
+    return 1.0 - smoothstep(-0.5, 0.5, dist);
+}
+
+vec3 blur() {
     const float TAU = 6.28318530718;
     const int DIRECTION_COUNT = 16;
     const int RING_COUNT = 5;
-    const float SAMPLE_COUNT = float(1 + DIRECTION_COUNT * RING_COUNT);
+    const float ANGLE_STEP = TAU / float(DIRECTION_COUNT);
+    const float INV_RING_COUNT = 1.0 / float(RING_COUNT);
+    const float INV_SAMPLE_COUNT = 1.0 / float(1 + DIRECTION_COUNT * RING_COUNT);
 
-    vec2 inputResolution = InputInfo.xy;
-    float quality = InputInfo.z;
-    vec2 radius = quality / inputResolution.xy;
+    vec2 invRes = 1.0 / InputInfo.xy;
+    vec2 stepRadius = (InputInfo.z * INV_RING_COUNT) * invRes;
+    vec2 uv = gl_FragCoord.xy * invRes;
 
-    vec2 uv = gl_FragCoord.xy / inputResolution;
-    vec4 sampleColor = texture(InputSampler, uv);
-    vec3 centerColor = sampleColor.rgb;
-    float centerAlpha = sampleColor.a;
+    vec3 centerColor = texture(InputSampler, uv).rgb;
     vec3 colorSum = centerColor;
 
-    for (int direction = 0; direction < DIRECTION_COUNT; direction++) {
-        float angle = TAU * float(direction) / float(DIRECTION_COUNT);
-        vec2 directionOffset = vec2(cos(angle), sin(angle)) * radius;
+    for (int dir = 0; dir < DIRECTION_COUNT; dir++) {
+        float angle = ANGLE_STEP * float(dir);
+        vec2 stepOffset = vec2(cos(angle), sin(angle)) * stepRadius;
+        vec2 sampleUv = uv;
         for (int ring = 1; ring <= RING_COUNT; ring++) {
-            float ringOffset = float(ring) / float(RING_COUNT);
-            sampleColor = texture(InputSampler, uv + directionOffset * ringOffset);
-            float signal = max(sampleColor.a, max(sampleColor.r, max(sampleColor.g, sampleColor.b)));
-            colorSum += signal > 1e-5 ? sampleColor.rgb : centerColor;
+            sampleUv += stepOffset;
+            vec4 s = texture(InputSampler, sampleUv);
+            colorSum += any(greaterThan(s, vec4(1e-5))) ? s.rgb : centerColor;
         }
     }
 
-    return vec4(colorSum / SAMPLE_COUNT, centerAlpha);
+    return colorSum * INV_SAMPLE_COUNT;
 }
 
 void main() {
-    vec2 uSize = Rect.xy;
-    vec2 uLocation = Rect.zw;
-    vec4 radii = CornerRadii;
-    vec4 bounds = vec4(uLocation, uLocation + uSize);
-
     int segmentCount = int(SegmentInfo.x);
-    int shapeCount = max(segmentCount, 1);
     float alpha = 0.0;
 
-    for (int i = 0; i < 64; i++) {
-        if (i >= shapeCount) break;
-
-        vec4 shapeBounds = bounds;
-        vec4 shapeRadii = radii;
-        if (segmentCount > 0) {
+    if (segmentCount <= 0) {
+        vec2 halfSize = Rect.xy * 0.5;
+        vec2 pos = gl_FragCoord.xy - (Rect.zw + halfSize);
+        vec2 q = step(0.0, pos);
+        alpha = roundedRectCoverage(
+            pos,
+            halfSize,
+            mix(mix(CornerRadii.x, CornerRadii.w, q.y), mix(CornerRadii.y, CornerRadii.z, q.y), q.x)
+        );
+    } else {
+        for (int i = 0; i < 64; i++) {
+            if (i >= segmentCount) break;
             vec4 rect = SegmentRects[i];
-            shapeBounds = vec4(rect.xy, rect.xy + rect.zw);
-            shapeRadii = vec4(max(0.0, SegmentRadii[i].x));
+            vec2 halfSize = rect.zw * 0.5;
+            alpha = min(1.0, alpha + roundedRectCoverage(gl_FragCoord.xy - (rect.xy + halfSize), halfSize, SegmentRadii[i].x));
+            if (alpha >= 1.0) break;
         }
-
-        vec2 halfSize = (shapeBounds.zw - shapeBounds.xy) * 0.5;
-        vec2 center = (shapeBounds.xy + shapeBounds.zw) * 0.5;
-        vec2 position = gl_FragCoord.xy - center;
-        vec2 quadrant = step(0.0, position);
-        float radius = mix(mix(shapeRadii.x, shapeRadii.w, quadrant.y), mix(shapeRadii.y, shapeRadii.z, quadrant.y), quadrant.x);
-        vec2 distanceToEdge = abs(position) - halfSize + radius;
-        float distance = length(max(distanceToEdge, 0.0)) + min(max(distanceToEdge.x, distanceToEdge.y), 0.0) - radius;
-        float delta = max(fwidth(distance), 1e-4);
-        alpha = min(1.0, alpha + 1.0 - smoothstep(-delta, delta, distance));
     }
 
     if (alpha < 0.001) discard;
-    fragColor = vec4(blur().rgb, alpha);
+    fragColor = vec4(blur(), alpha);
 }

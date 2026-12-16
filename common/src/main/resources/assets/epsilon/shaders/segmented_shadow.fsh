@@ -13,10 +13,11 @@ layout(std140) uniform SegmentedShadowUniforms {
 layout(location = 0) out vec4 fragColor;
 
 float roundedRectDistance(vec2 position, vec4 rect, float radius) {
-    vec2 halfSize = rect.zw * 0.5;
+    vec2 halfSize = max(rect.zw * 0.5, vec2(0.0));
     vec2 center = rect.xy + halfSize;
-    vec2 distance = abs(position - center) - halfSize + radius;
-    return length(max(distance, 0.0)) + min(max(distance.x, distance.y), 0.0) - radius;
+    float r = clamp(radius, 0.0, min(halfSize.x, halfSize.y));
+    vec2 distance = abs(position - center) - halfSize + r;
+    return length(max(distance, 0.0)) + min(max(distance.x, distance.y), 0.0) - r;
 }
 
 float segmentedDistance(vec2 position, int count, out int nearestIndex) {
@@ -24,7 +25,7 @@ float segmentedDistance(vec2 position, int count, out int nearestIndex) {
     nearestIndex = 0;
     for (int i = 0; i < 64; i++) {
         if (i >= count) break;
-        float d = roundedRectDistance(position, SegmentRects[i], max(0.0, SegmentRadii[i].x));
+        float d = roundedRectDistance(position, SegmentRects[i], SegmentRadii[i].x);
         if (d < distance) {
             distance = d;
             nearestIndex = i;
