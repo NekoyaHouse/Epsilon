@@ -42,7 +42,8 @@ void main() {
         float v = (ap.x * ac.y - ap.y * ac.x) / det;
         float w = (ab.x * ap.y - ab.y * ap.x) / det;
         float d = min(min(v, w), 1.0 - v - w);
-        float alpha = smoothstep(0.0, max(fwidth(d), 0.000001), d);
+        float edgeWidth = max(fwidth(d), 0.000001);
+        float alpha = smoothstep(-0.5 * edgeWidth, 0.5 * edgeWidth, d);
         fragColor = vec4(f_Color.rgb, f_Color.a * alpha);
         if (fragColor.a < 0.001) discard;
         return;
