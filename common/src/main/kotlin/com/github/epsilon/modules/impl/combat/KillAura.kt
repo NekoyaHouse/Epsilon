@@ -9,7 +9,6 @@ import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
-import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -74,8 +73,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     private enum class RotationMode {
         Normal,
-        NCP,
-        Snap,
+        Instant
     }
 
     enum class AutoBlockMode {
@@ -449,34 +447,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 }
             }
 
-            RotationMode.NCP -> {
-                val predict = Random.nextInt(2).toDouble()
-                val predictedEye = player.eyePosition.add(
-                    player.deltaMovement.x * predict,
-                    (player.deltaMovement.y + 0.17) * predict,
-                    player.deltaMovement.z * predict,
-                )
-                val targetHeightOffset = (player.y - currentTarget.y + player.eyeHeight)
-                    .coerceIn(0.0, (currentTarget.boundingBox.maxY - currentTarget.boundingBox.minY) * 0.9)
-                val predictedTarget = currentTarget.position().add(
-                    currentTarget.deltaMovement.x * predict,
-                    currentTarget.deltaMovement.y * predict + targetHeightOffset,
-                    currentTarget.deltaMovement.z * predict,
-                )
-                val axis = RotationUtils.applySensitivityPatch(RotationUtils.calculate(predictedEye, predictedTarget))
-                val currentTargetRot = RotationManager.targetRotations
-                val nextRotation = if (Random.nextDouble() > 0.1 || currentTargetRot == null) {
-                    axis
-                } else {
-                    Rotation(
-                        currentTargetRot.yaw + ((Random.nextDouble() - 0.5) * 10.0).toFloat(),
-                        (currentTargetRot.pitch + ((Random.nextDouble() - 0.5) * 3.0).toFloat()).coerceIn(-90f, 90f),
-                    )
-                }
-                RotationManager.setRotations(nextRotation, speed, rotationPriority)
-            }
-
-            RotationMode.Snap -> {
+            RotationMode.Instant -> {
                 val targetRotations = RotationUtils.calculate(currentTarget, !throughWalls, aimRange)
                 RotationManager.updateSmoothed(false)
                 RotationManager.setRotations(targetRotations, speed, rotationPriority)
