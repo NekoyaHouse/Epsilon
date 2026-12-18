@@ -99,6 +99,7 @@ object ShaderManager {
     }
     private var renderingHands = false
     private var capturedHands = false
+    private var collectingChestOutlines = false
     private var capturedChests = false
     private var preparedChests = false
 
@@ -213,6 +214,28 @@ object ShaderManager {
         )
     }
 
+    fun beginChestOutlineCollection() {
+        resetChestOutlines()
+        collectingChestOutlines = true
+    }
+
+    fun endChestOutlineCollection() {
+        collectingChestOutlines = false
+    }
+
+    fun isCollectingChestOutlines(): Boolean {
+        return collectingChestOutlines
+    }
+
+    fun resetChestOutlines() {
+        for (collection in chestOutlineStorage.getSubmitsPerOrder().values) {
+            collection.outline.clear()
+        }
+        chestOutlineStorage.getSubmitsPerOrder().clear()
+        capturedChests = false
+        preparedChests = false
+    }
+
     fun processChestOutlineTarget(modelViewMatrix: Matrix4fc) {
         if (!capturedChests) {
             preparedChests = false
@@ -225,6 +248,7 @@ object ShaderManager {
         preparedChests = false
 
         if (chestTarget == null || mainTarget.colorTextureView == null) {
+            resetChestOutlines()
             return
         }
 

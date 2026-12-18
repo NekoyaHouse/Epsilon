@@ -19,7 +19,6 @@ import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.player.FakePlayer
 import com.github.epsilon.settings.group
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.KeyMapping
@@ -366,7 +365,6 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
             if (!isAttackCooldownReady(ent)) return@safeEventHandler
             if (!autoCrit()) return@safeEventHandler
             if (ent !is LivingEntity) return@safeEventHandler
-            if (ent === FakePlayer.fakePlayer) return@safeEventHandler
             if (!shouldAttack(ent)) return@safeEventHandler
             if (player.distanceTo(ent) > range) return@safeEventHandler
 
@@ -972,7 +970,6 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     }
 
     private fun NonNullContext.shouldAttack(entity: Entity?): Boolean {
-        if (entity == null || entity === FakePlayer.fakePlayer) return false
         if (entity is LivingEntity) {
             if (entity.isDeadOrDying || !entity.showVehicleHealth() || entity.deathTime > 0) {
                 return false

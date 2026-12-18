@@ -637,7 +637,6 @@
           "vanilla": "原版",
           "minecraft_1_8_9": "Minecraft 1.8.9",
           "epsilon": "Epsilon",
-          "sakura": "Sakura",
           "endfield": "终末地"
         },
         "custom title": {
@@ -645,7 +644,6 @@
           "vanilla": "原版",
           "minecraft_1_8_9": "Minecraft 1.8.9",
           "epsilon": "Epsilon",
-          "sakura": "Sakura",
           "endfield": "终末地"
         },
         "use mainmenu": "自定义主菜单",
@@ -1033,7 +1031,6 @@
         "render": "渲染",
         "pause on eat": "进食时暂停",
         "pause on scaffold": "搭路时暂停",
-        "keep sprint": "保持疾跑",
         "hit select": "攻击筛选",
         "through walls": "穿墙",
         "mode": {
@@ -1065,8 +1062,7 @@
         "rotation mode": {
           "_value": "转头模式",
           "normal": "普通",
-          "ncp": "NCP",
-          "snap": "瞬间"
+          "instant": ""
         },
         "rotation speed": "旋转速度",
         "rotation priority": {
@@ -1536,13 +1532,6 @@
         "switch delay": "切换延迟",
         "move to slot": "移动到槽位",
         "elytra slot": "鞘翅槽位"
-      },
-      "fake player": {
-        "_value": "假玩家",
-        "name": "名称",
-        "copy inventory": "复制装备",
-        "record / stop": "录制 / 停止",
-        "play / stop": "回放 / 停止"
       },
       "ghost hand": "幽灵手",
       "inv manager": {
@@ -2788,6 +2777,11 @@
           "simple": "简洁",
           "normal": "普通"
         },
+        "font mode": {
+          "_value": "",
+          "regular": "",
+          "bold": ""
+        },
         "line spacing": "行间距",
         "horizontal padding": "左右内边距",
         "vertical padding": "上下内边距",
@@ -2855,6 +2849,7 @@
         },
         "scale": "缩放",
         "gap": "间距",
+        "show outline": "",
         "show ambient": "显示环境效果",
         "show level": "显示等级",
         "show duration": "显示时长",
@@ -2966,10 +2961,11 @@
         },
         "font mode": {
           "_value": "字体模式",
-          "default": "默认",
+          "regular": "",
+          "bold": "",
           "osakachips": "Osaka Chips"
         },
-        "scale": "缩放",
+        "font size": "",
         "text color": "文本颜色",
         "color mode": {
           "_value": "颜色模式",

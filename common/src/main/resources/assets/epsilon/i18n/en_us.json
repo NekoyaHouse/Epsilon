@@ -637,7 +637,6 @@
           "vanilla": "Vanilla",
           "minecraft_1_8_9": "Minecraft 1.8.9",
           "epsilon": "Epsilon",
-          "sakura": "Sakura",
           "endfield": "Endfield"
         },
         "custom title": {
@@ -645,7 +644,6 @@
           "vanilla": "Vanilla",
           "minecraft_1_8_9": "Minecraft 1.8.9",
           "epsilon": "Epsilon",
-          "sakura": "Sakura",
           "endfield": "Endfield"
         },
         "use mainmenu": "Use Main Menu",
@@ -1033,7 +1031,6 @@
         "render": "Render",
         "pause on eat": "Pause On Eat",
         "pause on scaffold": "Pause On Scaffold",
-        "keep sprint": "Keep Sprint",
         "hit select": "Hit Select",
         "through walls": "Through Walls",
         "mode": {
@@ -1065,8 +1062,7 @@
         "rotation mode": {
           "_value": "Rotation Mode",
           "normal": "Normal",
-          "ncp": "NCP",
-          "snap": "Snap"
+          "instant": ""
         },
         "rotation speed": "Rotation Speed",
         "rotation priority": {
@@ -1536,13 +1532,6 @@
         "switch delay": "Switch Delay",
         "move to slot": "Move To Slot",
         "elytra slot": "Elytra Slot"
-      },
-      "fake player": {
-        "_value": "Fake Player",
-        "name": "Name",
-        "copy inventory": "Copy Inventory",
-        "record / stop": "Record / Stop",
-        "play / stop": "Play / Stop"
       },
       "ghost hand": "Ghost Hand",
       "inv manager": {
@@ -2788,6 +2777,11 @@
           "simple": "Simple",
           "normal": "Normal"
         },
+        "font mode": {
+          "_value": "",
+          "regular": "",
+          "bold": ""
+        },
         "line spacing": "Line Spacing",
         "horizontal padding": "Horizontal Padding",
         "vertical padding": "Vertical Padding",
@@ -2855,6 +2849,7 @@
         },
         "scale": "Scale",
         "gap": "Gap",
+        "show outline": "",
         "show ambient": "Show Ambient",
         "show level": "Show Level",
         "show duration": "Show Duration",
@@ -2966,10 +2961,11 @@
         },
         "font mode": {
           "_value": "Font Mode",
-          "default": "Default",
+          "regular": "",
+          "bold": "",
           "osakachips": "Osaka Chips"
         },
-        "scale": "Scale",
+        "font size": "",
         "text color": "Text Color",
         "color mode": {
           "_value": "Color Mode",
