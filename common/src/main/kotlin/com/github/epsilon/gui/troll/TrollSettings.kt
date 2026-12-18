@@ -149,10 +149,32 @@ internal fun SettingPopup(bounds: Bounds, entry: Setting<*>, at: Offset, header:
 @Composable
 private fun ColorPicker(bounds: Bounds, setting: ColorSetting, count: Int, close: () -> Unit) {
     val original = remember { setting.value }
+    val host = LocalScene.current
     var hsv by remember { mutableStateOf(Color.RGBtoHSB(original.red, original.green, original.blue, null)) }
     var alpha by remember { mutableIntStateOf(if (count == 4) original.alpha else 255) }
     val rgb = Color.getHSBColor(hsv[0], hsv[1], hsv[2])
     val color = Color(rgb.red, rgb.green, rgb.blue, alpha)
+    val current by rememberUpdatedState(color)
+    var accepted by remember { mutableStateOf(false) }
+    fun confirm() {
+        accepted = true
+        setting.value = current
+        close()
+    }
+    DisposableEffect(setting) {
+        val previous = host.shortcuts
+        host.shortcuts = { event ->
+            when {
+                event.isEscape -> close()
+                event.isConfirmation -> confirm()
+            }
+            true
+        }
+        onDispose {
+            host.shortcuts = previous
+            if (!accepted && setting.value != original) setting.value = original
+        }
+    }
     val fieldSize = minOf(bounds.height, bounds.width * 0.42f)
     val (field, hue, controls) = ComposeLayout.row(bounds,
         listOf(fieldSize, 12f, (bounds.width - fieldSize - 30f).coerceAtLeast(0f)), 9f)
@@ -194,7 +216,7 @@ private fun ColorPicker(bounds: Bounds, setting: ColorSetting, count: Int, close
     Element(before, paint = { fill(it, original, 0f) })
     Element(after, paint = { fill(it, color, 0f) })
     val buttons = ComposeLayout.column(actions, List(3) { line }, 3f)
-    Button(buttons[0], Tr.TrollGui.OKAY.getTranslatedName()) { setting.value = color; close() }
+    Button(buttons[0], Tr.TrollGui.OKAY.getTranslatedName()) { confirm() }
     Button(buttons[1], Tr.TrollGui.CANCEL.getTranslatedName()) { close() }
     Button(buttons[2], Tr.TrollGui.APPLY.getTranslatedName()) { setting.value = color }
 }
