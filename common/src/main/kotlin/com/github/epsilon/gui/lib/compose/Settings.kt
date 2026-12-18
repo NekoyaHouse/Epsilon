@@ -35,10 +35,11 @@ internal fun Rows.moduleSettings(module: Module) {
 private fun Rows.settings(values: List<Setting<*>>, groups: List<SettingGroup>, parent: SettingGroup?) {
     for (setting in values.filter { it.groupRef === parent }) key(setting) { setting(setting) }
     for (group in groups) key(group) {
-        if (values.none { generateSequence(it.groupRef) { g -> g.parent }.contains(group) }) return@key
-        val collapsed = observe { group.isCollapsed }
-        item(group) { Button(it, (if (collapsed) "▸ " else "▾ ") + group.getDisplayName()) { group.toggleCollapsed() } }
-        if (!collapsed) settings(values, group.children, group)
+        if (values.any { generateSequence(it.groupRef) { g -> g.parent }.contains(group) }) {
+            val collapsed = observe { group.isCollapsed }
+            item(group) { Button(it, (if (collapsed) "▸ " else "▾ ") + group.getDisplayName()) { group.toggleCollapsed() } }
+            if (!collapsed) settings(values, group.children, group)
+        }
     }
 }
 

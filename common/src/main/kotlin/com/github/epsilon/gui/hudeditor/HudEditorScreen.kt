@@ -86,18 +86,19 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
             if (!snap.horizontalLineY.isNaN()) addRect(0f, snap.horizontalLineY, it.width, 1f, accent)
         })
         for (element in elements) key(element) {
-            if (!observe { element.isEnabled }) return@key
-            val rect = observe { Bounds(element.x, element.y, element.width, element.height) }
-            var grab by remember { mutableStateOf(Offset.Zero) }
-            val selected = selectedElement === element
-            Element(rect, Events(
-                press = { p, _ ->
-                    selectedElement = element
-                    grab = p - Offset(rect.x, rect.y)
-                },
-                drag = { p, _ -> moveElementTo(element, p.x - grab.x, p.y - grab.y, true) },
-                release = { currentSnap = SnapInfo.none() }
-            ), { addRectOutline(it.x, it.y, it.width, it.height, 1f, if (selected) accent else Color(255, 255, 255, 95)) })
+            if (observe { element.isEnabled }) {
+                val rect = observe { Bounds(element.x, element.y, element.width, element.height) }
+                var grab by remember { mutableStateOf(Offset.Zero) }
+                val selected = selectedElement === element
+                Element(rect, Events(
+                    press = { p, _ ->
+                        selectedElement = element
+                        grab = p - Offset(rect.x, rect.y)
+                    },
+                    drag = { p, _ -> moveElementTo(element, p.x - grab.x, p.y - grab.y, true) },
+                    release = { currentSnap = SnapInfo.none() }
+                ), { addRectOutline(it.x, it.y, it.width, it.height, 1f, if (selected) accent else Color(255, 255, 255, 95)) })
+            }
         }
         var offset by remember { mutableStateOf(Offset.Zero) }
         var opened by remember { mutableStateOf(true) }

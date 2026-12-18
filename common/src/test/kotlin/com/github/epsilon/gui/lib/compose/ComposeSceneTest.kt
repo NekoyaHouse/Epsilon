@@ -3,9 +3,29 @@ package com.github.epsilon.gui.lib.compose
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
+import com.github.epsilon.gui.dropdown.DropdownScreen
+import com.github.epsilon.gui.hudeditor.HudEditorScreen
+import com.github.epsilon.gui.panel.PanelScreen
+import com.github.epsilon.gui.troll.TrollGuiScreen
 import kotlin.test.*
 
 class ComposeSceneTest {
+    @Test
+    fun screenClassesLoadWithoutStartingMinecraft() {
+        // 让 JVM 校验字节码，避免在测试中初始化依赖 Minecraft 的界面单例。
+        val screens = listOf(
+            HudEditorScreen::class.java,
+            DropdownScreen::class.java,
+            PanelScreen::class.java,
+            TrollGuiScreen::class.java,
+        )
+        for (screen in screens) {
+            assertTrue(ComposeScreen::class.java.isAssignableFrom(screen))
+        }
+        // 顶层设置函数只在展开模块后加载。
+        Class.forName("${javaClass.packageName}.SettingsKt", false, javaClass.classLoader)
+    }
+
     @Test
     fun captureSurvivesReorderingAndStopsOnRemoval() {
         var rows by mutableStateOf(listOf(1, 2, 3))
