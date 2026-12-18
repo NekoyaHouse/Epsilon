@@ -8,6 +8,7 @@ import com.github.epsilon.modules.impl.render.deltaforce.DeltaForceMelee;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
@@ -16,6 +17,7 @@ import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.state.OptionsRenderState;
@@ -42,6 +44,14 @@ public class MixinGameRenderer {
     @Shadow
     private GlobalSettingsUniform globalSettingsUniform;
 
+    @Final
+    @Shadow
+    public FirstPersonHandsAndItemsRenderer firstPersonHandsAndItemsRenderer;
+
+    @Final
+    @Shadow
+    private SubmitNodeStorage handAndScreenSubmitNodeStorage;
+
     @Inject(method = "<init>", at = @At("RETURN"))
     private void initializeGlobalSettingsUniform(Minecraft minecraft, FirstPersonHandsAndItemsRenderer firstPersonHandsAndItemsRenderer, ModelManager modelManager, ItemModelResolver itemModelResolver, CallbackInfo ci) {
         this.globalSettingsUniform.update(
@@ -54,6 +64,33 @@ public class MixinGameRenderer {
                 Vec3.ZERO,
                 false
         );
+    }
+
+    @Inject(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher;prepareFrame(Lnet/minecraft/client/renderer/SubmitNodeStorage;)Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;", shift = At.Shift.BEFORE))
+    private void epsilon$submitIrisFallbackHand(
+            CameraRenderState cameraState,
+            PlayerRenderState playerState,
+            GpuTextureView depthTextureView,
+            CallbackInfo ci,
+            @Local PoseStack poseStack
+    ) {
+        if (!HandOpacityShader.INSTANCE.consumeDeferredToVanillaHand()) return;
+        if (playerState.firstPersonHandsAndItems == null) return;
+
+        // Iris 的 MixinGameRenderer 已通过 @Redirect 跳过原版 submitHandsWithItems；
+        // 当 HandOpacityShader 将光影下的手部延后到此阶段时，在此补回提交以便对 mainRenderTarget 执行透明混合。
+        HandOpacityShader.INSTANCE.beginFallbackHandSubmit();
+        try {
+            this.firstPersonHandsAndItemsRenderer.submitHandsWithItems(
+                    cameraState.cameraEntityPartialTicks,
+                    poseStack,
+                    this.handAndScreenSubmitNodeStorage,
+                    playerState,
+                    playerState.firstPersonHandsAndItems
+            );
+        } finally {
+            HandOpacityShader.INSTANCE.endFallbackHandSubmit();
+        }
     }
 
     @Inject(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;getColorTextureView()Lcom/mojang/renderpearl/api/textures/GpuTextureView;"))
@@ -77,6 +114,7 @@ public class MixinGameRenderer {
 
     @Inject(method = "render3dHud", at = @At("RETURN"))
     private void processShadersOutline(CameraRenderState cameraState, PlayerRenderState playerState, OptionsRenderState optionsState, boolean consistentDepthRequired, CallbackInfo ci) {
+        HandOpacityShader.INSTANCE.clearDeferredToVanillaHand();
         Shaders shaders = Shaders.INSTANCE;
         if (shaders.isEnabled()) {
             ShaderManager.INSTANCE.processHandOutlineTarget(minecraft.gameRenderer.mainRenderTarget());
