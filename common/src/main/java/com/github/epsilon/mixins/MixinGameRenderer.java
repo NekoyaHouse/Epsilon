@@ -7,6 +7,7 @@ import com.github.epsilon.modules.impl.render.CameraClip;
 import com.github.epsilon.modules.impl.render.FreeCamera;
 import com.github.epsilon.modules.impl.render.NoRender;
 import com.github.epsilon.modules.impl.render.Shaders;
+import com.github.epsilon.modules.impl.render.Zoom;
 import com.github.epsilon.modules.impl.render.deltaforce.DeltaForceMelee;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -88,7 +89,7 @@ public class MixinGameRenderer {
 
     @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
     private void renderItemInHand(CameraRenderState cameraState, PlayerRenderState playerState, GpuTextureView depthTextureView, CallbackInfo ci) {
-        if (!FreeCamera.INSTANCE.renderHands()) {
+        if (!FreeCamera.INSTANCE.renderHands() || !Zoom.INSTANCE.renderHands()) {
             ci.cancel();
         }
     }

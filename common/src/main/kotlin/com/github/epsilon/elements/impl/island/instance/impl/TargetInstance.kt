@@ -5,18 +5,23 @@ import com.github.epsilon.elements.impl.island.instance.LandInstance
 import com.github.epsilon.elements.impl.island.pattern.LCPattern
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.StaticFontLoader
+import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.jvm.runSafeOrElse
+import com.github.epsilon.kernel.render.animation.Animation
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.HealthManager
+import com.github.epsilon.modules.impl.ClientSetting
 import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.LivingEntity
 import java.awt.Color
 import java.util.*
 import java.util.function.Supplier
-import kotlin.math.abs
-import kotlin.math.sign
+import kotlin.math.roundToInt
 
 class TargetInstance(
     val target: LivingEntity,
@@ -25,8 +30,7 @@ class TargetInstance(
 ) : LandInstance(pattern, 3) {
 
     private val timer = TickTimer()
-
-    private var healthWidth: Float = 0f
+    private val healthRatioAnim = Animation(Easing.DECELERATE, 180)
     private var healthInitialized: Boolean = false
 
     override fun update() {
@@ -34,116 +38,184 @@ class TargetInstance(
             timer.reset()
         }
 
-        targetRadius = 0.5f
-
         val textRenderer = textRendererSupplier.get()
-        val nameWidth = textRenderer.getWidth(target.name.string, NAME_SCALE)
-        val desired = PADDING + HEAD_SIZE + HEAD_GAP + nameWidth + NAME_ICON_GAP + ICON_SIZE + ICON_RIGHT_PADDING
-        val screenMaxWidth = LuminRenderSystem.getScaledWidthInt() - 50f
-        targetWidth = desired.coerceIn(MIN_WIDTH, maxOf(MIN_WIDTH, screenMaxWidth))
+        val boldFont = resolveBoldFont()
+        val regularFont = StaticFontLoader.defaultFont()
+
         val maxHealth = maxOf(1.0f, target.maxHealth + maxOf(0.0f, target.absorptionAmount))
-        val health = HealthManager.getHealth(target)
-        val healthRowHeight = maxOf(BAR_HEIGHT, textRenderer.getHeight(HEALTH_SCALE))
-        targetHeight = PADDING * 2f + HEAD_SIZE + HEALTH_ROW_GAP + healthRowHeight
-
-        val healthTextWidth = textRenderer.getWidth(formatHealth(health), HEALTH_SCALE)
-        val maxHealthTextWidth = textRenderer.getWidth(formatHealth(maxHealth), HEALTH_SCALE)
-        val maxBarWidth = maxOf(
-            1f, targetWidth - HEALTH_TEXT_INSET * 2f
-                    - healthTextWidth - maxHealthTextWidth - HEALTH_BAR_GAP * 2f
-        )
-        val currentBarWidth = maxOf(1f, maxBarWidth * (health / maxHealth))
-
+        val health = HealthManager.getHealth(target).coerceIn(0f, maxHealth)
+        val ratio = (health / maxHealth).coerceIn(0f, 1f)
         if (!healthInitialized) {
-            healthWidth = currentBarWidth
+            healthRatioAnim.startValue = ratio
             healthInitialized = true
-        } else {
-            healthWidth = moveTowards(healthWidth, currentBarWidth, maxBarWidth * 0.04f)
         }
+        healthRatioAnim.run(ratio)
+
+        val nameWidth = textRenderer.getWidth(target.name.string, NAME_SCALE, boldFont)
+        val distanceText = formatDistance()
+        val distanceWidth = if (distanceText.isEmpty()) {
+            0f
+        } else {
+            textRenderer.getWidth(IconChars.MY_LOCATION, ICON_SCALE, StaticFontLoader.ICONS) +
+                ICON_GAP + textRenderer.getWidth(distanceText, META_SCALE, regularFont)
+        }
+        val topRowWidth = nameWidth + if (distanceWidth > 0f) NAME_META_GAP + distanceWidth else 0f
+
+        val healthText = formatHealth(health)
+        val maxHealthText = " / ${formatHealth(maxHealth)}"
+        val percentText = "${(ratio * 100f).roundToInt()}%"
+        val statsRowWidth =
+            textRenderer.getWidth(healthText, HEALTH_SCALE, regularFont) +
+                textRenderer.getWidth(maxHealthText, HEALTH_SCALE, regularFont) +
+                STATS_GAP +
+                textRenderer.getWidth(percentText, META_SCALE, regularFont)
+
+        val desired = PADDING + HEAD_SIZE + HEAD_GAP + maxOf(topRowWidth, statsRowWidth) + PADDING_RIGHT
+        val screenMaxWidth = maxOf(MIN_WIDTH, LuminRenderSystem.getScaledWidthInt() - 50f)
+        targetWidth = desired.coerceIn(MIN_WIDTH, minOf(MAX_WIDTH, screenMaxWidth))
+        targetHeight = PADDING * 2f + HEAD_SIZE
+        targetRadius = CONTAINER_RADIUS
     }
 
     override fun draw(scope: UiScope, width: Float, height: Float) {
+        if (width < 80f || height < 32f) return
+
         val textRenderer = textRendererSupplier.get()
+        val boldFont = resolveBoldFont()
+        val regularFont = StaticFontLoader.defaultFont()
 
         val headX = PADDING
-        val headY = PADDING
-        val headRadius = HEAD_SIZE * 0.22f
+        val headY = (height - HEAD_SIZE) * 0.5f
 
-        scope.RoundRect(headX, headY, HEAD_SIZE, HEAD_SIZE, headRadius, fade(Color(0, 0, 0, 48)))
-
+        scope.RoundRect(headX, headY, HEAD_SIZE, HEAD_SIZE, HEAD_RADIUS, fade(IslandPalette.SURFACE_SUBTLE))
         val target = this.target
         if (target is AbstractClientPlayer) {
             val skin: Identifier = target.skin.body().texturePath()
-            scope.PlayerHead(skin, headX, headY, HEAD_SIZE, headRadius, fade(Color.WHITE))
+            scope.PlayerHead(skin, headX, headY, HEAD_SIZE, HEAD_RADIUS, fade(Color.WHITE))
+        } else {
+            val placeholderSize = 18f
+            val iconW = textRenderer.getWidth(IconChars.PERSON, placeholderSize, StaticFontLoader.ICONS)
+            val iconH = textRenderer.getHeight(placeholderSize, StaticFontLoader.ICONS)
+            scope.Text(
+                IconChars.PERSON,
+                headX + (HEAD_SIZE - iconW) * 0.5f,
+                headY + (HEAD_SIZE - iconH) * 0.5f,
+                placeholderSize,
+                fade(IslandPalette.TEXT_MUTED),
+                StaticFontLoader.ICONS
+            )
+        }
+        scope.Outline(headX, headY, HEAD_SIZE, HEAD_SIZE, HEAD_RADIUS, 0.75f, fade(IslandPalette.OUTLINE))
+
+        val contentX = headX + HEAD_SIZE + HEAD_GAP
+        val contentRight = width - PADDING_RIGHT
+        val contentWidth = maxOf(1f, contentRight - contentX)
+
+        // Row 1: Target name + distance badge
+        val nameHeight = textRenderer.getHeight(NAME_SCALE, boldFont)
+        val topRowY = headY + 0.5f
+        val distanceText = formatDistance()
+        val distanceIconW = textRenderer.getWidth(IconChars.MY_LOCATION, ICON_SCALE, StaticFontLoader.ICONS)
+        val distanceIconH = textRenderer.getHeight(ICON_SCALE, StaticFontLoader.ICONS)
+        val distanceTextW = textRenderer.getWidth(distanceText, META_SCALE, regularFont)
+        val distanceTextH = textRenderer.getHeight(META_SCALE, regularFont)
+        val distanceBlockW = if (distanceText.isEmpty()) 0f else distanceIconW + ICON_GAP + distanceTextW
+
+        val nameMaxWidth = maxOf(1f, contentWidth - if (distanceBlockW > 0f) distanceBlockW + NAME_META_GAP else 0f)
+        scope.Clip(contentX, topRowY - 1f, nameMaxWidth, nameHeight + 2f) {
+            Text(target.name.string, contentX, topRowY, NAME_SCALE, fade(IslandPalette.TEXT_PRIMARY), boldFont)
         }
 
-        val textX = headX + HEAD_SIZE + HEAD_GAP
-        val iconX = width - ICON_SIZE - ICON_RIGHT_PADDING
-        val name = target.name.string
-        scope.Text(name, textX, headY + 2f, NAME_SCALE, fade(IslandPalette.TEXT_PRIMARY))
-
-        val distanceText = runSafeOrElse("") {
-            String.format(Locale.ROOT, "distance: %.1f", player.distanceTo(target))
-        }
-        val nameHeight = textRenderer.getHeight(NAME_SCALE)
-        scope.Text(distanceText, textX, headY + 2f + nameHeight + 3f, INFO_SCALE, fade(IslandPalette.TEXT_MUTED))
-
-        drawTargetIcon(scope, iconX + ICON_SIZE * 0.5f, headY + ICON_TOP_OFFSET + ICON_SIZE * 0.5f)
-
-        val maxHealth = maxOf(1.0f, target.maxHealth + maxOf(0.0f, target.absorptionAmount))
-        val health = HealthManager.getHealth(target)
-
-        val healthText = formatHealth(health)
-        val maxHealthText = formatHealth(maxHealth)
-        val healthTextHeight = textRenderer.getHeight(HEALTH_SCALE)
-        val healthTextWidth = textRenderer.getWidth(healthText, HEALTH_SCALE)
-        val maxHealthTextWidth = textRenderer.getWidth(maxHealthText, HEALTH_SCALE)
-        val healthRowHeight = maxOf(BAR_HEIGHT, healthTextHeight)
-        val healthRowY = headY + HEAD_SIZE + HEALTH_ROW_GAP
-        val healthY = healthRowY + (healthRowHeight - healthTextHeight) * 0.5f
-
-        val barX = HEALTH_TEXT_INSET + healthTextWidth + HEALTH_BAR_GAP
-        val barRight = width - HEALTH_TEXT_INSET - maxHealthTextWidth - HEALTH_BAR_GAP
-        val barWidth = maxOf(1f, barRight - barX)
-        val barY = healthRowY + (healthRowHeight - BAR_HEIGHT) * 0.5f
-        val barRadius = BAR_HEIGHT * 0.5f
-
-        scope.RoundRect(barX, barY, barWidth, BAR_HEIGHT, barRadius, fade(IslandPalette.TRACK))
-
-        val palette = arrayOf(
-            IslandPalette.ACCENT,
-            IslandPalette.ACCENT_ALT,
-            IslandPalette.SUCCESS
-        )
-        val filled = barWidth.coerceIn(0f, healthWidth)
-        if (filled > 0f) {
-            scope.RoundRectHorizontalGradient(
-                barX, barY, filled, BAR_HEIGHT, barRadius,
-                fade(palette[0]), fade(palette[palette.size - 1])
+        if (distanceBlockW > 0f) {
+            val badgeX = contentRight - distanceBlockW
+            val topCenterY = topRowY + nameHeight * 0.5f
+            scope.Text(
+                IconChars.MY_LOCATION,
+                badgeX,
+                topCenterY - distanceIconH * 0.5f,
+                ICON_SCALE,
+                fade(IslandPalette.ACCENT),
+                StaticFontLoader.ICONS
+            )
+            scope.Text(
+                distanceText,
+                badgeX + distanceIconW + ICON_GAP,
+                topCenterY - distanceTextH * 0.5f,
+                META_SCALE,
+                fade(IslandPalette.TEXT_MUTED),
+                regularFont
             )
         }
 
-        scope.Text(healthText, HEALTH_TEXT_INSET, healthY, HEALTH_SCALE, fade(IslandPalette.TEXT_SECONDARY))
+        // Row 3: Health bar flush with avatar bottom
+        val maxHealth = maxOf(1.0f, target.maxHealth + maxOf(0.0f, target.absorptionAmount))
+        val health = HealthManager.getHealth(target).coerceIn(0f, maxHealth)
+        val ratio = (health / maxHealth).coerceIn(0f, 1f)
+
+        val barY = headY + HEAD_SIZE - BAR_HEIGHT - 0.5f
+        val barRadius = BAR_HEIGHT * 0.5f
+        scope.RoundRect(contentX, barY, contentWidth, BAR_HEIGHT, barRadius, fade(IslandPalette.TRACK))
+
+        val animatedRatio = healthRatioAnim.value.coerceIn(0f, 1f)
+        val filledWidth = contentWidth * animatedRatio
+        if (filledWidth > 0.5f) {
+            scope.RoundRectHorizontalGradient(
+                contentX,
+                barY,
+                filledWidth,
+                BAR_HEIGHT,
+                minOf(barRadius, filledWidth * 0.5f),
+                fade(IslandPalette.ACCENT),
+                fade(IslandPalette.ACCENT_ALT)
+            )
+        }
+
+        // Row 2: Health readout centered vertically between title and bar
+        val healthText = formatHealth(health)
+        val maxHealthText = " / ${formatHealth(maxHealth)}"
+        val percentText = "${(ratio * 100f).roundToInt()}%"
+        val healthTextH = textRenderer.getHeight(HEALTH_SCALE, regularFont)
+        val healthTextW = textRenderer.getWidth(healthText, HEALTH_SCALE, regularFont)
+        val percentTextW = textRenderer.getWidth(percentText, META_SCALE, regularFont)
+        val percentTextH = textRenderer.getHeight(META_SCALE, regularFont)
+
+        val midCenterY = (topRowY + nameHeight + barY) * 0.5f - 0.5f
+        scope.Text(
+            healthText,
+            contentX,
+            midCenterY - healthTextH * 0.5f,
+            HEALTH_SCALE,
+            fade(IslandPalette.TEXT_PRIMARY),
+            regularFont
+        )
         scope.Text(
             maxHealthText,
-            width - HEALTH_TEXT_INSET - maxHealthTextWidth,
-            healthY,
+            contentX + healthTextW,
+            midCenterY - healthTextH * 0.5f,
             HEALTH_SCALE,
-            fade(IslandPalette.TEXT_SECONDARY)
+            fade(IslandPalette.TEXT_MUTED),
+            regularFont
+        )
+        scope.Text(
+            percentText,
+            contentRight - percentTextW,
+            midCenterY - percentTextH * 0.5f,
+            META_SCALE,
+            fade(IslandPalette.TEXT_SECONDARY),
+            regularFont
         )
     }
 
-    private fun drawTargetIcon(scope: UiScope, centerX: Float, centerY: Float) {
-        val radius = ICON_SIZE * 0.34f
-        val color = fade(IslandPalette.ACCENT)
-        scope.Circle(centerX, centerY, radius, 1.4f, color)
-        scope.RoundRect(centerX - 1f, centerY - 1f, 2f, 2f, 1f, color)
+    private fun formatDistance(): String = runSafeOrElse("") {
+        String.format(Locale.ROOT, "%.1fm", player.distanceTo(target))
+    }
 
-        val tick = radius + 2.4f
-        scope.Rect(centerX - 0.6f, centerY - tick, 1.2f, 2.2f, color)
-        scope.Rect(centerX - 0.6f, centerY + tick - 2.2f, 1.2f, 2.2f, color)
-        scope.Rect(centerX - tick, centerY - 0.6f, 2.2f, 1.2f, color)
-        scope.Rect(centerX + tick - 2.2f, centerY - 0.6f, 2.2f, 1.2f, color)
+    private fun resolveBoldFont(): TtfFontLoader {
+        return if (ClientSetting.font == ClientSetting.FontMode.Default) {
+            StaticFontLoader.DEFAULT_BOLD
+        } else {
+            StaticFontLoader.defaultFont()
+        }
     }
 
     override val isClosed: Boolean
@@ -151,32 +223,25 @@ class TargetInstance(
 
     private companion object {
 
-        private const val PADDING = 8f
-        private const val MIN_WIDTH = 160f
-        private const val HEAD_SIZE = 36f
-        private const val HEAD_GAP = 6f
-        private const val ICON_SIZE = 16f
-        private const val ICON_RIGHT_PADDING = 12f
-        private const val ICON_TOP_OFFSET = 4f
-        private const val NAME_ICON_GAP = 4f
-        private const val NAME_SCALE = 13.3f
-        private const val INFO_SCALE = 10.6f
-        private const val HEALTH_SCALE = 9.5f
-        private const val BAR_HEIGHT = 4f
-        private const val HEALTH_ROW_GAP = 6f
-        private const val HEALTH_TEXT_INSET = 10f
-        private const val HEALTH_BAR_GAP = 5f
+        private const val PADDING = 9f
+        private const val PADDING_RIGHT = 11f
+        private const val HEAD_SIZE = 34f
+        private const val HEAD_RADIUS = 8f
+        private const val CONTAINER_RADIUS = PADDING + HEAD_RADIUS
+        private const val HEAD_GAP = 9f
+        private const val MIN_WIDTH = 172f
+        private const val MAX_WIDTH = 272f
+        private const val NAME_SCALE = 10.2f
+        private const val HEALTH_SCALE = 8.4f
+        private const val META_SCALE = 8.0f
+        private const val ICON_SCALE = 9.0f
+        private const val ICON_GAP = 2.5f
+        private const val NAME_META_GAP = 10f
+        private const val STATS_GAP = 10f
+        private const val BAR_HEIGHT = 4.5f
 
         private fun formatHealth(health: Float): String {
             return String.format(Locale.ROOT, "%.1f", health)
-        }
-
-        private fun moveTowards(current: Float, target: Float, speed: Float): Float {
-            val difference = target - current
-            if (abs(difference) <= speed) {
-                return target
-            }
-            return current + sign(difference) * speed
         }
 
     }

@@ -1027,10 +1027,16 @@
       "criticals": "刀暴",
       "kill aura": {
         "_value": "杀戮光环",
+        "general": "常规",
+        "auto block": "自动格挡",
+        "targets": "目标",
+        "render": "渲染",
         "pause on eat": "进食时暂停",
         "pause on scaffold": "搭路时暂停",
+        "keep sprint": "保持疾跑",
         "hit select": "攻击筛选",
         "through walls": "穿墙",
+        "ray cast": "射线检测",
         "mode": {
           "_value": "模式",
           "onepointeight": "1.8",
@@ -1039,20 +1045,30 @@
         "target mode": {
           "_value": "目标模式",
           "single": "单个",
-          "switch": "切换"
+          "switch": "切换",
+          "multi": "多目标"
         },
         "switch delay": "切换延迟",
+        "max target amount": "最大目标数",
         "priority mode": {
           "_value": "优先级模式",
           "none": "无",
+          "range": "范围",
+          "hurttime": "受击时间",
           "health": "生命值",
-          "fov": "视野角度",
-          "range": "范围"
+          "armor": "护甲值",
+          "fov": "视野角度"
         },
         "search range": "搜索范围",
         "aim range": "瞄准范围",
         "fov": "视野角度",
         "rotate": "转头",
+        "rotation mode": {
+          "_value": "转头模式",
+          "normal": "普通",
+          "ncp": "NCP",
+          "snap": "瞬间"
+        },
         "rotation speed": "旋转速度",
         "rotation priority": {
           "_value": "旋转优先级",
@@ -1062,8 +1078,15 @@
           "high": "高",
           "highest": "最高"
         },
-        "cps": "每秒点击数",
+        "min cps": "最小 CPS",
+        "max cps": "最大 CPS",
         "swing hand": "挥手",
+        "auto block mode": {
+          "_value": "格挡模式",
+          "fake": "假格挡",
+          "watchdog": "Watchdog"
+        },
+        "ab ticks": "格挡周期",
         "players": "玩家",
         "mobs": "怪物",
         "animals": "动物",
@@ -2630,6 +2653,15 @@
         "quartz": "石英",
         "water": "水",
         "lava": "岩浆"
+      },
+      "zoom": {
+        "_value": "缩放",
+        "zoom": "缩放倍率",
+        "scroll sensitivity": "滚轮灵敏度",
+        "smooth": "平滑过渡",
+        "cinematic": "电影视角",
+        "hide hud": "隐藏 HUD",
+        "show hands": "显示手部"
       }
     },
     "elements": {

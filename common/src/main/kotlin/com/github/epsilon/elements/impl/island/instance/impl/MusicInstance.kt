@@ -8,10 +8,12 @@ import com.github.epsilon.graphics.LuminTexture
 import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
+import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.media.MediaArtwork
 import com.github.epsilon.kernel.media.MediaSessionSnapshot
+import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.GpuFormat
@@ -70,7 +72,7 @@ class MusicInstance(
                 view = device.createTextureView(texture)
                 coverTexture = LuminTexture(
                     texture, view,
-                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR), true, false
+                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR), true, false,
                 )
             } catch (_: Exception) {
                 view?.close()
@@ -89,55 +91,61 @@ class MusicInstance(
         }
 
         val renderer = textRendererSupplier.get()
+        val boldFont = resolveBoldFont()
         val artist = data.artist().ifBlank { sourceName(data.source()) }
         val desiredContent = maxOf(
-            renderer.getWidth(data.title(), TITLE_SCALE) + WAVE_WIDTH + TITLE_STATUS_GAP,
+            renderer.getWidth(data.title(), TITLE_SCALE, boldFont) + WAVE_WIDTH + TITLE_STATUS_GAP,
             iconRowWidth(IconChars.ARTIST, artist, ARTIST_SCALE, renderer),
             iconRowWidth(IconChars.AUDIO_FILE, sourceName(data.source()), META_SCALE, renderer)
         )
         val screenMaxWidth = maxOf(MIN_WIDTH, LuminRenderSystem.getScaledWidthInt() - 50f)
-        targetWidth = (PADDING * 2f + COVER_SIZE + COVER_GAP + desiredContent)
+        targetWidth = (PADDING + COVER_SIZE + COVER_GAP + desiredContent + PADDING_RIGHT)
             .coerceIn(MIN_WIDTH, minOf(MAX_WIDTH, screenMaxWidth))
         targetHeight = PADDING * 2f + COVER_SIZE
-        targetRadius = 0.42f
+        targetRadius = CONTAINER_RADIUS
     }
-
-    override val maxContainerRadius: Float get() = 12f
 
     override fun draw(scope: UiScope, width: Float, height: Float) {
         val data = frame ?: return
         if (width < 100f || height < 28f) return
         syncCover(data.artwork())
-        drawCover(scope)
+
+        val coverY = (height - COVER_SIZE) * 0.5f
+        drawCover(scope, coverY)
 
         val renderer = textRendererSupplier.get()
+        val boldFont = resolveBoldFont()
         val textX = PADDING + COVER_SIZE + COVER_GAP
-        val contentRight = width - PADDING
+        val contentRight = width - PADDING_RIGHT
         val titleViewport = maxOf(1f, contentRight - WAVE_WIDTH - TITLE_STATUS_GAP - textX)
-        val titleY = PADDING + 1f
+        val titleHeight = renderer.getHeight(TITLE_SCALE, boldFont)
+        val artistHeight = renderer.getHeight(ARTIST_SCALE)
+        val metaHeight = renderer.getHeight(META_SCALE)
 
-        drawMarqueeTitle(scope, renderer, data.title(), textX, titleY, titleViewport)
-        drawPlaybackWave(scope, contentRight - WAVE_WIDTH, titleY + 1f)
+        val titleY = coverY + 0.5f
+        val metaY = coverY + COVER_SIZE - metaHeight - 0.5f
+        val artistY = (titleY + titleHeight + metaY) * 0.5f - artistHeight * 0.5f
 
-        val artistY = titleY + renderer.getHeight(TITLE_SCALE) + 3f
+        drawMarqueeText(scope, renderer, data.title(), textX, titleY, titleViewport, TITLE_SCALE, IslandPalette.TEXT_PRIMARY, boldFont)
+        drawPlaybackWave(scope, contentRight - WAVE_WIDTH, titleY + (titleHeight - WAVE_HEIGHT) * 0.5f)
+
         drawIconText(
             scope, renderer, IconChars.ARTIST, data.artist().ifBlank { sourceName(data.source()) },
             textX, artistY, maxOf(1f, contentRight - textX), ARTIST_SCALE, IslandPalette.TEXT_SECONDARY, marquee = true
         )
-        val metaY = height - PADDING - renderer.getHeight(META_SCALE) - 1f
         drawIconText(
             scope, renderer, IconChars.AUDIO_FILE, sourceName(data.source()),
             textX, metaY, maxOf(1f, contentRight - textX), META_SCALE, IslandPalette.TEXT_MUTED
         )
     }
 
-    private fun drawCover(scope: UiScope) {
+    private fun drawCover(scope: UiScope, coverY: Float) {
         val cover = coverTexture
         if (cover != null) {
             scope.RoundedTexture(
                 cover,
                 PADDING,
-                PADDING,
+                coverY,
                 COVER_SIZE,
                 COVER_SIZE,
                 COVER_RADIUS,
@@ -150,38 +158,27 @@ class MusicInstance(
         } else {
             scope.RoundRectHorizontalGradient(
                 PADDING,
-                PADDING,
+                coverY,
                 COVER_SIZE,
                 COVER_SIZE,
                 COVER_RADIUS,
-                fade(Color(75, 88, 116)),
-                fade(Color(67, 125, 122))
+                fade(Color(68, 58, 96)),
+                fade(Color(48, 72, 108))
             )
             val renderer = textRendererSupplier.get()
-            val iconFontSize = 15.8f
+            val iconFontSize = 16.0f
             val iconWidth = renderer.getWidth(IconChars.ALBUM, iconFontSize, StaticFontLoader.ICONS)
             val iconHeight = renderer.getHeight(iconFontSize, StaticFontLoader.ICONS)
             scope.Text(
                 IconChars.ALBUM,
                 PADDING + (COVER_SIZE - iconWidth) * 0.5f,
-                PADDING + (COVER_SIZE - iconHeight) * 0.5f,
+                coverY + (COVER_SIZE - iconHeight) * 0.5f,
                 iconFontSize,
                 fade(IslandPalette.TEXT_PRIMARY),
                 StaticFontLoader.ICONS
             )
         }
-        scope.Outline(PADDING, PADDING, COVER_SIZE, COVER_SIZE, COVER_RADIUS, 0.75f, fade(IslandPalette.OUTLINE))
-    }
-
-    private fun drawMarqueeTitle(
-        scope: UiScope,
-        renderer: TextRenderer,
-        title: String,
-        x: Float,
-        y: Float,
-        viewportWidth: Float
-    ) {
-        drawMarqueeText(scope, renderer, title, x, y, viewportWidth, TITLE_SCALE, IslandPalette.TEXT_PRIMARY)
+        scope.Outline(PADDING, coverY, COVER_SIZE, COVER_SIZE, COVER_RADIUS, 0.75f, fade(IslandPalette.OUTLINE))
     }
 
     private fun drawMarqueeText(
@@ -192,24 +189,25 @@ class MusicInstance(
         y: Float,
         viewportWidth: Float,
         scale: Float,
-        color: Color
+        color: Color,
+        font: TtfFontLoader = StaticFontLoader.defaultFont(),
     ) {
-        val textWidth = renderer.getWidth(text, scale)
+        val textWidth = renderer.getWidth(text, scale, font)
         if (textWidth <= viewportWidth) {
-            scope.Text(text, x, y, scale, fade(color))
+            scope.Text(text, x, y, scale, fade(color), font)
             return
         }
         val seconds = (System.nanoTime() - marqueeStartedAtNs).coerceAtLeast(0L) / 1_000_000_000.0
         val cycle = textWidth + MARQUEE_GAP
         val offset = -((seconds - MARQUEE_START_HOLD_SECONDS).coerceAtLeast(0.0) * MARQUEE_SPEED % cycle).toFloat()
-        scope.Clip(x, y - 1f, viewportWidth, renderer.getHeight(scale) + 2f) {
-            Text(text, x + offset, y, scale, fade(color))
-            Text(text, x + offset + cycle, y, scale, fade(color))
+        scope.Clip(x, y - 1f, viewportWidth, renderer.getHeight(scale, font) + 2f) {
+            Text(text, x + offset, y, scale, fade(color), font)
+            Text(text, x + offset + cycle, y, scale, fade(color), font)
         }
     }
 
     private fun iconRowWidth(icon: String, text: String, scale: Float, renderer: TextRenderer): Float =
-        renderer.getWidth(icon, ICON_SCALE, StaticFontLoader.ICONS) + 3f + renderer.getWidth(text, scale)
+        renderer.getWidth(icon, ICON_SCALE, StaticFontLoader.ICONS) + ICON_GAP + renderer.getWidth(text, scale)
 
     private fun drawIconText(
         scope: UiScope,
@@ -220,13 +218,14 @@ class MusicInstance(
         y: Float,
         viewportWidth: Float,
         scale: Float,
-        color: Color, marquee: Boolean = false
+        color: Color,
+        marquee: Boolean = false
     ) {
         val iconWidth = renderer.getWidth(icon, ICON_SCALE, StaticFontLoader.ICONS)
         val iconY = y + (renderer.getHeight(scale) - renderer.getHeight(ICON_SCALE, StaticFontLoader.ICONS)) * 0.5f
         scope.Text(icon, x, iconY, ICON_SCALE, fade(IslandPalette.ACCENT), StaticFontLoader.ICONS)
-        val textX = x + iconWidth + 3f
-        val textViewport = maxOf(1f, viewportWidth - iconWidth - 3f)
+        val textX = x + iconWidth + ICON_GAP
+        val textViewport = maxOf(1f, viewportWidth - iconWidth - ICON_GAP)
         if (marquee) {
             drawMarqueeText(scope, renderer, text, textX, y, textViewport, scale, color)
         } else {
@@ -242,15 +241,23 @@ class MusicInstance(
         val time = (System.nanoTime() % 60_000_000_000L) / 1_000_000_000.0
         repeat(4) { index ->
             val amplitude = 0.28f + 0.72f * ((sin(time * 4.8 + index * 1.7) + 1.0) * 0.5).toFloat()
-            val barHeight = maxOf(2f, 9f * amplitude)
+            val barHeight = maxOf(2f, WAVE_HEIGHT * amplitude)
             scope.RoundRect(
                 x + index * (barWidth + gap),
-                y + (9f - barHeight) * 0.5f,
+                y + (WAVE_HEIGHT - barHeight) * 0.5f,
                 barWidth,
                 barHeight,
-                1f,
+                barWidth * 0.5f,
                 fade(if (index < 2) IslandPalette.ACCENT else IslandPalette.ACCENT_ALT)
             )
+        }
+    }
+
+    private fun resolveBoldFont(): TtfFontLoader {
+        return if (ClientSetting.font == ClientSetting.FontMode.Default) {
+            StaticFontLoader.DEFAULT_BOLD
+        } else {
+            StaticFontLoader.defaultFont()
         }
     }
 
@@ -258,17 +265,21 @@ class MusicInstance(
         source.substringAfterLast('!').replace(Regex("\\.exe$", RegexOption.IGNORE_CASE), "")
 
     private companion object {
-        const val PADDING = 7f
-        const val COVER_SIZE = 42f
+        const val PADDING = 8f
+        const val PADDING_RIGHT = 11f
+        const val COVER_SIZE = 40f
         const val COVER_RADIUS = 8f
-        const val COVER_GAP = 8f
+        const val CONTAINER_RADIUS = PADDING + COVER_RADIUS
+        const val COVER_GAP = 9f
         const val MIN_WIDTH = 216f
         const val MAX_WIDTH = 286f
-        const val TITLE_SCALE = 10.6f
-        const val ARTIST_SCALE = 8.3f
-        const val META_SCALE = 7.2f
-        const val ICON_SCALE = 9.1f
-        const val WAVE_WIDTH = 18f
+        const val TITLE_SCALE = 10.0f
+        const val ARTIST_SCALE = 8.4f
+        const val META_SCALE = 7.6f
+        const val ICON_SCALE = 9.0f
+        const val ICON_GAP = 3.5f
+        const val WAVE_WIDTH = 16f
+        const val WAVE_HEIGHT = 9f
         const val TITLE_STATUS_GAP = 8f
         const val MARQUEE_SPEED = 22f
         const val MARQUEE_START_HOLD_SECONDS = 1.25

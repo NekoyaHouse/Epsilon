@@ -20,7 +20,11 @@ abstract class LandInstance(
 
     private val timer = TickTimer()
 
-    var targetRadius: Float = 0f
+    /**
+     * 期望的容器圆角半径（逻辑像素），由 [com.github.epsilon.elements.impl.island.LandRenderer]
+     * 统一插值，并在绘制时钳制到合法的胶囊半径与 [maxContainerRadius] 之内。
+     */
+    var targetRadius: Float = 12.5f
     var targetWidth: Float = 0f
     var targetHeight: Float = 0f
 

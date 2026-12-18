@@ -1027,10 +1027,16 @@
       "criticals": "Criticals",
       "kill aura": {
         "_value": "Kill Aura",
+        "general": "General",
+        "auto block": "Auto Block",
+        "targets": "Targets",
+        "render": "Render",
         "pause on eat": "Pause On Eat",
         "pause on scaffold": "Pause On Scaffold",
+        "keep sprint": "Keep Sprint",
         "hit select": "Hit Select",
         "through walls": "Through Walls",
+        "ray cast": "Ray Cast",
         "mode": {
           "_value": "Mode",
           "onepointeight": "1.8",
@@ -1039,20 +1045,30 @@
         "target mode": {
           "_value": "Target Mode",
           "single": "Single",
-          "switch": "Switch"
+          "switch": "Switch",
+          "multi": "Multi"
         },
         "switch delay": "Switch Delay",
+        "max target amount": "Max Target Amount",
         "priority mode": {
           "_value": "Priority Mode",
           "none": "None",
+          "range": "Range",
+          "hurttime": "Hurt Time",
           "health": "Health",
-          "fov": "FOV",
-          "range": "Range"
+          "armor": "Armor",
+          "fov": "FOV"
         },
         "search range": "Search Range",
         "aim range": "Aim Range",
         "fov": "FOV",
         "rotate": "Rotate",
+        "rotation mode": {
+          "_value": "Rotation Mode",
+          "normal": "Normal",
+          "ncp": "NCP",
+          "snap": "Snap"
+        },
         "rotation speed": "Rotation Speed",
         "rotation priority": {
           "_value": "Rotation Priority",
@@ -1062,8 +1078,15 @@
           "high": "High",
           "highest": "Highest"
         },
-        "cps": "CPS",
+        "min cps": "Min CPS",
+        "max cps": "Max CPS",
         "swing hand": "Swing Hand",
+        "auto block mode": {
+          "_value": "Auto Block Mode",
+          "fake": "Fake",
+          "watchdog": "Watchdog"
+        },
+        "ab ticks": "AB Ticks",
         "players": "Players",
         "mobs": "Mobs",
         "animals": "Animals",
@@ -2630,6 +2653,15 @@
         "quartz": "Quartz",
         "water": "Water",
         "lava": "Lava"
+      },
+      "zoom": {
+        "_value": "Zoom",
+        "zoom": "Zoom",
+        "scroll sensitivity": "Scroll Sensitivity",
+        "smooth": "Smooth",
+        "cinematic": "Cinematic",
+        "hide hud": "Hide HUD",
+        "show hands": "Show Hands"
       }
     },
     "elements": {

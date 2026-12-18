@@ -165,6 +165,7 @@ object ModuleManager : AlwaysListening {
         addModule(Trajectories)
         addModule(WorldTweaks)
         addModule(Xray)
+        addModule(Zoom)
     }
 
     private fun addModule(module: Module) {

@@ -15,7 +15,7 @@ import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.jvm.runSafeOrElse
 import com.github.epsilon.kernel.render.animation.Animation
 import com.github.epsilon.kernel.render.animation.Easing
-import net.minecraft.client.multiplayer.ClientPacketListener
+import com.github.epsilon.modules.impl.ClientSetting
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.client.multiplayer.ServerData
 import java.awt.Color
@@ -26,28 +26,29 @@ class LandRenderer(
     defaultHeight: Float,
 ) {
 
-    private val radiusAnim = Animation(Easing.DECELERATE, 160)
-    private val widthAnim = Animation(Easing.EASE_OUT_BACK, 220)
-    private val heightAnim = Animation(Easing.EASE_OUT_BACK, 220)
+    private val radiusAnim = Animation(Easing.DECELERATE, 200)
+    private val widthAnim = Animation(Easing.EASE_OUT_BACK, 240)
+    private val heightAnim = Animation(Easing.EASE_OUT_BACK, 240)
 
-    private val watermarkAlpha = Animation(Easing.DECELERATE, 90)
-    private val contentAlpha = Animation(Easing.DECELERATE, 90)
+    private val watermarkAlpha = Animation(Easing.DECELERATE, 110)
+    private val contentAlpha = Animation(Easing.DECELERATE, 110)
 
     var x: Float = 0f
         private set
     var y: Float = 0f
         private set
 
-    private var watermarkWidth: Float = 154f
+    private var watermarkContentWidth: Float = 0f
+    private var watermarkWidth: Float = defaultWidth
 
-    private var watermarkSegments: List<WatermarkSegment> = emptyList()
+    private var watermarkGroups: List<WatermarkGroup> = emptyList()
 
     private var current: LandInstance? = null
 
     private lateinit var textRenderer: TextRenderer
 
     init {
-        radiusAnim.startValue = 1.0f
+        radiusAnim.startValue = WATERMARK_RADIUS
         widthAnim.startValue = defaultWidth
         heightAnim.startValue = defaultHeight
 
@@ -81,7 +82,7 @@ class LandRenderer(
             widthAnim.run(current.targetWidth)
             heightAnim.run(current.targetHeight)
         } else {
-            radiusAnim.run(1.0f)
+            radiusAnim.run(WATERMARK_RADIUS)
             widthAnim.run(watermarkWidth)
             heightAnim.run(WATERMARK_HEIGHT)
         }
@@ -101,10 +102,11 @@ class LandRenderer(
 
         if (w < 1f || h < 1f) return
 
-        val radius = minOf(
-            minOf(w, h) * 0.4f * radiusAnim.value.coerceIn(0f, 1f),
+        val maxAllowedRadius = minOf(
+            minOf(w, h) * 0.5f,
             current?.maxContainerRadius ?: Float.POSITIVE_INFINITY
         )
+        val radius = radiusAnim.value.coerceIn(0f, maxAllowedRadius)
 
         if (island.backgroundBlur) {
             // 背景模糊直接绘制到屏幕，需要绝对坐标
@@ -120,7 +122,7 @@ class LandRenderer(
 
         val watermarkAlpha = this.watermarkAlpha.value
         if (watermarkAlpha > 0.001f) {
-            scope.Clip(0f, 0f, w, h) { drawWatermark(island, this, watermarkAlpha) }
+            scope.Clip(0f, 0f, w, h) { drawWatermark(island, this, w, h, watermarkAlpha) }
         }
 
         val current = this.current
@@ -137,81 +139,67 @@ class LandRenderer(
 
     private fun updateWatermarkText() {
         val playerName = runSafeOrElse("Player") { player.gameProfile.name }
-        val serverAddress: String
-        if (mc.isLocalServer) {
-            serverAddress = "Singleplayer"
+        val serverAddress = if (mc.isLocalServer) {
+            "Singleplayer"
         } else {
             val serverData: ServerData? = mc.currentServer
-            serverAddress = if (serverData == null || serverData.ip.isBlank()) "Unknown server" else serverData.ip
+            if (serverData == null || serverData.ip.isBlank()) "Unknown server" else serverData.ip.trim()
         }
 
         val latency = getLatency()
         val latencyColor = getLatencyColor(latency)
-        val latencyText = if (latency < 0) "--ms" else latency.toString() + "ms"
+        val latencyText = if (latency < 0) "--ms" else "${latency}ms"
 
-        watermarkSegments = listOf(
-            WatermarkSegment(
-                IconChars.AUTO_AWESOME,
-                Constants.NAME,
-                IslandPalette.ACCENT_ALT,
-                IslandPalette.ACCENT_ALT,
-                true
+        watermarkGroups = listOf(
+            WatermarkGroup(
+                icon = IconChars.EPSILON,
+                iconScale = BRAND_ICON_SCALE,
+                iconColor = IslandPalette.ACCENT,
+                runs = listOf(
+                    TextRun(Constants.NAME, IslandPalette.ACCENT, bold = true, glitch = true)
+                )
             ),
-            WatermarkSegment(
-                IconChars.PERSON,
-                playerName,
-                IslandPalette.TEXT_PRIMARY,
-                IslandPalette.TEXT_PRIMARY,
-                false
+            WatermarkGroup(
+                icon = IconChars.PERSON,
+                iconScale = ICON_SCALE,
+                iconColor = IslandPalette.TEXT_PRIMARY,
+                runs = listOf(
+                    TextRun(playerName, IslandPalette.TEXT_PRIMARY)
+                )
             ),
-            WatermarkSegment(
-                IconChars.GROUPS,
-                getPlayerCount().toString(),
-                IslandPalette.TEXT_SECONDARY,
-                IslandPalette.TEXT_SECONDARY,
-                false
+            WatermarkGroup(
+                icon = IconChars.LINK,
+                iconScale = ICON_SCALE,
+                iconColor = latencyColor,
+                runs = listOf(
+                    TextRun(latencyText, latencyColor),
+                    TextRun(" to $serverAddress", IslandPalette.TEXT_PRIMARY)
+                )
             ),
-            WatermarkSegment(
-                IconChars.PUBLIC,
-                serverAddress,
-                IslandPalette.TEXT_SECONDARY,
-                IslandPalette.TEXT_SECONDARY,
-                false
-            ),
-            WatermarkSegment(IconChars.NETWORK_PING, latencyText, latencyColor, latencyColor, false),
-            WatermarkSegment(
-                IconChars.SPEED,
-                mc.fps.toString() + " FPS",
-                IslandPalette.TEXT_SECONDARY,
-                IslandPalette.TEXT_SECONDARY,
-                false
+            WatermarkGroup(
+                icon = IconChars.AUTORENEW,
+                iconScale = ICON_SCALE,
+                iconColor = IslandPalette.TEXT_PRIMARY,
+                runs = listOf(
+                    TextRun("${mc.fps} fps", IslandPalette.TEXT_PRIMARY)
+                )
             )
         )
 
         var contentWidth = 0f
-        for (i in watermarkSegments.indices) {
-            val segment = watermarkSegments[i]
-            val font: TtfFontLoader = StaticFontLoader.defaultFont()
-            contentWidth += textRenderer.getWidth(segment.icon, ICON_SCALE, StaticFontLoader.ICONS)
+        for (i in watermarkGroups.indices) {
+            val group = watermarkGroups[i]
+            contentWidth += textRenderer.getWidth(group.icon, group.iconScale, StaticFontLoader.ICONS)
             contentWidth += ICON_TEXT_GAP
-            contentWidth += textRenderer.getWidth(segment.text, TEXT_SCALE, font)
-            if (i + 1 < watermarkSegments.size) {
-                contentWidth += SEGMENT_GAP
+            for (run in group.runs) {
+                contentWidth += textRenderer.getWidth(run.text, TEXT_SCALE, resolveTextFont(run.bold))
+            }
+            if (i + 1 < watermarkGroups.size) {
+                contentWidth += DOT_GAP * 2f + DOT_SIZE
             }
         }
-        watermarkWidth = HORIZONTAL_PADDING * 2f + contentWidth
-    }
-
-    private fun getPlayerCount(): Int {
-        val connection: ClientPacketListener? = mc.connection
-        if (connection != null) {
-            val listed = connection.listedOnlinePlayers.size
-            if (listed > 0) return listed
-
-            val online = connection.onlinePlayers.size
-            if (online > 0) return online
-        }
-        return runSafeOrElse(0) { level.players().size }
+        watermarkContentWidth = contentWidth
+        watermarkWidth = PADDING_LEFT + contentWidth + PADDING_RIGHT
     }
 
     private fun getLatency(): Int {
@@ -236,46 +224,75 @@ class LandRenderer(
         return IslandPalette.DANGER
     }
 
-    private fun drawWatermark(island: Island, scope: UiScope, alpha: Float) {
-        val centerY = WATERMARK_HEIGHT * 0.5f
-        var contentX = HORIZONTAL_PADDING
+    private fun drawWatermark(island: Island, scope: UiScope, width: Float, height: Float, alpha: Float) {
+        val centerY = height * 0.5f
+        var cursorX = (width - watermarkContentWidth) * 0.5f + (PADDING_LEFT - PADDING_RIGHT) * 0.5f
 
-        for (i in watermarkSegments.indices) {
-            val segment = watermarkSegments[i]
-            val font: TtfFontLoader = StaticFontLoader.defaultFont()
-            val iconWidth = textRenderer.getWidth(segment.icon, ICON_SCALE, StaticFontLoader.ICONS)
-            val iconY = centerY - textRenderer.getHeight(ICON_SCALE, StaticFontLoader.ICONS) * 0.5f
+        for (i in watermarkGroups.indices) {
+            val group = watermarkGroups[i]
+            val iconWidth = textRenderer.getWidth(group.icon, group.iconScale, StaticFontLoader.ICONS)
+            val iconY = centerY - textRenderer.getHeight(group.iconScale, StaticFontLoader.ICONS) * 0.5f
             scope.Text(
-                segment.icon, contentX, iconY, ICON_SCALE,
-                IslandPalette.withAlphaMul(segment.iconColor, alpha), StaticFontLoader.ICONS
+                group.icon,
+                cursorX,
+                iconY,
+                group.iconScale,
+                IslandPalette.withAlphaMul(group.iconColor, alpha),
+                StaticFontLoader.ICONS
             )
-            contentX += iconWidth + ICON_TEXT_GAP
+            cursorX += iconWidth + ICON_TEXT_GAP
 
-            val textY = centerY - textRenderer.getHeight(TEXT_SCALE, font) * 0.5f
-            val textColor = IslandPalette.withAlphaMul(segment.textColor, alpha)
-            if (segment.glitch && island.textGlitch) {
-                scope.GlitchText(
-                    segment.text, contentX, textY, TEXT_SCALE, textColor, TextGlitchEffect(
-                        island.chromaticX.toFloat(),
-                        island.chromaticY.toFloat(),
-                        island.glitchGlowRadius.toFloat(),
-                        island.glitchGlowIntensity.toFloat(),
-                        island.sliceHeight.toFloat(),
-                        island.sliceAmount.toFloat(),
-                        island.glitchStrength.toFloat(),
-                        island.scanlineStrength.toFloat(),
-                        island.glitchColor,
-                        island.noiseStrength.toFloat()
-                    ), font
+            for (run in group.runs) {
+                val font = resolveTextFont(run.bold)
+                val textY = centerY - textRenderer.getHeight(TEXT_SCALE, font) * 0.5f
+                val textColor = IslandPalette.withAlphaMul(run.color, alpha)
+                if (run.glitch && island.textGlitch) {
+                    scope.GlitchText(
+                        run.text,
+                        cursorX,
+                        textY,
+                        TEXT_SCALE,
+                        textColor,
+                        TextGlitchEffect(
+                            island.chromaticX.toFloat(),
+                            island.chromaticY.toFloat(),
+                            island.glitchGlowRadius.toFloat(),
+                            island.glitchGlowIntensity.toFloat(),
+                            island.sliceHeight.toFloat(),
+                            island.sliceAmount.toFloat(),
+                            island.glitchStrength.toFloat(),
+                            island.scanlineStrength.toFloat(),
+                            island.glitchColor,
+                            island.noiseStrength.toFloat()
+                        ),
+                        font
+                    )
+                } else {
+                    scope.Text(run.text, cursorX, textY, TEXT_SCALE, textColor, font)
+                }
+                cursorX += textRenderer.getWidth(run.text, TEXT_SCALE, font)
+            }
+
+            if (i + 1 < watermarkGroups.size) {
+                cursorX += DOT_GAP
+                scope.RoundRect(
+                    cursorX,
+                    centerY - DOT_SIZE * 0.5f,
+                    DOT_SIZE,
+                    DOT_SIZE,
+                    DOT_SIZE * 0.5f,
+                    IslandPalette.withAlphaMul(IslandPalette.SEPARATOR, alpha)
                 )
-            } else {
-                scope.Text(segment.text, contentX, textY, TEXT_SCALE, textColor, font)
+                cursorX += DOT_SIZE + DOT_GAP
             }
+        }
+    }
 
-            contentX += textRenderer.getWidth(segment.text, TEXT_SCALE, font)
-            if (i + 1 < watermarkSegments.size) {
-                contentX += SEGMENT_GAP
-            }
+    private fun resolveTextFont(bold: Boolean): TtfFontLoader {
+        return if (bold && ClientSetting.font == ClientSetting.FontMode.Default) {
+            StaticFontLoader.DEFAULT_BOLD
+        } else {
+            StaticFontLoader.defaultFont()
         }
     }
 
@@ -290,22 +307,32 @@ class LandRenderer(
     val height: Float
         get() = heightAnim.value
 
-    private data class WatermarkSegment(
-        val icon: String,
+    private data class TextRun(
         val text: String,
+        val color: Color,
+        val bold: Boolean = false,
+        val glitch: Boolean = false,
+    )
+
+    private data class WatermarkGroup(
+        val icon: String,
+        val iconScale: Float,
         val iconColor: Color,
-        val textColor: Color,
-        val glitch: Boolean,
+        val runs: List<TextRun>,
     )
 
     private companion object {
 
-        private const val WATERMARK_HEIGHT = 24f
-        private const val HORIZONTAL_PADDING = 7.5f
-        private const val SEGMENT_GAP = 4.5f
-        private const val ICON_TEXT_GAP = 2.0f
-        private const val ICON_SCALE = 14.0f
-        private const val TEXT_SCALE = 9.0f
+        private const val WATERMARK_HEIGHT = 25.0f
+        private const val WATERMARK_RADIUS = WATERMARK_HEIGHT * 0.5f
+        private const val PADDING_LEFT = 9.5f
+        private const val PADDING_RIGHT = 12.0f
+        private const val ICON_TEXT_GAP = 3.5f
+        private const val DOT_SIZE = 2.0f
+        private const val DOT_GAP = 6.0f
+        private const val BRAND_ICON_SCALE = 11.5f
+        private const val ICON_SCALE = 11.0f
+        private const val TEXT_SCALE = 9.2f
 
     }
 
