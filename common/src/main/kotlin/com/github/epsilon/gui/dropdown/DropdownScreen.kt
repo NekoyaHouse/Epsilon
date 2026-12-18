@@ -59,16 +59,21 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val heights = ArrayList<Float>()
         val reaction = remember { CompanionState() }
         for (panel in visible) key(panel) {
-            val rows = Rows(scale, spacing = 2f * scale, itemHeight = 17f)
             val category = panel.category
+            val spacing = when {
+                category != null -> 0f
+                panel.id == "main" -> DropdownTheme.SETTING_GAP
+                else -> 4f
+            }
+            val rows = Rows(scale, spacing * scale, DropdownTheme.MODULE_HEIGHT)
             if (panel.isOpened) {
                 when (panel.id) {
                     "main" -> {
                         rows.shortcuts(panels, reaction)
                         rows.dropdownSettings(ClientSetting)
                     }
-                    "friend" -> rows.friends()
-                    "config" -> rows.configs()
+                    "friend" -> rows.dropdownFriends()
+                    "config" -> rows.dropdownConfigs()
                     else -> {
                         val text = query.trim()
                         val categoryMatches = category != null &&
@@ -85,10 +90,10 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 }
             }
             lists[panel] = rows
-            heights.add(minOf(rows.windowHeight(panel.isOpened), limit.toFloat(), maxHeight))
+            heights.add(rows.dropdownHeight(panel, minOf(limit.toFloat(), maxHeight)))
         }
         val placements = ComposeLayout.windows(workspace, heights, visible.map { it.position }, scale)
-        Element(bounds, paint = { fill(it, Color(0, 0, 0, 50), 0f) })
+        Element(bounds, paint = { fill(it, DropdownTheme.scrim(), 0f) })
         CompanionAndHints(bounds, inner, search, reaction)
         for (panel in order.filter { it.isVisible }) key(panel) {
             val index = visible.indexOf(panel)
@@ -105,7 +110,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 else -> observe { ClientSetting.dropdownEntranceDistance }.toFloat()
             }
             val area = dragging?.let { slot.at(it, workspace) } ?: slot.copy(y = slot.y - distance * (1f - progress))
-            DropdownCard(area, panel, lists.getValue(panel), Events(
+            DropdownCard(area, panel, lists.getValue(panel), query, Events(
                 press = { _, code ->
                     if (code == 1) {
                         panel.isOpened = !panel.isOpened
@@ -124,7 +129,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 }
             ))
         }
-        Field(search, query, Tr.Gui.SEARCH.getTranslatedName(), searchId) { query = it; reaction.show("12") }
+        DropdownField(search, query, Tr.Gui.SEARCH.getTranslatedName(), scale, searchId) { query = it; reaction.show("12") }
     }
 }
 

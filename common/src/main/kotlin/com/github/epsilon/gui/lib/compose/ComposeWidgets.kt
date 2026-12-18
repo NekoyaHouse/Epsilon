@@ -30,7 +30,11 @@ internal fun Button(area: Bounds, title: String, active: Boolean = false, click:
 }
 
 @Composable
-internal fun Field(area: Bounds, value: String, hint: String, focusId: Any? = null, change: (String) -> Unit) {
+internal fun Field(
+    area: Bounds, value: String, hint: String, focusId: Any? = null,
+    paint: (Render2DScheduler.Canvas.(Bounds, String, Int?) -> Unit)? = null,
+    change: (String) -> Unit,
+) {
     val host = LocalScene.current
     var focused by remember { mutableStateOf(false) }
     var cursor by remember { mutableIntStateOf(value.length) }
@@ -65,14 +69,20 @@ internal fun Field(area: Bounds, value: String, hint: String, focusId: Any? = nu
             cursor = index + it.length
         }
     ), {
-        fill(it, MD3Theme.SURFACE_DIM)
         val display = if (focused) value.take(index) + "|" + value.drop(index) else value.ifBlank { hint }
-        label(it, display, color)
+        if (paint != null) paint(it, display, if (focused) index else null) else {
+            fill(it, MD3Theme.SURFACE_DIM)
+            label(it, display, color)
+        }
     })
 }
 
 @Composable
-internal fun Binding(area: Bounds, code: Int, size: Float = 7f, toggleMode: (() -> Unit)? = null, update: (Int) -> Unit) {
+internal fun Binding(
+    area: Bounds, code: Int, size: Float = 7f, toggleMode: (() -> Unit)? = null,
+    paint: (Render2DScheduler.Canvas.(Bounds, String, Boolean) -> Unit)? = null,
+    update: (Int) -> Unit,
+) {
     val host = LocalScene.current
     var listening by remember { mutableStateOf(false) }
     val text = if (listening) "…" else KeybindUtils.format(code)
@@ -96,16 +106,23 @@ internal fun Binding(area: Bounds, code: Int, size: Float = 7f, toggleMode: (() 
             true
         }
     ), {
-        fill(it, if (listening) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGHEST)
-        caption(it, text, size, color)
+        if (paint != null) paint(it, text, listening) else {
+            fill(it, if (listening) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGHEST)
+            caption(it, text, size, color)
+        }
     })
 }
 
 @Composable
-internal fun Slider(area: Bounds, title: String, progress: Float, deferred: Boolean = false, update: (Float) -> Unit) {
+internal fun Slider(
+    area: Bounds, title: String, progress: Float, deferred: Boolean = false,
+    track: Bounds = area,
+    paint: (Render2DScheduler.Canvas.(Bounds, Float) -> Unit)? = null,
+    update: (Float) -> Unit,
+) {
     var pending by remember { mutableStateOf<Float?>(null) }
     val apply = { point: Offset ->
-        val next = ((point.x - area.x) / area.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        val next = ((point.x - track.x) / track.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
         if (deferred) pending = next else update(next)
     }
     val fill = pending ?: progress.coerceIn(0f, 1f)
@@ -115,9 +132,11 @@ internal fun Slider(area: Bounds, title: String, progress: Float, deferred: Bool
         press = { point, _ -> apply(point) }, drag = { point, _ -> apply(point) },
         release = { pending?.let(update); pending = null }
     ), {
-        fill(it, MD3Theme.SURFACE_CONTAINER)
-        label(it, title, text)
-        addRect(it.x, it.bottom() - 2f, it.width * fill, 2f, accent)
+        if (paint != null) paint(it, fill) else {
+            fill(it, MD3Theme.SURFACE_CONTAINER)
+            label(it, title, text)
+            addRect(it.x, it.bottom() - 2f, it.width * fill, 2f, accent)
+        }
     })
 }
 
@@ -142,13 +161,15 @@ internal inline fun Column(area: Bounds, gap: Float = ROW_GAP, rows: @Composable
 }
 
 @Composable
-internal fun PlaceRows(area: Bounds, rows: Rows, gap: Float = rows.spacing) {
+internal fun PlaceRows(
+    area: Bounds, rows: Rows, gap: Float = rows.spacing, scrollbarSpace: Float = 5f, scrollKey: Any? = null,
+) {
     val items = rows.entries
-    var scroll by remember { mutableFloatStateOf(0f) }
+    var scroll by remember(scrollKey) { mutableFloatStateOf(0f) }
     val total = rows.height(gap)
-    val limit = (total - area.height).coerceAtLeast(0f)
+    val limit = (total - area.height).takeIf { it > 1f / ComposeLayout.density } ?: 0f
     val offset = scroll.coerceAtMost(limit)
-    val content = if (limit > 0f) area.copy(width = (area.width - 5f).coerceAtLeast(0f)) else area
+    val content = if (limit > 0f) area.copy(width = (area.width - scrollbarSpace).coerceAtLeast(0f)) else area
     val placements = ComposeLayout.column(content.copy(y = area.y - offset), items.map { it.height }, gap)
     Element(area, Events(scroll = { scroll = (offset - it * 26f).coerceIn(0f, limit) })) {
         for (index in items.indices) {

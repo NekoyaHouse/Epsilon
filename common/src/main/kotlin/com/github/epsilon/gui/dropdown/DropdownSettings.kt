@@ -7,14 +7,22 @@ import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingGroup
-import com.github.epsilon.settings.impl.BoolSetting
-import com.github.epsilon.settings.impl.EnumSetting
+import com.github.epsilon.settings.impl.*
+import kotlin.math.roundToInt
 
 @Composable
 @NonRestartableComposable
 internal fun Rows.dropdownSettings(module: Module) {
     val values = observe { module.settings.filter { it.isVisible } }
-    dropdownSections(values, module.settingGroups, null, 0)
+    val settings = Rows(scale, DropdownTheme.SETTING_GAP * scale, DropdownTheme.SETTING_HEIGHT)
+    settings.dropdownSections(values, module.settingGroups, null, 0)
+    for (entry in settings.entries) {
+        val gap = (settings.spacing - spacing).coerceAtLeast(0f)
+        entries.add(Rows.Item(entry.id, entry.height + gap) { bounds ->
+            val slot = ComposeLayout.box(bounds, bounds.width, entry.height, Alignment.Center)
+            entry.content(slot.padSides(2f * scale))
+        })
+    }
 }
 
 @Composable
@@ -22,14 +30,69 @@ internal fun Rows.dropdownSettings(module: Module) {
 private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<SettingGroup>, parent: SettingGroup?, depth: Int) {
     for (value in values.filter { it.groupRef === parent }) key(value) {
         val name = observe { value.displayName }
+        val inset = (DropdownTheme.SETTING_PADDING_X + depth.coerceAtMost(3) * 3f) * scale
+        val font = DropdownTheme.SETTING_TEXT_SCALE * scale
         when {
             !value.isSupported() -> setting(value)
+            value is ButtonSetting -> item(value, 18f) {
+                DropdownButton(it, name, scale, align = Alignment.CenterStart, size = DropdownTheme.SETTING_TEXT_SCALE) { value.value.run() }
+            }
+            value is IntSetting -> {
+                val current = observe { value.value }
+                val from = value.range.first
+                val span = (value.range.last - from).coerceAtLeast(1)
+                val step = value.step.coerceAtLeast(1)
+                fun number(p: Float) = (from + (p * span / step).roundToInt() * step).coerceIn(value.range)
+                item(value, 23f) {
+                    DropdownSlider(it.padSides(inset), name, scale, (current - from).toFloat() / span,
+                        value.isApplyWhenRelease, { p -> number(p).toString() }) { p -> value.value = number(p) }
+                }
+            }
+            value is DoubleSetting -> {
+                val current = observe { value.value }
+                val from = value.range.start
+                val span = (value.range.endInclusive - from).coerceAtLeast(1e-8)
+                fun number(p: Float): Double {
+                    val raw = p * span
+                    val step = value.step
+                    return (from + if (step > 0) (raw / step).roundToInt() * step else raw).coerceIn(value.range)
+                }
+                item(value, 23f) {
+                    DropdownSlider(it.padSides(inset), name, scale, ((current - from) / span).toFloat(),
+                        value.isApplyWhenRelease, { p -> "%.3f".format(java.util.Locale.ROOT, number(p)).trimEnd('0').trimEnd('.') }
+                    ) { p -> value.value = number(p) }
+                }
+            }
+            value is StringSetting -> {
+                val current = observe { value.value }
+                item(value, 30f) {
+                    val (title, field) = ComposeLayout.column(it.padSides(inset), listOf(12f * scale, 16f * scale), 2f * scale)
+                    Element(title, Events(press = { _, button -> if (button == 1) value.reset() }), {
+                        dropdownText(it, name, font, DropdownTheme.settingLabel())
+                    })
+                    DropdownField(field, current, name, scale) { value.value = it }
+                }
+            }
+            value is KeybindSetting -> {
+                val code = observe { value.value }
+                item(value) { area ->
+                    val line = area.padSides(inset)
+                    val width = DropdownTheme.KEYBIND_WIDTH * scale
+                    val (title, key) = ComposeLayout.row(line, listOf(line.width - width, width), 0f)
+                    Element(title, Events(press = { _, button -> if (button == 1) value.reset() }), {
+                        dropdownText(it, name, font, DropdownTheme.settingLabel())
+                    })
+                    DropdownBinding(key, code, scale) { value.value = it }
+                }
+            }
             value is BoolSetting -> {
                 val checked = observe { value.value }
                 item(value, 16f) { area ->
-                    val progress = motion(if (checked) 1f else 0f, 180)
-                    val track = ComposeLayout.box(area.inset(scale), 22f * scale, 12f * scale, Alignment.CenterEnd)
-                    val label = area.copy(width = (track.x - area.x).coerceAtLeast(0f))
+                    val target = if (checked) 1f else 0f
+                    val progress = motion(target, DropdownTheme.ANIM_TOGGLE, start = target)
+                    val track = ComposeLayout.box(area.padSides(inset), 22f * scale, 12f * scale, Alignment.CenterEnd)
+                    val label = ComposeLayout.box(area.padSides(inset), area.width - inset * 2 - track.width - 3f * scale,
+                        area.height, Alignment.CenterStart)
                     Element(area, Events(press = { _, button -> if (button == 1) value.reset() else value.value = !checked }), {
                         fill(track, MD3Theme.switchTrack(progress), track.height / 2)
                         val size = (6f + 3f * progress) * scale
@@ -38,7 +101,7 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                         val end = ComposeLayout.box(inside, size, size, Alignment.CenterEnd)
                         fill(start.copy(x = start.x + (end.x - start.x) * progress), MD3Theme.switchKnob(progress), size / 2)
                     }) {
-                        Element(label, paint = { label(it, name, MD3Theme.TEXT_PRIMARY, 6.9f * scale) })
+                        Element(label, paint = { dropdownText(it, name, font, DropdownTheme.settingLabel()) })
                     }
                 }
             }
@@ -46,18 +109,23 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                 var expanded by remember { mutableStateOf(false) }
                 val current = observe { value.translatedValue }
                 item(value, 30f) { area ->
-                    val lines = ComposeLayout.column(area, listOf(12f * scale, 16f * scale), 2f * scale)
+                    val lines = ComposeLayout.column(area.padSides(inset), listOf(12f * scale, 16f * scale), 2f * scale)
                     Element(area, Events(press = { _, code -> if (code == 1) value.reset() else expanded = !expanded }), {
-                        label(lines[0], name, MD3Theme.TEXT_PRIMARY, 6.9f * scale)
-                        fill(lines[1], MD3Theme.SURFACE_CONTAINER_LOW)
-                        label(lines[1], current, MD3Theme.TEXT_SECONDARY, 6.9f * scale)
+                        dropdownText(lines[0], name, font, DropdownTheme.settingLabel())
+                        val box = lines[1]
+                        val radius = DropdownTheme.INPUT_RADIUS * scale
+                        fill(box, DropdownTheme.settingSurface(), radius)
+                        addOutline(box.x, box.y, box.width, box.height, radius, 0.65f * scale, DropdownTheme.inputIndicator(false))
+                        val text = ComposeLayout.box(box.padSides(5f * scale), box.width - 18f * scale, box.height, Alignment.CenterStart)
+                        dropdownText(text, current, font, MD3Theme.TEXT_SECONDARY)
                         addChevronTriangle(lines[1].right() - 7f * scale, lines[1].y + lines[1].height / 2,
                             2.5f * scale, if (expanded) 1f else 0f, MD3Theme.TEXT_MUTED)
                     })
                 }
                 if (expanded) for (mode in value.modes.filter { value.isModeSupportedUnchecked(it) }) {
                     item(value to mode, 16f) { area ->
-                        Button(area, value.getTranslatedValueUnchecked(mode), mode == value.value) {
+                        DropdownButton(area.padSides(inset), value.getTranslatedValueUnchecked(mode), scale,
+                            mode == value.value, Alignment.CenterStart) {
                             value.setMode(mode.name)
                             expanded = false
                         }
@@ -73,19 +141,49 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
             val closed = observe { group.isCollapsed }
             val title = group.getDisplayName()
             item(group, 18f) { area ->
-                val card = ComposeLayout.box(area, area.width - minOf(depth, 3) * 8f * scale, area.height, Alignment.Center)
+                val card = area.padSides(DropdownTheme.groupNestInset(depth, area.width / scale) * scale)
+                val hover = motion(if (LocalScene.current.pointer in card) 1f else 0f, DropdownTheme.ANIM_HOVER)
+                val target = if (closed) 0f else 1f
+                val arrow = motion(target, DropdownTheme.ANIM_GROUP, start = target)
                 val parts = card.divide(6f, 1f, 1f, gap = scale)
                 Element(card, Events(press = { _, _ -> group.toggleCollapsed() }), {
-                    fill(it, MD3Theme.SURFACE_CONTAINER_LOW, 7f * scale)
-                    caption(parts[0].inset(2f * scale), title, 5.5f * scale, MD3Theme.TEXT_SECONDARY, Alignment.CenterStart)
+                    val radius = DropdownTheme.groupCardRadius(arrow) * scale
+                    fill(it, DropdownTheme.groupCardBackground(depth), radius)
+                    fill(it, DropdownTheme.groupHeaderHover(hover), radius)
+                    addOutline(it.x, it.y, it.width, it.height, radius, 0.65f * scale, DropdownTheme.groupCardOutline(depth))
+                    dropdownText(parts[0].padSides(5f * scale), title, 5.5f * scale, DropdownTheme.groupText())
                     val chip = ComposeLayout.box(parts[1], 15f * scale, 11f * scale, Alignment.Center)
                     fill(chip, MD3Theme.PRIMARY_CONTAINER)
                     caption(chip, count.toString(), 4.5f * scale, MD3Theme.ON_PRIMARY_CONTAINER)
                     addChevronTriangle(parts[2].x + parts[2].width / 2, it.y + it.height / 2, 2f * scale,
-                        if (closed) 0f else 1f, MD3Theme.TEXT_MUTED)
+                        arrow, DropdownTheme.groupChevron(hover))
                 })
             }
             if (!closed) dropdownSections(values, group.children, group, depth + 1)
         }
     }
+}
+
+@Composable
+private fun DropdownSlider(
+    area: Bounds, name: String, scale: Float, progress: Float, deferred: Boolean,
+    format: (Float) -> String, change: (Float) -> Unit,
+) {
+    val (labels, controls) = ComposeLayout.column(area, listOf(12f * scale, 9f * scale), 2f * scale)
+    val knob = DropdownTheme.SLIDER_KNOB_RADIUS * scale
+    val track = ComposeLayout.box(controls, controls.width - knob * 2, DropdownTheme.SLIDER_HEIGHT * scale, Alignment.Center)
+    Slider(area, name, progress, deferred, track = track, paint = { _, amount ->
+        val number = format(amount)
+        val size = DropdownTheme.SETTING_TEXT_SCALE * scale
+        val valueWidth = (textMetrics.getWidth(number, size) + scale).coerceAtMost(labels.width * 0.45f)
+        val gap = 3f * scale
+        val (title, value) = ComposeLayout.row(labels, listOf(labels.width - valueWidth - gap, valueWidth), gap)
+        dropdownText(title, name, size, DropdownTheme.settingLabel())
+        dropdownText(value, number, size, MD3Theme.TEXT_SECONDARY, Alignment.CenterEnd)
+        fill(track, DropdownTheme.sliderTrack(), track.height / 2)
+        val filled = track.copy(width = track.width * amount)
+        if (filled.width > 0f) fill(filled, DropdownTheme.sliderActive(), track.height / 2)
+        val thumb = ComposeLayout.box(controls, knob * 2, knob * 2, Alignment.CenterStart)
+        fill(thumb.copy(x = filled.right() - knob), DropdownTheme.sliderKnob(), knob)
+    }, update = change)
 }
