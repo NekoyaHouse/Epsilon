@@ -11,12 +11,12 @@ import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.platform.InputConstants
 
 private val DropdownPanel.padding get() = when {
-    category != null -> 2f
+    isModuleList -> 2f
     id == "main" -> 5f
     else -> 6f
 }
 
-private val DropdownPanel.topPadding get() = if (category == null) padding else 0f
+private val DropdownPanel.topPadding get() = if (isModuleList) 0f else padding
 
 internal fun Rows.dropdownHeight(panel: DropdownPanel, limit: Float): Float {
     val header = DropdownTheme.PANEL_HEADER_HEIGHT * scale
@@ -39,7 +39,7 @@ internal fun DropdownCard(area: Bounds, panel: DropdownPanel, rows: Rows, query:
     val scale = rows.scale
     val header = ComposeLayout.box(area, area.width, DropdownTheme.PANEL_HEADER_HEIGHT * scale, Alignment.TopStart)
     val title = panel.title
-    val icon = panel.category?.icon
+    val icon = if (panel.isModuleList) panel.icon else null
     val open = panel.isOpened
     val arrow = motion(if (open) 1f else 0f, DropdownTheme.ANIM_OPEN)
     val radius = DropdownTheme.PANEL_RADIUS * scale
@@ -110,16 +110,15 @@ internal fun Rows.shortcuts(panels: List<DropdownPanel>, reaction: CompanionStat
 
 @Composable
 @NonRestartableComposable
-internal fun Rows.dropdownModules(modules: List<Module>, reaction: CompanionState) {
+internal fun Rows.dropdownModules(panel: DropdownPanel, modules: List<Module>, reaction: CompanionState) {
+    val expanded = panel.expandedModules
     for (module in modules) key(module) {
-        var expanded by remember { mutableStateOf(false) }
         item(module) { area ->
             ModuleRow(area, module, scale, reaction) {
-                expanded = !expanded
-                reaction.show(if (expanded) "00" else "04")
+                reaction.show(if (panel.toggleModule(module)) "00" else "04")
             }
         }
-        if (expanded) dropdownSettings(module)
+        if (module in expanded) dropdownSettings(module)
     }
 }
 

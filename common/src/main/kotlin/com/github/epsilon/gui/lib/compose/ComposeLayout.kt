@@ -22,7 +22,7 @@ internal object ComposeLayout : MeasureScope {
     /** 以 1280 宽的逻辑视口为基准，小窗口缩至可读下限后换行。 */
     fun dropdownScale(bounds: Bounds) = (bounds.width / 1280f).coerceIn(0.75f, 1f)
 
-    /** 根据内容和可用空间排列，再尝试应用保存的拖动位置。碰撞时回到默认列序。 */
+    /** 自动排列未移动的列。手动位置仅受视口边界限制，允许用户叠放面板。 */
     fun windows(
         parent: Bounds, heights: List<Float>, positions: List<Offset?>,
         scale: Float = 1f, mainIndex: Int = 0,
@@ -55,15 +55,7 @@ internal object ComposeLayout : MeasureScope {
                 size.copy(height = minOf(size.height, (parent.bottom() - size.y).coerceAtLeast(0f)))
             }
         }
-        if (positions.all { it == null }) return cells
-        val preferred = cells.mapIndexed { i, cell -> positions[i]?.let { cell.at(it, parent) } ?: cell }
-        for ((i, a) in preferred.withIndex()) {
-            for (j in 0 until i) {
-                val b = preferred[j]
-                if (a.right() > b.x && b.right() > a.x && a.bottom() > b.y && b.bottom() > a.y) return cells
-            }
-        }
-        return preferred
+        return cells.mapIndexed { i, cell -> positions[i]?.let { cell.at(it, parent) } ?: cell }
     }
 
     fun box(parent: Bounds, width: Float, height: Float, alignment: Alignment): Bounds {

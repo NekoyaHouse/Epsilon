@@ -96,7 +96,8 @@ private class FrameDispatcher : CoroutineDispatcher() {
 @Composable
 internal fun <T> observe(read: () -> T): T {
     val scope = currentRecomposeScope
-    val observer = remember(scope) { StateObservation { scope.invalidate() } }
+    // 作用域由 Compose 管理。将它本身放入 remember 的键槽会在删除设置行时释放父级作用域。
+    val observer = remember { StateObservation { scope.invalidate() } }
     DisposableEffect(observer) { onDispose { observer.close() } }
     return observer.observeReads(read)
 }

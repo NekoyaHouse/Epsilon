@@ -5,7 +5,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.LuminRenderSystem
+import com.github.epsilon.gui.dropdown.*
 import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.lib.scene.UiLayer
 import com.github.epsilon.gui.lib.scene.UiScene
 import com.github.epsilon.gui.lib.state.prepareLuminDataSources
@@ -16,7 +18,6 @@ import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.KeyEvent
-import java.awt.Color
 import kotlin.math.abs
 
 object HudEditorScreen : ComposeScreen("HudEditor") {
@@ -72,14 +73,24 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
     internal override fun Content(bounds: Bounds) {
         val scene = LocalScene.current
         val elements = HudElementManager.getElements()
-        val accent = Accent.current
+        val accent = MD3Theme.PRIMARY
+        val panel = remember { DropdownPanel("hud") }
+        val reaction = remember { CompanionState() }
+        val scale = ComposeLayout.dropdownScale(bounds)
+        val rows = Rows(scale, 0f, DropdownTheme.MODULE_HEIGHT)
+        if (panel.isOpened) rows.dropdownModules(panel, elements, reaction)
+        val workspace = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X * scale, bounds.height * 0.045f))
+        val limit = observe { minOf(ClientSetting.dropdownCategoryMaxHeight.toFloat(), bounds.height * ClientSetting.dropdownHeightPercent / 100f) }
+        val slot = ComposeLayout.box(workspace, DropdownTheme.PANEL_WIDTH * scale, rows.dropdownHeight(panel, limit), Alignment.TopStart)
+        val area = panel.position?.let { slot.at(it, workspace) } ?: slot
         DisposableEffect(scene) {
             scene.shortcuts = ::handleEditorKey
             onDispose { scene.shortcuts = null }
         }
         val snap = currentSnap
         Element(bounds, Events(press = { _, _ -> selectedElement = null }), {
-            val guide = Color(255, 255, 255, 68)
+            fill(it, DropdownTheme.scrim(), 0f)
+            val guide = MD3Theme.withAlpha(MD3Theme.OUTLINE, 60)
             addRect(it.width / 2, 0f, 1f, it.height, guide)
             addRect(0f, it.height / 2, it.width, 1f, guide)
             if (!snap.verticalLineX.isNaN()) addRect(snap.verticalLineX, 0f, 1f, it.height, accent)
@@ -90,25 +101,42 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                 val rect = observe { Bounds(element.x, element.y, element.width, element.height) }
                 var grab by remember { mutableStateOf(Offset.Zero) }
                 val selected = selectedElement === element
-                Element(rect, Events(
+                val frame = rect.inset(-3f * scale)
+                val hover = scene.pointer in frame && scene.pointer !in area
+                val color = if (selected) accent else MD3Theme.withAlpha(MD3Theme.OUTLINE, if (hover) 220 else 140)
+                val anchor = observe {
+                    Offset(HudLayoutHelper.getAnchorPointX(element.horizontalAnchor, rect.x, rect.width),
+                        HudLayoutHelper.getAnchorPointY(element.verticalAnchor, rect.y, rect.height))
+                }
+                Element(frame, Events(
+                    acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
                     press = { p, _ ->
                         selectedElement = element
                         grab = p - Offset(rect.x, rect.y)
                     },
                     drag = { p, _ -> moveElementTo(element, p.x - grab.x, p.y - grab.y, true) },
                     release = { currentSnap = SnapInfo.none() }
-                ), { addRectOutline(it.x, it.y, it.width, it.height, 1f, if (selected) accent else Color(255, 255, 255, 95)) })
+                ), {
+                    if (selected || hover) fill(it, MD3Theme.withAlpha(color, if (selected) 28 else 16), 3f * scale)
+                    addOutline(it.x, it.y, it.width, it.height, 3f * scale, scale, color)
+                    if (selected || hover) {
+                        val dot = 2f * scale
+                        fill(Bounds(anchor.x - dot, anchor.y - dot, 2 * dot, 2 * dot), color, dot)
+                    }
+                })
+                if (selected || hover) {
+                    val name = observe { element.translatedName }
+                    val size = 6.5f * scale
+                    val tag = ComposeLayout.box(bounds, textMetrics.getWidth(name, size) + 10f * scale, 14f * scale, Alignment.TopStart)
+                    val y = if (frame.y >= tag.height) frame.y - tag.height else frame.bottom()
+                    Element(tag.at(Offset(frame.x, y), bounds), paint = {
+                        fill(it, MD3Theme.SURFACE_CONTAINER_HIGH, 4f * scale)
+                        caption(it, name, size, MD3Theme.TEXT_PRIMARY)
+                    })
+                }
             }
         }
-        var offset by remember { mutableStateOf(Offset.Zero) }
-        var opened by remember { mutableStateOf(true) }
-        val rows = Rows()
-        if (opened) rows.modules(elements)
-        val box = ComposeLayout.box(bounds.inset(6f), 180f, minOf(rows.windowHeight(opened), bounds.height * 0.75f), Alignment.TopStart)
-        val area = box.at(Offset(box.x, box.y) + offset, bounds)
-        Window(area, selectedElement?.translatedName ?: "HUD", opened, { opened = !opened }, { offset += it }, {}) {
-            PlaceRows(it, rows)
-        }
+        DropdownCard(area, panel, rows, "", panel.headerEvents(area, workspace, reaction))
     }
 
     override fun removed() {

@@ -4,6 +4,7 @@ import com.github.epsilon.Constants
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.managers.ConfigManager
+import com.github.epsilon.modules.Module
 import com.google.gson.*
 import java.io.IOException
 import java.nio.charset.StandardCharsets
@@ -14,6 +15,15 @@ import java.nio.file.StandardOpenOption
 internal class DropdownPanel(val id: String) {
     // 未拖动的面板由 Compose 按当前视口排列，拖动后才记录首选位置。
     var position by mutableStateOf<Offset?>(null)
+    var expandedModules by mutableStateOf(emptySet<Module>())
+        private set
+
+    fun toggleModule(module: Module): Boolean {
+        val open = module !in expandedModules
+        expandedModules = if (open) expandedModules + module else expandedModules - module
+        return open
+    }
+
     var isOpened by mutableStateOf(true)
     var isVisible by mutableStateOf(true)
 }

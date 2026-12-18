@@ -78,7 +78,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                         val text = query.trim()
                         val categoryMatches = category != null &&
                             (category.getName().contains(text, true) || category.name.contains(text, true))
-                        rows.dropdownModules(filtered(category, if (categoryMatches) "" else text), reaction)
+                        rows.dropdownModules(panel, filtered(category, if (categoryMatches) "" else text), reaction)
                     }
                 }
             }
@@ -98,7 +98,6 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         for (panel in order.filter { it.isVisible }) key(panel) {
             val index = visible.indexOf(panel)
             val slot = placements[index]
-            var dragging by remember { mutableStateOf<Offset?>(null) }
             val animation = observe { ClientSetting.dropdownEntranceAnimation }
             val duration = observe { ClientSetting.dropdownEntranceDuration }.toLong()
             val stagger = if (animation == ClientSetting.DropdownEntranceAnimation.Focus)
@@ -109,28 +108,39 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 ClientSetting.DropdownEntranceAnimation.Classic -> 0f
                 else -> observe { ClientSetting.dropdownEntranceDistance }.toFloat()
             }
-            val area = dragging?.let { slot.at(it, workspace) } ?: slot.copy(y = slot.y - distance * (1f - progress))
-            DropdownCard(area, panel, lists.getValue(panel), query, Events(
-                press = { _, code ->
-                    if (code == InputConstants.MOUSE_BUTTON_RIGHT) {
-                        panel.isOpened = !panel.isOpened
-                        reaction.show(if (panel.isOpened) "00" else "04")
-                    }
-                    if (order.last() !== panel) { order.remove(panel); order.add(panel) }
-                },
-                drag = { _, delta ->
-                    val moved = slot.at((dragging ?: Offset(slot.x, slot.y)) + delta, workspace)
-                    dragging = Offset(moved.x, moved.y)
-                    reaction.show("16")
-                },
-                release = {
-                    dragging?.let { panel.position = it }
-                    dragging = null
-                }
-            ))
+            val area = if (panel.position == null) slot.copy(y = slot.y - distance * (1f - progress)) else slot
+            val events = panel.headerEvents(area, workspace, reaction) {
+                if (order.last() !== panel) { order.remove(panel); order.add(panel) }
+            }
+            DropdownCard(area, panel, lists.getValue(panel), query, events)
         }
         DropdownField(search, query, Tr.Gui.SEARCH.getTranslatedName(), scale, searchId) { query = it; reaction.show("12") }
     }
+}
+
+@Composable
+internal fun DropdownPanel.headerEvents(
+    area: Bounds, workspace: Bounds, reaction: CompanionState, raise: () -> Unit = {},
+): Events {
+    var grab by remember(this) { mutableStateOf<Offset?>(null) }
+    return Events(
+        press = { point, button ->
+            grab = if (button == InputConstants.MOUSE_BUTTON_LEFT) point - Offset(area.x, area.y) else null
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
+                isOpened = !isOpened
+                reaction.show(if (isOpened) "00" else "04")
+            }
+            raise()
+        },
+        drag = { point, _ ->
+            grab?.let {
+                val moved = area.at(point - it, workspace)
+                position = Offset(moved.x, moved.y)
+                reaction.show("16")
+            }
+        },
+        release = { grab = null }
+    )
 }
 
 internal class CompanionState {
@@ -176,13 +186,16 @@ private fun CompanionAndHints(bounds: Bounds, inner: Bounds, search: Bounds, rea
 }
 
 internal val DropdownPanel.category get() = Category.entries.firstOrNull { id == "category:$it" }
+internal val DropdownPanel.isModuleList get() = id == "hud" || category != null
 internal val DropdownPanel.title get() = when (id) {
     "main" -> Constants.NAME
+    "hud" -> "HUD"
     "friend" -> Tr.Gui.TAB_FRIEND.getTranslatedName()
     "config" -> Tr.Gui.TAB_CONFIG.getTranslatedName()
     else -> requireNotNull(category).getName()
 }
 internal val DropdownPanel.icon get() = when (id) {
+    "hud" -> IconChars.WIDGETS
     "friend" -> IconChars.PEOPLE
     "config" -> IconChars.SETTINGS
     else -> category?.icon

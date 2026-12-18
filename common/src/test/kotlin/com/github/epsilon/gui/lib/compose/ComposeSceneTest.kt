@@ -32,11 +32,8 @@ class ComposeSceneTest {
     }
 
     @Test
-    fun legacyWindowPositionsReflowWithoutCoveringOtherPanelsOrTheToolbar() {
-        val positions = listOf(
-            Offset(606f, 136f), Offset(18f, 26f), Offset(295f, 25f), Offset(156f, 25f),
-            Offset(434f, 22f), Offset(829f, 394f), Offset(811f, 77f),
-        )
+    fun automaticWindowsReflowWithoutCoveringOtherPanelsOrTheToolbar() {
+        val positions = List<Offset?>(7) { null }
         val heights = listOf(77f, 350f, 350f, 350f, 350f, 53f, 220f)
         for (width in listOf(1016f, 720f, 380f, 200f)) {
             val parent = Bounds(4f, 4f, width, 564f)
@@ -51,6 +48,20 @@ class ComposeSceneTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun manualDropCanOverlapAndMoveAgainWithoutResettingOtherColumns() {
+        val viewport = Bounds(0f, 0f, 800f, 500f)
+        val positions = listOf(Offset(100f, 15f), null, Offset(430f, 35f))
+        val first = ComposeLayout.windows(viewport, listOf(300f, 300f, 300f), positions)
+        assertEquals(100f, first[0].x)
+        assertTrue(first[0].intersect(first[1]).width > 0f)
+        val next = ComposeLayout.windows(viewport, listOf(300f, 300f, 300f),
+            listOf(Offset(120f, 45f), null, positions.last()))
+        assertEquals(120f, next[0].x)
+        assertEquals(45f, next[0].y)
+        assertEquals(first.drop(1), next.drop(1))
     }
 
     @Test
@@ -116,6 +127,7 @@ class ComposeSceneTest {
         var enabled = false
         var favorites = 0
         val setting = Any()
+        val visible = com.github.epsilon.kernel.state.mutableStateOf(true)
         ComposeScene().use { scene ->
             scene.viewport = Bounds(0f, 0f, 130f, 80f)
             scene.setContent {
@@ -128,7 +140,10 @@ class ComposeSceneTest {
                             ))
                         }
                     }
-                    if (expanded) item("setting") { Element(it, Events(focusId = setting)) }
+                    // 删除带有游戏状态订阅的设置行后，模块列表仍须响应下一次展开。
+                    if (expanded && observe { visible.value }) {
+                        item("setting") { Element(it, Events(focusId = setting)) }
+                    }
                 }
             }
             var time = 1L
@@ -139,10 +154,12 @@ class ComposeSceneTest {
                 assertTrue(scene.release(event.button()))
                 scene.frame(++time)
             }
-            click(40.0, InputConstants.MOUSE_BUTTON_RIGHT)
-            assertNotNull(scene.root.findFocus(setting))
-            click(8.0, InputConstants.MOUSE_BUTTON_RIGHT)
-            assertNull(scene.root.findFocus(setting))
+            repeat(3) {
+                click(40.0, InputConstants.MOUSE_BUTTON_RIGHT)
+                assertNotNull(scene.root.findFocus(setting))
+                click(8.0, InputConstants.MOUSE_BUTTON_RIGHT)
+                assertNull(scene.root.findFocus(setting))
+            }
             assertFalse(enabled)
             assertEquals(0, favorites)
             click(8.0, InputConstants.MOUSE_BUTTON_LEFT)
