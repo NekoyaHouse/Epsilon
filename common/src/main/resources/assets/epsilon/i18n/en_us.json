@@ -149,7 +149,8 @@
         "hint": {
           "search": "Ctrl + F to Search",
           "panels": "Click Categories to Open Panels",
-          "drag": "Drag Headers to Move Panels"
+          "drag": "Drag Headers to Move Panels",
+          "snap": "Hold Alt While Dragging to Disable Snap"
         }
       },
       "no_settings": "No Available Settings",
@@ -575,6 +576,15 @@
         "replace minecraft font": "Replace Minecraft Font",
         "close gui on outside": "Close Gui On Outside",
         "dropdown hints": "Dropdown Hints",
+        "dropdown snap": "Dropdown Snap",
+        "dropdown grid": {
+          "_value": "Dropdown Grid",
+          "off": "Off",
+          "drag": "While Dragging",
+          "always": "Always"
+        },
+        "dropdown grid size": "Dropdown Grid Size",
+        "dropdown snap distance": "Dropdown Snap Distance",
         "dropdown height percent": "Dropdown Screen Height (%)",
         "dropdown category max height": "Dropdown Category Max Height",
         "dropdown main max height": "Dropdown Main Max Height",
@@ -654,7 +664,6 @@
           "black_hole": "Black Hole",
           "minecraft": "Minecraft"
         },
-        "show welcome screen": "Show Welcome Screen",
         "show reisa in dropdown": "Show Reisa In Dropdown",
         "show reisa on startup": "Show Reisa On Startup",
         "show reisa on shutdown": "Show Reisa On Shutdown",

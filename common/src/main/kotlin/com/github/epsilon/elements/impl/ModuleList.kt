@@ -4,6 +4,8 @@ import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.graphics.shaders.BlurShader
+import com.github.epsilon.graphics.text.StaticFontLoader
+import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.render.ColorUtils
 import com.github.epsilon.kernel.render.animation.Easing
@@ -22,6 +24,11 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         Normal,
     }
 
+    private enum class FontMode {
+        Regular,
+        Bold
+    }
+
     private enum class ColorMode {
         Single,
         Double,
@@ -30,6 +37,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     }
 
     private val mode by enumSetting("Mode", DisplayMode.Normal)
+    private val fontMode by enumSetting("Font Mode", FontMode.Bold)
     private val lineSpacing by doubleSetting(
         "Line Spacing",
         0.0,
@@ -203,7 +211,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         val scaleRatio = maxOf(0.1f, fontSize.toFloat() / 16.0f)
         val textFontSize = scaleRatio * BASE_FONT_SIZE
         val entries = collectRenderEntries(textRenderer, textFontSize, showSuffix)
-        val layout = updateLayout(entries, textRenderer.getHeight(textFontSize) + lineSpacing.toFloat())
+        val layout = updateLayout(entries, textRenderer.getHeight(textFontSize, getFont()) + lineSpacing.toFloat())
 
         val boundsWidth = maxOf(MIN_BOUNDS, maxDisplayWidth(entries))
         setBounds(boundsWidth, maxOf(MIN_BOUNDS, layout.height))
@@ -219,7 +227,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     private fun measureNormal(textRenderer: TextRenderer) {
         val scaleRatio = maxOf(0.1f, fontSize.toFloat() / 16.0f)
         val textFontSize = scaleRatio * BASE_FONT_SIZE
-        val textHeight = textRenderer.getHeight(textFontSize)
+        val textHeight = textRenderer.getHeight(textFontSize, getFont())
         val horizontalPadding = this.horizontalPadding.toFloat()
         val lineHeight = textHeight + this.verticalPadding.toFloat() * 2.0f
         val lineWidth = this.lineWidth.toFloat() * scaleRatio
@@ -438,8 +446,8 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
             val module = animationEntry.key
             val name = module.translatedName
             val info = if (showSuffix) normalizeInfo(module.getInfo()) else ""
-            val nameWidth = textRenderer.getWidth(name, textFontSize)
-            val suffixWidth = if (info.isEmpty()) 0.0f else textRenderer.getWidth(" $info", textFontSize)
+            val nameWidth = textRenderer.getWidth(name, textFontSize, getFont())
+            val suffixWidth = if (info.isEmpty()) 0.0f else textRenderer.getWidth(" $info", textFontSize, getFont())
             entries.add(RenderEntry(module, name, info, nameWidth, nameWidth + suffixWidth, animation))
         }
 
@@ -509,24 +517,23 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         val glowColor = ColorUtils.interpolateColor(nameStartColor, nameEndColor, 0.5f)
         val shadowOffset = textShadowDepth.toFloat() * maxOf(1.0f, scaleRatio)
         if (textShadow) {
-            Text(entry.name, x + shadowOffset, y + shadowOffset, textFontSize, darken(glowColor, 0.5f))
+            Text(entry.name, x + shadowOffset, y + shadowOffset, textFontSize, darken(glowColor, 0.5f), getFont())
         }
         if (textGlow) {
-            // 注意 UiScope.BlurredText 的参数顺序是 (text, x, y, fontSize, color, blurRadius, intensity)
-            BlurredText(entry.name, x, y, textFontSize, glowColor, glowRadius * scaleRatio, glowIntensity)
+            BlurredText(entry.name, x, y, textFontSize, glowColor, glowRadius * scaleRatio, glowIntensity,getFont())
         }
-        GradientText(entry.name, x, y, textFontSize, nameStartColor, nameEndColor)
+        GradientText(entry.name, x, y, textFontSize, nameStartColor, nameEndColor, getFont())
         if (entry.info.isNotEmpty()) {
             val text = " " + entry.info
             val textX = x + entry.nameWidth
             val color = withAlpha(Color(170, 170, 170), animation)
             if (textShadow) {
-                Text(text, textX + shadowOffset, y + shadowOffset, textFontSize, darken(color, 0.5f))
+                Text(text, textX + shadowOffset, y + shadowOffset, textFontSize, darken(color, 0.5f), getFont())
             }
             if (textGlow) {
-                BlurredText(text, textX, y, textFontSize, color, glowRadius * scaleRatio, glowIntensity)
+                BlurredText(text, textX, y, textFontSize, color, glowRadius * scaleRatio, glowIntensity, getFont())
             }
-            Text(text, textX, y, textFontSize, color)
+            Text(text, textX, y, textFontSize, color, getFont())
         }
     }
 
@@ -550,6 +557,11 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
 
     fun getThemeColor(index: Int, offsetStep: Long): Color {
         return resolveColor(index, offsetStep)
+    }
+
+    fun getFont() = when(fontMode) {
+        FontMode.Regular -> StaticFontLoader.defaultFont()
+        FontMode.Bold -> StaticFontLoader.DEFAULT_BOLD
     }
 
     private fun usesRainbow(): Boolean {

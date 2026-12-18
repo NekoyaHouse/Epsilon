@@ -149,7 +149,8 @@
         "hint": {
           "search": "Ctrl + F 打开搜索",
           "panels": "点击分类展开面板",
-          "drag": "拖动标题移动面板"
+          "drag": "拖动标题移动面板",
+          "snap": "拖动时按住 Alt 临时关闭吸附"
         }
       },
       "no_settings": "无可用设置",
@@ -575,6 +576,15 @@
         "replace minecraft font": "替换 Minecraft 字体",
         "close gui on outside": "点击空白关闭 GUI",
         "dropdown hints": "瀑布式提示词",
+        "dropdown snap": "瀑布式吸附",
+        "dropdown grid": {
+          "_value": "瀑布式网格",
+          "off": "关闭",
+          "drag": "拖动时显示",
+          "always": "始终显示"
+        },
+        "dropdown grid size": "网格间距",
+        "dropdown snap distance": "吸附距离",
         "dropdown height percent": "下拉界面屏幕高度占比（%）",
         "dropdown category max height": "分类面板高度上限",
         "dropdown main max height": "主面板高度上限",
@@ -654,7 +664,6 @@
           "black_hole": "黑洞",
           "minecraft": "Minecraft"
         },
-        "show welcome screen": "启动时显示欢迎页",
         "show reisa in dropdown": "在瀑布式界面显示玲纱",
         "show reisa on startup": "启动游戏时显示玲纱",
         "show reisa on shutdown": "关闭游戏时显示玲纱",

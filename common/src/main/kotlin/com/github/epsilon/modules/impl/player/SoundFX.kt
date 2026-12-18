@@ -76,7 +76,7 @@ object SoundFX : Module("Sound FX", Category.PLAYER) {
 
     private fun playDeathSound(value: DeathSound) {
         when (value) {
-            DeathSound.NormalMode -> playSound(SoundKey.DEATH_NORMAL_MODE)
+            DeathSound.NormalMode -> playSound(SoundKey.NORMAL_MODE)
 
             DeathSound.OFF -> {}
         }

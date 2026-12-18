@@ -21,8 +21,6 @@ abstract class Setting<V>(
         get() = valueStore
         set(newValue) = writeValue(newValue)
 
-    var isGlobalSetting: Boolean = false
-
     var isApplyWhenRelease: Boolean = false
 
     var groupRef: SettingGroup? = null
@@ -110,14 +108,6 @@ fun <T : Setting<*>> T.group(group: SettingGroup): T {
  */
 fun <T : Setting<*>> T.platformOnly(requirement: PlatformRequirement?): T {
     this.platformRequirement = requirement ?: PlatformRequirement.ANY
-    return this
-}
-
-/**
- * 将设置标记为全局设置，并保留具体设置类型。
- */
-fun <T : Setting<*>> T.globalSetting(): T {
-    this.isGlobalSetting = true
     return this
 }
 

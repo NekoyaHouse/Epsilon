@@ -79,7 +79,10 @@ abstract class AbstractDropdownPanel protected constructor(
         set(value) {
             visibleState = value
             if (!value) {
-                dragging = false
+                if (dragging) {
+                    dragging = false
+                    DropdownScreen.endPanelDrag(this)
+                }
                 scrollBar.reset()
             }
         }
@@ -131,6 +134,7 @@ abstract class AbstractDropdownPanel protected constructor(
                             dragging = true
                             dragOffsetX = x - mouseX
                             dragOffsetY = y - mouseY
+                            DropdownScreen.beginPanelDrag(this@AbstractDropdownPanel)
                             DropdownScreen.react(ReisaDropdownCompanion.Action.DRAG)
                             true
                         }
@@ -145,7 +149,13 @@ abstract class AbstractDropdownPanel protected constructor(
                 },
                 onDrag = { event, _, _ -> dragPanel(event) },
                 onRelease = { event -> mouseReleased(event.button()) },
-                onCancel = { dragging = false; scrollBar.reset() })
+                onCancel = {
+                    if (dragging) {
+                        dragging = false
+                        DropdownScreen.endPanelDrag(this@AbstractDropdownPanel)
+                    }
+                    scrollBar.reset()
+                })
             InputRegion(
                 key = this@AbstractDropdownPanel to "scroll", bounds = UiRect(left, top, panelWidth, panelHeight),
                 onScroll = { _, _, _, amount ->
@@ -269,7 +279,9 @@ abstract class AbstractDropdownPanel protected constructor(
 
     private fun mouseReleased(button: Int): Boolean {
         if (button == InputConstants.MOUSE_BUTTON_LEFT && dragging) {
-            dragging = false; return true
+            dragging = false
+            DropdownScreen.endPanelDrag(this)
+            return true
         }
         return false
     }
@@ -277,7 +289,12 @@ abstract class AbstractDropdownPanel protected constructor(
     private fun dragPanel(event: MouseButtonEvent): Boolean {
         if (!dragging) return false
         val (mouseX, mouseY) = DropdownScreen.toContentCoordinates(event, id)
-        setPosition(mouseX + dragOffsetX, mouseY + dragOffsetY)
+        val (resolvedX, resolvedY) = DropdownScreen.resolvePanelDragPosition(
+            this,
+            mouseX + dragOffsetX,
+            mouseY + dragOffsetY
+        )
+        setPosition(resolvedX, resolvedY)
         return true
     }
 
