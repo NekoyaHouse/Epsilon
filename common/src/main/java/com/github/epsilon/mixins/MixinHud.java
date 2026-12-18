@@ -1,10 +1,7 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.elements.impl.island.Island;
-import com.github.epsilon.modules.impl.render.BetterScoreboard;
-import com.github.epsilon.modules.impl.render.FreeCamera;
-import com.github.epsilon.modules.impl.render.GameAnimation;
-import com.github.epsilon.modules.impl.render.NoRender;
+import com.github.epsilon.modules.impl.render.*;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -14,6 +11,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.network.chat.Component;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -120,6 +118,16 @@ public class MixinHud {
     @ModifyArgs(method = "extractCameraOverlays", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractTextureOverlay(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/resources/Identifier;F)V", ordinal = 1))
     private void epsilon$hidePowderSnowOverlay(Args args) {
         if (NoRender.INSTANCE.noPowderedSnowOverlay()) args.set(2, 0.0F);
+    }
+
+    @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/Hud;isHidden:Z", opcode = Opcodes.GETFIELD))
+    private boolean epsilon$hideHud(boolean original) {
+        return original || Zoom.INSTANCE.shouldHideHud();
+    }
+
+    @Inject(method = "extractDebugOverlay", at = @At("HEAD"), cancellable = true)
+    private void epsilon$hideDebugOverlay(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        if (Zoom.INSTANCE.shouldHideHud()) ci.cancel();
     }
 
 }

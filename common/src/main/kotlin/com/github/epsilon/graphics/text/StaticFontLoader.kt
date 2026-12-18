@@ -19,7 +19,7 @@ object StaticFontLoader {
     private val FONT_FILE_EXTENSIONS = arrayOf(".ttf", ".otf", ".ttc")
     private const val SIZE_REFERENCE_SAMPLE =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789简体中文字体设置默认自定义战斗移动玩家渲染"
-    private val DEFAULT_FONT_ID: Identifier = ResourceLocationUtils.getIdentifier("fonts/font.ttf")
+    private val DEFAULT_FONT_ID: Identifier = ResourceLocationUtils.getIdentifier("fonts/font_regular.ttf")
     private var builtinDefault: TtfFontLoader? = TtfFontLoader(DEFAULT_FONT_ID)
     private val DEFAULT_VISUAL_HEIGHT: Float = builtinDefault!!.fontFile.getVisualHeight(SIZE_REFERENCE_SAMPLE)
 
@@ -27,6 +27,8 @@ object StaticFontLoader {
     private var DEFAULT: TtfFontLoader = builtinDefault!!
 
     private val defaultFontState = mutableStateOf(DEFAULT)
+
+    val DEFAULT_BOLD: TtfFontLoader = TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/font_bold.ttf"))
 
     val ICONS: TtfFontLoader = TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/icons.ttf"))
 
@@ -57,8 +59,6 @@ object StaticFontLoader {
         return defaultFontState.value
     }
 
-    // 原 Java 的 static synchronized 锁在 StaticFontLoader.class 上，这里显式用同一个类锁，
-    // 不要换成 @Synchronized（在 object 中会锁 INSTANCE，与 getSystemFontLookup 的类锁不是同一把）。
     private fun applyDefaultFont(mode: ClientSetting.FontMode, fontPath: String?): TtfFontLoader =
         synchronized(StaticFontLoader::class.java) {
             if (destroyed) {

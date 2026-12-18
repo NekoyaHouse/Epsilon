@@ -149,7 +149,8 @@
         "hint": {
           "search": "Ctrl + F 打开搜索",
           "panels": "点击分类展开面板",
-          "drag": "拖动标题移动面板"
+          "drag": "拖动标题移动面板",
+          "snap": "拖动时按住 Alt 临时关闭吸附"
         }
       },
       "no_settings": "无可用设置",
@@ -575,6 +576,15 @@
         "replace minecraft font": "替换 Minecraft 字体",
         "close gui on outside": "点击空白关闭 GUI",
         "dropdown hints": "瀑布式提示词",
+        "dropdown snap": "瀑布式吸附",
+        "dropdown grid": {
+          "_value": "瀑布式网格",
+          "off": "关闭",
+          "drag": "拖动时显示",
+          "always": "始终显示"
+        },
+        "dropdown grid size": "网格间距",
+        "dropdown snap distance": "吸附距离",
         "dropdown height percent": "下拉界面屏幕高度占比（%）",
         "dropdown category max height": "分类面板高度上限",
         "dropdown main max height": "主面板高度上限",
@@ -627,7 +637,6 @@
           "vanilla": "原版",
           "minecraft_1_8_9": "Minecraft 1.8.9",
           "epsilon": "Epsilon",
-          "sakura": "Sakura",
           "endfield": "终末地"
         },
         "custom title": {
@@ -635,7 +644,6 @@
           "vanilla": "原版",
           "minecraft_1_8_9": "Minecraft 1.8.9",
           "epsilon": "Epsilon",
-          "sakura": "Sakura",
           "endfield": "终末地"
         },
         "use mainmenu": "自定义主菜单",
@@ -654,7 +662,6 @@
           "black_hole": "黑洞",
           "minecraft": "Minecraft"
         },
-        "show welcome screen": "启动时显示欢迎页",
         "show reisa in dropdown": "在瀑布式界面显示玲纱",
         "show reisa on startup": "启动游戏时显示玲纱",
         "show reisa on shutdown": "关闭游戏时显示玲纱",
@@ -1018,6 +1025,10 @@
       "criticals": "刀暴",
       "kill aura": {
         "_value": "杀戮光环",
+        "general": "常规",
+        "auto block": "自动格挡",
+        "targets": "目标",
+        "render": "渲染",
         "pause on eat": "进食时暂停",
         "pause on scaffold": "搭路时暂停",
         "hit select": "攻击筛选",
@@ -1030,20 +1041,29 @@
         "target mode": {
           "_value": "目标模式",
           "single": "单个",
-          "switch": "切换"
+          "switch": "切换",
+          "multi": "多目标"
         },
         "switch delay": "切换延迟",
+        "max target amount": "最大目标数",
         "priority mode": {
           "_value": "优先级模式",
           "none": "无",
+          "range": "范围",
+          "hurttime": "受击时间",
           "health": "生命值",
-          "fov": "视野角度",
-          "range": "范围"
+          "armor": "护甲值",
+          "fov": "视野角度"
         },
         "search range": "搜索范围",
         "aim range": "瞄准范围",
         "fov": "视野角度",
         "rotate": "转头",
+        "rotation mode": {
+          "_value": "转头模式",
+          "normal": "普通",
+          "instant": ""
+        },
         "rotation speed": "旋转速度",
         "rotation priority": {
           "_value": "旋转优先级",
@@ -1053,8 +1073,15 @@
           "high": "高",
           "highest": "最高"
         },
-        "cps": "每秒点击数",
+        "min cps": "最小 CPS",
+        "max cps": "最大 CPS",
         "swing hand": "挥手",
+        "auto block mode": {
+          "_value": "格挡模式",
+          "fake": "假格挡",
+          "watchdog": "Watchdog"
+        },
+        "ab ticks": "格挡周期",
         "players": "玩家",
         "mobs": "怪物",
         "animals": "动物",
@@ -1507,11 +1534,11 @@
         "elytra slot": "鞘翅槽位"
       },
       "fake player": {
-        "_value": "假玩家",
-        "name": "名称",
-        "copy inventory": "复制装备",
+        "_value": "假人",
         "record / stop": "录制 / 停止",
-        "play / stop": "回放 / 停止"
+        "play / stop": "回放 / 停止",
+        "copy inventory": "复制背包",
+        "name": "名称"
       },
       "ghost hand": "幽灵手",
       "inv manager": {
@@ -2621,6 +2648,15 @@
         "quartz": "石英",
         "water": "水",
         "lava": "岩浆"
+      },
+      "zoom": {
+        "_value": "缩放",
+        "zoom": "缩放倍率",
+        "scroll sensitivity": "滚轮灵敏度",
+        "smooth": "平滑过渡",
+        "cinematic": "电影视角",
+        "hide hud": "隐藏 HUD",
+        "show hands": "显示手部"
       }
     },
     "elements": {
@@ -2748,6 +2784,11 @@
           "simple": "简洁",
           "normal": "普通"
         },
+        "font mode": {
+          "_value": "",
+          "regular": "",
+          "bold": ""
+        },
         "line spacing": "行间距",
         "horizontal padding": "左右内边距",
         "vertical padding": "上下内边距",
@@ -2815,6 +2856,7 @@
         },
         "scale": "缩放",
         "gap": "间距",
+        "show outline": "",
         "show ambient": "显示环境效果",
         "show level": "显示等级",
         "show duration": "显示时长",
@@ -2926,10 +2968,11 @@
         },
         "font mode": {
           "_value": "字体模式",
-          "default": "默认",
+          "regular": "",
+          "bold": "",
           "osakachips": "Osaka Chips"
         },
-        "scale": "缩放",
+        "font size": "",
         "text color": "文本颜色",
         "color mode": {
           "_value": "颜色模式",

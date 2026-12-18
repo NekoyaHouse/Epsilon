@@ -31,6 +31,7 @@ internal class KnifeTextureLoader(
     private val emissionPaths = HashMap<String, Path>()
     private val baseRenderTypes = HashMap<String, RenderType>()
     private val emissionRenderTypes = HashMap<String, RenderType>()
+    private val outlineRenderTypes = HashMap<String, RenderType>()
 
     private var lastUploadNanos = 0L
     private var closed = false
@@ -41,12 +42,13 @@ internal class KnifeTextureLoader(
                 for (mesh in model.meshes) {
                     val base = data.resolveTexture(mesh.material)
                         ?: throw IOException("Missing knife material: ${mesh.material}")
+                    val effect = data.materialEffect(mesh.material)
                     basePaths[mesh.material] = base
-                    decodePng(base)
+                    decodePng(base, forceOpaque = !effect.baseAlphaIsOpacity && !effect.translucent)
 
                     val emission = data.resolveEmissionTexture(mesh.material)
                     if (emission != null) {
-                        decodePng(emission)
+                        decodePng(emission, forceOpaque = false)
                         emissionPaths[mesh.material] = emission
                     }
                 }
@@ -101,6 +103,8 @@ internal class KnifeTextureLoader(
 
     fun emissionRenderType(material: String): RenderType? = emissionRenderTypes[material]
 
+    fun outlineRenderType(material: String): RenderType? = outlineRenderTypes[material]
+
     override fun close() {
         if (closed) return
         closed = true
@@ -108,6 +112,7 @@ internal class KnifeTextureLoader(
         pending.clear()
         baseRenderTypes.clear()
         emissionRenderTypes.clear()
+        outlineRenderTypes.clear()
         uploaded.values.forEach { id -> mc.textureManager.release(id) }
         uploaded.clear()
         uploadedResources.forEach(TextureResources::close)
@@ -117,13 +122,16 @@ internal class KnifeTextureLoader(
     private fun buildRenderTypeCache() {
         baseRenderTypes.clear()
         emissionRenderTypes.clear()
+        outlineRenderTypes.clear()
         for ([material, path] in basePaths) {
             val texture = uploaded[path] ?: continue
-            baseRenderTypes[material] = if ("screen" in material) {
-                createUnsortedEmissiveRenderType(texture)
-            } else {
-                RenderTypes.entityCutout(texture)
+            val effect = data.materialEffect(material)
+            baseRenderTypes[material] = when {
+                "screen" in material -> createUnsortedEmissiveRenderType(texture)
+                effect.translucent -> RenderTypes.entityTranslucent(texture)
+                else -> RenderTypes.entityCutout(texture)
             }
+            outlineRenderTypes[material] = RenderTypes.outline(texture)
         }
         for ([material, path] in emissionPaths) {
             val texture = uploaded[path] ?: continue
@@ -131,7 +139,7 @@ internal class KnifeTextureLoader(
         }
     }
 
-    private fun decodePng(path: Path) {
+    private fun decodePng(path: Path, forceOpaque: Boolean) {
         if (pending.containsKey(path)) return
         DataInputStream(Files.newInputStream(path)).use { header ->
             if (header.readLong() != PNG_SIGNATURE) {
@@ -144,9 +152,22 @@ internal class KnifeTextureLoader(
                 throw IOException("Knife texture dimensions outside limits: ${width}x$height")
             }
         }
-        Files.newInputStream(path).use { input ->
-            pending[path] = NativeImage.read(input)
+        val image = Files.newInputStream(path).use { input ->
+            NativeImage.read(input)
         }
+        if (forceOpaque) {
+            val width = image.width
+            val height = image.height
+            for (y in 0 until height) {
+                for (x in 0 until width) {
+                    val argb = image.getPixel(x, y)
+                    if ((argb ushr 24) != 0xFF) {
+                        image.setPixel(x, y, argb or (0xFF shl 24))
+                    }
+                }
+            }
+        }
+        pending[path] = image
     }
 
     companion object {

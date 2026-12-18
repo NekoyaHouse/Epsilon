@@ -101,6 +101,7 @@ object EpsilonTranslations {
         Gui.DROPDOWN_HINT_SEARCH,
         Gui.DROPDOWN_HINT_PANELS,
         Gui.DROPDOWN_HINT_DRAG,
+        Gui.DROPDOWN_HINT_SNAP,
         Gui.NO_SETTINGS,
         Gui.INSPECTOR,
         Gui.INSPECTOR_SELECT,
@@ -326,6 +327,7 @@ object EpsilonTranslations {
         val DROPDOWN_HINT_SEARCH: TranslateComponent = create("gui", "dropdown.hint.search")
         val DROPDOWN_HINT_PANELS: TranslateComponent = create("gui", "dropdown.hint.panels")
         val DROPDOWN_HINT_DRAG: TranslateComponent = create("gui", "dropdown.hint.drag")
+        val DROPDOWN_HINT_SNAP: TranslateComponent = create("gui", "dropdown.hint.snap")
         val INSPECTOR: TranslateComponent = create("gui", "inspector")
         val INSPECTOR_SELECT: TranslateComponent = create("gui", "inspector.select")
         val LIST_ENTRIES: TranslateComponent = create("gui", "list.entries")

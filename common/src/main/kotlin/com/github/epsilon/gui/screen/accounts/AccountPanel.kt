@@ -92,7 +92,7 @@ private fun AccountView.drawList(controller: AccountController) {
 
 private fun AccountView.drawPreview(controller: AccountController) {
     val account = controller.list.selected
-    drawPreviewBackdrop(account != null)
+    drawPreviewBackdrop()
     if (account == null) return
     label(account.username, layout.rect(594, 462, 296, 36), 21, centered = true)
     label(account.type.label(), layout.rect(594, 494, 296, 26), 14, MD3Theme.TEXT_SECONDARY, true)
@@ -113,35 +113,8 @@ private fun AccountView.drawPreview(controller: AccountController) {
     ) { controller.requestRemoval(account) }
 }
 
-private fun AccountView.drawPreviewBackdrop(hasPlayer: Boolean) {
+private fun AccountView.drawPreviewBackdrop() {
     val r = layout.preview
-    val base = MD3Theme.SURFACE_CONTAINER_LOW
-    tree.roundRectGradient(
-        r.x, r.y, r.width, r.height, 16 * s,
-        MD3Theme.lerp(base, MD3Theme.PRIMARY_CONTAINER, 0.65f), base,
-        MD3Theme.SURFACE_DIM, MD3Theme.lerp(base, MD3Theme.TERTIARY_CONTAINER, 0.5f),
-    )
+    fill(r, MD3Theme.SURFACE_CONTAINER_LOW, 16)
     outline(r, MD3Theme.OUTLINE_SOFT, 16)
-    val model = layout.model
-    val cx = model.centerX()
-    val cy = model.centerY() - 10 * s
-    tree.circle(cx, cy, 127 * s, 1.4f * s, MD3Theme.withAlpha(MD3Theme.PRIMARY, 35))
-    tree.gradientArc(
-        cx, cy, 136 * s, 2 * s, 154f, 232f, true, 0f,
-        MD3Theme.withAlpha(MD3Theme.PRIMARY, 28), MD3Theme.withAlpha(MD3Theme.PRIMARY, 128),
-        MD3Theme.withAlpha(MD3Theme.TERTIARY, 48),
-    )
-    if (hasPlayer) {
-        val ground = model.bottom() - 15 * s
-        tree.shadow(
-            cx - 84 * s,
-            ground - 3 * s,
-            168 * s,
-            6 * s,
-            3 * s,
-            14 * s,
-            MD3Theme.withAlpha(MD3Theme.PRIMARY, 110)
-        )
-        tree.shadow(cx - 51 * s, ground - 4 * s, 102 * s, 8 * s, 4 * s, 6 * s, MD3Theme.SHADOW)
-    }
 }

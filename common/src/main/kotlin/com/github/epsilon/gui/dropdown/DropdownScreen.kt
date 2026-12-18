@@ -38,12 +38,15 @@ import net.minecraft.client.input.PreeditEvent
 import net.minecraft.network.chat.Component
 import java.awt.Color
 import java.util.*
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPopupScreen {
     private val panels: MutableList<DropdownPanel> = ArrayList()
     private val scene: UiScene = UiScene(EpsilonUiTheme)
     private val popupHost: PanelPopupHost = PanelPopupHost { scene.input }
     private val scrimAnim: LuminAnimatable = LuminAnimatable(0.0f, Easing.EASE_OUT_SINE, 200L)
+    private val gridAnim: LuminAnimatable = LuminAnimatable(0.0f, Easing.EASE_OUT_SINE, 160L)
     private val entranceAnim: LuminAnimatable = LuminAnimatable(0.0f, Easing.EASE_OUT_CUBIC, 360L)
     private var entranceMode = ClientSetting.DropdownEntranceAnimation.Focus
     private var entranceStarted = false
@@ -58,6 +61,8 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
     private val searchField: DropdownTextField = DropdownTextField(64)
     private val reisaCompanion: ReisaDropdownCompanion = ReisaDropdownCompanion()
     private var visiblePanelIds: Set<String> by mutableStateOf(emptySet())
+    private var draggingPanel: DropdownPanel? by mutableStateOf(null)
+    private var currentSnap: DropdownGridSnap.SnapResult by mutableStateOf(DropdownGridSnap.SnapResult.none())
 
     private var renderTarget: LuminRenderSystem.LuminRenderTarget? = null
     private var preeditOverlay: IMEPreeditOverlay? = null
@@ -101,6 +106,8 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
             scrimAnim.snapTo(initial)
             scrimAnim.target = 1.0f
             scrimAnim.reset()
+            val gridInitial = if (ClientSetting.dropdownGrid == ClientSetting.DropdownGridMode.Always) 1.0f else 0.0f
+            gridAnim.snapTo(gridInitial)
             entranceAnim.snapTo(initial)
             entranceAnim.target = 1.0f
             entranceAnim.reset()
@@ -193,6 +200,10 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
                 0.0f, 0.0f, width, height,
                 Color(scrim.red, scrim.green, scrim.blue, (scrim.alpha * scrimAlpha).toInt())
             )
+        }
+
+        dropdownContent(screenBounds, "grid") {
+            drawGrid(screenBounds.width, screenBounds.height)
         }
 
         val shadowPad = DropdownTheme.PANEL_SHADOW_BLUR + 4.0f
@@ -296,6 +307,10 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
             }
         }
 
+        dropdownContent(screenBounds, "snap-guides") {
+            drawSnapGuides(screenBounds.width, screenBounds.height)
+        }
+
         dropdownContent(screenBounds, "search") {
             InputRegion(
                 key = searchField,
@@ -342,7 +357,8 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
             retainPosition = key is Pair<*, *> && key.second == "background" &&
                     (entranceMode != ClientSetting.DropdownEntranceAnimation.Focus || entranceAnim.isFinished),
         ) {
-            if (key == "scrim") content() else entranceContent((key as? Pair<*, *>)?.first as? String, content)
+            if (key == "scrim" || key == "grid" || key == "snap-guides") content()
+            else entranceContent((key as? Pair<*, *>)?.first as? String, content)
         }
     }
 
@@ -400,6 +416,203 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         return inverse.mapX(x, y) to inverse.mapY(x, y)
     }
 
+    internal fun beginPanelDrag(panel: DropdownPanel) {
+        if (panel !in panels) return
+        draggingPanel = panel
+        currentSnap = DropdownGridSnap.SnapResult(panel.x, panel.y, null, null)
+    }
+
+    internal fun resolvePanelDragPosition(panel: DropdownPanel, rawX: Float, rawY: Float): Pair<Float, Float> {
+        if (panel !in panels) return rawX to rawY
+        if (draggingPanel !== panel) {
+            draggingPanel = panel
+        }
+        val result = if (ClientSetting.dropdownSnap && !isSnapBypassed()) {
+            DropdownGridSnap.compute(
+                panel = panel,
+                targetX = rawX,
+                targetY = rawY,
+                panels = panels,
+                screenW = LuminRenderSystem.getScaledWidth(),
+                screenH = LuminRenderSystem.getScaledHeight(),
+                gridSize = ClientSetting.dropdownGridSize.coerceIn(4, 40).toFloat(),
+                snapDistance = ClientSetting.dropdownSnapDistance.coerceIn(2, 16).toFloat(),
+            )
+        } else {
+            DropdownGridSnap.SnapResult(rawX, rawY, null, null)
+        }
+        currentSnap = result
+        return result.x to result.y
+    }
+
+    internal fun endPanelDrag(panel: DropdownPanel) {
+        if (draggingPanel === panel) {
+            draggingPanel = null
+            currentSnap = DropdownGridSnap.SnapResult.none()
+        }
+    }
+
+    private fun isSnapBypassed(): Boolean {
+        return InputConstants.isKeyDown(InputConstants.KEY_LALT) || InputConstants.isKeyDown(InputConstants.KEY_RALT)
+    }
+
+    private fun UiScope.drawGrid(screenW: Float, screenH: Float) {
+        val shouldShow = when (ClientSetting.dropdownGrid) {
+            ClientSetting.DropdownGridMode.Off -> false
+            ClientSetting.DropdownGridMode.Drag -> draggingPanel != null
+            ClientSetting.DropdownGridMode.Always -> true
+        }
+        gridAnim.run(if (shouldShow) 1.0f else 0.0f)
+        val alpha = gridAnim.value * scrimAnim.value
+        if (alpha <= 0.01f) return
+
+        val step = ClientSetting.dropdownGridSize.coerceIn(4, 40).toFloat()
+        val minorColor = DropdownTheme.gridLine(alpha)
+        val majorColor = DropdownTheme.gridMajorLine(alpha)
+        val majorInterval = DropdownGridSnap.GRID_MAJOR_INTERVAL
+
+        var col = 1
+        while (true) {
+            val x = col * step
+            if (x >= screenW) break
+            val color = if (col % majorInterval == 0) majorColor else minorColor
+            Rect(x - 0.5f, 0.0f, 1.0f, screenH, color, antialias = false)
+            col++
+        }
+
+        var row = 1
+        while (true) {
+            val y = row * step
+            if (y >= screenH) break
+            val color = if (row % majorInterval == 0) majorColor else minorColor
+            Rect(0.0f, y - 0.5f, screenW, 1.0f, color, antialias = false)
+            row++
+        }
+    }
+
+    private fun UiScope.drawSnapGuides(screenW: Float, screenH: Float) {
+        val panel = draggingPanel ?: return
+        val snap = currentSnap
+        val guideColor = DropdownTheme.snapGuide()
+        val subtleColor = DropdownTheme.snapGuideSubtle()
+        val gapColor = DropdownTheme.snapGapGuide()
+        val gridHighlight = DropdownTheme.snapGridHighlight()
+
+        val vertical = snap.verticalGuide
+        if (vertical != null) {
+            when (vertical.kind) {
+                DropdownGridSnap.SnapKind.PANEL_ALIGN -> {
+                    Rect(vertical.position - 0.5f, 0.0f, 1.0f, screenH, subtleColor, antialias = false)
+                    Rect(
+                        vertical.position - 0.5f,
+                        vertical.spanStart,
+                        1.0f,
+                        maxOf(1.0f, vertical.spanEnd - vertical.spanStart),
+                        guideColor,
+                        antialias = false
+                    )
+                }
+
+                DropdownGridSnap.SnapKind.PANEL_GAP -> {
+                    Rect(
+                        vertical.position - 0.5f,
+                        vertical.spanStart,
+                        1.0f,
+                        maxOf(1.0f, vertical.spanEnd - vertical.spanStart),
+                        subtleColor,
+                        antialias = false
+                    )
+                    if (vertical.hasGapIndicator) {
+                        val gx = minOf(vertical.gapStart, vertical.gapEnd)
+                        val gw = abs(vertical.gapEnd - vertical.gapStart)
+                        val gy = vertical.gapCrossCenter
+                        Rect(gx, gy - 0.5f, gw, 1.0f, gapColor, antialias = false)
+                        Rect(gx - 0.5f, gy - 3.5f, 1.0f, 7.0f, gapColor, antialias = false)
+                        Rect(gx + gw - 0.5f, gy - 3.5f, 1.0f, 7.0f, gapColor, antialias = false)
+                    }
+                }
+
+                DropdownGridSnap.SnapKind.SCREEN -> {
+                    Rect(vertical.position - 0.5f, 0.0f, 1.0f, screenH, guideColor, antialias = false)
+                }
+
+                DropdownGridSnap.SnapKind.GRID -> {
+                    Rect(vertical.position - 0.5f, 0.0f, 1.0f, screenH, gridHighlight, antialias = false)
+                }
+            }
+        }
+
+        val horizontal = snap.horizontalGuide
+        if (horizontal != null) {
+            when (horizontal.kind) {
+                DropdownGridSnap.SnapKind.PANEL_ALIGN -> {
+                    Rect(0.0f, horizontal.position - 0.5f, screenW, 1.0f, subtleColor, antialias = false)
+                    Rect(
+                        horizontal.spanStart,
+                        horizontal.position - 0.5f,
+                        maxOf(1.0f, horizontal.spanEnd - horizontal.spanStart),
+                        1.0f,
+                        guideColor,
+                        antialias = false
+                    )
+                }
+
+                DropdownGridSnap.SnapKind.PANEL_GAP -> {
+                    Rect(
+                        horizontal.spanStart,
+                        horizontal.position - 0.5f,
+                        maxOf(1.0f, horizontal.spanEnd - horizontal.spanStart),
+                        1.0f,
+                        subtleColor,
+                        antialias = false
+                    )
+                    if (horizontal.hasGapIndicator) {
+                        val gy = minOf(horizontal.gapStart, horizontal.gapEnd)
+                        val gh = abs(horizontal.gapEnd - horizontal.gapStart)
+                        val gx = horizontal.gapCrossCenter
+                        Rect(gx - 0.5f, gy, 1.0f, gh, gapColor, antialias = false)
+                        Rect(gx - 3.5f, gy - 0.5f, 7.0f, 1.0f, gapColor, antialias = false)
+                        Rect(gx - 3.5f, gy + gh - 0.5f, 7.0f, 1.0f, gapColor, antialias = false)
+                    }
+                }
+
+                DropdownGridSnap.SnapKind.SCREEN -> {
+                    Rect(0.0f, horizontal.position - 0.5f, screenW, 1.0f, guideColor, antialias = false)
+                }
+
+                DropdownGridSnap.SnapKind.GRID -> {
+                    Rect(0.0f, horizontal.position - 0.5f, screenW, 1.0f, gridHighlight, antialias = false)
+                }
+            }
+        }
+
+        val px = if (snap.x.isNaN()) panel.x else snap.x
+        val py = if (snap.y.isNaN()) panel.y else snap.y
+        if (vertical?.kind == DropdownGridSnap.SnapKind.GRID || horizontal?.kind == DropdownGridSnap.SnapKind.GRID) {
+            Rect(px - 3.0f, py - 0.5f, 6.0f, 1.0f, guideColor, antialias = false)
+            Rect(px - 0.5f, py - 3.0f, 1.0f, 6.0f, guideColor, antialias = false)
+        }
+
+        val label = "${px.roundToInt()}, ${py.roundToInt()}"
+        val textScale = 5.4f
+        val textW = metrics.textWidth(label, textScale)
+        val textH = metrics.textHeight(textScale)
+        val pillW = textW + 10.0f
+        val pillH = 13.0f
+        val pillRadius = pillH * 0.5f
+        val pillX = (px + panel.width - pillW).coerceIn(4.0f, maxOf(4.0f, screenW - pillW - 4.0f))
+        val pillY = if (py - pillH - 4.0f >= 4.0f) py - pillH - 4.0f else py + DropdownTheme.PANEL_HEADER_HEIGHT + 4.0f
+        RoundRect(pillX, pillY, pillW, pillH, pillRadius, DropdownTheme.snapCoordSurface())
+        Outline(pillX, pillY, pillW, pillH, pillRadius, 0.8f, DropdownTheme.snapCoordOutline(snap.hasAny()))
+        Text(
+            label,
+            pillX + (pillW - textW) * 0.5f,
+            pillY + (pillH - textH) * 0.5f,
+            textScale,
+            DropdownTheme.snapCoordText()
+        )
+    }
+
     private fun UiScope.entranceContent(panelId: String? = null, content: UiScope.() -> Unit) {
         if (entranceMode == ClientSetting.DropdownEntranceAnimation.Focus || entranceMode == ClientSetting.DropdownEntranceAnimation.Slide) {
             Transform({ entranceTransform(origin, panelId) }) {
@@ -417,11 +630,14 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         val scale = 6.6f
         val lineGap = 5.0f
         val lineHeight = metrics.textHeight(scale)
-        val hints = arrayOf(
-            EpsilonTranslations.Gui.DROPDOWN_HINT_SEARCH.getTranslatedName(),
-            EpsilonTranslations.Gui.DROPDOWN_HINT_PANELS.getTranslatedName(),
-            EpsilonTranslations.Gui.DROPDOWN_HINT_DRAG.getTranslatedName()
-        )
+        val hints = buildList {
+            add(EpsilonTranslations.Gui.DROPDOWN_HINT_SEARCH.getTranslatedName())
+            add(EpsilonTranslations.Gui.DROPDOWN_HINT_PANELS.getTranslatedName())
+            add(EpsilonTranslations.Gui.DROPDOWN_HINT_DRAG.getTranslatedName())
+            if (ClientSetting.dropdownSnap) {
+                add(EpsilonTranslations.Gui.DROPDOWN_HINT_SNAP.getTranslatedName())
+            }
+        }
         val screenWidth = LuminRenderSystem.getScaledWidth()
         var xRight = screenWidth - DropdownTheme.PANEL_MARGIN_X
         if (isReisaCompanionEnabled()) {
@@ -511,6 +727,8 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
     }
 
     override fun onClose() {
+        draggingPanel = null
+        currentSnap = DropdownGridSnap.SnapResult.none()
         IMEFocusHelper.forceDeactivate()
         DropdownLayoutState.save(panels)
         super.onClose()
@@ -530,14 +748,18 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         entranceSlots = 0
         entranceAnim.snapTo(1.0f)
         scrimAnim.snapTo(1.0f)
+        gridAnim.snapTo(if (ClientSetting.dropdownGrid == ClientSetting.DropdownGridMode.Always) 1.0f else 0.0f)
     }
 
     override fun removed() {
         super.removed()
         entranceStarted = false
         entranceOrder = emptyMap()
+        draggingPanel = null
+        currentSnap = DropdownGridSnap.SnapResult.none()
         entranceAnim.close()
         scrimAnim.close()
+        gridAnim.close()
         panelViews.values.forEach { it.close() }
         panelViews.clear()
         luminView.close()

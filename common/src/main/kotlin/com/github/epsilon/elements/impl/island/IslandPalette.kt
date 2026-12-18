@@ -4,18 +4,20 @@ import java.awt.Color
 
 object IslandPalette {
 
-    val TEXT_PRIMARY: Color = Color(246, 248, 252, 245)
-    val TEXT_SECONDARY: Color = Color(207, 216, 230, 220)
-    val TEXT_MUTED: Color = Color(153, 166, 184, 190)
+    val TEXT_PRIMARY: Color = Color(245, 246, 250, 248)
+    val TEXT_SECONDARY: Color = Color(216, 220, 232, 230)
+    val TEXT_MUTED: Color = Color(156, 163, 180, 200)
+    val SEPARATOR: Color = Color(255, 255, 255, 110)
 
-    val ACCENT: Color = Color(111, 224, 211)
-    val ACCENT_ALT: Color = Color(157, 166, 255)
-    val SUCCESS: Color = Color(111, 224, 153)
-    val WARNING: Color = Color(244, 201, 105)
+    val ACCENT: Color = Color(208, 188, 255)
+    val ACCENT_ALT: Color = Color(148, 198, 255)
+    val SUCCESS: Color = Color(142, 224, 126)
+    val WARNING: Color = Color(246, 206, 108)
     val DANGER: Color = Color(245, 125, 142)
 
-    val TRACK: Color = Color(255, 255, 255, 48)
-    val OUTLINE: Color = Color(255, 255, 255, 48)
+    val TRACK: Color = Color(255, 255, 255, 36)
+    val SURFACE_SUBTLE: Color = Color(255, 255, 255, 20)
+    val OUTLINE: Color = Color(255, 255, 255, 38)
 
     fun withAlpha(color: Color, alpha: Int): Color {
         return Color(color.red, color.green, color.blue, alpha.coerceIn(0, 255))

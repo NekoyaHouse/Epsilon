@@ -1,6 +1,7 @@
 package com.github.epsilon.elements.impl.island.instance.impl
 
 import com.github.epsilon.assets.i18n.EpsilonTranslations
+import com.github.epsilon.elements.impl.island.IslandPalette
 import com.github.epsilon.elements.impl.island.instance.LandInstance
 import com.github.epsilon.elements.impl.island.pattern.LCPattern
 import com.github.epsilon.graphics.renderers.TextRenderer
@@ -53,7 +54,7 @@ class TabListInstance(
     private var blockRadius: Float = 0f
 
     override val maxContainerRadius: Float
-        get() = limitTabListCornerRadius(Float.POSITIVE_INFINITY, OUTER_PADDING, OUTER_PADDING)
+        get() = limitTabListCornerRadius(CONTAINER_RADIUS, OUTER_PADDING, OUTER_PADDING)
 
     override fun update() {
         resetLayout()
@@ -109,12 +110,11 @@ class TabListInstance(
         val headerHeight = if (headerLines.isEmpty()) 0f else headerBoxHeight + LINE_GAP
         val footerHeight = if (footerLines.isEmpty()) 0f else footerBoxHeight + LINE_GAP
 
-        targetRadius = RADIUS
+        targetRadius = CONTAINER_RADIUS
         targetWidth = OUTER_PADDING * 2f + listWidth
         targetHeight = OUTER_PADDING * 2f + headerHeight + listHeight + footerHeight
 
-        val targetRadiusPixels = RADIUS * listWidth * 0.5f
-        blockRadius = approximateGnRadius(listWidth, listHeight, targetRadiusPixels, LIST_INNER_PADDING_Y)
+        blockRadius = computeBlockRadius(listWidth, listHeight)
     }
 
     private fun resetLayout() {
@@ -240,8 +240,8 @@ class TabListInstance(
         var x = cellX + INNER_PADDING
         val headY = centerY - HEAD_SIZE * 0.5f
 
-        scope.PlayerHead(entry.skin, x, headY, HEAD_SIZE, 0f, fade(Color.WHITE))
-        scope.Outline(x, headY, HEAD_SIZE, HEAD_SIZE, 0f, HEAD_OUTLINE_WIDTH, fade(Color(255, 255, 255, 0x30)))
+        scope.PlayerHead(entry.skin, x, headY, HEAD_SIZE, HEAD_RADIUS, fade(Color.WHITE))
+        scope.Outline(x, headY, HEAD_SIZE, HEAD_SIZE, HEAD_RADIUS, HEAD_OUTLINE_WIDTH, fade(IslandPalette.OUTLINE))
         x += HEAD_SIZE + HEAD_GAP
 
         val textY = centerTextY(renderer, ROW_SCALE, cellY, ROW_HEIGHT)
@@ -532,7 +532,7 @@ class TabListInstance(
     }
 
     private fun computeBlockRadius(width: Float, height: Float): Float {
-        return approximateGnRadius(width, height, RADIUS * listWidth * 0.5f, HEADER_FOOTER_PADDING_Y)
+        return minOf(INNER_RADIUS, minOf(width, height) * 0.5f)
     }
 
     private data class TextSegment(val text: String, val color: Color, val width: Float)
@@ -550,18 +550,20 @@ class TabListInstance(
         private const val UI_SCALE = 0.7f
         private const val HEADER_SCALE = 12.2f * UI_SCALE
         private const val ROW_SCALE = 10.6f * UI_SCALE
-        private const val RADIUS = 0.15f
-        private const val OUTER_PADDING = 12f * UI_SCALE
+        private const val OUTER_PADDING = 8f
+        private const val INNER_RADIUS = 7f
+        private const val CONTAINER_RADIUS = OUTER_PADDING + INNER_RADIUS
         private const val INNER_PADDING = 8f * UI_SCALE
-        private const val HEADER_FOOTER_PADDING_Y = 4f * UI_SCALE
-        private const val LIST_INNER_PADDING_Y = 4f * UI_SCALE
+        private const val HEADER_FOOTER_PADDING_Y = 5f * UI_SCALE
+        private const val LIST_INNER_PADDING_Y = 5f * UI_SCALE
         private const val ROW_HEIGHT = 22f * UI_SCALE
         private const val HEADER_LINE_HEIGHT = 18f * UI_SCALE
         private const val COL_GAP = 8f * UI_SCALE
-        private const val LINE_GAP = 8f * UI_SCALE
+        private const val LINE_GAP = 6f * UI_SCALE
         private const val MAX_ROWS_PER_COL = 20
         private const val MAX_COLS = 4
         private const val HEAD_SIZE = 12f * UI_SCALE
+        private const val HEAD_RADIUS = 2.0f
         private const val HEAD_GAP = 6f * UI_SCALE
         private const val HEAD_OUTLINE_WIDTH = 0.5f * UI_SCALE
         private const val PING_GAP = 8f * UI_SCALE
@@ -572,18 +574,18 @@ class TabListInstance(
         private const val SCORE_GAP = 8f * UI_SCALE
         private const val TEXT_SHADOW_OFFSET = 0.65f * UI_SCALE
 
-        private val ROW_EVEN: Color = Color(255, 255, 255, 0x25)
-        private val ROW_ODD: Color = Color(255, 255, 255, 0x15)
-        private val HEADER_FOOTER: Color = Color(0, 0, 0, 0x30)
-        private val TEXT_DEFAULT: Color = Color(0xf0, 0xf0, 0xf0)
+        private val ROW_EVEN: Color = Color(255, 255, 255, 20)
+        private val ROW_ODD: Color = Color(255, 255, 255, 14)
+        private val HEADER_FOOTER: Color = Color(255, 255, 255, 16)
+        private val TEXT_DEFAULT: Color = IslandPalette.TEXT_PRIMARY
         private val TEXT_HEADER: Color = Color.WHITE
-        private val TEXT_SPECTATOR: Color = Color(0xa0, 0xa0, 0xa0)
+        private val TEXT_SPECTATOR: Color = IslandPalette.TEXT_MUTED
         private val TEXT_SCORE: Color = Color(0xff, 0xff, 0x55)
-        private val TEXT_SHADOW: Color = Color(0, 0, 0, 160)
-        private val PING_BACKGROUND: Color = Color(255, 255, 255, 0x40)
-        private val PING_GOOD: Color = Color(0x55, 0xff, 0x55)
-        private val PING_MEDIUM: Color = Color(0xff, 0xff, 0x55)
-        private val PING_BAD: Color = Color(0xff, 0x55, 0x55)
+        private val TEXT_SHADOW: Color = Color(0, 0, 0, 150)
+        private val PING_BACKGROUND: Color = IslandPalette.TRACK
+        private val PING_GOOD: Color = IslandPalette.SUCCESS
+        private val PING_MEDIUM: Color = IslandPalette.WARNING
+        private val PING_BAD: Color = IslandPalette.DANGER
 
         private val PLAYER_COMPARATOR: Comparator<PlayerInfo> = compareBy<PlayerInfo> { -it.tabListOrder }
             .thenBy { if (it.gameMode == GameType.SPECTATOR) 1 else 0 }
@@ -615,20 +617,6 @@ class TabListInstance(
         private fun resolveTeamColor(team: PlayerTeam?): Color {
             if (team == null || team.color.isEmpty) return TEXT_DEFAULT
             return Color(team.color.get().rgb())
-        }
-
-        private fun approximateGnRadius(
-            width: Float,
-            height: Float,
-            targetRadiusPixels: Float,
-            paddingY: Float
-        ): Float {
-            val maximum = minOf(width, height) * 0.5f
-            return limitTabListCornerRadius(
-                minOf(targetRadiusPixels, maximum) * 0.8f,
-                INNER_PADDING - TEXT_SHADOW_OFFSET,
-                paddingY - TEXT_SHADOW_OFFSET
-            )
         }
 
         private fun legacyColor(code: Char): Color? {

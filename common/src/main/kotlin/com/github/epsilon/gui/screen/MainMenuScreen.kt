@@ -66,8 +66,6 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
     private const val REISA_EXIT_POSE_DURATION_MS = 240L
     private const val REISA_EXIT_MOVE_DELAY_MS = 180L
     private const val REISA_EXIT_MOVE_DURATION_MS = 670L
-    private const val REISA_EXIT_BASE_DELAY_MS = 120L
-    private const val REISA_EXIT_BASE_DURATION_MS = 500L
     private const val REISA_EXIT_DURATION_MS = 900L
 
     private const val REISA_SHUTDOWN_ENTRANCE_DELAY_MS = 220L
@@ -770,7 +768,7 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val subtitle = Constants.VERSION
 
         val metrics = scene.scheduler().textMetrics()
-        val titleHeight = metrics.getHeight(titleFontSize, StaticFontLoader.JURA_LIGHT)
+        val titleHeight = metrics.getHeight(titleFontSize, StaticFontLoader.DEFAULT_BOLD)
         val subtitleY = titleY + titleHeight + titleSubtitleGap
 
         // Classic 菜单入口在左下角纵向排列：文字在上、横条在下，与标题左对齐。
@@ -821,7 +819,7 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                         )
                     }
                     content.layer(MenuZ.Content) { layer ->
-                        layer.text(title, titleX, titleY, titleFontSize, titleColor, StaticFontLoader.JURA_LIGHT)
+                        layer.text(title, titleX, titleY, titleFontSize, titleColor, StaticFontLoader.DEFAULT_BOLD)
                         layer.text(subtitle, titleX, subtitleY, subtitleFontSize, subtitleColor)
                     }
                     for (index in entries.indices) {
@@ -937,17 +935,6 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val drawHeight = imageHeight * uniformScale
         val drawX = imageX + (imageWidth - drawWidth) * 0.5f
         val drawY = imageY + (imageHeight - drawHeight) * 0.5f
-
-        val baseProgress = if (exitElapsed < 0L) 0.0f
-        else ((exitElapsed - REISA_EXIT_BASE_DELAY_MS) / REISA_EXIT_BASE_DURATION_MS.toFloat()).coerceIn(0.0f, 1.0f)
-        val baseWidth = 1.0f - Easing.EASE_IN_CUBIC.function.apply(baseProgress)
-        val baseAlpha = entranceAlpha * if (exitElapsed < 0L) {
-            entranceUnfold
-        } else {
-            1.0f - Easing.EASE_OUT_CUBIC.function.apply(baseProgress)
-        }
-
-        drawReisaFloatingBase(scope, height, drawX, drawWidth, baseAlpha, baseWidth, scale)
 
         if (exitElapsed >= 0L) {
             drawReisaExitAfterimages(
@@ -1109,14 +1096,14 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val bubbleWidth = minOf(
             maxBubbleWidth,
             maxOf(
-                metrics.getWidth(name, nameFontSize, StaticFontLoader.JURA_LIGHT),
+                metrics.getWidth(name, nameFontSize, StaticFontLoader.DEFAULT_BOLD),
                 metrics.getWidth(farewell, messageFontSize)
             ) + contentInset * 2.0f
         )
         val topPadding = 11.625f * scale
         val rowGap = 3.875f * scale
         val bottomPadding = 13.95f * scale
-        val nameHeight = metrics.getHeight(nameFontSize, StaticFontLoader.JURA_LIGHT)
+        val nameHeight = metrics.getHeight(nameFontSize, StaticFontLoader.DEFAULT_BOLD)
         val messageHeight = metrics.getHeight(messageFontSize)
         val bubbleHeight = topPadding + nameHeight + rowGap + messageHeight + bottomPadding
         val bubbleX = (imageX - bubbleWidth * 0.72f).coerceIn(18.6f * scale, width - bubbleWidth - 18.6f * scale)
@@ -1154,7 +1141,7 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
             )
         }
         scope.layer(ReisaZ.BubbleText) { layer ->
-            layer.text(name, textX, nameY, nameFontSize, nameColor, StaticFontLoader.JURA_LIGHT)
+            layer.text(name, textX, nameY, nameFontSize, nameColor, StaticFontLoader.DEFAULT_BOLD)
             layer.text(farewell, textX, messageY, messageFontSize, textColor)
         }
     }
@@ -1178,42 +1165,6 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
             if (last != null) {
                 layer.texture(last, -1.0f, -1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, transparent, true)
             }
-        }
-    }
-
-    private fun drawReisaFloatingBase(
-        scope: UiTree.Scope,
-        height: Int,
-        imageX: Float,
-        imageWidth: Float,
-        alpha: Float,
-        widthProgress: Float,
-        scale: Float,
-    ) {
-        if (alpha <= 0.001f || widthProgress <= 0.001f) return
-
-        val centerX = imageX + imageWidth * 0.55f
-        val lineWidth = imageWidth * widthProgress
-        val lineHeight = maxOf(1.0f, 1.7825f * scale)
-        val lineY = height - lineHeight
-        val glowHeight = 52.7f * scale
-
-        val transparent = applyAlpha(Color(213, 177, 255), 0.0f)
-        val glow = applyAlpha(Color(205, 162, 255), alpha * 0.30f)
-        val line = applyAlpha(Color(239, 220, 255), alpha * 0.78f)
-
-        scope.layer(ReisaZ.Glow) { layer ->
-            layer.rectVerticalGradient(
-                centerX - lineWidth * 0.5f,
-                lineY - glowHeight,
-                lineWidth,
-                glowHeight,
-                transparent,
-                glow
-            )
-        }
-        scope.layer(ReisaZ.BaseLine) { layer ->
-            layer.roundRect(centerX - lineWidth * 0.5f, lineY, lineWidth, lineHeight, lineHeight * 0.5f, line)
         }
     }
 
@@ -1371,14 +1322,14 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val availableTextWidth = maxOf(1.0f, maxBubbleWidth - contentInset * 2.0f)
         val nameFontSize = 11.4f * scale
         val messageFontSize = fitFontSize(greeting, 11.2f * scale, availableTextWidth)
-        val nameWidth = metrics.getWidth(name, nameFontSize, StaticFontLoader.JURA_LIGHT)
+        val nameWidth = metrics.getWidth(name, nameFontSize, StaticFontLoader.DEFAULT_BOLD)
         val messageWidth = metrics.getWidth(greeting, messageFontSize)
         val bubbleWidth =
             (maxOf(nameWidth, messageWidth) + contentInset * 2.0f).coerceIn(minBubbleWidth, maxBubbleWidth)
         val topPadding = 11.625f * scale
         val rowGap = 3.875f * scale
         val bottomPadding = 12.4f * scale
-        val nameHeight = metrics.getHeight(nameFontSize, StaticFontLoader.JURA_LIGHT)
+        val nameHeight = metrics.getHeight(nameFontSize, StaticFontLoader.DEFAULT_BOLD)
         val messageHeight = metrics.getHeight(messageFontSize)
         val bubbleHeight = topPadding + nameHeight + rowGap + messageHeight + bottomPadding
         val bubbleX = (imageX - bubbleWidth * 0.72f).coerceIn(18.6f * scale, width - bubbleWidth - 18.6f * scale)
@@ -1404,13 +1355,9 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
             layer.roundRect(bubbleX, bubbleY, bubbleWidth, bubbleHeight, radius, surface)
             layer.outline(bubbleX, bubbleY, bubbleWidth, bubbleHeight, radius, maxOf(1.0f, 1.55f * scale), outline)
             layer.roundRect(bubbleX + 10.075f * scale, nameY, 3.1f * scale, nameHeight, 1.55f * scale, accentColor)
-            layer.roundRect(
-                bubbleX + bubbleWidth - 20.15f * scale, bubbleY + bubbleHeight - 3.1f * scale,
-                15.5f * scale, 13.95f * scale, 3.875f * scale, surface
-            )
         }
         scope.layer(ReisaZ.BubbleText) { layer ->
-            layer.text(name, textX, nameY, nameFontSize, nameColor, StaticFontLoader.JURA_LIGHT)
+            layer.text(name, textX, nameY, nameFontSize, nameColor, StaticFontLoader.DEFAULT_BOLD)
             layer.text(greeting, textX, messageY, messageFontSize, textColor)
         }
     }
@@ -1562,12 +1509,6 @@ private object ReisaZ {
 
     /** 立绘区域遮罩。 */
     val Mask = LayerOffset(-40)
-
-    /** 底线光晕。 */
-    val Glow = LayerOffset(-24)
-
-    /** 底线本体。 */
-    val BaseLine = LayerOffset(-23)
 
     /** 拖影（离场残影与横向光带）。 */
     val Trail = LayerOffset(-22)

@@ -71,6 +71,7 @@ object TargetManager : AlwaysListening {
         water: Boolean = false,
         others: Boolean = false,
         invisible: Boolean = true,
+        throughWalls: Boolean = false,
         allowFriends: Boolean = false,
         maxTargets: Int = 1,
         extraFilter: (LivingEntity) -> Boolean = { true },
@@ -89,6 +90,7 @@ object TargetManager : AlwaysListening {
             water = water,
             others = others,
             invisible = invisible,
+            throughWalls = throughWalls,
             allowFriends = allowFriends,
             extraFilter = extraFilter,
         )
@@ -113,6 +115,7 @@ object TargetManager : AlwaysListening {
                 water = water,
                 others = others,
                 invisible = invisible,
+                throughWalls = throughWalls,
                 allowFriends = allowFriends,
                 extraFilter = extraFilter,
             )
@@ -151,6 +154,7 @@ object TargetManager : AlwaysListening {
         water: Boolean,
         others: Boolean,
         invisible: Boolean,
+        throughWalls: Boolean,
         allowFriends: Boolean,
         extraFilter: (LivingEntity) -> Boolean,
     ): MutableList<LivingEntity> {
@@ -171,6 +175,7 @@ object TargetManager : AlwaysListening {
                     water = water,
                     others = others,
                     invisible = invisible,
+                    throughWalls = throughWalls,
                     allowFriends = allowFriends,
                     extraFilter = extraFilter,
                 )
@@ -205,6 +210,7 @@ object TargetManager : AlwaysListening {
         water: Boolean,
         others: Boolean,
         invisible: Boolean,
+        throughWalls: Boolean,
         allowFriends: Boolean,
         extraFilter: (LivingEntity) -> Boolean,
     ): Boolean {
@@ -219,6 +225,8 @@ object TargetManager : AlwaysListening {
         if (dist > range) return false
 
         if (fov < 360.0f && !RotationUtils.isInFov(entity, fov)) return false
+
+        if (throughWalls && nn.player.hasLineOfSight(entity)) return false
 
         if (entity is Player) {
             if (!allowFriends && FriendManager.isFriend(entity)) return false

@@ -12,7 +12,7 @@ object EpsilonFontMetrics {
 
     private const val REPLACEMENT_LINE_HEIGHT = 10.0f
     internal const val MINECRAFT_BASELINE = 7.0f
-    private val FONT_ID: Identifier = ResourceLocationUtils.getIdentifier("fonts/font.ttf")
+    private val FONT_ID: Identifier = ResourceLocationUtils.getIdentifier("fonts/font_regular.ttf")
 
     const val LETTER_SPACING = 0f
     const val SPACE_WIDTH = 3.0f
