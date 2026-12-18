@@ -53,6 +53,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 96.0f, 22.0f) {
     private val sortMode by enumSetting("Sort Mode", SortMode.Duration)
     private val scale by doubleSetting("Scale", 1.0, 0.5..2.0, 0.05)
     private val capsuleGap by doubleSetting("Gap", 4.0, 0.0..12.0, 0.5)
+    private val showOutline by boolSetting("Show Outline", false)
     private val showAmbient by boolSetting("Show Ambient", true)
     private val showLevel by boolSetting("Show Level", true)
     private val showDuration by boolSetting("Show Duration", true)
@@ -492,7 +493,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 96.0f, 22.0f) {
         val rimColor = withAlpha(ColorUtils.interpolateColor(Color.WHITE, activeAccent, 0.42f), 0.20f * alpha)
 
         RoundRect(item.x, item.y, item.width, item.height, item.radius, surfaceBg)
-        Outline(item.x, item.y, item.width, item.height, item.radius, maxOf(0.55f, 0.7f * itemScale), rimColor)
+        if (showOutline) Outline(item.x, item.y, item.width, item.height, item.radius, maxOf(0.55f, 0.7f * itemScale), rimColor)
 
         val capRadius = item.height * 0.5f
         val ringCenterX = item.x + capRadius

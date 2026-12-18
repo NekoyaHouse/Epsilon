@@ -128,6 +128,16 @@ data class GripAdjustments(
     }
 }
 
+data class MaterialEffectConfig(
+    val translucent: Boolean = false,
+    val baseAlphaIsOpacity: Boolean = true,
+    val baseTextureName: String? = null,
+) {
+    companion object {
+        val DEFAULT = MaterialEffectConfig()
+    }
+}
+
 internal object KnifeConfigParser {
 
     private const val MAX_JSON_BYTES = 8L shl 20
@@ -242,6 +252,23 @@ internal object KnifeConfigParser {
             windows[clipName] = TimeWindow(timing.get("start").asDouble, timing.get("end").asDouble)
         }
         return windows
+    }
+
+    fun parseMaterialEffects(json: JsonObject): Map<String, MaterialEffectConfig> {
+        val materials = json.getAsJsonObject("materials") ?: return emptyMap()
+        val result = LinkedHashMap<String, MaterialEffectConfig>(materials.size())
+        for ((materialName, element) in materials.entrySet()) {
+            if (!element.isJsonObject) continue
+            val obj = element.asJsonObject
+            val bindings = obj.getAsJsonObject("bindings")
+            val baseTexture = bindings?.get("blade")?.takeIf { it.isJsonPrimitive }?.asString
+            result[materialName] = MaterialEffectConfig(
+                translucent = obj.get("translucent")?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false,
+                baseAlphaIsOpacity = obj.get("baseAlphaIsOpacity")?.takeIf { it.isJsonPrimitive }?.asBoolean ?: true,
+                baseTextureName = baseTexture,
+            )
+        }
+        return result
     }
 
     private fun parseNearGrip(obj: JsonObject): NearGripAdjustment = NearGripAdjustment(

@@ -4,6 +4,7 @@ import com.github.epsilon.interfaces.BulkEntityVertexConsumer
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector
 import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.entity.state.AvatarRenderState
 import net.minecraft.client.renderer.rendertype.RenderType
@@ -247,7 +248,7 @@ class KnifeRenderer(
             val lease = PackedVertexLease(buffer, pool, passCount)
             submitGeometry(queue, baseRenderType, lease, mesh.indices, if (mesh.isScreen) FULL_BRIGHT else light)
             if (emissionRenderType != null) {
-                submitGeometry(queue, emissionRenderType, lease, mesh.indices, FULL_BRIGHT)
+                submitGeometry(queue.order(1), emissionRenderType, lease, mesh.indices, FULL_BRIGHT)
             }
         }
     }
@@ -314,7 +315,7 @@ class KnifeRenderer(
     }
 
     private fun submitGeometry(
-        queue: SubmitNodeCollector,
+        queue: OrderedSubmitNodeCollector,
         renderType: RenderType,
         lease: PackedVertexLease,
         indices: IntArray,
