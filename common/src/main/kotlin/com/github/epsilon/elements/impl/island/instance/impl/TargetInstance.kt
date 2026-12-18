@@ -57,7 +57,7 @@ class TargetInstance(
             0f
         } else {
             textRenderer.getWidth(IconChars.MY_LOCATION, ICON_SCALE, StaticFontLoader.ICONS) +
-                ICON_GAP + textRenderer.getWidth(distanceText, META_SCALE, regularFont)
+                    ICON_GAP + textRenderer.getWidth(distanceText, META_SCALE, regularFont)
         }
         val topRowWidth = nameWidth + if (distanceWidth > 0f) NAME_META_GAP + distanceWidth else 0f
 
@@ -66,9 +66,9 @@ class TargetInstance(
         val percentText = "${(ratio * 100f).roundToInt()}%"
         val statsRowWidth =
             textRenderer.getWidth(healthText, HEALTH_SCALE, regularFont) +
-                textRenderer.getWidth(maxHealthText, HEALTH_SCALE, regularFont) +
-                STATS_GAP +
-                textRenderer.getWidth(percentText, META_SCALE, regularFont)
+                    textRenderer.getWidth(maxHealthText, HEALTH_SCALE, regularFont) +
+                    STATS_GAP +
+                    textRenderer.getWidth(percentText, META_SCALE, regularFont)
 
         val desired = PADDING + HEAD_SIZE + HEAD_GAP + maxOf(topRowWidth, statsRowWidth) + PADDING_RIGHT
         val screenMaxWidth = maxOf(MIN_WIDTH, LuminRenderSystem.getScaledWidthInt() - 50f)

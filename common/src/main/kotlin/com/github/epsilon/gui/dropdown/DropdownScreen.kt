@@ -604,7 +604,13 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         val pillY = if (py - pillH - 4.0f >= 4.0f) py - pillH - 4.0f else py + DropdownTheme.PANEL_HEADER_HEIGHT + 4.0f
         RoundRect(pillX, pillY, pillW, pillH, pillRadius, DropdownTheme.snapCoordSurface())
         Outline(pillX, pillY, pillW, pillH, pillRadius, 0.8f, DropdownTheme.snapCoordOutline(snap.hasAny()))
-        Text(label, pillX + (pillW - textW) * 0.5f, pillY + (pillH - textH) * 0.5f, textScale, DropdownTheme.snapCoordText())
+        Text(
+            label,
+            pillX + (pillW - textW) * 0.5f,
+            pillY + (pillH - textH) * 0.5f,
+            textScale,
+            DropdownTheme.snapCoordText()
+        )
     }
 
     private fun UiScope.entranceContent(panelId: String? = null, content: UiScope.() -> Unit) {

@@ -126,7 +126,17 @@ class MusicInstance(
         val metaY = coverY + COVER_SIZE - metaHeight - 0.5f
         val artistY = (titleY + titleHeight + metaY) * 0.5f - artistHeight * 0.5f
 
-        drawMarqueeText(scope, renderer, data.title(), textX, titleY, titleViewport, TITLE_SCALE, IslandPalette.TEXT_PRIMARY, boldFont)
+        drawMarqueeText(
+            scope,
+            renderer,
+            data.title(),
+            textX,
+            titleY,
+            titleViewport,
+            TITLE_SCALE,
+            IslandPalette.TEXT_PRIMARY,
+            boldFont
+        )
         drawPlaybackWave(scope, contentRight - WAVE_WIDTH, titleY + (titleHeight - WAVE_HEIGHT) * 0.5f)
 
         drawIconText(

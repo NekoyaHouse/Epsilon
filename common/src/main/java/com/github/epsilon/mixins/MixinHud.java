@@ -1,11 +1,7 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.elements.impl.island.Island;
-import com.github.epsilon.modules.impl.render.BetterScoreboard;
-import com.github.epsilon.modules.impl.render.FreeCamera;
-import com.github.epsilon.modules.impl.render.GameAnimation;
-import com.github.epsilon.modules.impl.render.NoRender;
-import com.github.epsilon.modules.impl.render.Zoom;
+import com.github.epsilon.modules.impl.render.*;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;

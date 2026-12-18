@@ -519,7 +519,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
             Text(entry.name, x + shadowOffset, y + shadowOffset, textFontSize, darken(glowColor, 0.5f), font())
         }
         if (textGlow) {
-            BlurredText(entry.name, x, y, textFontSize, glowColor, glowRadius * scaleRatio, glowIntensity,font())
+            BlurredText(entry.name, x, y, textFontSize, glowColor, glowRadius * scaleRatio, glowIntensity, font())
         }
         GradientText(entry.name, x, y, textFontSize, nameStartColor, nameEndColor, font())
         if (entry.info.isNotEmpty()) {
@@ -558,7 +558,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         return resolveColor(index, offsetStep)
     }
 
-    fun font() = when(fontMode) {
+    fun font() = when (fontMode) {
         FontMode.Regular -> StaticFontLoader.defaultFont()
         FontMode.Bold -> StaticFontLoader.DEFAULT_BOLD
     }

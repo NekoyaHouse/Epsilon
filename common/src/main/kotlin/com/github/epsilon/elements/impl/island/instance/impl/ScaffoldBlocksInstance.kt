@@ -106,21 +106,42 @@ class ScaffoldBlocksInstance(
         val baseY = centerY - textHeight * 0.5f
 
         if (startCount == targetCount) {
-            drawCentered(scope, maxOf(0, targetCount).toString(), centerX, baseY, fade(IslandPalette.TEXT_PRIMARY), font)
+            drawCentered(
+                scope,
+                maxOf(0, targetCount).toString(),
+                centerX,
+                baseY,
+                fade(IslandPalette.TEXT_PRIMARY),
+                font
+            )
             return
         }
 
         val direction = if (targetCount > startCount) 1 else -1
         val distance = abs(targetCount - startCount)
         if (distance <= 0) {
-            drawCentered(scope, maxOf(0, targetCount).toString(), centerX, baseY, fade(IslandPalette.TEXT_PRIMARY), font)
+            drawCentered(
+                scope,
+                maxOf(0, targetCount).toString(),
+                centerX,
+                baseY,
+                fade(IslandPalette.TEXT_PRIMARY),
+                font
+            )
             return
         }
 
         val progressed = abs(countAnim.value - startCount)
         val step = minOf(floor(progressed.toDouble()).toInt(), distance)
         if (step >= distance) {
-            drawCentered(scope, maxOf(0, targetCount).toString(), centerX, baseY, fade(IslandPalette.TEXT_PRIMARY), font)
+            drawCentered(
+                scope,
+                maxOf(0, targetCount).toString(),
+                centerX,
+                baseY,
+                fade(IslandPalette.TEXT_PRIMARY),
+                font
+            )
             return
         }
 
@@ -171,7 +192,14 @@ class ScaffoldBlocksInstance(
 
                 if (currentChar == nextChar) {
                     if (currentChar != ' ') {
-                        drawCentered(this, currentChar.toString(), cellCenterX, baseY, fade(IslandPalette.TEXT_PRIMARY), font)
+                        drawCentered(
+                            this,
+                            currentChar.toString(),
+                            cellCenterX,
+                            baseY,
+                            fade(IslandPalette.TEXT_PRIMARY),
+                            font
+                        )
                     }
                 } else {
                     val currentY = baseY + (if (direction > 0) -eased else eased) * DIGIT_ROLL_STEP
@@ -196,7 +224,14 @@ class ScaffoldBlocksInstance(
         }
     }
 
-    private fun drawCentered(scope: UiScope, text: String, centerX: Float, y: Float, color: Color, font: TtfFontLoader) {
+    private fun drawCentered(
+        scope: UiScope,
+        text: String,
+        centerX: Float,
+        y: Float,
+        color: Color,
+        font: TtfFontLoader
+    ) {
         val width = textRendererSupplier.get().getWidth(text, TEXT_SCALE, font)
         scope.Text(text, centerX - width * 0.5f, y, TEXT_SCALE, color, font)
     }

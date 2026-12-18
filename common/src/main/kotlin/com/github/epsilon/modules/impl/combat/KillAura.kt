@@ -2,7 +2,10 @@ package com.github.epsilon.modules.impl.combat
 
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.*
+import com.github.epsilon.events.impl.ClientTickEvent
+import com.github.epsilon.events.impl.PacketEvent
+import com.github.epsilon.events.impl.PlayerTickEvent
+import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
@@ -41,9 +44,7 @@ import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
-import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.EntityHitResult
-import net.minecraft.world.phys.Vec3
 import java.awt.Color
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.abs
@@ -97,14 +98,19 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     // General
     private val pauseOnEat by boolSetting("Pause On Eat", true).group(sgGeneral)
     private val pauseOnScaffold by boolSetting("Pause On Scaffold", true).group(sgGeneral)
-    private val keepSprint by boolSetting("Keep Sprint", true).group(sgGeneral)
     private val hitSelect by boolSetting("Hit Select", true).group(sgGeneral)
     private val throughWalls by boolSetting("Through Walls", true).group(sgGeneral)
-    private val rayCast by boolSetting("Ray Cast", false).group(sgGeneral)
     private val mode by enumSetting("Mode", Mode.OnePointEight).group(sgGeneral)
     private val targetMode by enumSetting("Target Mode", TargetMode.Single).group(sgGeneral)
-    private val switchDelay by intSetting("Switch Delay", 100, 0..500, 1, { targetMode == TargetMode.Switch }).group(sgGeneral)
-    private val maxTargetAmount by intSetting("Max Target Amount", 3, 2..50, 1, { targetMode == TargetMode.Multi }).group(sgGeneral)
+    private val switchDelay by intSetting("Switch Delay", 100, 0..500, 1, { targetMode == TargetMode.Switch }).group(
+        sgGeneral
+    )
+    private val maxTargetAmount by intSetting(
+        "Max Target Amount",
+        3,
+        2..50,
+        1,
+        { targetMode == TargetMode.Multi }).group(sgGeneral)
     private val priorityMode by enumSetting("Priority Mode", PriorityMode.Range).group(sgGeneral)
     private val searchRange by doubleSetting("Search Range", 4.0, 1.0..6.0, 0.1).group(sgGeneral)
     val aimRange by doubleSetting("Aim Range", 3.0, 1.0..6.0, 0.1).group(sgGeneral)
@@ -120,7 +126,12 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     // Auto Block
     val autoBlock by boolSetting("Auto Block", true).group(sgAutoBlock)
     val autoBlockMode by enumSetting("Auto Block Mode", AutoBlockMode.Fake, { autoBlock }).group(sgAutoBlock)
-    private val abTicks by intSetting("AB Ticks", 3, 2..10, 1, { autoBlock && autoBlockMode == AutoBlockMode.Watchdog }).group(sgAutoBlock)
+    private val abTicks by intSetting(
+        "AB Ticks",
+        3,
+        2..10,
+        1,
+        { autoBlock && autoBlockMode == AutoBlockMode.Watchdog }).group(sgAutoBlock)
 
     // Targets
     private val players by boolSetting("Players", true).group(sgTargets)
@@ -137,19 +148,49 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     private val espMode by enumSetting("ESP Mode", ESPMode.Circle, { esp }).group(sgRender)
 
     val deobfMode by enumSetting("Deobf Mode", DeobfESP.TextureMode.Mengcha, { isEsp(ESPMode.Deobf) }).group(sgRender)
-    private val deobfSize by doubleSetting("Deobf Size", 0.75, 0.25..2.0, 0.05, { isEsp(ESPMode.Deobf) }).group(sgRender)
-    private val deobfSpins by doubleSetting("Deobf Spins", 3.0, 0.5..8.0, 0.25, { isEsp(ESPMode.Deobf) }).group(sgRender)
-    private val deobfWobble by doubleSetting("Deobf Wobble", 1.0, 0.0..2.0, 0.1, { isEsp(ESPMode.Deobf) }).group(sgRender)
-    private val deobfFlyHeight by doubleSetting("Deobf Fly Height", 5.0, 1.0..12.0, 0.5, { isEsp(ESPMode.Deobf) }).group(sgRender)
+    private val deobfSize by doubleSetting(
+        "Deobf Size",
+        0.75,
+        0.25..2.0,
+        0.05,
+        { isEsp(ESPMode.Deobf) }).group(sgRender)
+    private val deobfSpins by doubleSetting(
+        "Deobf Spins",
+        3.0,
+        0.5..8.0,
+        0.25,
+        { isEsp(ESPMode.Deobf) }).group(sgRender)
+    private val deobfWobble by doubleSetting("Deobf Wobble", 1.0, 0.0..2.0, 0.1, { isEsp(ESPMode.Deobf) }).group(
+        sgRender
+    )
+    private val deobfFlyHeight by doubleSetting(
+        "Deobf Fly Height",
+        5.0,
+        1.0..12.0,
+        0.5,
+        { isEsp(ESPMode.Deobf) }).group(sgRender)
 
-    private val espColor1 by colorSetting("ESP Main", Color(255, 183, 197), visible = { isEsp(ESPMode.CaptureMark) }).group(sgRender)
-    private val espColor2 by colorSetting("ESP Second", Color(255, 133, 161), visible = { isEsp(ESPMode.CaptureMark) }).group(sgRender)
+    private val espColor1 by colorSetting(
+        "ESP Main",
+        Color(255, 183, 197),
+        visible = { isEsp(ESPMode.CaptureMark) }).group(sgRender)
+    private val espColor2 by colorSetting(
+        "ESP Second",
+        Color(255, 133, 161),
+        visible = { isEsp(ESPMode.CaptureMark) }).group(sgRender)
     private val espSize by doubleSetting("ESP Size", 1.2, 0.5..3.0, 0.1, { isEsp(ESPMode.CaptureMark) }).group(sgRender)
-    private val espRotSpeed by doubleSetting("Rot Speed", 2.0, 0.5..10.0, 0.1, { isEsp(ESPMode.CaptureMark) }).group(sgRender)
-    private val waveSpeed by doubleSetting("Wave Speed", 3.0, 0.5..10.0, 0.1, { isEsp(ESPMode.CaptureMark) }).group(sgRender)
+    private val espRotSpeed by doubleSetting("Rot Speed", 2.0, 0.5..10.0, 0.1, { isEsp(ESPMode.CaptureMark) }).group(
+        sgRender
+    )
+    private val waveSpeed by doubleSetting("Wave Speed", 3.0, 0.5..10.0, 0.1, { isEsp(ESPMode.CaptureMark) }).group(
+        sgRender
+    )
 
     private val sideColor by colorSetting("Side Color", Color.WHITE, false, { isEsp(ESPMode.Circle) }).group(sgRender)
-    private val lineColor by colorSetting("Line Color", Color(255, 255, 255, 233), visible = { isEsp(ESPMode.Circle) }).group(sgRender)
+    private val lineColor by colorSetting(
+        "Line Color",
+        Color(255, 255, 255, 233),
+        visible = { isEsp(ESPMode.Circle) }).group(sgRender)
     private val circleAlphaFactor by doubleSetting(
         "Circle Alpha Factor",
         1.0,
@@ -195,8 +236,18 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     ).group(sgRender)
     private val fireflyLength by intSetting("Firefly Length", 14, 8..128, 1, { isEsp(ESPMode.Firefly) }).group(sgRender)
     private val fireflyFactor by intSetting("Firefly Factor", 8, 1..10, 1, { isEsp(ESPMode.Firefly) }).group(sgRender)
-    private val fireflyShaking by doubleSetting("Firefly Shaking", 1.8, 0.25..10.0, 0.25, { isEsp(ESPMode.Firefly) }).group(sgRender)
-    private val fireflyAmplitude by doubleSetting("Firefly Amplitude", 3.0, 0.0..10.0, 0.25, { isEsp(ESPMode.Firefly) }).group(sgRender)
+    private val fireflyShaking by doubleSetting(
+        "Firefly Shaking",
+        1.8,
+        0.25..10.0,
+        0.25,
+        { isEsp(ESPMode.Firefly) }).group(sgRender)
+    private val fireflyAmplitude by doubleSetting(
+        "Firefly Amplitude",
+        3.0,
+        0.0..10.0,
+        0.25,
+        { isEsp(ESPMode.Firefly) }).group(sgRender)
 
     var attacking = false
     var blocking = false
@@ -260,12 +311,6 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
             }
         }
 
-        handler<AttackSlowdownEvent> { event ->
-            if (keepSprint && attacking) {
-                event.cancel()
-            }
-        }
-
         safeEventHandler<PlayerTickEvent.Pre> {
             if (System.currentTimeMillis() - lag <= 200L) {
                 if (wasBlocking) {
@@ -303,7 +348,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
                 if (Velocity.attackQueue <= 0 &&
                     canPassHitSelect(currentTarget) &&
-                    (!rayCast || (isMouseOverTarget(currentTarget) && !wasBlocking)) &&
+                    (throughWalls || (isMouseOverTarget(currentTarget) && !wasBlocking)) &&
                     canAttackNow()
                 ) {
                     performAttack(currentTarget)
@@ -323,7 +368,15 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 val stack = event.poseStack
                 when (espMode) {
                     ESPMode.CaptureMark -> AntiAlias.render {
-                        CaptureMarkESP.render(stack, currentTarget, espSize, espRotSpeed, waveSpeed, espColor1, espColor2)
+                        CaptureMarkESP.render(
+                            stack,
+                            currentTarget,
+                            espSize,
+                            espRotSpeed,
+                            waveSpeed,
+                            espColor1,
+                            espColor2
+                        )
                     }
 
                     ESPMode.Circle -> CircleESP.render(
@@ -359,8 +412,8 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
             water = water,
             others = others,
             invisible = invisible,
-            maxTargets = maxTargets,
-            extraFilter = { throughWalls || canSeeTarget(it) },
+            throughWalls = throughWalls,
+            maxTargets = maxTargets
         )
         targets.addAll(acquired)
         if (targets.isEmpty()) return
@@ -384,7 +437,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         when (rotationMode) {
             RotationMode.Normal -> {
                 val targetRotations = RotationUtils.calculate(currentTarget, !throughWalls, aimRange)
-                if (rayCast) {
+                if (!throughWalls) {
                     RotationManager.setRotations(
                         targetRotations,
                         speed,
@@ -434,9 +487,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     private fun NonNullContext.canPassHitSelect(currentTarget: LivingEntity): Boolean {
         if (!hitSelect || currentTarget !is Player) return true
         val latencyTicks = (connection.getPlayerInfo(player.uuid)?.latency ?: 0) / 50
-        return currentTarget.hurtTime <= 3 + latencyTicks ||
-                player.hurtTime >= 8 ||
-                Criticals.fallTicks == 2
+        return currentTarget.hurtTime <= 3 + latencyTicks || player.hurtTime >= 8 || Criticals.fallTicks == 2
     }
 
     private fun NonNullContext.isMouseOverTarget(currentTarget: LivingEntity): Boolean {
@@ -551,25 +602,6 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     private fun NonNullContext.isWithinAttackRange(entity: LivingEntity): Boolean =
         RotationUtils.getEyeDistanceToEntity(entity) <= aimRange
-
-    private fun NonNullContext.canSeeTarget(entity: LivingEntity): Boolean {
-        val eye = player.eyePosition
-        val box = entity.boundingBox
-        if (box.contains(eye)) return true
-        val closest = closestPointOnBox(eye, box)
-        val candidates = arrayOf(
-            closest,
-            box.center,
-            Vec3(box.center.x, entity.eyeY, box.center.z),
-        )
-        return candidates.any { pt -> RaycastUtils.canSeePointFrom(eye, pt) }
-    }
-
-    private fun closestPointOnBox(eye: Vec3, box: AABB): Vec3 = Vec3(
-        eye.x.coerceIn(box.minX, box.maxX),
-        eye.y.coerceIn(box.minY, box.maxY),
-        eye.z.coerceIn(box.minZ, box.maxZ),
-    )
 
     private fun isEsp(mode: ESPMode): Boolean = esp && espMode == mode
 

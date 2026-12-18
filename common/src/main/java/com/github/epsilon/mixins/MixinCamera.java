@@ -1,10 +1,6 @@
 package com.github.epsilon.mixins;
 
-import com.github.epsilon.modules.impl.render.CameraClip;
-import com.github.epsilon.modules.impl.render.FreeCamera;
-import com.github.epsilon.modules.impl.render.NoRender;
-import com.github.epsilon.modules.impl.render.SneakTweak;
-import com.github.epsilon.modules.impl.render.Zoom;
+import com.github.epsilon.modules.impl.render.*;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

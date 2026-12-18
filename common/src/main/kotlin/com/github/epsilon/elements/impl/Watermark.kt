@@ -163,7 +163,15 @@ object Watermark : HudModule("Watermark", 0f, 0f, 200f, 28f) {
             Text(character, textX + 1.0f, 1.0f, fontSize.toFloat(), shadowColor, font) // shadow
             if (glow) {
                 // 注意 UiScope.BlurredText 的参数顺序是 (text, x, y, fontSize, color, blurRadius, intensity)
-                BlurredText(character, textX, 0.0f, fontSize.toFloat(), color, glowRadius.toFloat() * fontSize.toFloat(), glowIntensity)
+                BlurredText(
+                    character,
+                    textX,
+                    0.0f,
+                    fontSize.toFloat(),
+                    color,
+                    glowRadius.toFloat() * fontSize.toFloat(),
+                    glowIntensity
+                )
             }
             Text(character, textX, 0.0f, fontSize.toFloat(), color, font)
 
