@@ -7,6 +7,8 @@ import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.panel.PanelScreen
 import com.github.epsilon.gui.troll.TrollGuiScreen
+import com.github.epsilon.gui.troll.FloatingWindow
+import com.github.epsilon.gui.troll.categorySlots
 import kotlin.test.*
 
 class ComposeSceneTest {
@@ -19,7 +21,7 @@ class ComposeSceneTest {
             assertEquals(1, panels.map { it.y }.distinct().size)
             assertEquals(width / 8, panels.first().width, 0.125f)
             assertEquals(0.815625f, panels.last().right() / width, 0.001f)
-            val rows = Rows(scale, compact = true)
+            val rows = Rows(scale, spacing = 2f * scale, itemHeight = 17f)
             repeat(20) { rows.item(it) {} }
             assertEquals(414f * scale, rows.windowHeight(true), 0.125f)
         }
@@ -76,6 +78,32 @@ class ComposeSceneTest {
         }
         // 顶层设置函数只在展开模块后加载。
         Class.forName("${javaClass.packageName}.SettingsKt", false, javaClass.classLoader)
+    }
+
+    @Test
+    fun smallClientKeepsVisibleContentBelowEveryHeader() {
+        val viewport = Bounds(0f, 0f, 341.6f, 192f)
+        val cards = ComposeLayout.windows(viewport.inset(10f).copy(height = 151f), List(7) { 240f }, List(7) { null }, 0.75f)
+        assertTrue(cards.all { it.height >= 42f })
+        val windows = categorySlots(viewport, List(5) { 124f }, 20f)
+        assertTrue(windows.all { it.height > 40f })
+        assertTrue(windows.zipWithNext().all { (a, b) -> a.right() <= b.x || a.bottom() <= b.y })
+    }
+
+    @Test
+    fun trollResizesFromCornerAndKeepsTheOppositeEdgeFixed() {
+        val screen = Bounds(0f, 0f, 800f, 640f)
+        val slots = categorySlots(screen, listOf(124f, 140f, 160f), 20f)
+        assertEquals(127f, slots[1].x)
+        assertEquals(600f, slots[1].height)
+        val state = FloatingWindow()
+        val original = slots[1]
+        state.resize(original, screen, Offset(128f, 1f), Offset(500f, 300f))
+        val resized = state.resolve(original, screen)
+        assertEquals(original.right(), resized.right())
+        assertEquals(original.bottom(), resized.bottom())
+        assertEquals(80f, resized.width)
+        assertEquals(300f - 1f, resized.y)
     }
 
     @Test

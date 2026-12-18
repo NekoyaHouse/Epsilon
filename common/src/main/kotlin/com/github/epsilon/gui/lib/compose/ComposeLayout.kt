@@ -28,8 +28,14 @@ internal object ComposeLayout : MeasureScope {
         scale: Float = 1f, mainIndex: Int = 0,
     ): List<Bounds> {
         if (heights.isEmpty()) return emptyList()
-        val gap = 14f * scale
-        val widths = heights.indices.map { (if (it == mainIndex) 160f else 130f) * scale }
+        // 小窗口优先让同一行容纳更多面板，避免多次换行吃掉滚动视口。
+        val desired = if (mainIndex in heights.indices) 160f else 130f
+        val minimum = 96f * scale
+        val columns = ((parent.width + 5f) / (minimum + 5f)).toInt().coerceIn(1, heights.size)
+        val naturalWidth = (desired + (columns - 1) * 144f) * scale
+        val fit = ((parent.width - 0.25f) / naturalWidth).coerceIn(0.65f, 1f)
+        val gap = minOf(14f * scale * fit, parent.height / heights.size / 4f)
+        val widths = heights.indices.map { (if (it == mainIndex) 160f else 130f) * scale * fit }
         val lines = mutableListOf<MutableList<Int>>()
         var occupied = 0f
         for (index in widths.indices) {

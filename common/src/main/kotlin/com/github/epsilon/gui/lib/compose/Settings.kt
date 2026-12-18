@@ -12,8 +12,8 @@ import kotlin.math.roundToInt
 
 @Composable
 @NonRestartableComposable
-internal fun Rows.moduleSettings(module: Module, showBinding: Boolean = true) {
-    if (showBinding) item(module to "bind") { area ->
+internal fun Rows.moduleSettings(module: Module) {
+    item(module to "bind") { area ->
         val (key, mode, hidden, starred) = area.divide(3f, 2f, 2f, 1f)
         Binding(key, observe { module.keyBind }) { module.keyBind = it }
         val hold = observe { module.bindMode == Module.BindMode.Hold }
@@ -45,7 +45,7 @@ private fun Rows.settings(values: List<Setting<*>>, groups: List<SettingGroup>, 
 
 @Composable
 @NonRestartableComposable
-private fun Rows.setting(s: Setting<*>) {
+internal fun Rows.setting(s: Setting<*>) {
     val name = observe { s.displayName }
     val value = observe { s.value }
     var expanded by remember { mutableStateOf(false) }
@@ -125,7 +125,7 @@ private fun Rows.setting(s: Setting<*>) {
 
 @Composable
 @NonRestartableComposable
-private fun <T : Any> Rows.registry(s: RegistryListSetting<T>) {
+internal fun <T : Any> Rows.registry(s: RegistryListSetting<T>) {
     var query by remember { mutableStateOf("") }
     val all = remember(s) {
         s.getRegistry()?.filter { s.getFilter()?.test(it) != false }?.map { s.registryType.toId(it) to it }?.sortedBy { it.first }.orEmpty()

@@ -30,13 +30,14 @@ internal fun Button(area: Bounds, title: String, active: Boolean = false, click:
 }
 
 @Composable
-internal fun Field(area: Bounds, value: String, hint: String, change: (String) -> Unit) {
+internal fun Field(area: Bounds, value: String, hint: String, focusId: Any? = null, change: (String) -> Unit) {
     val host = LocalScene.current
     var focused by remember { mutableStateOf(false) }
     var cursor by remember { mutableIntStateOf(value.length) }
     val index = cursor.coerceIn(0, value.length)
     val color = if (focused) Accent.current else Ink.current
     Element(area, Events(
+        focusId = focusId,
         press = { _, _ -> cursor = value.length },
         focus = {
             focused = it
@@ -71,13 +72,18 @@ internal fun Field(area: Bounds, value: String, hint: String, change: (String) -
 }
 
 @Composable
-internal fun Binding(area: Bounds, code: Int, size: Float = 7f, update: (Int) -> Unit) {
+internal fun Binding(area: Bounds, code: Int, size: Float = 7f, toggleMode: (() -> Unit)? = null, update: (Int) -> Unit) {
     val host = LocalScene.current
     var listening by remember { mutableStateOf(false) }
     val text = if (listening) "…" else KeybindUtils.format(code)
     val color = if (listening) Accent.current else Ink.current
     Element(area, Events(
-        press = { _, _ -> listening = true },
+        press = { _, button ->
+            if (button == 2 && toggleMode != null) {
+                host.focus(null)
+                toggleMode()
+            } else listening = true
+        },
         focus = { listening = it },
         preview = { update(KeybindUtils.encodeMouseButton(it)); host.focus(null); true },
         key = {
@@ -89,7 +95,10 @@ internal fun Binding(area: Bounds, code: Int, size: Float = 7f, update: (Int) ->
             host.focus(null)
             true
         }
-    ), { fill(it, MD3Theme.SURFACE_DIM); label(it, text, color, size) })
+    ), {
+        fill(it, if (listening) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGHEST)
+        caption(it, text, size, color)
+    })
 }
 
 @Composable
@@ -114,13 +123,12 @@ internal fun Slider(area: Bounds, title: String, progress: Float, deferred: Bool
 
 internal const val ROW_GAP = 3f
 
-internal class Rows(val scale: Float = 1f, val compact: Boolean = false) {
-    val spacing = if (compact) 2f * scale else ROW_GAP
+internal class Rows(val scale: Float = 1f, val spacing: Float = ROW_GAP, private val itemHeight: Float = 21f) {
     internal class Item(val id: Any, val height: Float, val content: @Composable (Bounds) -> Unit)
     val entries = ArrayList<Item>()
     fun height(gap: Float = spacing) =
         entries.sumOf { it.height.toDouble() }.toFloat() + gap * (entries.size - 1).coerceAtLeast(0)
-    fun item(id: Any, height: Float = if (compact) 17f else 21f, content: @Composable (Bounds) -> Unit) {
+    fun item(id: Any, height: Float = itemHeight, content: @Composable (Bounds) -> Unit) {
         entries.add(Item(id, height * scale, content))
     }
 }
@@ -153,7 +161,7 @@ internal fun PlaceRows(area: Bounds, rows: Rows, gap: Float = rows.spacing) {
         if (limit > 0f) {
             val height = area.height * area.height / total
             val y = area.y + (area.height - height) * offset / limit
-            val color = Accent.current
+            val color = MD3Theme.withAlpha(MD3Theme.OUTLINE, 64)
             Element(Bounds(area.right() - 2f, y, 2f, height), paint = { fill(it, color) })
         }
     }

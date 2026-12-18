@@ -37,10 +37,16 @@ internal class Node {
         return if (input?.let(accept) == true) this else null
     }
 
+    fun findFocus(id: Any): Node? {
+        if (input?.focusId === id) return this
+        return children.firstNotNullOfOrNull { it.findFocus(id) }
+    }
+
     fun contains(node: Node): Boolean = this === node || children.any { it.contains(node) }
 }
 
 internal class Events(
+    val focusId: Any? = null,
     val press: ((Offset, Int) -> Unit)? = null,
     val drag: ((Offset, Offset) -> Unit)? = null,
     val release: (() -> Unit)? = null,
@@ -102,6 +108,7 @@ internal class ComposeScene : AutoCloseable {
     private val recomposer = Recomposer(scope.coroutineContext)
     private val composition = Composition(DrawApplier(root), recomposer)
     var viewport by mutableStateOf(Bounds(0f, 0f, 0f, 0f))
+    var pointer by mutableStateOf(Offset(-1f, -1f))
     var focused: Node? = null
         private set
     private var capture: Node? = null

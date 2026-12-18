@@ -33,6 +33,7 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
             host.setContent { CompositionLocalProvider(LocalScene provides host) { Content(host.viewport) } }
         }
         host.viewport = area
+        host.pointer = position(graphics.mouseX().toDouble(), graphics.mouseY().toDouble())
         host.frame(System.nanoTime())
         val buffer = target ?: LuminRenderSystem.LuminRenderTarget.create("compose", window.width, window.height)
             .also { target = it }
