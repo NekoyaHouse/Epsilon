@@ -112,7 +112,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             val area = dragging?.let { slot.at(it, workspace) } ?: slot.copy(y = slot.y - distance * (1f - progress))
             DropdownCard(area, panel, lists.getValue(panel), query, Events(
                 press = { _, code ->
-                    if (code == 1) {
+                    if (code == InputConstants.MOUSE_BUTTON_RIGHT) {
                         panel.isOpened = !panel.isOpened
                         reaction.show(if (panel.isOpened) "00" else "04")
                     }

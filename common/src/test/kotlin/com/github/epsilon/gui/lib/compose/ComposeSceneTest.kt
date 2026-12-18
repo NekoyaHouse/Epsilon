@@ -4,11 +4,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.gui.dropdown.DropdownScreen
+import com.github.epsilon.gui.dropdown.moduleRowEvents
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.panel.PanelScreen
 import com.github.epsilon.gui.troll.TrollGuiScreen
 import com.github.epsilon.gui.troll.FloatingWindow
 import com.github.epsilon.gui.troll.categorySlots
+import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.MouseButtonInfo
 import kotlin.test.*
 
 class ComposeSceneTest {
@@ -107,6 +111,50 @@ class ComposeSceneTest {
     }
 
     @Test
+    fun dropdownRightClickReachesModuleThroughLeftClickControls() {
+        var expanded by mutableStateOf(false)
+        var enabled = false
+        var favorites = 0
+        val setting = Any()
+        ComposeScene().use { scene ->
+            scene.viewport = Bounds(0f, 0f, 130f, 80f)
+            scene.setContent {
+                Column(scene.viewport) {
+                    item("module") { row ->
+                        Element(row, moduleRowEvents({ expanded = !expanded }, { enabled = !enabled })) {
+                            Element(row.copy(width = 15f), Events(
+                                acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+                                press = { _, _ -> favorites++ }
+                            ))
+                        }
+                    }
+                    if (expanded) item("setting") { Element(it, Events(focusId = setting)) }
+                }
+            }
+            var time = 1L
+            scene.frame(time)
+            fun click(x: Double, button: Int) {
+                val event = MouseButtonEvent(x, 8.0, MouseButtonInfo(button, 0))
+                assertTrue(scene.press(Offset(event.x().toFloat(), event.y().toFloat()), event.button()))
+                assertTrue(scene.release(event.button()))
+                scene.frame(++time)
+            }
+            click(40.0, InputConstants.MOUSE_BUTTON_RIGHT)
+            assertNotNull(scene.root.findFocus(setting))
+            click(8.0, InputConstants.MOUSE_BUTTON_RIGHT)
+            assertNull(scene.root.findFocus(setting))
+            assertFalse(enabled)
+            assertEquals(0, favorites)
+            click(8.0, InputConstants.MOUSE_BUTTON_LEFT)
+            assertEquals(1, favorites)
+            assertFalse(enabled)
+            click(40.0, InputConstants.MOUSE_BUTTON_LEFT)
+            assertTrue(enabled)
+            assertNull(scene.root.findFocus(setting))
+        }
+    }
+
+    @Test
     fun captureSurvivesReorderingAndStopsOnRemoval() {
         var rows by mutableStateOf(listOf(1, 2, 3))
         val hits = mutableListOf<Int>()
@@ -122,16 +170,16 @@ class ComposeSceneTest {
                 }
             }
             scene.frame(1)
-            assertTrue(scene.press(Offset(12f, 8f), 0))
+            assertTrue(scene.press(Offset(12f, 8f), InputConstants.MOUSE_BUTTON_LEFT))
             rows = listOf(3, 1)
             scene.frame(2)
-            assertTrue(scene.drag(Offset.Zero, Offset.Zero, 0))
+            assertTrue(scene.drag(Offset.Zero, Offset.Zero, InputConstants.MOUSE_BUTTON_LEFT))
             assertEquals(listOf(1, 1), hits)
             assertEquals(listOf(2), disposed)
             rows = listOf(3)
             scene.frame(3)
-            assertFalse(scene.release(0))
-            assertTrue(scene.press(Offset(12f, 8f), 0))
+            assertFalse(scene.release(InputConstants.MOUSE_BUTTON_LEFT))
+            assertTrue(scene.press(Offset(12f, 8f), InputConstants.MOUSE_BUTTON_LEFT))
             assertEquals(3, hits.last())
         }
         assertEquals(listOf(1, 2, 3), disposed.sorted())

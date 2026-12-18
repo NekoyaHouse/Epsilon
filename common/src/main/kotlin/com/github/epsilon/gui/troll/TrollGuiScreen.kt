@@ -160,7 +160,7 @@ private fun ModuleRow(area: Bounds, module: Module, edit: (Offset) -> Unit) {
     val primary = Accent.current
     val ink = Ink.current
     Element(area, Events(press = { point, button ->
-        if (button == 0 && module.category != null) module.toggle() else edit(point)
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && module.category != null) module.toggle() else edit(point)
     }), {
         if (progress > 0f) addRect(it.x, it.y, it.width * progress, it.height, primary)
         if (hover > 0f) addRect(it.x, it.y, it.width, it.height, Color(255, 255, 255, (GuiSetting.hoverAlpha * hover).toInt()))

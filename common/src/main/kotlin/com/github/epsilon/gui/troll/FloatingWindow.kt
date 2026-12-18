@@ -9,6 +9,7 @@ import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.modules.impl.GuiSetting
+import com.mojang.blaze3d.platform.InputConstants
 
 internal const val TEXT_SIZE = 10.3f
 
@@ -78,7 +79,7 @@ internal fun TrollWindow(
     }) {
         Element(bar, Events(press = { point, button ->
             raise()
-            dragOrigin = if (button == 0) point - Offset(area.x, area.y) else null
+            dragOrigin = if (button == InputConstants.MOUSE_BUTTON_LEFT) point - Offset(area.x, area.y) else null
         }, drag = { point, _ ->
             dragOrigin?.let {
                 val moved = area.at(point - it, bounds)
@@ -97,7 +98,7 @@ internal fun TrollWindow(
             ComposeLayout.box(area, area.width, 5f, Alignment.BottomCenter),
         )
         for (edge in edges) Element(edge, Events(
-            press = { p, button -> if (button == 0) { raise(); start = p to area } },
+            press = { p, button -> if (button == InputConstants.MOUSE_BUTTON_LEFT) { raise(); start = p to area } },
             drag = { p, _ -> start?.let { (grab, initial) -> state.resize(initial, bounds, grab, p) } },
             release = { start = null }
         ))

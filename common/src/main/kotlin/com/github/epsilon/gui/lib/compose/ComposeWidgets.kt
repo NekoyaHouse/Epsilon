@@ -88,8 +88,9 @@ internal fun Binding(
     val text = if (listening) "…" else KeybindUtils.format(code)
     val color = if (listening) Accent.current else Ink.current
     Element(area, Events(
+        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || (toggleMode != null && it == InputConstants.MOUSE_BUTTON_MIDDLE) },
         press = { _, button ->
-            if (button == 2 && toggleMode != null) {
+            if (button == InputConstants.MOUSE_BUTTON_MIDDLE && toggleMode != null) {
                 host.focus(null)
                 toggleMode()
             } else listening = true

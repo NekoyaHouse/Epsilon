@@ -8,6 +8,7 @@ import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.modules.Module
+import com.mojang.blaze3d.platform.InputConstants
 
 private val DropdownPanel.padding get() = when {
     category != null -> 2f
@@ -140,23 +141,21 @@ private fun ModuleRow(area: Bounds, module: Module, scale: Float, reaction: Comp
     val bind = minOf(DropdownTheme.KEYBIND_WIDTH * scale, content.width * 0.32f)
     val title = (content.width - star - eye - bind).coerceAtLeast(0f)
     val parts = ComposeLayout.row(content, listOf(star, title, eye, bind), 0f)
-    Element(area, Events(press = { _, button ->
-        when (button) {
-            0 -> { module.toggle(); reaction.show(if (module.isEnabled) "07" else "08") }
-            1 -> expand()
-        }
-    }), {
+    Element(area, moduleRowEvents(expand) {
+        module.toggle()
+        reaction.show(if (module.isEnabled) "07" else "08")
+    }, {
         val bg = MD3Theme.lerp(DropdownTheme.moduleDisabled(highlight), DropdownTheme.moduleEnabled(highlight), active)
         addRect(it.x, it.y, it.width, it.height, bg)
         addRect(it.x, it.bottom() - 0.5f * scale, it.width, 0.5f * scale, DropdownTheme.moduleDivider())
         val ink = MD3Theme.lerp(DropdownTheme.moduleTextDisabled(highlight), DropdownTheme.moduleTextEnabled(), active)
         dropdownText(parts[1], name, DropdownTheme.MODULE_TEXT_SCALE * scale, ink)
     }) {
-        if (star > 0f) Element(parts[0], Events(press = { _, _ -> module.isFavorite = !favorite }), {
+        if (star > 0f) Element(parts[0], Events(acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT }, press = { _, _ -> module.isFavorite = !favorite }), {
             val color = if (favorite) MD3Theme.TERTIARY else MD3Theme.TEXT_MUTED
             caption(it, IconChars.STAR, 7.5f * scale, MD3Theme.withAlpha(color, (255 * reveal).toInt()), icon = true)
         })
-        if (eye > 0f) Element(parts[2], Events(press = { _, _ ->
+        if (eye > 0f) Element(parts[2], Events(acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT }, press = { _, _ ->
             module.isHidden = !hidden
             reaction.show("05")
         }), {
@@ -170,3 +169,10 @@ private fun ModuleRow(area: Bounds, module: Module, scale: Float, reaction: Comp
         }) { module.keyBind = it; reaction.show("11") }
     }
 }
+
+internal fun moduleRowEvents(expand: () -> Unit, toggle: () -> Unit) = Events(press = { _, button ->
+    when (button) {
+        InputConstants.MOUSE_BUTTON_LEFT -> toggle()
+        InputConstants.MOUSE_BUTTON_RIGHT -> expand()
+    }
+})

@@ -10,12 +10,13 @@ import com.github.epsilon.modules.impl.GuiSetting
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.impl.*
+import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
 import kotlin.math.roundToInt
 
 @Composable
 internal fun TrollToggle(area: Bounds, name: String, active: Boolean, toggle: () -> Unit) {
-    TrollValue(area, name, "", if (active) 1f else 0f, Events(press = { _, button -> if (button == 0) toggle() }))
+    TrollValue(area, name, "", if (active) 1f else 0f, Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_LEFT) toggle() }))
 }
 
 @Composable
@@ -53,7 +54,7 @@ private fun Rows.trollSections(values: List<Setting<*>>, groups: List<SettingGro
             !s.isSupported() -> setting(s)
             s is ColorSetting -> item(s) { area ->
                 val color = current as Color
-                TrollValue(area, name, "", 0f, Events(press = { p, button -> if (button == 1) popup(s, p) }))
+                TrollValue(area, name, "", 0f, Events(press = { p, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) popup(s, p) }))
                 val swatch = ComposeLayout.box(area.inset(1f), area.height, area.height, Alignment.CenterEnd)
                 Element(swatch, paint = { fill(it, color, 0f) })
             }
@@ -97,7 +98,7 @@ private fun Rows.trollSections(values: List<Setting<*>>, groups: List<SettingGro
                 }
                 TrollValue(area, name, if (s is IntSetting) value.toInt().toString() else "%.3f".format(value),
                     ((value - min) / span).toFloat(), Events(
-                        press = { p, button -> if (button == 0) change(p.x) },
+                        press = { p, button -> if (button == InputConstants.MOUSE_BUTTON_LEFT) change(p.x) },
                         drag = { p, _ -> change(p.x) },
                         release = { pending?.let(::apply); pending = null }
                     ))

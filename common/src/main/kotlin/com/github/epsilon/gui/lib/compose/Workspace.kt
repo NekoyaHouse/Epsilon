@@ -10,6 +10,7 @@ import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
+import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Desktop
 
 @Composable
@@ -23,9 +24,9 @@ internal fun Rows.modules(modules: List<Module>, selected: Module? = null, selec
             val (name, toggle) = bounds.divide(5f, 1f)
             Button(name, title, module === selected || enabled) { button ->
                 when {
-                    button == 2 -> module.isFavorite = !module.isFavorite
+                    button == InputConstants.MOUSE_BUTTON_MIDDLE -> module.isFavorite = !module.isFavorite
                     select != null -> select(module)
-                    button == 1 -> expanded = !expanded
+                    button == InputConstants.MOUSE_BUTTON_RIGHT -> expanded = !expanded
                     else -> module.toggle()
                 }
             }
@@ -130,7 +131,7 @@ internal fun Window(area: Bounds, title: String, opened: Boolean, toggle: () -> 
     val surface = if (opened) area else header
     Element(surface, Events(press = { _, _ -> }, scroll = {}), { fill(it, bg, 8f) }) {
         Element(header, Events(
-            press = { _, code -> if (code == 1) toggle() },
+            press = { _, code -> if (code == InputConstants.MOUSE_BUTTON_RIGHT) toggle() },
             drag = { _, delta -> drag(delta) }, release = release
         ), {
             fill(it, accent, 7f)

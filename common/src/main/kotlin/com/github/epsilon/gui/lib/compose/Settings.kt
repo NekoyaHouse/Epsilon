@@ -7,6 +7,7 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.impl.*
+import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
 import kotlin.math.roundToInt
 
@@ -57,12 +58,12 @@ internal fun Rows.setting(s: Setting<*>) {
             is ButtonSetting -> Button(area, name) { s.value.run() }
             is StringSetting -> {
                 val (label, field) = area.divide(2f, 3f)
-                Button(label, name) { if (it == 1) s.reset() }
+                Button(label, name) { if (it == InputConstants.MOUSE_BUTTON_RIGHT) s.reset() }
                 Field(field, value as String, name) { s.value = it }
             }
             is KeybindSetting -> {
                 val (label, field) = area.divide(1f, 1f)
-                Button(label, name) { if (it == 1) s.reset() }
+                Button(label, name) { if (it == InputConstants.MOUSE_BUTTON_RIGHT) s.reset() }
                 Binding(field, value as Int) { s.value = it }
             }
             is IntSetting -> {

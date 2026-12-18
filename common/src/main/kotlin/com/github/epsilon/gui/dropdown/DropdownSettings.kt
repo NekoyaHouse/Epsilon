@@ -8,6 +8,7 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.impl.*
+import com.mojang.blaze3d.platform.InputConstants
 import kotlin.math.roundToInt
 
 @Composable
@@ -67,7 +68,7 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                 val current = observe { value.value }
                 item(value, 30f) {
                     val (title, field) = ComposeLayout.column(it.padSides(inset), listOf(12f * scale, 16f * scale), 2f * scale)
-                    Element(title, Events(press = { _, button -> if (button == 1) value.reset() }), {
+                    Element(title, Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() }), {
                         dropdownText(it, name, font, DropdownTheme.settingLabel())
                     })
                     DropdownField(field, current, name, scale) { value.value = it }
@@ -79,7 +80,7 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     val line = area.padSides(inset)
                     val width = DropdownTheme.KEYBIND_WIDTH * scale
                     val (title, key) = ComposeLayout.row(line, listOf(line.width - width, width), 0f)
-                    Element(title, Events(press = { _, button -> if (button == 1) value.reset() }), {
+                    Element(title, Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() }), {
                         dropdownText(it, name, font, DropdownTheme.settingLabel())
                     })
                     DropdownBinding(key, code, scale) { value.value = it }
@@ -93,7 +94,7 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     val track = ComposeLayout.box(area.padSides(inset), 22f * scale, 12f * scale, Alignment.CenterEnd)
                     val label = ComposeLayout.box(area.padSides(inset), area.width - inset * 2 - track.width - 3f * scale,
                         area.height, Alignment.CenterStart)
-                    Element(area, Events(press = { _, button -> if (button == 1) value.reset() else value.value = !checked }), {
+                    Element(area, Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() else value.value = !checked }), {
                         fill(track, MD3Theme.switchTrack(progress), track.height / 2)
                         val size = (6f + 3f * progress) * scale
                         val inside = track.inset(1.5f * scale)
@@ -110,7 +111,7 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                 val current = observe { value.translatedValue }
                 item(value, 30f) { area ->
                     val lines = ComposeLayout.column(area.padSides(inset), listOf(12f * scale, 16f * scale), 2f * scale)
-                    Element(area, Events(press = { _, code -> if (code == 1) value.reset() else expanded = !expanded }), {
+                    Element(area, Events(press = { _, code -> if (code == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() else expanded = !expanded }), {
                         dropdownText(lines[0], name, font, DropdownTheme.settingLabel())
                         val box = lines[1]
                         val radius = DropdownTheme.INPUT_RADIUS * scale
