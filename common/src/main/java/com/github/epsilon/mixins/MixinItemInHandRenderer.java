@@ -31,7 +31,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import static com.github.epsilon.kernel.MinecraftWrapper.mc;
 
-@Mixin(FirstPersonHandsAndItemsRenderer.class)
+// 高于默认优先级 1000，确保 Iris 的 MixinItemInHandRenderer#iris$skipTranslucentHands 先过滤非当前通道的手持物，
+// 避免 DeltaForceMelee 在 Iris 的 renderSolid 与 renderTranslucent 通道中被重复提交。
+@Mixin(value = FirstPersonHandsAndItemsRenderer.class, priority = 1100)
 public abstract class MixinItemInHandRenderer {
 
     @Unique

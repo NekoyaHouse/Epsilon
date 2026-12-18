@@ -149,15 +149,22 @@ class KnifeRenderer(
             queue = queue,
             light = light,
             materialEffects = config.materialEffects,
+            outlineColor = config.outlineColor,
         )
 
-        submitProps(frame, parent, queue, light, config.materialEffects)
+        submitProps(frame, parent, queue, light, config.materialEffects, config.outlineColor)
 
         if (config.renderHands && avatar != null && !avatar.isInvisible) {
-            renderHand(avatar, mainArm, true, rig.rightWrist, rig.rightForearm, parent, queue, light, config.handScale)
+            renderHand(
+                avatar, mainArm, true, rig.rightWrist, rig.rightForearm, parent, queue, light, config.handScale,
+                config.outlineColor,
+            )
             if (player.offhandItem.isEmpty) {
                 val leftScale = config.handScale * data.gripAdjustments.leftHandScale
-                renderHand(avatar, mainArm, false, rig.leftWrist, rig.leftForearm, parent, queue, light, leftScale)
+                renderHand(
+                    avatar, mainArm, false, rig.leftWrist, rig.leftForearm, parent, queue, light, leftScale,
+                    config.outlineColor,
+                )
             }
         }
     }
@@ -174,7 +181,7 @@ class KnifeRenderer(
             .rotateX((PI / 2.0).toFloat())
             .scale(if (arm == HumanoidArm.LEFT) -config.scale else config.scale, config.scale, config.scale)
             .translate(0f, -0.06f, 0f)
-        submitModel(data.world, worldScratch, parent, queue, light, config.materialEffects)
+        submitModel(data.world, worldScratch, parent, queue, light, config.materialEffects, config.outlineColor)
     }
 
     override fun close() {
@@ -191,6 +198,7 @@ class KnifeRenderer(
         queue: SubmitNodeCollector,
         light: Int,
         materialEffects: Boolean,
+        outlineColor: Int,
     ) {
         for (index in data.props.indices) {
             val prop = data.props[index]
@@ -205,7 +213,7 @@ class KnifeRenderer(
                 scratchQuat
             )
             prop.model.computeSkinMatricesInto(scratch.poses, scratch.global, scratch.skin, scratchLocalMatrix)
-            submitModel(prop.model, scratch, parent, queue, light, materialEffects)
+            submitModel(prop.model, scratch, parent, queue, light, materialEffects, outlineColor)
         }
     }
 
@@ -216,6 +224,7 @@ class KnifeRenderer(
         queue: SubmitNodeCollector,
         light: Int,
         materialEffects: Boolean,
+        outlineColor: Int,
     ) {
         val skin = scratch.skin
         val combinedSkin = scratch.combinedSkin
@@ -238,7 +247,8 @@ class KnifeRenderer(
         for (mesh in model.meshes) {
             val baseRenderType = textures.baseRenderType(mesh.material) ?: continue
             val emissionRenderType = if (materialEffects) textures.emissionRenderType(mesh.material) else null
-            val passCount = if (emissionRenderType != null) 2 else 1
+            val outlineRenderType = if (outlineColor != 0) textures.outlineRenderType(mesh.material) else null
+            val passCount = 1 + (if (emissionRenderType != null) 1 else 0) + (if (outlineRenderType != null) 1 else 0)
 
             val pool = meshPools.computeIfAbsent(mesh) { ArrayDeque() }
             val requiredInts = mesh.vertexCount * PACKED_INTS_PER_VERTEX
@@ -249,6 +259,9 @@ class KnifeRenderer(
             submitGeometry(queue, baseRenderType, lease, mesh.indices, if (mesh.isScreen) FULL_BRIGHT else light)
             if (emissionRenderType != null) {
                 submitGeometry(queue.order(1), emissionRenderType, lease, mesh.indices, FULL_BRIGHT)
+            }
+            if (outlineRenderType != null) {
+                submitOutlineGeometry(queue, outlineRenderType, lease, mesh.indices, outlineColor)
             }
         }
     }
@@ -334,6 +347,22 @@ class KnifeRenderer(
         }
     }
 
+    private fun submitOutlineGeometry(
+        queue: OrderedSubmitNodeCollector,
+        renderType: RenderType,
+        lease: PackedVertexLease,
+        indices: IntArray,
+        outlineColor: Int,
+    ) {
+        queue.submitCustomGeometry(identityPose, renderType) { _, consumer ->
+            try {
+                emitOutline(consumer, lease.buffer, indices, outlineColor)
+            } finally {
+                lease.release()
+            }
+        }
+    }
+
     private fun renderHand(
         state: AvatarRenderState,
         mainArm: HumanoidArm,
@@ -344,6 +373,7 @@ class KnifeRenderer(
         queue: SubmitNodeCollector,
         light: Int,
         width: Float,
+        outlineColor: Int,
     ) {
         val renderer = mc.entityRenderDispatcher.getRenderer(state)
         val model = renderer.model
@@ -374,7 +404,7 @@ class KnifeRenderer(
         sleevePart.visible = if (right) state.showRightSleeve else state.showLeftSleeve
 
         val renderType = RenderTypes.entityTranslucent(bodySkin.texturePath())
-        queue.submitModelPart(armPart, poseStack, renderType, light, OverlayTexture.NO_OVERLAY, null)
+        queue.submitModelPart(armPart, poseStack, renderType, light, OverlayTexture.NO_OVERLAY, null, -1, outlineColor)
     }
 
     companion object {
@@ -393,6 +423,32 @@ class KnifeRenderer(
             val by = (ny.coerceIn(-1f, 1f) * 127f).toInt() and 0xFF
             val bz = (nz.coerceIn(-1f, 1f) * 127f).toInt() and 0xFF
             return bx or (by shl 8) or (bz shl 16)
+        }
+
+        private fun emitOutline(consumer: VertexConsumer, packed: IntArray, indices: IntArray, outlineColor: Int) {
+            var i = 0
+            while (i + 2 < indices.size) {
+                emitOutlineVertex(consumer, packed, indices[i] * PACKED_INTS_PER_VERTEX, outlineColor)
+                emitOutlineVertex(consumer, packed, indices[i + 1] * PACKED_INTS_PER_VERTEX, outlineColor)
+                val v2 = indices[i + 2] * PACKED_INTS_PER_VERTEX
+                emitOutlineVertex(consumer, packed, v2, outlineColor)
+                emitOutlineVertex(consumer, packed, v2, outlineColor)
+                i += 3
+            }
+        }
+
+        private fun emitOutlineVertex(consumer: VertexConsumer, packed: IntArray, offset: Int, outlineColor: Int) {
+            consumer
+                .addVertex(
+                    Float.fromBits(packed[offset]),
+                    Float.fromBits(packed[offset + 1]),
+                    Float.fromBits(packed[offset + 2]),
+                )
+                .setUv(
+                    Float.fromBits(packed[offset + 3]),
+                    Float.fromBits(packed[offset + 4]),
+                )
+                .setColor(outlineColor)
         }
 
         private fun emitFallback(consumer: VertexConsumer, packed: IntArray, indices: IntArray, light: Int) {

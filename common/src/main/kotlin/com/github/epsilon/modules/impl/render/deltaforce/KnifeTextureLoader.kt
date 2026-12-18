@@ -31,6 +31,7 @@ internal class KnifeTextureLoader(
     private val emissionPaths = HashMap<String, Path>()
     private val baseRenderTypes = HashMap<String, RenderType>()
     private val emissionRenderTypes = HashMap<String, RenderType>()
+    private val outlineRenderTypes = HashMap<String, RenderType>()
 
     private var lastUploadNanos = 0L
     private var closed = false
@@ -102,6 +103,8 @@ internal class KnifeTextureLoader(
 
     fun emissionRenderType(material: String): RenderType? = emissionRenderTypes[material]
 
+    fun outlineRenderType(material: String): RenderType? = outlineRenderTypes[material]
+
     override fun close() {
         if (closed) return
         closed = true
@@ -109,6 +112,7 @@ internal class KnifeTextureLoader(
         pending.clear()
         baseRenderTypes.clear()
         emissionRenderTypes.clear()
+        outlineRenderTypes.clear()
         uploaded.values.forEach { id -> mc.textureManager.release(id) }
         uploaded.clear()
         uploadedResources.forEach(TextureResources::close)
@@ -118,6 +122,7 @@ internal class KnifeTextureLoader(
     private fun buildRenderTypeCache() {
         baseRenderTypes.clear()
         emissionRenderTypes.clear()
+        outlineRenderTypes.clear()
         for ([material, path] in basePaths) {
             val texture = uploaded[path] ?: continue
             val effect = data.materialEffect(material)
@@ -126,6 +131,7 @@ internal class KnifeTextureLoader(
                 effect.translucent -> RenderTypes.entityTranslucent(texture)
                 else -> RenderTypes.entityCutout(texture)
             }
+            outlineRenderTypes[material] = RenderTypes.outline(texture)
         }
         for ([material, path] in emissionPaths) {
             val texture = uploaded[path] ?: continue

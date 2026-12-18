@@ -23,7 +23,7 @@ import net.minecraft.world.entity.EquipmentSlotGroup
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.phys.Vec3
-import java.util.UUID
+import java.util.*
 
 object FakePlayer : Module("Fake Player", Category.PLAYER) {
 
@@ -67,7 +67,10 @@ object FakePlayer : Module("Fake Player", Category.PLAYER) {
             positions.clear()
 
             runSafe {
-                val fake = RemotePlayer(level, GameProfile(UUID.fromString("66123666-6666-6666-6666-613376666600"), playerName))
+                val fake = RemotePlayer(
+                    level,
+                    GameProfile(UUID.fromString("66123666-6666-6666-6666-613376666600"), playerName)
+                )
                 fake.copyPosition(player)
                 fake.yHeadRot = player.yHeadRot
                 fake.yHeadRotO = player.yHeadRot
