@@ -1,7 +1,7 @@
 package com.github.epsilon.gui.dropdown
 
 import com.github.epsilon.Constants
-import com.github.epsilon.gui.dropdown.component.DropdownPanel
+import androidx.compose.runtime.*
 import com.github.epsilon.managers.ConfigManager
 import com.google.gson.*
 import java.io.IOException
@@ -10,7 +10,20 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 
-object DropdownLayoutState {
+internal class DropdownPanel(val id: String, x: Float, y: Float) {
+    var x by mutableFloatStateOf(x)
+    var y by mutableFloatStateOf(y)
+    var isOpened by mutableStateOf(true)
+    var isVisible by mutableStateOf(true)
+    fun setPosition(x: Float, y: Float) {
+        if (x.isFinite() && y.isFinite()) {
+            this.x = x
+            this.y = y
+        }
+    }
+}
+
+internal object DropdownLayoutState {
 
     private const val FILE_NAME = "dropdown-layout.json"
 

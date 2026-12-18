@@ -1,6 +1,5 @@
 package com.github.epsilon.gui.lib.state
 
-import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import com.github.epsilon.graphics.schedulers.Render2DTransform
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.UiTree
@@ -20,35 +19,12 @@ class LuminView : AutoCloseable {
     private val observation = StateObservation { invalidate() }
     private val preparation = StateObservation { invalidate() }
 
-    // 布局、命中测试可能在 Compose 入口之外读取快照状态，变更后需要重新绑定本视图的绘制参数。
-    private val snapshots = SnapshotStateObserver { it() }
-    private var observing = false
-    private val onLayoutChanged: (Any) -> Unit = { invalidate() }
-
-    private fun <T> observeLayout(observer: StateObservation, subscribe: Boolean, block: () -> T): T {
-        if (!observing) {
-            snapshots.start()
-            observing = true
-        }
-        var result: T? = null
-        snapshots.observeReads(observer, onLayoutChanged) { result = observer.observeReads(subscribe, block) }
-        @Suppress("UNCHECKED_CAST")
-        return result as T
-    }
-
-    private fun stopObserving() {
-        if (!observing) return
-        snapshots.stop()
-        snapshots.clear()
-        observing = false
-    }
-
     private fun invalidate() {
         compositions.forEach { it.markDirty() }
     }
 
     /** 布局可早于命中路由执行，依赖仍归属实际绘制该布局的宿主。 */
-    fun <T> prepare(block: () -> T): T = observeLayout(preparation, compositions.isNotEmpty(), block)
+    fun <T> prepare(block: () -> T): T = preparation.observeReads(compositions.isNotEmpty(), block)
     internal var mouseX = 0
         private set
     internal var mouseY = 0
@@ -69,16 +45,13 @@ class LuminView : AutoCloseable {
         val nextInputs = ArrayList<UiInputRouter.Entry>()
         inputFrame = nextInputs
         return try {
-            val result = observeLayout(observation, true, block)
+            val result = observation.observeReads(block)
             if (LuminRuntime.activeRoot == null && inputDelegate.isInitialized()) input.publish(nextInputs)
             result
         } finally {
             inputFrame = null
             LuminRuntime.currentView = previous
-            if (compositions.isEmpty()) {
-                observation.close()
-                stopObserving()
-            }
+            if (compositions.isEmpty()) observation.close()
         }
     }
 
@@ -100,7 +73,6 @@ class LuminView : AutoCloseable {
         if (compositions.isEmpty()) {
             observation.close()
             preparation.close()
-            stopObserving()
         }
     }
 
@@ -149,7 +121,6 @@ class LuminView : AutoCloseable {
     }
 
     override fun close() {
-        stopObserving()
         if (inputDelegate.isInitialized()) inputDelegate.value.close()
         observation.close()
         preparation.close()

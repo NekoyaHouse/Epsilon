@@ -1,261 +1,157 @@
 package com.github.epsilon.gui.lib.compose
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import com.github.epsilon.graphics.LuminTexture
-import com.github.epsilon.graphics.schedulers.Render2DTexture
-import com.github.epsilon.graphics.text.ttf.TtfFontLoader
-import com.github.epsilon.gui.lib.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.geometry.Offset
+import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.gui.panel.utils.IMEFocusHelper
+import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.kernel.client.KeybindUtils
+import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
-import net.minecraft.client.input.*
-import net.minecraft.resources.Identifier
-import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.item.ItemStack
 
-@Composable
-fun ComposeScope.Shadow(
-    x: Float, y: Float, width: Float, height: Float,
-    radius: Float, blurRadius: Float, color: Color,
-) {
-    Canvas { Shadow(x, y, width, height, radius, blurRadius, color) }
+internal val Accent = staticCompositionLocalOf { MD3Theme.PRIMARY }
+internal val Surface = staticCompositionLocalOf { MD3Theme.SURFACE }
+internal val Ink = staticCompositionLocalOf { MD3Theme.TEXT_PRIMARY }
+
+internal fun Render2DScheduler.Canvas.fill(area: Bounds, color: Color, radius: Float = 5f) {
+    addRoundRect(area.x, area.y, area.width, area.height, minOf(radius, area.height / 2, area.width / 2), color)
+}
+
+internal fun Render2DScheduler.Canvas.label(area: Bounds, value: String, color: Color, size: Float = 7f) {
+    addText(value, area.x + 5f, area.y + (area.height - size) / 2f, size, color)
 }
 
 @Composable
-fun ComposeScope.Shadow(
-    x: Float, y: Float, width: Float, height: Float,
-    radiusTopLeft: Float, radiusTopRight: Float, radiusBottomRight: Float, radiusBottomLeft: Float,
-    blurRadius: Float, color: Color,
-) {
-    Canvas { Shadow(x, y, width, height, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, blurRadius, color) }
+internal fun Button(area: Bounds, title: String, active: Boolean = false, click: (Int) -> Unit) {
+    val bg = if (active) Accent.current else MD3Theme.SURFACE_CONTAINER
+    val fg = if (active) MD3Theme.ON_PRIMARY else Ink.current
+    Element(area, Events(press = { _, button -> click(button) }), { fill(it, bg); label(it, title, fg) })
 }
 
 @Composable
-fun ComposeScope.RoundRect(x: Float, y: Float, width: Float, height: Float, radius: Float, color: Color) {
-    Canvas { RoundRect(x, y, width, height, radius, color) }
+internal fun Field(area: Bounds, value: String, hint: String, change: (String) -> Unit) {
+    val host = LocalScene.current
+    var focused by remember { mutableStateOf(false) }
+    var cursor by remember { mutableIntStateOf(value.length) }
+    val index = cursor.coerceIn(0, value.length)
+    val color = if (focused) Accent.current else Ink.current
+    Element(area, Events(
+        press = { _, _ -> cursor = value.length },
+        focus = {
+            focused = it
+            if (it) IMEFocusHelper.activate() else IMEFocusHelper.deactivate()
+        },
+        key = { event ->
+            when (event.key()) {
+                InputConstants.KEY_ESCAPE, InputConstants.KEY_RETURN -> host.focus(null)
+                InputConstants.KEY_LEFT -> if (index > 0) cursor = value.offsetByCodePoints(index, -1)
+                InputConstants.KEY_RIGHT -> if (index < value.length) cursor = value.offsetByCodePoints(index, 1)
+                InputConstants.KEY_HOME -> cursor = 0
+                InputConstants.KEY_END -> cursor = value.length
+                InputConstants.KEY_BACKSPACE -> if (index > 0) {
+                    cursor = value.offsetByCodePoints(index, -1)
+                    change(value.removeRange(cursor, index))
+                }
+                InputConstants.KEY_DELETE -> if (index < value.length) {
+                    change(value.removeRange(index, value.offsetByCodePoints(index, 1)))
+                }
+            }
+            true
+        },
+        text = {
+            change(value.take(index) + it + value.drop(index))
+            cursor = index + it.length
+        }
+    ), {
+        fill(it, MD3Theme.SURFACE_DIM)
+        val display = if (focused) value.take(index) + "|" + value.drop(index) else value.ifBlank { hint }
+        label(it, display, color)
+    })
 }
 
 @Composable
-fun ComposeScope.RoundRect(
-    x: Float, y: Float, width: Float, height: Float,
-    radiusTopLeft: Float, radiusTopRight: Float, radiusBottomRight: Float, radiusBottomLeft: Float,
-    color: Color,
-) {
-    Canvas { RoundRect(x, y, width, height, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, color) }
+internal fun Binding(area: Bounds, code: Int, update: (Int) -> Unit) {
+    val host = LocalScene.current
+    var listening by remember { mutableStateOf(false) }
+    val text = if (listening) "…" else KeybindUtils.format(code)
+    val color = if (listening) Accent.current else Ink.current
+    Element(area, Events(
+        press = { _, _ -> listening = true },
+        focus = { listening = it },
+        preview = { update(KeybindUtils.encodeMouseButton(it)); host.focus(null); true },
+        key = {
+            when (it.key()) {
+                InputConstants.KEY_ESCAPE -> Unit
+                InputConstants.KEY_DELETE, InputConstants.KEY_BACKSPACE -> update(KeybindUtils.NONE)
+                else -> update(it.key())
+            }
+            host.focus(null)
+            true
+        }
+    ), { fill(it, MD3Theme.SURFACE_DIM); label(it, text, color) })
 }
 
 @Composable
-fun ComposeScope.RoundRectHorizontalGradient(
-    x: Float, y: Float, width: Float, height: Float, radius: Float, left: Color, right: Color,
-) {
-    Canvas { RoundRectHorizontalGradient(x, y, width, height, radius, left, right) }
+internal fun Slider(area: Bounds, title: String, progress: Float, deferred: Boolean = false, update: (Float) -> Unit) {
+    var pending by remember { mutableStateOf<Float?>(null) }
+    val apply = { point: Offset ->
+        val next = ((point.x - area.x) / area.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        if (deferred) pending = next else update(next)
+    }
+    val fill = pending ?: progress.coerceIn(0f, 1f)
+    val accent = Accent.current
+    val text = Ink.current
+    Element(area, Events(
+        press = { point, _ -> apply(point) }, drag = { point, _ -> apply(point) },
+        release = { pending?.let(update); pending = null }
+    ), {
+        fill(it, MD3Theme.SURFACE_CONTAINER)
+        label(it, title, text)
+        addRect(it.x, it.bottom() - 2f, it.width * fill, 2f, accent)
+    })
+}
+
+internal class Rows {
+    internal class Item(val id: Any, val height: Float, val content: @Composable (Bounds) -> Unit)
+    val entries = ArrayList<Item>()
+    fun item(id: Any, height: Float = 21f, content: @Composable (Bounds) -> Unit) {
+        entries.add(Item(id, height, content))
+    }
+}
+
+/** 按 Compose 排列结果裁剪列表。滚动只组合可见项，焦点与拖动跟随稳定的业务键。 */
+@Composable
+internal inline fun Column(area: Bounds, gap: Float = 3f, rows: @Composable Rows.() -> Unit) {
+    val builder = Rows()
+    builder.rows()
+    PlaceRows(area, gap, builder.entries)
 }
 
 @Composable
-fun ComposeScope.Fill(radius: Float, color: Color) {
-    Canvas { Fill(radius, color) }
+internal fun PlaceRows(area: Bounds, gap: Float, items: List<Rows.Item>) {
+    var scroll by remember { mutableFloatStateOf(0f) }
+    val total = items.sumOf { it.height.toDouble() }.toFloat() + gap * (items.size - 1)
+    val limit = (total - area.height).coerceAtLeast(0f)
+    val offset = scroll.coerceAtMost(limit)
+    val placements = ComposeLayout.column(area.copy(y = area.y - offset), items.map { it.height }, gap)
+    Element(area, Events(scroll = { scroll = (offset - it * 26f).coerceIn(0f, limit) })) {
+        for (index in items.indices) {
+            val row = items[index]
+            key(row.id) {
+                val slot = placements[index]
+                if (slot.bottom() > area.y && slot.y < area.bottom()) row.content(slot)
+            }
+        }
+        if (limit > 0f) {
+            val height = area.height * area.height / total
+            val y = area.y + (area.height - height) * offset / limit
+            val color = Accent.current
+            Element(Bounds(area.right() - 2f, y, 2f, height), paint = { fill(it, color) })
+        }
+    }
 }
 
-@Composable
-fun ComposeScope.Fill(color: Color) {
-    Canvas { Fill(color) }
-}
-
-@Composable
-fun ComposeScope.Rect(x: Float, y: Float, width: Float, height: Float, color: Color, antialias: Boolean = true) {
-    Canvas { Rect(x, y, width, height, color, antialias) }
-}
-
-@Composable
-fun ComposeScope.RectOutline(x: Float, y: Float, width: Float, height: Float, outlineWidth: Float, color: Color) {
-    Canvas { RectOutline(x, y, width, height, outlineWidth, color) }
-}
-
-@Composable
-fun ComposeScope.RectGradient(
-    x: Float, y: Float, width: Float, height: Float,
-    topLeft: Color, bottomLeft: Color, bottomRight: Color, topRight: Color,
-) {
-    Canvas { RectGradient(x, y, width, height, topLeft, bottomLeft, bottomRight, topRight) }
-}
-
-@Composable
-fun ComposeScope.RectHorizontalGradient(
-    x: Float, y: Float, width: Float, height: Float, left: Color, right: Color, antialias: Boolean = true,
-) {
-    Canvas { RectHorizontalGradient(x, y, width, height, left, right, antialias) }
-}
-
-@Composable
-fun ComposeScope.Outline(
-    x: Float, y: Float, width: Float, height: Float, radius: Float, outlineWidth: Float, color: Color,
-) {
-    Canvas { Outline(x, y, width, height, radius, outlineWidth, color) }
-}
-
-@Composable
-fun ComposeScope.Outline(
-    x: Float, y: Float, width: Float, height: Float,
-    radiusTopLeft: Float, radiusTopRight: Float, radiusBottomRight: Float, radiusBottomLeft: Float,
-    outlineWidth: Float, color: Color,
-) {
-    Canvas { Outline(x, y, width, height, radiusTopLeft, radiusTopRight, radiusBottomRight, radiusBottomLeft, outlineWidth, color) }
-}
-
-@Composable
-fun ComposeScope.Text(text: String, x: Float, y: Float, fontSize: Float, color: Color) {
-    Canvas { Text(text, x, y, fontSize, color) }
-}
-
-@Composable
-fun ComposeScope.Text(text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?) {
-    Canvas { Text(text, x, y, fontSize, color, fontLoader) }
-}
-
-@Composable
-fun ComposeScope.TextWithShadow(text: String, x: Float, y: Float, fontSize: Float, color: Color) {
-    Canvas { TextWithShadow(text, x, y, fontSize, color) }
-}
-
-@Composable
-fun ComposeScope.TextWithShadow(
-    text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?,
-) {
-    Canvas { TextWithShadow(text, x, y, fontSize, color, fontLoader) }
-}
-
-@Composable
-fun ComposeScope.MarqueeText(text: String, x: Float, y: Float, fontSize: Float, color: Color, clip: UiRect) {
-    Canvas { MarqueeText(text, x, y, fontSize, color, clip) }
-}
-
-@Composable
-fun ComposeScope.MarqueeText(
-    text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader?, clip: UiRect,
-) {
-    Canvas { MarqueeText(text, x, y, fontSize, color, fontLoader, clip) }
-}
-
-@Composable
-fun ComposeScope.Item(
-    stack: ItemStack, x: Float, y: Float, size: Float = 16f, color: Color = Color.WHITE,
-    owner: LivingEntity? = null, seed: Int = 0, decorations: Boolean = false, countText: String? = null,
-) {
-    Canvas { Item(stack, x, y, size, color, owner, seed, decorations, countText) }
-}
-
-@Composable
-fun ComposeScope.Texture(
-    texture: Render2DTexture, x: Float, y: Float, width: Float, height: Float,
-    u0: Float, v0: Float, u1: Float, v1: Float, color: Color,
-) {
-    Canvas { Texture(texture, x, y, width, height, u0, v0, u1, v1, color) }
-}
-
-@Composable
-fun ComposeScope.Texture(
-    texture: LuminTexture, x: Float, y: Float, width: Float, height: Float,
-    u0: Float, v0: Float, u1: Float, v1: Float, color: Color,
-) {
-    Canvas { Texture(texture, x, y, width, height, u0, v0, u1, v1, color) }
-}
-
-@Composable
-fun ComposeScope.Texture(
-    texture: Identifier, x: Float, y: Float, width: Float, height: Float,
-    u0: Float, v0: Float, u1: Float, v1: Float, color: Color, linearFilter: Boolean = false,
-) {
-    Canvas { Texture(texture, x, y, width, height, u0, v0, u1, v1, color, linearFilter) }
-}
-
-@Composable
-fun ComposeScope.Triangle(centerX: Float, centerY: Float, size: Float, progress: Float, color: Color) {
-    Canvas { Triangle(centerX, centerY, size, progress, color) }
-}
-
-@Composable
-fun ComposeScope.Button(
-    x: Float, y: Float, width: Float, height: Float, radius: Float, background: Color,
-    label: String, labelFontSize: Float, labelColor: Color,
-) {
-    Canvas { Button(x, y, width, height, radius, background, label, labelFontSize, labelColor) }
-}
-
-@Composable
-fun ComposeScope.Button(
-    bounds: UiRect, radius: Float, background: Color, label: String, labelFontSize: Float, labelColor: Color,
-) {
-    Canvas { Button(bounds, radius, background, label, labelFontSize, labelColor) }
-}
-
-@Composable
-fun ComposeScope.Toggle(bounds: UiRect, toggleProgress: Float, hoverProgress: Float) {
-    Canvas { Toggle(bounds, toggleProgress, hoverProgress) }
-}
-
-@Composable
-fun ComposeScope.Input(
-    bounds: UiRect, focused: Boolean, hoverProgress: Float,
-    focusRingProgress: Float, focusRingColor: Color, focusRingInset: Float,
-    textInset: Float, text: String?, textFontSize: Float, textColor: Color,
-    selection: UiTree.SelectionRange?, selectionColor: Color?,
-    caretIndex: Int?, caretColor: Color?,
-    trailingHint: String?, trailingHintFontSize: Float, trailingHintColor: Color?,
-) {
-    Canvas { Input(bounds, focused, hoverProgress, focusRingProgress, focusRingColor, focusRingInset, textInset, text, textFontSize, textColor, selection, selectionColor, caretIndex, caretColor, trailingHint, trailingHintFontSize, trailingHintColor) }
-}
-
-@Composable
-fun ComposeScope.Chip(
-    bounds: UiRect, label: String, textFontSize: Float, background: Color, foreground: Color,
-    trailingIcon: String?, trailingIconFontSize: Float, trailingIconFont: TtfFontLoader?,
-) {
-    Canvas { Chip(bounds, label, textFontSize, background, foreground, trailingIcon, trailingIconFontSize, trailingIconFont) }
-}
-
-@Composable
-fun ComposeScope.Segmented(
-    bounds: UiRect, leadingLabel: String, trailingLabel: String, progress: Float, hoverProgress: Float,
-) {
-    Canvas { Segmented(bounds, leadingLabel, trailingLabel, progress, hoverProgress) }
-}
-
-@Composable
-fun ComposeScope.IconButton(bounds: UiRect, label: String, fontSize: Float, tone: Color, hoverProgress: Float) {
-    Canvas { IconButton(bounds, label, fontSize, tone, hoverProgress) }
-}
-
-@Composable
-fun ComposeScope.PopupCard(bounds: UiRect, radius: Float, blurRadius: Float, shadowColor: Color, surfaceColor: Color) {
-    Canvas { PopupCard(bounds, radius, blurRadius, shadowColor, surfaceColor) }
-}
-
-@Composable
-fun ComposeScope.Slider(
-    bounds: UiRect, progress: Float, trackRadius: Float,
-    trackColor: Color, activeEndInset: Float, activeMinWidth: Float, activeColor: Color,
-    handleWidth: Float, handleHeight: Float, handleRadius: Float, handleColor: Color,
-) {
-    Canvas { Slider(bounds, progress, trackRadius, trackColor, activeEndInset, activeMinWidth, activeColor, handleWidth, handleHeight, handleRadius, handleColor) }
-}
-
-@Composable
-fun ComposeScope.InputRegion(
-    key: Any,
-    bounds: UiRect = size,
-    onPress: ((MouseButtonEvent, Boolean) -> Boolean)? = null,
-    onPreviewPress: ((MouseButtonEvent, Boolean) -> Boolean)? = null,
-    onDrag: ((MouseButtonEvent, Double, Double) -> Boolean)? = null,
-    onRelease: ((MouseButtonEvent) -> Boolean)? = null,
-    onCancel: () -> Unit = {},
-    onKey: ((KeyEvent) -> Boolean)? = null,
-    onText: ((CharacterEvent) -> Boolean)? = null,
-    onPreedit: ((PreeditEvent?) -> Boolean)? = null,
-    // 路由焦点不等于内部文本框正在编辑；控件须自行核验编辑状态后再提交缓冲。
-    onBlur: () -> Unit = {},
-    onScroll: ((Double, Double, Double, Double) -> Boolean)? = null,
-    autoFocus: Boolean = false,
-    screenCoordinates: Boolean = true,
-) {
-    val identity = remember(key) { ComposeInputKey(key) }
-    Canvas { InputRegion(identity, bounds, onPress, onPreviewPress, onDrag, onRelease, onCancel, onKey, onText, onPreedit, onBlur, onScroll, autoFocus, screenCoordinates) }
+internal fun Bounds.divide(vararg weights: Float, gap: Float = 3f): List<Bounds> {
+    val unit = (width - gap * (weights.size - 1)).coerceAtLeast(0f) / weights.sum()
+    return ComposeLayout.row(this, weights.map { it * unit }, gap)
 }

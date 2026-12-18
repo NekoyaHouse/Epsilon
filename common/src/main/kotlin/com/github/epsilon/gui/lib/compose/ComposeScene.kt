@@ -2,49 +2,77 @@ package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.Snapshot
-import com.github.epsilon.gui.lib.*
-import com.github.epsilon.gui.lib.render.UiRenderBatch
-import com.github.epsilon.gui.lib.scene.LayerOffset
-import com.github.epsilon.gui.lib.scene.UiLayer
-import com.github.epsilon.gui.lib.scene.UiScene
-import com.github.epsilon.gui.lib.state.LuminComposition
-import com.github.epsilon.gui.lib.state.LuminFrameTask
-import com.github.epsilon.gui.lib.state.LuminRuntime
+import androidx.compose.ui.geometry.Offset
+import com.github.epsilon.graphics.LuminRenderSystem
+import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.kernel.state.StateNotifications
+import com.github.epsilon.kernel.state.StateObservation
+import kotlinx.coroutines.*
+import net.minecraft.client.input.KeyEvent
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.*
 
-/** 当前场景的根布局信息。外部游戏状态使整层失效时，子组件需要重新订阅这些读取。 */
-val LocalSceneScope = staticCompositionLocalOf<ComposeScope> { error("Missing ComposeScope") }
+/** 直接由 Compose 管理的 Lumin 节点，布局、裁剪和输入共享屏幕坐标。 */
+internal class Node {
+    val children = ArrayList<Node>()
+    var bounds = Bounds(0f, 0f, 0f, 0f)
+    var paint: (Render2DScheduler.Canvas.(Bounds) -> Unit)? = null
+    var input: Events? = null
 
-/** Compose 维护节点顺序和身份。只有提交成功后才把节点写进当前帧的 Lumin 渲染树。 */
-internal class DrawNode {
-    val children = ArrayList<DrawNode>()
-    lateinit var draw: UiScope.(DrawNode) -> Unit
-
-    fun drawChildren(scope: UiScope) {
-        for (child in children) child.draw(scope, child)
+    fun draw(scheduler: Render2DScheduler, parent: Bounds) {
+        val clip = parent.intersect(bounds)
+        if (clip.width <= 0 || clip.height <= 0) return
+        paint?.let {
+            val canvas = scheduler.canvas()
+            val scissor = LuminRenderSystem.toFramebufferScissor(clip.x, clip.y, clip.width, clip.height)
+            canvas.setScissor(scissor.x, scissor.y, scissor.width, scissor.height)
+            it(canvas, bounds)
+        }
+        for (child in children) child.draw(scheduler, clip)
     }
+
+    fun hit(point: Offset, accept: (Events) -> Boolean): Node? {
+        if (point !in bounds) return null
+        for (i in children.indices.reversed()) children[i].hit(point, accept)?.let { return it }
+        return if (input?.let(accept) == true) this else null
+    }
+
+    fun contains(node: Node): Boolean = this === node || children.any { it.contains(node) }
 }
 
-private class DrawApplier(root: DrawNode) : AbstractApplier<DrawNode>(root) {
-    override fun insertTopDown(index: Int, instance: DrawNode) = current.children.add(index, instance)
-    override fun insertBottomUp(index: Int, instance: DrawNode) = Unit
+internal class Events(
+    val press: ((Offset, Int) -> Unit)? = null,
+    val drag: ((Offset, Offset) -> Unit)? = null,
+    val release: (() -> Unit)? = null,
+    val scroll: ((Float) -> Unit)? = null,
+    val key: ((KeyEvent) -> Boolean)? = null,
+    val text: ((String) -> Unit)? = null,
+    val focus: ((Boolean) -> Unit)? = null,
+    val preview: ((Int) -> Boolean)? = null,
+)
+
+@Composable
+internal fun Element(
+    bounds: Bounds,
+    events: Events? = null,
+    paint: (Render2DScheduler.Canvas.(Bounds) -> Unit)? = null,
+    content: @Composable () -> Unit = {},
+) {
+    ComposeNode<Node, DrawApplier>(::Node, {
+        set(bounds) { this.bounds = it }
+        set(events) { input = it }
+        set(paint) { this.paint = it }
+    }, content)
+}
+
+private class DrawApplier(root: Node) : AbstractApplier<Node>(root) {
+    override fun insertTopDown(index: Int, instance: Node) = current.children.add(index, instance)
+    override fun insertBottomUp(index: Int, instance: Node) = Unit
     override fun remove(index: Int, count: Int) = current.children.remove(index, count)
     override fun move(from: Int, to: Int, count: Int) = current.children.move(from, to, count)
     override fun onClear() = root.children.clear()
 }
 
-@Composable
-internal fun Draw(draw: UiScope.(DrawNode) -> Unit, content: @Composable () -> Unit = {}) {
-    ComposeNode<DrawNode, DrawApplier>(
-        factory = ::DrawNode,
-        update = { set(draw) { this.draw = it } },
-        content = content
-    )
-}
-
-/** 协程可从其他线程唤醒，但重组、帧回调和资源释放都由游戏的 UI 线程执行。 */
 private class FrameDispatcher : CoroutineDispatcher() {
     private val tasks = ConcurrentLinkedQueue<Runnable>()
     override fun dispatch(context: CoroutineContext, block: Runnable) {
@@ -56,58 +84,83 @@ private class FrameDispatcher : CoroutineDispatcher() {
     }
 }
 
-/**
- * 每个稳定的场景入口拥有一个 Composition。Lumin 继续观察游戏状态、复用几何并管理输入。
- * Compose 快照变化和 withFrameNanos 请求也会唤醒对应入口，无需每帧重建静态界面。
- */
-internal class ComposeHost(private val owner: LuminComposition) : LuminFrameTask, AutoCloseable {
-    private val root = DrawNode()
+/** 游戏设置仍由模块维护。把读取订阅绑定到调用者的 Compose 重组作用域。 */
+@Composable
+internal fun <T> observe(read: () -> T): T {
+    val scope = currentRecomposeScope
+    val observer = remember(scope) { StateObservation { scope.invalidate() } }
+    DisposableEffect(observer) { onDispose { observer.close() } }
+    return observer.observeReads(read)
+}
+
+internal class ComposeScene : AutoCloseable {
+    val root = Node()
     private val dispatcher = FrameDispatcher()
     private val clock = BroadcastFrameClock()
     private var failure: Throwable? = null
     private val scope = CoroutineScope(dispatcher + clock + CoroutineExceptionHandler { _, error -> failure = error })
     private val recomposer = Recomposer(scope.coroutineContext)
     private val composition = Composition(DrawApplier(root), recomposer)
-    private var content by mutableStateOf<@Composable () -> Unit>({}, neverEqualPolicy())
-    private var started = false
+    var viewport by mutableStateOf(Bounds(0f, 0f, 0f, 0f))
+    var focused: Node? = null
+        private set
+    private var capture: Node? = null
+    private var button = -1
+    var shortcuts: ((KeyEvent) -> Boolean)? = null
+    var typeAhead: ((String) -> Unit)? = null
 
     init {
         scope.launch(start = CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
-        owner.clock.register(this)
     }
 
-    private fun drain() {
+    fun setContent(content: @Composable () -> Unit) = composition.setContent(content)
+
+    fun frame(time: Long) {
+        StateNotifications.drain()
+        Snapshot.sendApplyNotifications()
+        dispatcher.drain()
+        if (clock.hasAwaiters) clock.sendFrame(time)
         dispatcher.drain()
         failure?.let { throw it }
+        root.bounds = viewport
+        focused?.let { if (!root.contains(it)) focus(null) }
+        capture?.let { if (!root.contains(it)) capture = null }
     }
 
-    override fun advance(nowNanos: Long): Boolean {
-        drain()
-        if (clock.hasAwaiters) owner.markDirty()
+    fun focus(node: Node?) {
+        if (focused === node) return
+        focused?.input?.focus?.invoke(false)
+        focused = node
+        node?.input?.focus?.invoke(true)
+    }
+
+    fun press(at: Offset, code: Int): Boolean {
+        if (focused?.input?.preview?.invoke(code) == true) return true
+        val node = root.hit(at) { it.press != null }
+        focus(node?.takeIf { it.input?.key != null || it.input?.text != null })
+        capture = node
+        button = code
+        node?.input?.press?.invoke(at, code)
+        return node != null
+    }
+
+    fun drag(at: Offset, delta: Offset, code: Int): Boolean {
+        if (code != button) return false
+        capture?.input?.drag?.invoke(at, delta) ?: return false
         return true
     }
 
-    fun render(scope: UiScope, block: @Composable ComposeScope.() -> Unit) {
-        // 每次缓存失效重新收集业务状态依赖。新作用域也使读取非快照状态的控件重新执行。
-        val receiver = ComposeScope(scope.metrics, scope.origin, scope.layer)
-        content = {
-            CompositionLocalProvider(LocalSceneScope provides receiver) { LocalSceneScope.current.block() }
-        }
-        if (!started) {
-            started = true
-            composition.setContent { content() }
-        }
-        Snapshot.sendApplyNotifications()
-        drain()
-        if (clock.hasAwaiters) {
-            clock.sendFrame(owner.clock.nowNanos)
-            drain()
-        }
-        root.drawChildren(scope)
+    fun release(code: Int): Boolean {
+        if (code != button) return false
+        val target = capture ?: return false
+        capture = null
+        target.input?.release?.invoke()
+        return true
     }
 
     override fun close() {
-        owner.clock.unregister(this)
+        focus(null)
+        capture = null
         composition.dispose()
         recomposer.cancel()
         scope.cancel()
@@ -115,21 +168,4 @@ internal class ComposeHost(private val owner: LuminComposition) : LuminFrameTask
     }
 }
 
-internal fun UiScope.compose(block: @Composable ComposeScope.() -> Unit) {
-    val owner = checkNotNull(LuminRuntime.currentComposition)
-    owner.retain(ComposeHost::class) { ComposeHost(owner) }.render(this, block)
-}
-
-fun UiRenderBatch.ComposeScene(
-    bounds: UiRect, baseLayer: Int = 0, key: Any, retainPosition: Boolean = false,
-    block: @Composable ComposeScope.() -> Unit,
-) {
-    LuminUIScene(bounds, baseLayer, key, retainPosition) { compose(block) }
-}
-
-fun UiScene.ComposeScene(
-    bounds: UiRect, layer: UiLayer = UiLayer.CONTENT, relative: LayerOffset = LayerOffset.Same, key: Any,
-    block: @Composable ComposeScope.() -> Unit,
-) {
-    LuminUIScene(bounds, layer, relative, key) { compose(block) }
-}
+internal val LocalScene = staticCompositionLocalOf<ComposeScene> { error("Missing scene") }

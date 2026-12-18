@@ -1,7 +1,6 @@
 package com.github.epsilon.gui.screen
 
 import com.github.epsilon.assets.i18n.EpsilonTranslations
-import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.lib.UiTree
 import com.github.epsilon.gui.screen.DialogCard.BODY_SCALE
 import com.github.epsilon.gui.screen.DialogCard.CARD_PADDING
@@ -61,9 +60,7 @@ object PlatformNoticeScreen : Screen(Component.empty()) {
 
     override fun isPauseScreen(): Boolean = false
 
-    override fun onClose() = DialogCard.close(this, beforeReturn = { parent ->
-        if (parent === DropdownScreen) DropdownScreen.resumeWithoutEntrance()
-    })
+    override fun onClose() = DialogCard.close(this)
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor) =
         DialogCard.extractRenderState(this, graphics, graphics.mouseX(), graphics.mouseY())

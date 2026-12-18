@@ -1,291 +1,59 @@
 package com.github.epsilon.gui.panel
 
-import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.shaders.BlurShader
-import com.github.epsilon.gui.lib.UiRect
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.gui.lib.compose.*
-import com.github.epsilon.gui.lib.scene.LayerOffset
-import com.github.epsilon.gui.lib.scene.UiLayer
-import com.github.epsilon.gui.lib.state.LuminAnimatable
-import com.github.epsilon.gui.lib.state.prepareLuminDataSources
-import com.github.epsilon.gui.panel.utils.IMEFocusHelper
-import com.github.epsilon.gui.panel.view.CategoryRailPanel
-import com.github.epsilon.gui.panel.view.ClientSettingPanel
-import com.github.epsilon.gui.panel.view.ModuleDetailPanel
-import com.github.epsilon.gui.panel.view.ModuleListPanel
-import com.github.epsilon.gui.theme.MD3Theme
-import com.github.epsilon.kernel.render.animation.Easing
+import com.github.epsilon.modules.Category
+import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
-import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.GuiPipeline
-import net.minecraft.network.chat.Component
+import java.awt.Color
 
-/**
- * 面板 UI 的主屏幕宿主。
- *
- * 它负责维护全局状态、调度各子面板的 extract 阶段、统一 flush renderer，
- * 并将输入事件路由到 rail、模块列表、详情面板、客户端设置面板和弹窗宿主。
- */
-object PanelScreen : ComposeScreen(Component.literal("PanelGui")) {
+object PanelScreen : ComposeScreen("PanelGui") {
+    private var tab by mutableIntStateOf(0)
+    fun openClientSettings() = apply { tab = Category.entries.size }
 
-    private val state = PanelState()
-    private val categoryRailPanel = CategoryRailPanel(state)
-    private val moduleListPanel = ModuleListPanel(state)
-    private val moduleDetailPanel = ModuleDetailPanel(state, popupHost)
-    private val clientSettingPanel = ClientSettingPanel(state, popupHost)
-
-    private var renderTarget: LuminRenderSystem.LuminRenderTarget? = null
-    private val entranceAnim = LuminAnimatable(0.0f, Easing.EASE_OUT_CUBIC, 360L)
-    private var entranceMode = ClientSetting.PanelEntranceAnimation.Focus
-    private var entranceStarted = false
-    private var entranceScale = 1.0f
-    private var entranceOffsetY = 0.0f
-
-    override fun init() {
-        super.init()
-        if (!entranceStarted) {
-            entranceStarted = true
-            entranceMode = ClientSetting.panelEntranceAnimation
-            entranceAnim.snapTo(if (entranceMode == ClientSetting.PanelEntranceAnimation.None) 1.0f else 0.0f)
-            entranceAnim.target = 1.0f
-            entranceAnim.reset()
-        }
-    }
-
-    /**
-     * 提取面板当前帧的渲染状态。
-     *
-     * 该方法会计算布局、推动动画、让各个子面板把 UI 编译进共享批次，
-     * 最后在统一的 render 提交阶段执行 flush。
-     */
-    override fun extractRenderState(guiGraphics: GuiGraphicsExtractor) {
-        val mouseX = guiGraphics.mouseX()
-        val mouseY = guiGraphics.mouseY()
-        val partialTick = guiGraphics.partialTicks()
-        val window = minecraft.window
-        var target = renderTarget
-        if (target == null) {
-            target = LuminRenderSystem.LuminRenderTarget.create("click-gui", window.width, window.height)
-            renderTarget = target
-        }
-        target.resize(window.width, window.height)
-        target.clear()
-
-        LuminRenderSystem.setActiveTarget(target)
-        prepareLuminDataSources()
-        scene.beginFrame()
-        try {
-            val entrance = entranceAnim.value
-            val remaining = 1.0f - entrance
-            entranceScale =
-                if (entranceMode == ClientSetting.PanelEntranceAnimation.Focus) 1.0f - remaining * 0.08f else 1.0f
-            entranceOffsetY = when (entranceMode) {
-                ClientSetting.PanelEntranceAnimation.Focus -> remaining * 14.0f
-                ClientSetting.PanelEntranceAnimation.Slide -> remaining * 32.0f
-                else -> 0.0f
-            }
-
-            state.ensureValidSelection()
-
-            val railWidth = categoryRailPanel.getAnimatedWidth()
-            val layout = PanelLayout.compute(
-                LuminRenderSystem.getScaledWidthInt(), LuminRenderSystem.getScaledHeightInt(), railWidth
+    @Composable
+    internal override fun Content(bounds: Bounds) {
+        var query by remember { mutableStateOf("") }
+        var selected by remember { mutableStateOf<Module?>(null) }
+        val area = ComposeLayout.box(bounds.inset(6f), 584f, 324f, Alignment.Center)
+        val bg = Surface.current
+        Element(bounds, Events(press = { at, _ -> if (at !in area && ClientSetting.closeOnOutside) onClose() }),
+            { fill(it, Color(0, 0, 0, 105), 0f) })
+        Element(area, paint = { fill(it, bg, 10f) }) {
+            val (rail, main) = area.inset(7f).divide(1f, 5f, gap = 6f)
+            val labels = Category.entries.map { it.getName() } + listOf(
+                Tr.Gui.CLIENT_SETTINGS.getTranslatedName(), Tr.Gui.TAB_FRIEND.getTranslatedName(), Tr.Gui.TAB_CONFIG.getTranslatedName()
             )
-            popupHost.setOverlayBounds(layout.panel)
-
-            drawChrome(layout)
-            val epsilonMouseX = panelMouseX(mouseX.toDouble()).toInt()
-            val epsilonMouseY = panelMouseY(mouseY.toDouble()).toInt()
-            val popupActive = popupHost.activePopup != null
-            val panelMouseX = if (popupActive) Int.MIN_VALUE else epsilonMouseX
-            val panelMouseY = if (popupActive) Int.MIN_VALUE else epsilonMouseY
-            categoryRailPanel.render(
-                guiGraphics, scene.batch(UiLayer.CONTENT, -20), layout.rail, panelMouseX, panelMouseY, partialTick
-            )
-            if (state.isClientSettingMode()) {
-                val clientSettingsBounds = UiRect(
-                    layout.modules.x, layout.modules.y,
-                    layout.detail.right() - layout.modules.x,
-                    layout.modules.height
-                )
-                clientSettingPanel.render(
-                    guiGraphics, scene.batch(UiLayer.CONTENT, 10), clientSettingsBounds,
-                    panelMouseX, panelMouseY, partialTick
-                )
-            } else {
-                moduleListPanel.render(
-                    guiGraphics, scene.batch(UiLayer.CONTENT, 0), layout.modules, panelMouseX, panelMouseY, partialTick
-                )
-                moduleDetailPanel.render(
-                    guiGraphics, scene.batch(UiLayer.CONTENT, 20), layout.detail, panelMouseX, panelMouseY, partialTick
-                )
-            }
-
-            scene.flush()
-            flushQueuedContentBuffers()
-            scene.clear()
-            renderPopup(guiGraphics, epsilonMouseX, epsilonMouseY, partialTick)
-
-            if (entranceMode == ClientSetting.PanelEntranceAnimation.Focus && entrance < 1.0f) {
-                val blurPad = MD3Theme.PANEL_SHADOW_BLUR
-                BlurShader.render(
-                    target, layout.panel.x - blurPad, layout.panel.y - blurPad,
-                    layout.panel.width + blurPad * 2.0f, layout.panel.height + blurPad * 2.0f,
-                    0.0f, remaining * 12.0f, preserveAlpha = true
-                )
-            }
-            LuminRenderSystem.setActiveTarget(null)
-
-            val overlay = preeditOverlay
-            if (overlay != null) {
-                val centerX = LuminRenderSystem.getScaledWidth() * 0.5f
-                val centerY = LuminRenderSystem.getScaledHeight() * 0.5f
-                overlay.updateInputPosition(
-                    (((IMEFocusHelper.activeCursorX - centerX) * entranceScale + centerX) *
-                            window.guiScaledWidth / LuminRenderSystem.getScaledWidth()).toInt(),
-                    (((IMEFocusHelper.activeCursorY - centerY) * entranceScale + centerY + entranceOffsetY) *
-                            window.guiScaledHeight / LuminRenderSystem.getScaledHeight()).toInt()
-                )
-                guiGraphics.setPreeditOverlay(overlay)
-            }
-            val pose = guiGraphics.pose()
-            pose.pushMatrix()
-            try {
-                pose.translate(
-                    window.guiScaledWidth * (1.0f - entranceScale) * 0.5f,
-                    window.guiScaledHeight * (1.0f - entranceScale) * 0.5f +
-                            entranceOffsetY * window.guiScaledHeight / LuminRenderSystem.getScaledHeight()
-                )
-                pose.scale(entranceScale, entranceScale)
-                guiGraphics.blit(
-                    GuiPipeline.TEXTURED, target.getIdentifier(), 0, 0, 0.0f, window.height.toFloat(),
-                    window.guiScaledWidth, window.guiScaledHeight, window.width, -window.height,
-                    window.width, window.height, ((entrance * 255).toInt() shl 24) or 0xFFFFFF
-                )
-                popupHost.extractOverlay(guiGraphics, epsilonMouseX, epsilonMouseY, partialTick)
-            } finally {
-                pose.popMatrix()
-            }
-            scene.endFrame()
-        } finally {
-            scene.abortFrame()
-            LuminRenderSystem.setActiveTarget(null)
-        }
-    }
-
-    private fun drawChrome(layout: PanelLayout.Layout) {
-        scene.ComposeScene(layout.panel, UiLayer.CHROME, LayerOffset(-20), key = "panel-chrome") {
-            ScreenEvents {
-                mapX = ::panelMouseX
-                mapY = ::panelMouseY
-                scale = { entranceScale }
-                previewPress = { mouse ->
-                    val outside = !layout.panel.contains(mouse.x(), mouse.y())
-                    if (outside) {
-                        scene.input.clearFocus()
-                        if (ClientSetting.closeOnOutside) minecraft.gui.setScreen(null)
-                    }
-                    outside
+            Column(rail) {
+                labels.forEachIndexed { index, title ->
+                    item(index, 27f) { Button(it, title, index == tab) { tab = index; query = ""; selected = null } }
                 }
             }
-            Shadow(
-                0.0f, 0.0f, width, height,
-                MD3Theme.PANEL_RADIUS.toFloat(), MD3Theme.PANEL_SHADOW_BLUR,
-                MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.PANEL_SHADOW_ALPHA)
-            )
-            RoundRect(
-                0.0f, 0.0f, width, height,
-                MD3Theme.PANEL_RADIUS.toFloat(), MD3Theme.SURFACE
-            )
-        }
-
-        // 外层 panel 尺寸不随侧栏动画变化，各栏背景必须按自身边界独立失效。
-        drawSectionBackground(layout.rail, "panel-rail-background")
-        if (state.isClientSettingMode()) {
-            val bounds = UiRect(
-                layout.modules.x, layout.modules.y,
-                layout.detail.right() - layout.modules.x, layout.modules.height
-            )
-            drawSectionBackground(bounds, "panel-client-settings-background")
-        } else {
-            drawSectionBackground(layout.modules, "panel-modules-background")
-            drawSectionBackground(layout.detail, "panel-detail-background")
-        }
-    }
-
-    private fun drawSectionBackground(bounds: UiRect, key: String) {
-        scene.ComposeScene(bounds, UiLayer.CHROME, LayerOffset(-20), key = key) {
-            RoundRect(
-                0.0f, 0.0f, width, height,
-                MD3Theme.SECTION_RADIUS.toFloat(), MD3Theme.SURFACE_DIM
-            )
+            key(tab) {
+                when (tab - Category.entries.size) {
+                    0 -> Column(main) { moduleSettings(ClientSetting) }
+                    1 -> Column(main) { friends() }
+                    2 -> Column(main) { configs() }
+                    else -> {
+                        val (list, detail) = main.divide(2f, 3f, gap = 6f)
+                        val data = filtered(Category.entries[tab], query)
+                        val current = selected?.takeIf { it in data } ?: data.firstOrNull()
+                        Column(list) {
+                            item("search") { Field(it, query, Tr.Gui.SEARCH.getTranslatedName()) { query = it } }
+                            item("sort") { Button(it, Tr.Gui.MODULES.getTranslatedName()) { ClientSetting.cycleModuleSort() } }
+                            modules(data, current) { selected = it }
+                        }
+                        if (current != null) key(current) {
+                            Column(detail) {
+                                item("title") { Button(it, current.translatedName, observe { current.isEnabled }) { current.toggle() } }
+                                moduleSettings(current)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
-
-    private fun flushQueuedContentBuffers() {
-        if (state.isClientSettingMode()) {
-            clientSettingPanel.flushContent()
-        } else {
-            moduleListPanel.flushContent()
-            moduleDetailPanel.flushContent()
-        }
-    }
-
-    private fun renderPopup(guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        if (popupHost.activePopup == null) {
-            return
-        }
-        popupHost.render(guiGraphics, scene.batch(UiLayer.POPUP), mouseX, mouseY, partialTick)
-        scene.flush()
-        popupHost.flush()
-        scene.clear()
-    }
-
-    fun openClientSettings(): PanelScreen {
-        state.setClientSettingMode(true)
-        state.setClientSettingTab(PanelState.ClientSettingTab.GENERAL)
-
-        return this
-    }
-
-    private fun panelMouseX(mouseX: Double): Double {
-        val center = LuminRenderSystem.getScaledWidth() * 0.5
-        return (LuminRenderSystem.toEpsilonMouseX(mouseX) - center) / entranceScale + center
-    }
-
-    private fun panelMouseY(mouseY: Double): Double {
-        val center = LuminRenderSystem.getScaledHeight() * 0.5
-        return (LuminRenderSystem.toEpsilonMouseY(mouseY) - center - entranceOffsetY) / entranceScale + center
-    }
-
-    override fun onClose() {
-        IMEFocusHelper.forceDeactivate()
-        super.onClose()
-    }
-
-    override fun removed() {
-        super.removed()
-        entranceStarted = false
-        entranceAnim.close()
-        entranceScale = 1.0f
-        entranceOffsetY = 0.0f
-        scene.resetComposition()
-        popupHost.close()
-        moduleListPanel.resetTransientState()
-        state.setSearchQuery("")
-        moduleDetailPanel.resetTransientState()
-        clientSettingPanel.resetTransientState()
-        state.setListeningKeyBindModule(null)
-        IMEFocusHelper.forceDeactivate()
-    }
-
-    /**
-     * 返回当前面板使用的离屏渲染目标。
-     *
-     * @return 当前渲染目标；首次渲染前可能为 {@code null}
-     */
-    fun getRenderTarget(): LuminRenderSystem.LuminRenderTarget? {
-        return renderTarget
-    }
-
 }

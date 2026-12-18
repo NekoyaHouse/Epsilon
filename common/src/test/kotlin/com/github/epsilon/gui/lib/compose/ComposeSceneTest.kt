@@ -1,96 +1,64 @@
 package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.*
-import com.github.epsilon.graphics.text.ttf.TtfFontLoader
-import com.github.epsilon.gui.lib.*
-import com.github.epsilon.gui.lib.scene.LayerOffset
-import com.github.epsilon.gui.lib.state.LuminSceneRoot
-import java.awt.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
 import kotlin.test.*
 
 class ComposeSceneTest {
-    private val metrics = object : UiTextMetrics {
-        override fun textHeight(fontSize: Float) = fontSize
-        override fun textHeight(fontSize: Float, fontLoader: TtfFontLoader) = fontSize
-        override fun textWidth(text: String, fontSize: Float) = text.length * fontSize
-        override fun textWidth(text: String, fontSize: Float, fontLoader: TtfFontLoader) = text.length * fontSize
-    }
-
-    private fun LuminSceneRoot.frame(content: @Composable ComposeScope.() -> Unit): List<UiTree.UiNode> {
-        beginFrame()
-        val bounds = UiRect(10f, 12f, 180f, 80f)
-        val entry = nextEntry(bounds, "screen")
-        entry.bind(UiScope(entry.treeScope, metrics, LayerOffset.Same, bounds), { compose(content) })
-        val nodes = entry.resolve()
-        endFrame()
-        return nodes
-    }
-
     @Test
-    fun keyedRowsMoveWithTheirInputAndDisposeWhenRemoved() {
-        val disposed = mutableListOf<Int>()
+    fun captureSurvivesReorderingAndStopsOnRemoval() {
         var rows by mutableStateOf(listOf(1, 2, 3))
-        var renders = 0
-        val content: @Composable ComposeScope.() -> Unit = {
-            renders++
-            rows.forEachIndexed { index, id ->
-                key(id) {
-                    DisposableEffect(Unit) { onDispose { disposed.add(id) } }
-                    Positioned(index * 20f, 5f, 20f, 10f) {
-                        Interaction("row") {}
-                        Rect(0f, 0f, width, height, Color(id))
+        val hits = mutableListOf<Int>()
+        val disposed = mutableListOf<Int>()
+        ComposeScene().use { scene ->
+            scene.viewport = Bounds(0f, 0f, 200f, 180f)
+            scene.setContent {
+                Column(scene.viewport) {
+                    for (id in rows) item(id) {
+                        DisposableEffect(Unit) { onDispose { disposed.add(id) } }
+                        Element(it, Events(press = { _, _ -> hits.add(id) }, drag = { _, _ -> hits.add(id) }))
                     }
                 }
             }
-        }
-        LuminSceneRoot().use { root ->
-            val first = root.frame(content).filterIsInstance<UiTree.InteractionNode>()
-            assertEquals(3, first.size)
-            assertEquals(10f, first.first().bounds.x)
-            root.frame(content)
-            assertEquals(1, renders)
+            scene.frame(1)
+            assertTrue(scene.press(Offset(12f, 8f), 0))
             rows = listOf(3, 1)
-            val moved = root.frame(content).filterIsInstance<UiTree.InteractionNode>()
-            assertEquals(2, moved.size)
-            assertSame(first[2].subscription, moved[0].subscription)
-            assertSame(first[0].subscription, moved[1].subscription)
+            scene.frame(2)
+            assertTrue(scene.drag(Offset.Zero, Offset.Zero, 0))
+            assertEquals(listOf(1, 1), hits)
             assertEquals(listOf(2), disposed)
-            assertTrue(first[1].subscription.closed)
-            root.beginFrame()
-            root.endFrame()
-            assertEquals(0, root.clock.taskCount)
-            assertEquals(listOf(1, 2, 3), disposed.sorted())
-            assertNotSame(first[2].subscription, root.frame(content).filterIsInstance<UiTree.InteractionNode>()[0].subscription)
+            rows = listOf(3)
+            scene.frame(3)
+            assertFalse(scene.release(0))
+            assertTrue(scene.press(Offset(12f, 8f), 0))
+            assertEquals(3, hits.last())
         }
+        assertEquals(listOf(1, 2, 3), disposed.sorted())
     }
 
     @Test
-    fun layoutCentersAndKeepsScrollableRowsOutsideTheViewport() {
-        val parent = UiRect(12f, 5f, 240f, 100f)
-        val card = ComposeLayout.box(parent, 200f, 80f, androidx.compose.ui.Alignment.Center)
-        assertEquals(UiRect(32f, 15f, 200f, 80f), card)
+    fun scrollContentCanExceedViewport() {
+        val card = ComposeLayout.box(Bounds(12f, 5f, 240f, 100f), 200f, 80f, Alignment.Center)
+        assertEquals(Bounds(32f, 15f, 200f, 80f), card)
         val columns = ComposeLayout.row(card, listOf(50f, 142f), 8f)
         assertEquals(card.right(), columns.last().right())
-        val rows = ComposeLayout.column(columns.last(), listOf(52f, 60f, 18f), 3f)
-        assertEquals(133f, rows.last().y)
+        assertEquals(133f, ComposeLayout.column(columns.last(), listOf(52f, 60f, 18f), 3f).last().y)
     }
 
     @Test
-    fun gameStateAndFrameEffectsRefreshCachedContent() {
-        val value = com.github.epsilon.kernel.state.mutableStateOf(5)
-        var frames = 0
+    fun gameStateInvalidatesItsReader() {
+        val game = com.github.epsilon.kernel.state.mutableStateOf(5)
         var observed = 0
-        val content: @Composable ComposeScope.() -> Unit = {
-            val current = value.value
-            SideEffect { observed = current }
-            LaunchedEffect(Unit) { repeat(2) { withFrameNanos { frames++ } } }
-        }
-        LuminSceneRoot().use { root ->
-            repeat(4) { root.frame(content) }
-            assertEquals(2, frames)
+        ComposeScene().use { scene ->
+            scene.setContent {
+                val current = observe { game.value }
+                SideEffect { observed = current }
+            }
+            scene.frame(1)
             assertEquals(5, observed)
-            value.value = 8
-            root.frame(content)
+            game.value = 8
+            scene.frame(2)
             assertEquals(8, observed)
         }
     }

@@ -144,9 +144,7 @@ fun UiScope.Interaction(
     val view = checkNotNull(composition.view) { "Interaction 需要 LuminView 宿主" }
     if (!enabled) return
     val router = view.input
-    val subscription = composition.remember(InputKey(key, view)) {
-        UiInputSubscription(router, (key as? ComposeInputKey)?.focusKey ?: key, view)
-    }
+    val subscription = composition.remember(InputKey(key, view)) { UiInputSubscription(router, key, view) }
     val handlers = UiInteraction().apply(block)
     tree.appendNodes(
         listOf(
@@ -156,7 +154,5 @@ fun UiScope.Interaction(
         )
     )
 }
-
-internal class ComposeInputKey(val focusKey: Any)
 
 private data class InputKey(val key: Any, val owner: LuminView)
