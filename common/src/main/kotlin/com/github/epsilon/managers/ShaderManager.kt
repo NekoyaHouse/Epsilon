@@ -182,7 +182,7 @@ object ShaderManager {
     }
 
     fun renderHandOutline(frame: FeatureRenderDispatcher.PreparedFrame) {
-        if (!capturedHands || handTarget == null || handTarget!!.colorTextureView == null) {
+        if (!capturedHands || !frame.hasAnyOutline() || handTarget == null || handTarget!!.colorTextureView == null) {
             return
         }
         renderOutlinePass("epsilon_hand_outline", handTarget!!, frame)

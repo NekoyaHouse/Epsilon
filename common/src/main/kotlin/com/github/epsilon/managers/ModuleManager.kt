@@ -84,6 +84,7 @@ object ModuleManager : AlwaysListening {
         addModule(ChestAura)
         addModule(Disabler)
         addModule(ElytraSwap)
+        addModule(FakePlayer)
         addModule(GhostHand)
         addModule(InvManager)
         addModule(JumpCooldown)

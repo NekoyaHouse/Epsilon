@@ -1,9 +1,14 @@
 package com.github.epsilon.neoforge.mixins.iris;
 
 import com.github.epsilon.graphics.shaders.HandOpacityShader;
+import com.github.epsilon.managers.ShaderManager;
+import com.github.epsilon.modules.impl.render.Shaders;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -32,6 +37,26 @@ public abstract class MixinIrisHandRenderer {
         if (HandOpacityShader.INSTANCE.isRenderingFallbackHand()) {
             cir.setReturnValue(!this.renderingSolid);
         }
+    }
+
+    @WrapOperation(
+            method = {"renderSolid", "renderTranslucent"},
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;close()V",
+                    ordinal = 0
+            )
+    )
+    private void epsilon$renderHandOutlineBeforeFrameClose(FeatureRenderDispatcher.PreparedFrame frame, Operation<Void> original) {
+        Shaders shaders = Shaders.INSTANCE;
+        if (shaders.isEnabled() && shaders.getHands()) {
+            try {
+                ShaderManager.INSTANCE.renderHandOutline(frame);
+            } finally {
+                ShaderManager.INSTANCE.endHandOutlineCapture();
+            }
+        }
+        original.call(frame);
     }
 
 }
