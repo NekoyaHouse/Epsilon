@@ -52,7 +52,7 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
             LuminRenderSystem.setActiveTarget(previous)
         }
         graphics.blit(buffer.getIdentifier(), 0, 0, window.guiScaledWidth, window.guiScaledHeight, 0f, 1f, 1f, 0f)
-        val focus = host.focused?.bounds
+        val focus = host.focused?.let { it.entrance.map(it.bounds) }
         if (focus != null) {
             val x = LuminRenderSystem.toMinecraftGuiX(focus.x.toDouble()).toInt()
             val y = LuminRenderSystem.toMinecraftGuiY(focus.bottom().toDouble()).toInt()

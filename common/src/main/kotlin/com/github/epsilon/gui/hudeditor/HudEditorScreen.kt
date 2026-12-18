@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.gui.dropdown.*
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.lib.scene.UiLayer
@@ -77,11 +78,14 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
         val panel = remember { DropdownPanel("hud") }
         val reaction = remember { CompanionState() }
         val rows = Rows(spacing = 0f, itemHeight = DropdownTheme.MODULE_HEIGHT)
-        if (panel.isOpened) rows.dropdownModules(panel, elements, reaction)
+        val progress = expansion(panel.isOpened, DropdownTheme.ANIM_OPEN)
+        val intro = motion(1f, 120L, easing = Easing.EASE_OUT_SINE)
+        if (progress > 0f) rows.dropdownModules(panel, elements, reaction)
         val workspace = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))
         val limit = minOf(bounds.height * 0.72f, 350f)
-        val slot = ComposeLayout.box(workspace, DropdownTheme.PANEL_WIDTH, rows.dropdownHeight(panel, limit), Alignment.TopStart)
-        val area = panel.position?.let { slot.at(it, workspace) } ?: slot
+        val slot = ComposeLayout.box(workspace, DropdownTheme.PANEL_WIDTH, rows.dropdownHeight(panel, limit, progress), Alignment.TopStart)
+        val placed = panel.position?.let { slot.at(it, workspace) } ?: slot
+        val area = placed.copy(y = placed.y - (1f - intro) * 10f, height = placed.height * intro)
         DisposableEffect(scene) {
             scene.shortcuts = ::handleEditorKey
             onDispose { scene.shortcuts = null }
@@ -135,7 +139,7 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                 }
             }
         }
-        DropdownCard(area, panel, rows, "", panel.headerEvents(area, workspace, reaction))
+        DropdownCard(area, panel, rows, "", panel.headerEvents(area, workspace, reaction), progress)
     }
 
     override fun removed() {

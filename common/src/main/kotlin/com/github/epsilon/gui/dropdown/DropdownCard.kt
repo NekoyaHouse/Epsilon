@@ -18,30 +18,21 @@ private val DropdownPanel.padding get() = when {
 
 private val DropdownPanel.topPadding get() = if (isModuleList) 0f else padding
 
-internal fun Rows.dropdownHeight(panel: DropdownPanel, limit: Float): Float {
+internal fun Rows.dropdownHeight(panel: DropdownPanel, limit: Float, progress: Float): Float {
     val header = DropdownTheme.PANEL_HEADER_HEIGHT * scale
-    if (!panel.isOpened || entries.isEmpty()) return header
+    if (progress <= 0f || entries.isEmpty()) return header
     val frame = header + (panel.topPadding + DropdownTheme.PANEL_BOTTOM_PADDING) * scale
-    val height = frame + height()
-    if (height <= limit) return height
-    // 初次展开时让视口停在完整行的末尾，滚动后仍可查看全部内容。
-    var used = frame
-    for ((index, entry) in entries.withIndex()) {
-        val next = used + entry.height + if (index == 0) 0f else spacing
-        if (next > limit) break
-        used = next
-    }
-    return if (used == frame) limit else used
+    val full = minOf(frame + height(), limit).coerceAtLeast(header)
+    return header + (full - header) * progress
 }
 
 @Composable
-internal fun DropdownCard(area: Bounds, panel: DropdownPanel, rows: Rows, query: String, events: Events) {
+internal fun DropdownCard(area: Bounds, panel: DropdownPanel, rows: Rows, query: String, events: Events, openProgress: Float) {
     val scale = rows.scale
     val header = ComposeLayout.box(area, area.width, DropdownTheme.PANEL_HEADER_HEIGHT * scale, Alignment.TopStart)
     val title = panel.title
     val icon = if (panel.isModuleList) panel.icon else null
-    val open = panel.isOpened
-    val arrow = motion(if (open) 1f else 0f, DropdownTheme.ANIM_OPEN)
+    val arrow = openProgress
     val radius = DropdownTheme.PANEL_RADIUS * scale
     val blur = DropdownTheme.PANEL_SHADOW_BLUR * scale
     Element(area.inset(-blur), paint = {
@@ -62,14 +53,15 @@ internal fun DropdownCard(area: Bounds, panel: DropdownPanel, rows: Rows, query:
             }
             addChevronTriangle(toggle.x + toggle.width / 2, it.y + it.height / 2, 3f * scale, arrow, MD3Theme.TEXT_MUTED)
         })
-        if (open && area.height > header.height) {
+        if (openProgress > 0f && area.height > header.height) {
             val padding = panel.padding * scale
             val slot = ComposeLayout.box(area, area.width, area.height - header.height, Alignment.BottomStart)
             val content = ComposeLayout.box(slot.padSides(padding), slot.width,
                 slot.height - panel.topPadding * scale, Alignment.BottomStart)
             val body = ComposeLayout.box(content, content.width,
                 content.height - DropdownTheme.PANEL_BOTTOM_PADDING * scale, Alignment.TopStart)
-            PlaceRows(body, rows, scrollbarSpace = 0f, scrollKey = if (panel.category != null) query else null)
+            PlaceRows(body, rows, scrollbarSpace = 0f, scrollKey = if (panel.category != null) query else null,
+                scrollDuration = 160L, scrollStep = DropdownTheme.SCROLL_SPEED)
         }
     }
 }
@@ -78,7 +70,6 @@ internal fun DropdownCard(area: Bounds, panel: DropdownPanel, rows: Rows, query:
 @NonRestartableComposable
 internal fun Rows.shortcuts(panels: List<DropdownPanel>, reaction: CompanionState) {
     val targets = panels.drop(1)
-    val scene = LocalScene.current
     (targets + listOf(null)).chunked(4).forEachIndexed { index, group ->
         item("shortcuts-$index", 37f) { area ->
             val unit = minOf(scale, area.width / 141f)
@@ -87,7 +78,7 @@ internal fun Rows.shortcuts(panels: List<DropdownPanel>, reaction: CompanionStat
                 val slot = slots[i]
                 val tile = ComposeLayout.box(slot, slot.width, slot.width, Alignment.TopCenter)
                 val active = target?.isVisible == true
-                val hovered = scene.pointer in tile
+                val hovered = pointerPosition() in tile
                 val label = target?.title ?: Tr.Gui.DROPDOWN_COLLAPSE_ALL.getTranslatedName()
                 val bg = if (active) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH
                 Element(tile, Events(press = { _, _ ->
@@ -118,7 +109,12 @@ internal fun Rows.dropdownModules(panel: DropdownPanel, modules: List<Module>, r
                 reaction.show(if (panel.toggleModule(module)) "00" else "04")
             }
         }
-        if (module in expanded) dropdownSettings(module)
+        val progress = expansion(module in expanded, DropdownTheme.ANIM_EXPAND)
+        if (progress > 0f) {
+            val children = Rows(scale, spacing, DropdownTheme.SETTING_HEIGHT)
+            children.dropdownSettings(module)
+            reveal(children, progress)
+        }
     }
 }
 
@@ -128,18 +124,21 @@ private fun ModuleRow(area: Bounds, module: Module, scale: Float, reaction: Comp
     val favorite = observe { module.isFavorite }
     val hidden = observe { module.isHidden }
     val name = observe { module.translatedName }
-    val pointer = LocalScene.current.pointer
+    val pointer = pointerPosition()
     val hover = pointer in area
     val highlight = motion(if (hover) 1f else 0f, DropdownTheme.ANIM_HOVER)
     val target = if (enabled) 1f else 0f
     val active = motion(target, DropdownTheme.ANIM_TOGGLE, start = target)
     val reveal = motion(if (hover || favorite) 1f else 0f, DropdownTheme.ANIM_HOVER, start = if (favorite) 1f else 0f)
     val content = area.padSides((DropdownTheme.MODULE_PADDING_X - 2f) * scale)
+    val favoriteTarget = if (favorite) 1f else 0f
+    val favoriteProgress = motion(favoriteTarget, DropdownTheme.ANIM_HOVER, start = favoriteTarget)
     val star = 11f * scale * reveal
     val eye = if (hover || !hidden) 16f * scale else 0f
     val bind = minOf(DropdownTheme.KEYBIND_WIDTH * scale, content.width * 0.32f)
     val title = (content.width - star - eye - bind).coerceAtLeast(0f)
     val parts = ComposeLayout.row(content, listOf(star, title, eye, bind), 0f)
+    val starHover = motion(if (star > 0f && pointer in parts[0]) 1f else 0f, DropdownTheme.ANIM_HOVER)
     Element(area, moduleRowEvents(expand) {
         module.toggle()
         reaction.show(if (module.isEnabled) "07" else "08")
@@ -151,7 +150,8 @@ private fun ModuleRow(area: Bounds, module: Module, scale: Float, reaction: Comp
         dropdownText(parts[1], name, DropdownTheme.MODULE_TEXT_SCALE * scale, ink)
     }) {
         if (star > 0f) Element(parts[0], Events(acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT }, press = { _, _ -> module.isFavorite = !favorite }), {
-            val color = if (favorite) MD3Theme.TERTIARY else MD3Theme.TEXT_MUTED
+            val base = MD3Theme.lerp(MD3Theme.TEXT_MUTED, MD3Theme.TERTIARY, favoriteProgress)
+            val color = MD3Theme.lerp(base, MD3Theme.TEXT_PRIMARY, 0.3f * starHover)
             caption(it, IconChars.STAR, 7.5f * scale, MD3Theme.withAlpha(color, (255 * reveal).toInt()), icon = true)
         })
         if (eye > 0f) Element(parts[2], Events(acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT }, press = { _, _ ->

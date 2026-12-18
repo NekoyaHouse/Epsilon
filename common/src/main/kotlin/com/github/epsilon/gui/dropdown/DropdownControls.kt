@@ -54,7 +54,7 @@ internal fun DropdownButton(
     area: Bounds, title: String, scale: Float, active: Boolean = false, align: Alignment = Alignment.Center,
     size: Float = 6.5f, click: (Int) -> Unit,
 ) {
-    val hover = motion(if (LocalScene.current.pointer in area) 1f else 0f, DropdownTheme.ANIM_HOVER)
+    val hover = motion(if (pointerPosition() in area) 1f else 0f, DropdownTheme.ANIM_HOVER)
     Element(area, Events(press = { _, button -> click(button) }), {
         val bg = if (active) DropdownTheme.moduleEnabled(hover)
             else MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER_HIGH, MD3Theme.TEXT_PRIMARY, hover * 0.08f)
@@ -69,13 +69,13 @@ internal fun DropdownBinding(
     area: Bounds, code: Int, scale: Float, active: Float = 0f, hold: Boolean = false,
     toggleMode: (() -> Unit)? = null, update: (Int) -> Unit,
 ) {
-    val hovered = LocalScene.current.pointer in area
+    val hover = motion(if (pointerPosition() in area) 1f else 0f, DropdownTheme.ANIM_HOVER)
     Binding(area, code, toggleMode = toggleMode, paint = { box, text, listening ->
         val radius = DropdownTheme.KEYBIND_RADIUS * scale
         val base = MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER, MD3Theme.SURFACE_CONTAINER_HIGHEST, active)
         val surface = if (listening) DropdownTheme.keybindSurface(true)
-            else if (hovered) MD3Theme.lerp(base, MD3Theme.TEXT_PRIMARY, 0.1f) else base
-        val outline = if (listening) MD3Theme.PRIMARY else MD3Theme.withAlpha(MD3Theme.OUTLINE, if (hovered) 130 else 38)
+            else MD3Theme.lerp(base, MD3Theme.TEXT_PRIMARY, 0.1f * hover)
+        val outline = if (listening) MD3Theme.PRIMARY else MD3Theme.withAlpha(MD3Theme.OUTLINE, 38 + (92 * hover).toInt())
         fill(box, surface, radius)
         addOutline(box.x, box.y, box.width, box.height, radius, 0.65f * scale, outline)
         val key = if (!listening && KeybindUtils.isMouseButton(code)) "M${KeybindUtils.decodeMouseButton(code) + 1}"

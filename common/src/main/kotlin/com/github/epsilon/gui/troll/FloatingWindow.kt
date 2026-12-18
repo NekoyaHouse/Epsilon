@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.modules.impl.GuiSetting
@@ -74,7 +75,9 @@ internal fun TrollWindow(
     val outline = observe { GuiSetting.windowOutline }
     var start by remember { mutableStateOf<Pair<Offset, Bounds>?>(null) }
     var dragOrigin by remember { mutableStateOf<Offset?>(null) }
-    Element(area, Events(press = { _, _ -> raise() }, scroll = {}), {
+    val progress = motion(1f, 300L, easing = Easing.EASE_OUT_QUART)
+    val visible = area.copy(height = bar.height + (area.height - bar.height) * progress)
+    Element(visible, Events(press = { _, _ -> raise() }, scroll = {}), {
         addRect(it.x, it.y, it.width, it.height, bg)
     }) {
         Element(bar, Events(press = { point, button ->

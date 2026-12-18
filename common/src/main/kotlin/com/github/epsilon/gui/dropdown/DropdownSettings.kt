@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingGroup
@@ -92,15 +93,27 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     val target = if (checked) 1f else 0f
                     val progress = motion(target, DropdownTheme.ANIM_TOGGLE, start = target)
                     val track = ComposeLayout.box(area.padSides(inset), 22f * scale, 12f * scale, Alignment.CenterEnd)
+                    val bounce = motion(target, 450L, start = target, easing = Easing.EASE_OUT_ELASTIC)
+                    val hover = motion(if (pointerPosition() in track.inset(-2f * scale)) 1f else 0f, DropdownTheme.ANIM_HOVER)
                     val label = ComposeLayout.box(area.padSides(inset), area.width - inset * 2 - track.width - 3f * scale,
                         area.height, Alignment.CenterStart)
                     Element(area, Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() else value.value = !checked }), {
                         fill(track, MD3Theme.switchTrack(progress), track.height / 2)
+                        val outline = MD3Theme.switchTrackOutlineWidth(progress) * scale
+                        if (outline > 0.01f) {
+                            addOutline(track.x, track.y, track.width, track.height, track.height / 2, outline,
+                                MD3Theme.switchTrackOutline(progress, hover))
+                        }
                         val size = (6f + 3f * progress) * scale
-                        val inside = track.inset(1.5f * scale)
-                        val start = ComposeLayout.box(inside, size, size, Alignment.CenterStart)
-                        val end = ComposeLayout.box(inside, size, size, Alignment.CenterEnd)
-                        fill(start.copy(x = start.x + (end.x - start.x) * progress), MD3Theme.switchKnob(progress), size / 2)
+                        val width = size + 3.5f * scale * 4f * progress * (1f - progress)
+                        val inside = track.padSides((3.5f - 1.5f * progress) * scale)
+                        val start = ComposeLayout.box(inside, width, size, Alignment.CenterStart)
+                        val knob = start.copy(x = start.x + (inside.width - start.width) * bounce)
+                        if (hover > 0.02f) {
+                            val halo = ComposeLayout.box(knob.inset(-8f * scale), 16f * scale, 16f * scale, Alignment.Center)
+                            fill(halo, MD3Theme.stateLayer(MD3Theme.TEXT_PRIMARY, hover, 18), halo.height / 2)
+                        }
+                        fill(knob, MD3Theme.switchKnob(progress), size / 2)
                     }) {
                         Element(label, paint = { dropdownText(it, name, font, DropdownTheme.settingLabel()) })
                     }
@@ -109,6 +122,7 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
             value is EnumSetting<*> -> {
                 var expanded by remember { mutableStateOf(false) }
                 val current = observe { value.translatedValue }
+                val progress = expansion(expanded, DropdownTheme.ANIM_EXPAND, Easing.DECELERATE)
                 item(value, 30f) { area ->
                     val lines = ComposeLayout.column(area.padSides(inset), listOf(12f * scale, 16f * scale), 2f * scale)
                     Element(area, Events(press = { _, code -> if (code == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() else expanded = !expanded }), {
@@ -120,17 +134,21 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                         val text = ComposeLayout.box(box.padSides(5f * scale), box.width - 18f * scale, box.height, Alignment.CenterStart)
                         dropdownText(text, current, font, MD3Theme.TEXT_SECONDARY)
                         addChevronTriangle(lines[1].right() - 7f * scale, lines[1].y + lines[1].height / 2,
-                            2.5f * scale, if (expanded) 1f else 0f, MD3Theme.TEXT_MUTED)
+                            2.5f * scale, progress, MD3Theme.TEXT_MUTED)
                     })
                 }
-                if (expanded) for (mode in value.modes.filter { value.isModeSupportedUnchecked(it) }) {
-                    item(value to mode, 16f) { area ->
-                        DropdownButton(area.padSides(inset), value.getTranslatedValueUnchecked(mode), scale,
-                            mode == value.value, Alignment.CenterStart) {
-                            value.setMode(mode.name)
-                            expanded = false
+                if (progress > 0f) {
+                    val options = Rows(scale, spacing, DropdownTheme.SETTING_HEIGHT)
+                    for (mode in value.modes.filter { value.isModeSupportedUnchecked(it) }) {
+                        options.item(value to mode) { area ->
+                            DropdownButton(area.padSides(inset), value.getTranslatedValueUnchecked(mode), scale,
+                                mode == value.value, Alignment.CenterStart) {
+                                value.setMode(mode.name)
+                                expanded = false
+                            }
                         }
                     }
+                    reveal(options, progress)
                 }
             }
             else -> setting(value)
@@ -141,11 +159,10 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
         if (count > 0) {
             val closed = observe { group.isCollapsed }
             val title = group.getDisplayName()
+            val arrow = expansion(!closed, DropdownTheme.ANIM_GROUP, Easing.EASE_OUT_CUBIC)
             item(group, 18f) { area ->
                 val card = area.padSides(DropdownTheme.groupNestInset(depth, area.width / scale) * scale)
-                val hover = motion(if (LocalScene.current.pointer in card) 1f else 0f, DropdownTheme.ANIM_HOVER)
-                val target = if (closed) 0f else 1f
-                val arrow = motion(target, DropdownTheme.ANIM_GROUP, start = target)
+                val hover = motion(if (pointerPosition() in card) 1f else 0f, DropdownTheme.ANIM_HOVER)
                 val parts = card.divide(6f, 1f, 1f, gap = scale)
                 Element(card, Events(press = { _, _ -> group.toggleCollapsed() }), {
                     val radius = DropdownTheme.groupCardRadius(arrow) * scale
@@ -160,7 +177,11 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                         arrow, DropdownTheme.groupChevron(hover))
                 })
             }
-            if (!closed) dropdownSections(values, group.children, group, depth + 1)
+            if (arrow > 0f) {
+                val contents = Rows(scale, spacing, DropdownTheme.SETTING_HEIGHT)
+                contents.dropdownSections(values, group.children, group, depth + 1)
+                reveal(contents, arrow)
+            }
         }
     }
 }

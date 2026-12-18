@@ -14,6 +14,7 @@ import com.github.epsilon.modules.impl.GuiSetting
 import com.github.epsilon.settings.Setting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import com.github.epsilon.kernel.render.animation.Easing
 import java.awt.Color
 
 object TrollGuiScreen : ComposeScreen("TrollGui") {
@@ -60,7 +61,10 @@ object TrollGuiScreen : ComposeScreen("TrollGui") {
             }
         }
         CompositionLocalProvider(Accent provides primary, Ink provides ink, Surface provides background) {
-            if (observe { GuiSetting.background }) Element(bounds, paint = { fill(it, Color(0, 0, 0, 110), 0f) })
+            val progress = motion(1f, 400)
+            if (observe { GuiSetting.background }) Element(bounds, paint = {
+                fill(it, Color(0, 0, 0, (144f * progress).toInt()), 0f)
+            })
             val margin = observe { GuiSetting.xMargin.toFloat() }
             val gap = observe { GuiSetting.yMargin.toFloat() }
             val header = textMetrics.getHeight(TEXT_SIZE) + 9f
@@ -73,7 +77,6 @@ object TrollGuiScreen : ComposeScreen("TrollGui") {
                 windows[i].width ?: maxOf(textMetrics.getWidth(titles[i], TEXT_SIZE) + 30f,
                     maxOf(120f, longest) + 2f * margin).coerceAtMost(300f)
             }
-            val progress = motion(1f, 400)
             val frame = bounds.copy(y = bounds.y + bounds.height * (1f - progress))
             val slots = categorySlots(frame, widths, header)
             val filter = query.filterNot { it.isWhitespace() }
@@ -119,7 +122,7 @@ object TrollGuiScreen : ComposeScreen("TrollGui") {
             Tool(icons[0], IconChars.PEOPLE, friendsOpen) { friendsOpen = !friendsOpen }
             Tool(icons[1], IconChars.SETTINGS, configsOpen) { configsOpen = !configsOpen }
             if (query.isNotBlank()) key(query) {
-                val alpha = motion(0f, 5000L, start = 1f)
+                val alpha = motion(0f, 5000L, start = 1f, easing = Easing.EASE_IN_CUBIC)
                 val label = query
                 Element(bounds, paint = { caption(it, label, 21.2f, MD3Theme.withAlpha(ink, (255 * alpha).toInt()), shadow = true) })
             }
@@ -143,9 +146,9 @@ object TrollGuiScreen : ComposeScreen("TrollGui") {
 private fun Tool(area: Bounds, icon: String, active: Boolean, toggle: () -> Unit) {
     val color = if (active) Accent.current else Color.BLACK
     val ink = Ink.current
-    val hover = LocalScene.current.pointer in area
+    val hover = motion(if (LocalScene.current.pointer in area) 1f else 0f, 120L)
     Element(area, Events(press = { _, _ -> toggle() }), {
-        val alpha = if (active) (if (hover) 255 else 205) else (if (hover) 160 else 120)
+        val alpha = if (active) 205 + (50 * hover).toInt() else 120 + (40 * hover).toInt()
         fill(it, MD3Theme.withAlpha(color, alpha), it.width / 2)
         caption(it, icon, 10.7f, ink, icon = true, shadow = true)
     })

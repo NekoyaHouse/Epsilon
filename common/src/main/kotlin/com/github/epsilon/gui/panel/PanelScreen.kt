@@ -18,9 +18,27 @@ object PanelScreen : ComposeScreen("PanelGui") {
         var query by remember { mutableStateOf("") }
         var selected by remember { mutableStateOf<Module?>(null) }
         val area = panelBounds(bounds)
+        val mode = remember { ClientSetting.panelEntranceAnimation }
+        val progress = if (mode == ClientSetting.PanelEntranceAnimation.None) 1f else motion(1f, 360L)
+        val remaining = 1f - progress
+        val entrance = when (mode) {
+            ClientSetting.PanelEntranceAnimation.Focus ->
+                Entrance.centered(area, 1f - remaining * 0.08f, remaining * 14f, progress)
+            ClientSetting.PanelEntranceAnimation.Slide -> Entrance(y = remaining * 32f, alpha = progress)
+            else -> Entrance(alpha = progress)
+        }
         val bg = Surface.current
-        Element(bounds, Events(press = { at, _ -> if (at !in area && ClientSetting.closeOnOutside) onClose() }),
-            { fill(it, Color(0, 0, 0, 105), 0f) })
+        Element(bounds, Events(press = { at, _ -> if (at !in entrance.map(area) && ClientSetting.closeOnOutside) onClose() }),
+            { fill(it, Color(0, 0, 0, (105 * progress).toInt()), 0f) })
+        CompositionLocalProvider(LocalEntrance provides entrance) {
+            PanelContent(area, bg, query, { query = it }, selected) { selected = it }
+        }
+    }
+
+    @Composable
+    private fun PanelContent(
+        area: Bounds, bg: Color, query: String, search: (String) -> Unit, selected: Module?, select: (Module?) -> Unit,
+    ) {
         Element(area, paint = { fill(it, bg, 10f) }) {
             val (rail, main) = area.inset(7f).divide(1f, 5f, gap = 6f)
             val labels = Category.entries.map { it.getName() } + listOf(
@@ -28,7 +46,7 @@ object PanelScreen : ComposeScreen("PanelGui") {
             )
             Column(rail) {
                 labels.forEachIndexed { index, title ->
-                    item(index, 27f) { Button(it, title, index == tab) { tab = index; query = ""; selected = null } }
+                    item(index, 27f) { Button(it, title, index == tab) { tab = index; search(""); select(null) } }
                 }
             }
             key(tab) {
@@ -41,9 +59,9 @@ object PanelScreen : ComposeScreen("PanelGui") {
                         val data = filtered(Category.entries[tab], query)
                         val current = selected?.takeIf { it in data } ?: data.firstOrNull()
                         Column(list) {
-                            item("search") { Field(it, query, Tr.Gui.SEARCH.getTranslatedName()) { query = it } }
+                            item("search") { Field(it, query, Tr.Gui.SEARCH.getTranslatedName(), change = search) }
                             item("sort") { Button(it, Tr.Gui.MODULES.getTranslatedName()) { ClientSetting.cycleModuleSort() } }
-                            modules(data, current) { selected = it }
+                            modules(data, current) { select(it) }
                         }
                         if (current != null) key(current) {
                             Column(detail) {

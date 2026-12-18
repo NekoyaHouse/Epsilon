@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import com.github.epsilon.graphics.schedulers.Render2DScheduler
 import com.github.epsilon.graphics.text.StaticFontLoader
+import com.github.epsilon.kernel.render.animation.Easing
 import java.awt.Color
 
 internal val textMetrics by lazy { com.github.epsilon.graphics.renderers.TextRenderer.create(64 * 1024L) }
@@ -22,19 +23,26 @@ internal fun Render2DScheduler.Canvas.caption(
 
 /** 由宿主的 Compose 帧时钟推进，退出组合时自动取消。 */
 @Composable
-internal fun motion(target: Float, duration: Long, delay: Long = 0L, start: Float = 0f): Float {
+internal fun motion(
+    target: Float, duration: Long, delay: Long = 0L, start: Float = 0f, easing: Easing = Easing.EASE_OUT_CUBIC,
+): Float {
     var value by remember { mutableFloatStateOf(start) }
-    LaunchedEffect(target, duration, delay) {
+    LaunchedEffect(target, duration, delay, easing) {
         val from = value
         if (from != target) {
             val origin = withFrameNanos { it } + delay * 1_000_000L
             do {
                 val elapsed = withFrameNanos { it } - origin
                 val t = (elapsed / (duration.coerceAtLeast(1) * 1_000_000f)).coerceIn(0f, 1f)
-                val rest = 1f - t
-                value = from + (target - from) * (1f - rest * rest * rest)
+                value = if (t >= 1f) target else from + (target - from) * easing.function.apply(t)
             } while (t < 1f)
         }
     }
     return value
+}
+
+@Composable
+internal fun expansion(open: Boolean, duration: Long, easing: Easing = Easing.EASE_IN_OUT_CUBIC): Float {
+    val target = if (open) 1f else 0f
+    return motion(target, duration, start = target, easing = easing)
 }

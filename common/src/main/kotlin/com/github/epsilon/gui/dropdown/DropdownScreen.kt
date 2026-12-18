@@ -52,10 +52,14 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val inner = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))
         val search = ComposeLayout.box(inner, 200f, 20f, Alignment.BottomStart)
         val workspace = inner.copy(height = (search.y - inner.y - 4f).coerceAtLeast(0f))
+        val entrance = remember { DropdownEntrance(panels) }
+        val time = entrance.time()
+        val overlay = entrance.transform(bounds, entrance.progress(time))
         val visible = panels.filter { it.isVisible }
         val maxHeight = bounds.height * observe { ClientSetting.dropdownHeightPercent } / 100f
         val lists = mutableMapOf<DropdownPanel, Rows>()
         val heights = ArrayList<Float>()
+        val opening = ArrayList<Float>()
         val reaction = remember { CompanionState() }
         for (panel in visible) key(panel) {
             val category = panel.category
@@ -65,7 +69,9 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 else -> 4f
             }
             val rows = Rows(spacing = spacing, itemHeight = DropdownTheme.MODULE_HEIGHT)
-            if (panel.isOpened) {
+            val progress = expansion(panel.isOpened, DropdownTheme.ANIM_OPEN)
+            opening.add(progress)
+            if (progress > 0f) {
                 when (panel.id) {
                     "main" -> {
                         rows.shortcuts(panels, reaction)
@@ -89,31 +95,28 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 }
             }
             lists[panel] = rows
-            heights.add(rows.dropdownHeight(panel, minOf(limit.toFloat(), maxHeight)))
+            heights.add(rows.dropdownHeight(panel, minOf(limit.toFloat(), maxHeight), progress))
         }
         val placements = ComposeLayout.windows(workspace, heights, visible.map { it.position })
-        Element(bounds, paint = { fill(it, DropdownTheme.scrim(), 0f) })
-        CompanionAndHints(bounds, inner, search, reaction)
+        val scrim = entrance.scrim(time)
+        Element(bounds, paint = { fill(it, Color(0, 0, 0, (DropdownTheme.scrim().alpha * scrim).toInt()), 0f) })
+        CompositionLocalProvider(LocalEntrance provides overlay) { CompanionAndHints(bounds, inner, search, reaction) }
         for (panel in order.filter { it.isVisible }) key(panel) {
             val index = visible.indexOf(panel)
             val slot = placements[index]
-            val animation = observe { ClientSetting.dropdownEntranceAnimation }
-            val duration = observe { ClientSetting.dropdownEntranceDuration }.toLong()
-            val stagger = if (animation == ClientSetting.DropdownEntranceAnimation.Focus)
-                observe { ClientSetting.dropdownEntranceStagger }.toLong() * index else 0L
-            val progress = if (animation == ClientSetting.DropdownEntranceAnimation.None) 1f else motion(1f, duration, stagger)
-            val distance = when (animation) {
-                ClientSetting.DropdownEntranceAnimation.Slide -> slot.height
-                ClientSetting.DropdownEntranceAnimation.Classic -> 0f
-                else -> observe { ClientSetting.dropdownEntranceDistance }.toFloat()
-            }
-            val area = if (panel.position == null) slot.copy(y = slot.y - distance * (1f - progress)) else slot
+            val t = entrance.progress(time, panel)
+            val reveal = entrance.reveal(t)
+            val area = slot.copy(y = slot.y - (1f - reveal) * 10f, height = slot.height * reveal)
             val events = panel.headerEvents(area, workspace, reaction) {
                 if (order.last() !== panel) { order.remove(panel); order.add(panel) }
             }
-            DropdownCard(area, panel, lists.getValue(panel), query, events)
+            CompositionLocalProvider(LocalEntrance provides entrance.transform(slot, t)) {
+                DropdownCard(area, panel, lists.getValue(panel), query, events, opening[index])
+            }
         }
-        DropdownField(search, query, Tr.Gui.SEARCH.getTranslatedName(), 1f, searchId) { query = it; reaction.show("12") }
+        CompositionLocalProvider(LocalEntrance provides overlay) {
+            DropdownField(search, query, Tr.Gui.SEARCH.getTranslatedName(), 1f, searchId) { query = it; reaction.show("12") }
+        }
     }
 }
 
@@ -156,7 +159,7 @@ private fun CompanionAndHints(bounds: Bounds, inner: Bounds, search: Bounds, rea
         val height = minOf((bounds.height * 0.60f).coerceIn(150f, 520f), bounds.width * 0.24f / ratio, bounds.height * 0.82f)
         val portrait = ComposeLayout.box(bounds.copy(width = bounds.width - 9f), height * ratio, height, Alignment.BottomEnd)
         val head = ComposeLayout.box(portrait, portrait.width * 0.48f, portrait.height * 0.30f, Alignment.TopCenter)
-        val face = if (LocalScene.current.pointer in head) "18" else reaction.face
+        val face = if (pointerPosition() in head) "18" else reaction.face
         LaunchedEffect(reaction.revision) {
             if (reaction.face != "09") {
                 val end = withFrameNanos { it } + 660_000_000L

@@ -148,6 +148,23 @@ internal class Rows(val scale: Float = 1f, val spacing: Float = ROW_GAP, private
     val entries = ArrayList<Item>()
     fun height(gap: Float = spacing) =
         entries.sumOf { it.height.toDouble() }.toFloat() + gap * (entries.size - 1).coerceAtLeast(0)
+    /** 从上到下揭示子列表，末行使用同一裁剪区限制绘制和点击。 */
+    fun reveal(children: Rows, progress: Float) {
+        if (progress >= 1f) {
+            entries.addAll(children.entries)
+            return
+        }
+        var remaining = children.height() * progress
+        for (entry in children.entries) {
+            if (remaining <= 0f) break
+            if (remaining >= entry.height) entries.add(entry)
+            else entries.add(Item(entry.id, remaining) { slot ->
+                Element(slot) { entry.content(slot.copy(height = entry.height)) }
+            })
+            remaining -= entry.height + children.spacing
+        }
+    }
+
     fun item(id: Any, height: Float = itemHeight, content: @Composable (Bounds) -> Unit) {
         entries.add(Item(id, height * scale, content))
     }
@@ -164,15 +181,19 @@ internal inline fun Column(area: Bounds, gap: Float = ROW_GAP, rows: @Composable
 @Composable
 internal fun PlaceRows(
     area: Bounds, rows: Rows, gap: Float = rows.spacing, scrollbarSpace: Float = 5f, scrollKey: Any? = null,
+    scrollDuration: Long = 0L, scrollStep: Float = 26f,
 ) {
     val items = rows.entries
     var scroll by remember(scrollKey) { mutableFloatStateOf(0f) }
     val total = rows.height(gap)
     val limit = (total - area.height).takeIf { it > 1f / ComposeLayout.density } ?: 0f
-    val offset = scroll.coerceAtMost(limit)
+    val target = scroll.coerceAtMost(limit)
+    val offset = if (scrollDuration > 0L) key(scrollKey) {
+        motion(target, scrollDuration, start = target).coerceIn(0f, limit)
+    } else target
     val content = if (limit > 0f) area.copy(width = (area.width - scrollbarSpace).coerceAtLeast(0f)) else area
     val placements = ComposeLayout.column(content.copy(y = area.y - offset), items.map { it.height }, gap)
-    Element(area, Events(scroll = { scroll = (offset - it * 26f).coerceIn(0f, limit) })) {
+    Element(area, Events(scroll = { scroll = (scroll.coerceAtMost(limit) - it * scrollStep).coerceIn(0f, limit) })) {
         for (index in items.indices) {
             val row = items[index]
             key(row.id) {

@@ -233,6 +233,69 @@ class ComposeSceneTest {
     }
 
     @Test
+    fun animatedHitAndDragUseDisplayedBounds() {
+        val area = Bounds(50f, 30f, 100f, 50f)
+        val transform = Entrance.centered(area, 0.8f, 30f, 0.6f)
+        var clicked = Offset.Zero
+        var moved = Offset.Zero
+        ComposeScene().use { scene ->
+            scene.viewport = Bounds(0f, 0f, 240f, 180f)
+            scene.setContent {
+                CompositionLocalProvider(LocalEntrance provides transform) {
+                    Element(area, Events(press = { point, _ -> clicked = point }, drag = { _, delta -> moved = delta }))
+                }
+            }
+            scene.frame(1L)
+            assertFalse(scene.press(Offset(100f, 35f), InputConstants.MOUSE_BUTTON_LEFT))
+            assertTrue(scene.press(Offset(100f, 85f), InputConstants.MOUSE_BUTTON_LEFT))
+            assertEquals(Offset(100f, 55f), clicked)
+            assertTrue(scene.drag(Offset(108f, 85f), Offset(8f, 0f), InputConstants.MOUSE_BUTTON_LEFT))
+            assertEquals(Offset(10f, 0f), moved)
+        }
+    }
+
+    @Test
+    fun partiallyRevealedSettingOnlyAcceptsClicksInsideClip() {
+        ComposeScene().use { scene ->
+            scene.viewport = Bounds(0f, 0f, 100f, 100f)
+            val rows = Rows(spacing = 0f)
+            val settings = Rows(spacing = 0f)
+            settings.item("child", 40f) { Element(it, Events(press = { _, _ -> })) }
+            rows.reveal(settings, 0.5f)
+            scene.setContent { PlaceRows(scene.viewport, rows) }
+            scene.frame(1L)
+            assertFalse(scene.press(Offset(10f, 30f), InputConstants.MOUSE_BUTTON_LEFT))
+            assertTrue(scene.press(Offset(10f, 10f), InputConstants.MOUSE_BUTTON_LEFT))
+        }
+    }
+
+    @Test
+    fun expansionCanReverseBeforeCompletion() {
+        var open by mutableStateOf(false)
+        var height = 0f
+        ComposeScene().use { scene ->
+            scene.setContent { height = expansion(open, 200L) }
+            fun frame(ms: Long) = scene.frame(ms * 1_000_000L)
+            frame(0)
+            open = true
+            frame(10)
+            frame(20)
+            frame(120)
+            frame(121)
+            assertTrue(height in 0.45f..0.55f)
+            open = false
+            frame(130)
+            frame(140)
+            frame(240)
+            frame(241)
+            assertTrue(height in 0.2f..0.3f)
+            frame(350)
+            frame(351)
+            assertEquals(0f, height)
+        }
+    }
+
+    @Test
     fun gameStateInvalidatesItsReader() {
         val game = com.github.epsilon.kernel.state.mutableStateOf(5)
         var observed = 0

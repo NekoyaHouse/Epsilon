@@ -5,6 +5,8 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.schedulers.Render2DProperties
+import com.github.epsilon.graphics.schedulers.Render2DTransform
 import com.github.epsilon.kernel.state.StateNotifications
 import com.github.epsilon.kernel.state.StateObservation
 import kotlinx.coroutines.*
@@ -12,27 +14,49 @@ import net.minecraft.client.input.KeyEvent
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.coroutines.CoroutineContext
 
+/** 入场只影响绘制与命中，布局和保存的坐标始终使用 Lumin 逻辑单位。 */
+internal data class Entrance(val scale: Float = 1f, val x: Float = 0f, val y: Float = 0f, val alpha: Float = 1f) {
+    fun map(b: Bounds) = if (this == None) b else Bounds(b.x * scale + x, b.y * scale + y, b.width * scale, b.height * scale)
+    fun local(p: Offset) = if (this == None) p else Offset((p.x - x) / scale, (p.y - y) / scale)
+    fun properties() = Render2DProperties(Render2DTransform(m00 = scale, m11 = scale, x = x, y = y), alpha = alpha)
+
+    companion object {
+        val None = Entrance()
+        fun centered(area: Bounds, scale: Float, dy: Float, alpha: Float) = Entrance(
+            scale, (area.x + area.width / 2) * (1f - scale), (area.y + area.height / 2) * (1f - scale) + dy, alpha
+        )
+    }
+}
+
+internal val LocalEntrance = compositionLocalOf { Entrance.None }
+
+@Composable
+internal fun pointerPosition() = LocalEntrance.current.local(LocalScene.current.pointer)
+
 /** 直接由 Compose 管理的 Lumin 节点，布局、裁剪和输入共享屏幕坐标。 */
 internal class Node {
     val children = ArrayList<Node>()
     var bounds = Bounds(0f, 0f, 0f, 0f)
     var paint: (Render2DScheduler.Canvas.(Bounds) -> Unit)? = null
     var input: Events? = null
+    var entrance = Entrance.None
 
     fun draw(scheduler: Render2DScheduler, parent: Bounds) {
-        val clip = parent.intersect(bounds)
+        if (entrance.alpha <= 0f) return
+        val clip = parent.intersect(entrance.map(bounds))
         if (clip.width <= 0 || clip.height <= 0) return
         paint?.let {
             val canvas = scheduler.canvas()
             val scissor = LuminRenderSystem.toFramebufferScissor(clip.x, clip.y, clip.width, clip.height)
             canvas.setScissor(scissor.x, scissor.y, scissor.width, scissor.height)
-            it(canvas, bounds)
+            if (entrance == Entrance.None) it(canvas, bounds)
+            else scheduler.recordTransient(canvas.layer(), entrance.properties(), canvas.scissor()) { it(canvas, bounds) }
         }
         for (child in children) child.draw(scheduler, clip)
     }
 
     fun hit(point: Offset, accept: (Events) -> Boolean): Node? {
-        if (point !in bounds) return null
+        if (entrance.alpha <= 0f || entrance.local(point) !in bounds) return null
         for (i in children.indices.reversed()) children[i].hit(point, accept)?.let { return it }
         return if (input?.let(accept) == true) this else null
     }
@@ -66,8 +90,10 @@ internal fun Element(
     paint: (Render2DScheduler.Canvas.(Bounds) -> Unit)? = null,
     content: @Composable () -> Unit = {},
 ) {
+    val entrance = LocalEntrance.current
     ComposeNode<Node, DrawApplier>(::Node, {
         set(bounds) { this.bounds = it }
+        set(entrance) { this.entrance = it }
         set(events) { input = it }
         set(paint) { this.paint = it }
     }, content)
@@ -150,13 +176,14 @@ internal class ComposeScene : AutoCloseable {
         focus(node?.takeIf { it.input?.key != null || it.input?.text != null })
         capture = node
         button = code
-        node?.input?.press?.invoke(at, code)
+        node?.input?.press?.invoke(node.entrance.local(at), code)
         return node != null
     }
 
     fun drag(at: Offset, delta: Offset, code: Int): Boolean {
         if (code != button) return false
-        capture?.input?.drag?.invoke(at, delta) ?: return false
+        val node = capture ?: return false
+        node.input?.drag?.invoke(node.entrance.local(at), delta / node.entrance.scale) ?: return false
         return true
     }
 
