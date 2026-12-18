@@ -1,9 +1,12 @@
 package com.github.epsilon.gui.dropdown.widget
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ReisaDropdownCompanion
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.sound.SoundKey
@@ -11,7 +14,6 @@ import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.settings.Setting
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 /**
  * 集合类型 Setting 的下拉菜单基类。
@@ -42,7 +44,12 @@ abstract class AbstractSetSettingWidget<S : Setting<*>>(setting: S) : SettingWid
         return DropdownTheme.SETTING_HEIGHT - 1.0f + FIELD_HEIGHT
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
+        InputRegion(
+            key = this@AbstractSetSettingWidget, bounds = UiRect(0f, 0f, width, inputHeight()), screenCoordinates = false,
+            onPress = { event, _ -> press(event.x(), event.y(), event.button()) },
+        )
         val hovered = isFieldHovered(mouseX.toDouble(), mouseY.toDouble())
         hoverAnim.run(if (hovered) 1.0f else 0.0f)
 
@@ -70,7 +77,7 @@ abstract class AbstractSetSettingWidget<S : Setting<*>>(setting: S) : SettingWid
         Text("+", fieldX + fieldW - 12.0f, iconY, iconScale, MD3Theme.ON_SECONDARY_CONTAINER)
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun press(mouseX: Double, mouseY: Double, button: Int): Boolean {
         if (button != InputConstants.MOUSE_BUTTON_LEFT || !isFieldHovered(mouseX, mouseY)) return false
         openPopup()
         SoundManager.playInUi(SoundKey.SETTINGS_OPEN)

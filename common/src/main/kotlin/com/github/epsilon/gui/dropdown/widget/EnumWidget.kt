@@ -1,22 +1,24 @@
 package com.github.epsilon.gui.dropdown.widget
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ReisaDropdownCompanion
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.settings.impl.EnumSetting
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class EnumWidget(setting: EnumSetting<*>) : SettingWidget<EnumSetting<*>>(setting) {
 
@@ -29,7 +31,13 @@ class EnumWidget(setting: EnumSetting<*>) : SettingWidget<EnumSetting<*>>(settin
         return getCollapsedHeight() + getExpandedTotalHeight() * expandAnim.value
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
+        InputRegion(
+            key = this@EnumWidget, bounds = UiRect(0f, 0f, width, inputHeight()), screenCoordinates = false,
+            onPress = { event, _ -> press(event.x(), event.y(), event.button()) },
+            onKey = { keyPressed(it.key(), it.keycode(), it.modifiers()) },
+        )
         val expand = updateExpandProgress()
         val hover = updateHoverProgress(isFieldHovered(mouseX.toDouble(), mouseY.toDouble()))
         val fieldX = getLocalFieldX()
@@ -54,7 +62,7 @@ class EnumWidget(setting: EnumSetting<*>) : SettingWidget<EnumSetting<*>>(settin
         }
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun press(mouseX: Double, mouseY: Double, button: Int): Boolean {
         if (isFieldHovered(mouseX, mouseY)) {
             return handleFieldClick(button)
         }
@@ -65,7 +73,7 @@ class EnumWidget(setting: EnumSetting<*>) : SettingWidget<EnumSetting<*>>(settin
         return false
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    private fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
         if (expanded && keyCode == InputConstants.KEY_ESCAPE) {
             expanded = false
             SoundManager.playInUi(SoundKey.SETTINGS_CLOSE)
@@ -75,7 +83,8 @@ class EnumWidget(setting: EnumSetting<*>) : SettingWidget<EnumSetting<*>>(settin
         return false
     }
 
-    private fun UiScope.drawCurrentValueField(
+    @Composable
+    private fun ComposeScope.drawCurrentValueField(
         fieldX: Float, fieldY: Float, fieldW: Float, hover: Float, expand: Float,
     ) {
         val supported = setting.isCurrentValueSupported()
@@ -106,7 +115,8 @@ class EnumWidget(setting: EnumSetting<*>) : SettingWidget<EnumSetting<*>>(settin
         )
     }
 
-    private fun UiScope.drawExpandedOptions(
+    @Composable
+    private fun ComposeScope.drawExpandedOptions(
         mouseX: Int, mouseY: Int, fieldX: Float, fieldW: Float, expand: Float,
     ) {
         val listX = fieldX
@@ -175,12 +185,14 @@ class EnumWidget(setting: EnumSetting<*>) : SettingWidget<EnumSetting<*>>(settin
         return hoverAnim.value
     }
 
-    private fun UiScope.drawExpandedBackground(listX: Float, listY: Float, fieldW: Float, clipH: Float) {
+    @Composable
+    private fun ComposeScope.drawExpandedBackground(listX: Float, listY: Float, fieldW: Float, clipH: Float) {
         RoundRect(listX, listY, fieldW, clipH, FIELD_RADIUS, DropdownTheme.settingSurface())
         Outline(listX, listY, fieldW, clipH, FIELD_RADIUS, 0.7f, MD3Theme.withAlpha(MD3Theme.OUTLINE, 96))
     }
 
-    private fun UiScope.drawOption(
+    @Composable
+    private fun ComposeScope.drawOption(
         mouseX: Int, mouseY: Int,
         listX: Float, fieldW: Float, visibleBottom: Float, optionIndex: Int, mode: Enum<*>,
     ) {
@@ -247,7 +259,8 @@ class EnumWidget(setting: EnumSetting<*>) : SettingWidget<EnumSetting<*>>(settin
         }
     }
 
-    private fun UiScope.drawPlatformBadge(trailingX: Float) {
+    @Composable
+    private fun ComposeScope.drawPlatformBadge(trailingX: Float) {
         val label = EpsilonTranslations.PlatformOnly.BADGE.getTranslatedName()
         val scale = 5.3f
         val width = metrics.textWidth(label, scale) + 16.0f

@@ -1,23 +1,22 @@
 package com.github.epsilon.gui.panel.component.setting
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.assets.i18n.EpsilonTranslations
-import com.github.epsilon.gui.lib.RoundRect
-import com.github.epsilon.gui.lib.Text
 import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.UiScope
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.panel.component.RowSurface
 import com.github.epsilon.gui.panel.component.SettingRow
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.settings.impl.KeybindSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 private const val CHIP_WIDTH = 56.0f
 private const val CHIP_HEIGHT = 18.0f
@@ -26,7 +25,7 @@ private const val CHIP_RADIUS = 8.0f
 
 class KeybindSettingRow(private val keybindSetting: KeybindSetting) : SettingRow<KeybindSetting>(keybindSetting) {
 
-    // 绘制入口是与本类同文件的 [UiScope.KeybindSettingRow]，动画状态需要对该扩展函数可见。
+    // 绘制入口是与本类同文件的 [ComposeScope.KeybindSettingRow]，动画状态需要对该扩展函数可见。
     internal val chipHoverAnimation = Animation(Easing.EASE_OUT_CUBIC, 120L)
 
     internal val focusAnimation = Animation(Easing.EASE_OUT_CUBIC, 150L)
@@ -55,7 +54,7 @@ class KeybindSettingRow(private val keybindSetting: KeybindSetting) : SettingRow
         return true
     }
 
-    override fun keyPressed(event: KeyEvent): Boolean {
+    internal fun keyPressed(event: KeyEvent): Boolean {
         if (!listeningState) return false
         if (!event.isEscape) keybindSetting.value = when (event.key()) {
             InputConstants.KEY_BACKSPACE, InputConstants.KEY_DELETE -> KeybindUtils.NONE
@@ -81,7 +80,7 @@ class KeybindSettingRow(private val keybindSetting: KeybindSetting) : SettingRow
         CHIP_HEIGHT
     )
 
-    override fun mouseClicked(bounds: UiRect, event: MouseButtonEvent, isDoubleClick: Boolean): Boolean {
+    internal fun mouseClicked(bounds: UiRect, event: MouseButtonEvent, isDoubleClick: Boolean): Boolean {
         if (!bounds.contains(event.x, event.y) || event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             return false
         }
@@ -103,7 +102,8 @@ class KeybindSettingRow(private val keybindSetting: KeybindSetting) : SettingRow
 /**
  * 绘制一行快捷键设置；作用域原点即行左上角，所有坐标都是行局部坐标。
  */
-fun UiScope.KeybindSettingRow(row: KeybindSettingRow, hoverProgress: Float, mouseX: Int, mouseY: Int) {
+@Composable
+fun ComposeScope.KeybindSettingRow(row: KeybindSettingRow, hoverProgress: Float, mouseX: Int, mouseY: Int) {
     val setting = row.getSetting()
     val labelFontSize = 7.2f
     val labelY = (height - metrics.textHeight(labelFontSize)) / 2.0f

@@ -1,15 +1,18 @@
 package com.github.epsilon.gui.troll
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.dropdown.widget.DropdownTextField
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.managers.FriendManager
 import com.mojang.blaze3d.platform.InputConstants
+import java.awt.Color
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
-import java.awt.Color
 
 class TrollFriendWindow : TrollWindow() {
 
@@ -62,7 +65,8 @@ class TrollFriendWindow : TrollWindow() {
         }
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
         InputRegion(
             inputField, inputBounds, onPress = { _, _ -> inputField.focus(); true },
             onKey = ::keyPressed, onText = ::charTyped, onBlur = inputField::blur
@@ -105,7 +109,7 @@ class TrollFriendWindow : TrollWindow() {
                 return@Clip
             }
             for (row in rows) {
-                LuminUIItem(row.name) {
+                key(row.name) {
                     Interaction("remove", row.removeBounds) { onClick { FriendManager.removeFriend(row.name); true } }
                     val hovered = isHovered(mouseX, mouseY, row.bounds)
                     Layer(TrollZ.Base) {
@@ -158,13 +162,9 @@ class TrollFriendWindow : TrollWindow() {
         }
     }
 
-    override fun mouseScrolled(mouseX: Double, mouseY: Double, amount: Double): Boolean {
-        if (!listViewport.contains(mouseX, mouseY)) return false
-        scroll.scroll(amount)
-        return true
-    }
+    override val scrollBounds: UiRect get() = listViewport
 
-    override fun keyPressed(event: KeyEvent): Boolean {
+    private fun keyPressed(event: KeyEvent): Boolean {
         return inputField.isFocused && when (event.key()) {
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
                 addFriend()
@@ -180,7 +180,7 @@ class TrollFriendWindow : TrollWindow() {
         }
     }
 
-    override fun charTyped(event: CharacterEvent): Boolean {
+    private fun charTyped(event: CharacterEvent): Boolean {
         return inputField.charTyped(event)
     }
 

@@ -1,9 +1,9 @@
 package com.github.epsilon.gui.panel.component
 
-import com.github.epsilon.gui.lib.RoundRect
+import androidx.compose.runtime.Composable
 import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.UiScope
 import com.github.epsilon.gui.lib.UiTextMetrics
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 
 /**
@@ -84,6 +84,7 @@ object PanelElements {
 /**
  * 在行作用域中绘制整行底色。
  */
-fun UiScope.RowSurface(hoverProgress: Float) {
+@Composable
+fun ComposeScope.RowSurface(hoverProgress: Float) {
     RoundRect(0.0f, 0.0f, width, height, MD3Theme.CARD_RADIUS.toFloat(), MD3Theme.rowSurface(hoverProgress))
 }

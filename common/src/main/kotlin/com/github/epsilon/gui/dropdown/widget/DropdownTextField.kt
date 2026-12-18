@@ -1,18 +1,20 @@
 package com.github.epsilon.gui.dropdown.widget
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.state.luminBlink
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.MinecraftWrapper.mc
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.mojang.blaze3d.platform.InputConstants
+import java.util.function.Predicate
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
-import java.util.function.Predicate
 
 class DropdownTextField(private val maxLength: Int, inputFilter: Predicate<String>?) {
 
@@ -37,15 +39,17 @@ class DropdownTextField(private val maxLength: Int, inputFilter: Predicate<Strin
     private val safeCursor: Int
         get() = cursor.coerceIn(0, text.length)
 
+    @Composable
     fun draw(
-        scope: UiScope, x: Float, y: Float, width: Float, height: Float,
+        scope: ComposeScope, x: Float, y: Float, width: Float, height: Float,
         mouseX: Int, mouseY: Int, placeholder: String, fontSize: Float,
     ) {
         draw(scope, x, y, width, height, mouseX, mouseY, placeholder, fontSize, false)
     }
 
+    @Composable
     fun draw(
-        scope: UiScope, x: Float, y: Float, width: Float, height: Float,
+        scope: ComposeScope, x: Float, y: Float, width: Float, height: Float,
         mouseX: Int, mouseY: Int, placeholder: String, fontSize: Float, textShadow: Boolean,
     ) {
         with(scope) {
@@ -83,8 +87,9 @@ class DropdownTextField(private val maxLength: Int, inputFilter: Predicate<Strin
         }
     }
 
+    @Composable
     fun drawCentered(
-        scope: UiScope, x: Float, y: Float, width: Float, height: Float,
+        scope: ComposeScope, x: Float, y: Float, width: Float, height: Float,
         mouseX: Int, mouseY: Int, placeholder: String, fontSize: Float,
     ) {
         with(scope) {
@@ -301,7 +306,8 @@ class DropdownTextField(private val maxLength: Int, inputFilter: Predicate<Strin
         return text.length
     }
 
-    private fun UiScope.drawCaret(textMetrics: UiTextMetrics, x: Float, y: Float, fontSize: Float) {
+    @Composable
+    private fun ComposeScope.drawCaret(textMetrics: UiTextMetrics, x: Float, y: Float, fontSize: Float) {
         if (luminBlink(this@DropdownTextField to "caret")) {
             Rect(x, y, 0.8f, textMetrics.textHeight(fontSize), MD3Theme.TEXT_PRIMARY)
         }

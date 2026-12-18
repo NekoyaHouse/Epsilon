@@ -1,32 +1,34 @@
 package com.github.epsilon.gui.troll
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.Constants
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.dropdown.widget.DropdownTextField
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.lib.state.luminBlink
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.GuiSetting
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.*
 import com.mojang.blaze3d.platform.InputConstants
-import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
-import net.minecraft.client.input.MouseButtonEvent
 import java.awt.Color
 import java.math.BigDecimal
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
+import net.minecraft.client.input.CharacterEvent
+import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
 
 class TrollSettingRow {
 
@@ -150,13 +152,15 @@ class TrollSettingRow {
     }
 
     /** 将列表布局提供的局部矩形转换为独立的行作用域。 */
-    fun drawInScope(scope: UiScope, mouseX: Int, mouseY: Int) {
+    @Composable
+    fun drawInScope(scope: ComposeScope, mouseX: Int, mouseY: Int) {
         scope.Positioned(bounds.x, bounds.y, bounds.width, bounds.height) {
             draw(mouseX, mouseY)
         }
     }
 
-    private fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    private fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
         inputOriginX = origin.x
         inputOriginY = origin.y
         fun eventInModel(event: MouseButtonEvent) =
@@ -249,7 +253,8 @@ class TrollSettingRow {
         }
     }
 
-    private fun UiScope.drawNumericEditing() {
+    @Composable
+    private fun ComposeScope.drawNumericEditing() {
         val activeInput = input ?: return
         val text = activeInput.text
         val labelScale = TrollTheme.TEXT_SCALE
@@ -282,7 +287,8 @@ class TrollSettingRow {
         IMEFocusHelper.updateCursorPos(origin.x + caretX, origin.y + caretY)
     }
 
-    private fun UiScope.drawColorSwatch(color: Color) {
+    @Composable
+    private fun ComposeScope.drawColorSwatch(color: Color) {
         val size = metrics.textHeight(TrollTheme.TEXT_SCALE)
         val x = width - size - 6.0f
         val y = (height - size) / 2.0f

@@ -1,13 +1,13 @@
 package com.github.epsilon.gui.panel.popup
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.input.UiInputRouter
 import com.github.epsilon.gui.lib.render.UiRenderBatch
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.CharacterEvent

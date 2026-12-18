@@ -1,15 +1,18 @@
 package com.github.epsilon.gui.dropdown.component
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.widget.DropdownTextField
 import com.github.epsilon.gui.lib.*
-import com.github.epsilon.gui.lib.state.afterLuminCommit
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.client.ConfigFolderOpener
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.managers.ConfigManager
 import com.mojang.blaze3d.platform.InputConstants
 
@@ -28,7 +31,8 @@ class ConfigDropdownPanel(panelIndex: Int) :
                 (if (status.isEmpty()) 0.0f else ROW_HEIGHT)
     }
 
-    override fun UiScope.drawPanelContent(
+    @Composable
+    override fun ComposeScope.drawPanelContent(
         mouseX: Int,
         mouseY: Int,
         visibleHeight: Float,
@@ -40,7 +44,7 @@ class ConfigDropdownPanel(panelIndex: Int) :
 
         val placeholder = ConfigManager.activeConfigName
         if (!inputField.isFocused && inputField.text.isEmpty()) {
-            afterLuminCommit { inputField.text = placeholder }
+            SideEffect { inputField.text = placeholder }
         }
         InputRegion(
             inputField, UiRect(contentX, currentY, contentW, FIELD_HEIGHT),
@@ -71,7 +75,7 @@ class ConfigDropdownPanel(panelIndex: Int) :
                 val hovered = isHoveredAt(this, mouseX.toDouble(), mouseY.toDouble(), btnX, btnY, btnW, BUTTON_HEIGHT)
                 val label = actions[index]
                 // 逐项缓存：按钮位置/悬停/翻译变化时才重新捕获节点。
-                LuminUIItem("config-action:$index") {
+                key("config-action:$index") {
                     Interaction(
                         "action",
                         UiRect(btnX, btnY, btnW, BUTTON_HEIGHT)
@@ -117,7 +121,7 @@ class ConfigDropdownPanel(panelIndex: Int) :
             val deleteX = contentX + contentW - 18.0f
             val deleteHovered =
                 isHoveredAt(this, mouseX.toDouble(), mouseY.toDouble(), deleteX, rowY + 3.0f, 16.0f, 16.0f)
-            LuminUIItem("config-row:$name") {
+            key("config-row:$name") {
                 Interaction("switch", UiRect(contentX, rowY, contentW, ROW_HEIGHT)) {
                     onClick {
                         try {

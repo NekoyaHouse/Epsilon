@@ -1,7 +1,13 @@
 package com.github.epsilon.gui.panel.popup
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiContentBuffer
 import com.github.epsilon.gui.lib.render.UiRenderBatch
 import com.github.epsilon.gui.lib.state.LuminAnimatable
@@ -12,17 +18,14 @@ import com.github.epsilon.gui.panel.utils.ScrollBarUtils
 import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.settings.Setting
 import com.mojang.blaze3d.platform.InputConstants
+import java.awt.Color
+import kotlin.math.abs
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import java.awt.Color
-import kotlin.math.abs
 
 class StringListSelectPopup(
     private val bounds: UiRect,
@@ -75,7 +78,7 @@ class StringListSelectPopup(
         val animatedViewport = getViewport(popupY)
         lastViewport = animatedViewport
 
-        renderBatch.LuminUIScene(animatedBounds, key = this) {
+        renderBatch.ComposeScene(animatedBounds, key = this) {
             InputRegion(
                 key = this@StringListSelectPopup to "input",
                 onPress = ::mouseClicked,
@@ -205,7 +208,8 @@ class StringListSelectPopup(
         return ArrayList(setting.value)
     }
 
-    private fun UiScope.buildEntryList(
+    @Composable
+    private fun ComposeScope.buildEntryList(
         entries: List<String>, startX: Float, startY: Float,
         localViewport: UiRect, mouseX: Int, mouseY: Int, viewport: UiRect,
     ) {
@@ -234,7 +238,7 @@ class StringListSelectPopup(
             val localRowBounds = rowBounds.relativeTo(origin)
             // 逐项缓存：只有悬停/排序状态或行位置变化的行才重新捕获节点。
 
-            LuminUIItem(setting to entry) {
+            key(setting to entry) {
                 Positioned(localRowBounds.x, localRowBounds.y, localRowBounds.width, localRowBounds.height) {
                     RoundRect(
                         0.0f, 0.0f, rowBounds.width, rowBounds.height, MD3Theme.CONTROL_RADIUS,
@@ -266,7 +270,8 @@ class StringListSelectPopup(
         return UiRect(x, rowBounds.y + 2.0f, ACTION_WIDTH, rowBounds.height - 4.0f)
     }
 
-    private fun UiScope.drawAction(bounds: UiRect, label: String, enabled: Boolean, hovered: Boolean) {
+    @Composable
+    private fun ComposeScope.drawAction(bounds: UiRect, label: String, enabled: Boolean, hovered: Boolean) {
         val fontSize = 5.3f
         if (enabled && hovered) {
             RoundRect(
@@ -337,7 +342,7 @@ class StringListSelectPopup(
         }
     }
 
-    private fun UiScope.trim(value: String?, fontSize: Float, maxWidth: Float): String {
+    private fun ComposeScope.trim(value: String?, fontSize: Float, maxWidth: Float): String {
         if (value.isNullOrEmpty() || maxWidth <= 0.0f) return ""
         if (metrics.textWidth(value, fontSize) <= maxWidth) return value
         val ellipsis = "..."
@@ -349,7 +354,7 @@ class StringListSelectPopup(
         return ellipsis
     }
 
-    private fun UiScope.centeredTextY(boxY: Float, boxHeight: Float, fontSize: Float): Float {
+    private fun ComposeScope.centeredTextY(boxY: Float, boxHeight: Float, fontSize: Float): Float {
         return boxY + (boxHeight - metrics.textHeight(fontSize)) * 0.5f
     }
 

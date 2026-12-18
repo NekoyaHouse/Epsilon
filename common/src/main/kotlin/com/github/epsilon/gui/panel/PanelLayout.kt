@@ -1,33 +1,24 @@
 package com.github.epsilon.gui.panel
 
+import androidx.compose.ui.Alignment
+import com.github.epsilon.gui.lib.compose.ComposeLayout
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.theme.MD3Theme
 
 object PanelLayout {
 
     fun compute(screenWidth: Int, screenHeight: Int, railWidth: Float): Layout {
-        var panelWidth = minOf(screenWidth * 0.56f, 584.0f)
-        var panelHeight = minOf(screenHeight * 0.56f, 324.0f)
-        panelWidth = maxOf(panelWidth, 528.0f)
-        panelHeight = maxOf(panelHeight, 300.0f)
-
-        val x = (screenWidth - panelWidth) / 2.0f
-        val y = (screenHeight - panelHeight) / 2.0f
-
-        val gap = MD3Theme.SECTION_GAP
-        val columnHeight = panelHeight - MD3Theme.OUTER_PADDING * 2.0f
-        val railX = x + MD3Theme.OUTER_PADDING
-        val modulesX = railX + railWidth + gap
-        val maxContentRight = x + panelWidth - MD3Theme.OUTER_PADDING
-        val moduleWidth = minOf(164.0f, panelWidth * 0.292f)
-        val detailX = modulesX + moduleWidth + gap
-        val detailWidth = maxContentRight - detailX
-
-        val panel = UiRect(x, y, panelWidth, panelHeight)
-        val rail = UiRect(railX, y + MD3Theme.OUTER_PADDING, railWidth, columnHeight)
-        val modules = UiRect(modulesX, y + MD3Theme.OUTER_PADDING, moduleWidth, columnHeight)
-        val detail = UiRect(detailX, y + MD3Theme.OUTER_PADDING, detailWidth, columnHeight)
-
+        val screen = UiRect(0f, 0f, screenWidth.toFloat(), screenHeight.toFloat())
+        val panel = ComposeLayout.box(
+            screen, (screen.width * 0.56f).coerceIn(528f, 584f),
+            (screen.height * 0.56f).coerceIn(300f, 324f), Alignment.Center
+        )
+        val body = panel.inset(MD3Theme.OUTER_PADDING)
+        val gap = minOf(MD3Theme.SECTION_GAP, body.width / 4)
+        val available = body.width - gap * 2
+        val navigation = minOf(railWidth, available * 0.35f)
+        val list = minOf(164f, panel.width * 0.292f, available * 0.35f)
+        val (rail, modules, detail) = ComposeLayout.row(body, listOf(navigation, list, available - navigation - list), gap)
         return Layout(panel, rail, modules, detail)
     }
 

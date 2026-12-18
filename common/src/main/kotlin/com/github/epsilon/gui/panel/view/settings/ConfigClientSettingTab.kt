@@ -1,11 +1,14 @@
 package com.github.epsilon.gui.panel.view.settings
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.Constants
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiContentBuffer
 import com.github.epsilon.gui.lib.render.UiRenderBatch
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.panel.PanelState
 import com.github.epsilon.gui.panel.popup.ConfirmActionPopup
@@ -19,15 +22,14 @@ import com.github.epsilon.kernel.client.ConfigFolderOpener
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.ConfigManager
 import com.mojang.blaze3d.platform.InputConstants
-import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
-import net.minecraft.client.input.MouseButtonEvent
 import java.awt.Color
 import java.nio.file.Path
 import java.util.function.Supplier
 import kotlin.math.abs
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.input.CharacterEvent
+import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
 
 class ConfigClientSettingTab(
     private val state: PanelState,
@@ -97,7 +99,7 @@ class ConfigClientSettingTab(
         rowHoverAnimations.keys.removeIf { name -> !configs.contains(name) }
         deleteHoverAnimations.keys.removeIf { name -> !configs.contains(name) }
 
-        renderBatch.LuminUIScene(bounds, key = this to "pass-1") {
+        renderBatch.ComposeScene(bounds, key = this to "pass-1") {
             InputRegion(
                 key = this@ConfigClientSettingTab to "input",
                 onPress = ::mouseClicked,
@@ -258,7 +260,8 @@ class ConfigClientSettingTab(
 
     }
 
-    private fun UiScope.buildActionButton(button: ActionButton, mouseX: Int, mouseY: Int) {
+    @Composable
+    private fun ComposeScope.buildActionButton(button: ActionButton, mouseX: Int, mouseY: Int) {
         Interaction(button.type, button.bounds.relativeTo(origin)) { onClick { handleAction(button.type); true } }
         val hoverAnimation = buttonHoverAnimations.getOrPut(button.type.name) { createAnimation() }
         val hovered = button.bounds.contains(mouseX.toDouble(), mouseY.toDouble())
@@ -303,7 +306,8 @@ class ConfigClientSettingTab(
         }
     }
 
-    private fun UiScope.buildConfigRow(
+    @Composable
+    private fun ComposeScope.buildConfigRow(
         configName: String, activeConfig: String,
         rowBounds: UiRect, deleteBounds: UiRect, hover: Float, deleteHover: Float,
     ) {

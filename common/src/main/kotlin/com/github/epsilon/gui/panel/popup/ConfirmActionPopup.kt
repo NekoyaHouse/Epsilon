@@ -1,17 +1,19 @@
 package com.github.epsilon.gui.panel.popup
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiRenderBatch
 import com.github.epsilon.gui.lib.state.LuminAnimatable
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import java.awt.Color
 import java.util.function.Supplier
+import net.minecraft.client.gui.GuiGraphicsExtractor
 
 class ConfirmActionPopup(
     private val bounds: UiRect,
@@ -77,7 +79,7 @@ class ConfirmActionPopup(
         val popupBounds = UiRect(bounds.x, animatedY, bounds.width, bounds.height)
         // 弹窗矩形随开启动画逐帧变化，bounds 变化会触发整层重建；供应商文本与主题并入 key。
 
-        renderBatch.LuminUIScene(popupBounds, key = this) {
+        renderBatch.ComposeScene(popupBounds, key = this) {
             Interaction(key = "surface") {
                 onClick { closeAfterClick = false; true }
             }
@@ -109,7 +111,8 @@ class ConfirmActionPopup(
         return closeAfterClick
     }
 
-    private fun UiScope.buildButton(
+    @Composable
+    private fun ComposeScope.buildButton(
         buttonBounds: UiRect,
         label: String,
         destructive: Boolean,

@@ -28,7 +28,9 @@ neoForge {
 }
 
 dependencies {
+    libs.bundles.layout.get().map { it.copy().apply { isTransitive = false } }.forEach { implementation(it) }
     implementation(libs.msdfgen)
+    implementation(libs.bundles.compose)
     testImplementation(libs.kotlin.test)
     compileOnly(libs.mixin)
     compileOnly(libs.mixinextras.common)

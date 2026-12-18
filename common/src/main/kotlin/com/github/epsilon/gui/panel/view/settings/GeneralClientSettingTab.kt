@@ -1,8 +1,11 @@
 package com.github.epsilon.gui.panel.view.settings
 
+import androidx.compose.runtime.key
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiContentBuffer
 import com.github.epsilon.gui.lib.render.UiRenderBatch
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.panel.PanelState
 import com.github.epsilon.gui.panel.adapter.SettingListController
@@ -15,10 +18,9 @@ import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.settings.Setting
 import com.mojang.blaze3d.platform.InputConstants
+import kotlin.math.abs
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.MouseButtonEvent
-import kotlin.math.abs
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class GeneralClientSettingTab(
     private val state: PanelState,
@@ -80,7 +82,7 @@ class GeneralClientSettingTab(
 
         contentBuffer.clear()
 
-        renderBatch.LuminUIScene(bounds, key = this to "pass-1") {
+        renderBatch.ComposeScene(bounds, key = this to "pass-1") {
             InputRegion(
                 key = this@GeneralClientSettingTab to "input",
                 onPress = ::mouseClicked,
@@ -98,7 +100,7 @@ class GeneralClientSettingTab(
                     SETTING_OWNER_KEY, settings, bounds, state.getClientSettingScroll(), rowWidth,
                     this, effectiveMouseX, effectiveMouseY
                 ) { setting, row, rowBounds ->
-                    LuminUIItem(setting) {
+                    key(setting) {
                         val hoverAnimation = hoverAnimations.getOrPut(setting) {
                             val animation = Animation(Easing.EASE_OUT_CUBIC, 120L)
                             animation.startValue = 0.0f

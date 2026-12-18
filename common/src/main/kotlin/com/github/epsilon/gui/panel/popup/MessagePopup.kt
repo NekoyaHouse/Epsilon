@@ -1,16 +1,17 @@
 package com.github.epsilon.gui.panel.popup
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiRenderBatch
 import com.github.epsilon.gui.lib.state.LuminAnimatable
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import java.util.function.Supplier
+import net.minecraft.client.gui.GuiGraphicsExtractor
 
 class MessagePopup(
     private val bounds: UiRect,
@@ -63,7 +64,7 @@ class MessagePopup(
         val popupBounds = UiRect(bounds.x, popupY, bounds.width, bounds.height)
         // 弹窗矩形随开启动画逐帧变化，bounds 变化会触发整层重建；供应商文本与主题并入 key。
 
-        renderBatch.LuminUIScene(popupBounds, key = this) {
+        renderBatch.ComposeScene(popupBounds, key = this) {
 
             val progress = openAnimation.value
             val hover = buttonHoverAnimation.value

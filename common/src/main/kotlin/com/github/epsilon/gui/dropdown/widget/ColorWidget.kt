@@ -1,20 +1,22 @@
 package com.github.epsilon.gui.dropdown.widget
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ReisaDropdownCompanion
 import com.github.epsilon.gui.lib.*
-import com.github.epsilon.gui.lib.state.afterLuminCommit
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.settings.impl.ColorSetting
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
 import kotlin.math.roundToInt
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) {
 
@@ -41,8 +43,19 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
         return DropdownTheme.SETTING_HEIGHT + expandedHeight * openAnim.value
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
-        afterLuminCommit { syncAlphaAvailability() }
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
+        InputRegion(
+            key = this@ColorWidget, bounds = UiRect(0f, 0f, width, inputHeight()), screenCoordinates = false,
+            onPress = { event, _ -> press(event.x(), event.y(), event.button()) },
+            onDrag = { event, _, _ -> mouseDragged(event.x(), event.y()) },
+            onRelease = { mouseReleased(it.x(), it.y(), it.button()) },
+            onCancel = ::cancelInput,
+            onKey = { keyPressed(it.key(), it.keycode(), it.modifiers()) },
+            onText = { charTyped(it.codepointAsString()) },
+            onBlur = ::blurInput,
+        )
+        SideEffect { syncAlphaAvailability() }
         openAnim.run(if (opened) 1.0f else 0.0f)
         val t = openAnim.value
 
@@ -122,7 +135,8 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
 
     }
 
-    private fun UiScope.drawSaturationBrightnessPalette(
+    @Composable
+    private fun ComposeScope.drawSaturationBrightnessPalette(
         localX: Float,
         localY: Float,
         width: Float,
@@ -137,13 +151,15 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
         )
     }
 
-    private fun UiScope.drawSliderPicker(centerX: Float, localY: Float, height: Float) {
+    @Composable
+    private fun ComposeScope.drawSliderPicker(centerX: Float, localY: Float, height: Float) {
         val pickerW = 3.0f
         Rect(centerX - pickerW * 0.5f - 1.0f, localY - 2.0f, pickerW + 2.0f, height + 4.0f, Color(0, 0, 0, 145))
         Rect(centerX - pickerW * 0.5f, localY - 1.0f, pickerW, height + 2.0f, Color.WHITE)
     }
 
-    private fun UiScope.drawHueBar(x: Float, y: Float, width: Float, height: Float) {
+    @Composable
+    private fun ComposeScope.drawHueBar(x: Float, y: Float, width: Float, height: Float) {
         var left = x
         for (i in 1..HUE_STOPS.lastIndex) {
             val right = x + width * (i.toFloat() / HUE_STOPS.lastIndex)
@@ -152,13 +168,14 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
         }
     }
 
-    private fun UiScope.drawChannelRows(
+    @Composable
+    private fun ComposeScope.drawChannelRows(
         mouseX: Int,
         mouseY: Int,
         startY: Float,
         alphaProgress: Float,
     ) {
-        afterLuminCommit { syncFieldsFromColor() }
+        SideEffect { syncFieldsFromColor() }
         val channels = channels
         for (i in channels.indices) {
             val channel = channels[i]
@@ -167,7 +184,8 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
         }
     }
 
-    private fun UiScope.drawChannelRow(
+    @Composable
+    private fun ComposeScope.drawChannelRow(
         mouseX: Int,
         mouseY: Int,
         channel: Channel,
@@ -203,7 +221,8 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
         )
     }
 
-    private fun UiScope.drawChannelTrack(
+    @Composable
+    private fun ComposeScope.drawChannelTrack(
         channel: Channel,
         trackX: Float,
         trackY: Float,
@@ -231,7 +250,7 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
         )
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun press(mouseX: Double, mouseY: Double, button: Int): Boolean {
         val previewX = absoluteX(width - DropdownTheme.SETTING_PADDING_X - DropdownTheme.COLOR_PREVIEW_SIZE)
         val previewY = absoluteY((DropdownTheme.SETTING_HEIGHT - DropdownTheme.COLOR_PREVIEW_SIZE) * 0.5f)
         if ((button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT) &&
@@ -303,7 +322,7 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
         return false
     }
 
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
         if (button == InputConstants.MOUSE_BUTTON_LEFT && (pickingSB || pickingHue || pickingChannel != null)) {
             commitPendingColor()
             pickingSB = false
@@ -315,7 +334,7 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
         return false
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    private fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
         val focused = focusedField ?: return false
         if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
             commitFocusedInput()
@@ -337,7 +356,7 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
         return false
     }
 
-    override fun charTyped(typedText: String): Boolean {
+    private fun charTyped(typedText: String): Boolean {
         val focused = focusedField ?: return false
         if (focused.charTyped(typedText)) {
             syncFocusedInput()
@@ -346,20 +365,20 @@ class ColorWidget(setting: ColorSetting) : SettingWidget<ColorSetting>(setting) 
         return false
     }
 
-    override fun mouseDragged(mouseX: Double, mouseY: Double): Boolean {
+    private fun mouseDragged(mouseX: Double, mouseY: Double): Boolean {
         if (!pickingSB && !pickingHue && pickingChannel == null) return false
         updatePointer(mouseX.toInt(), mouseY.toInt())
         return true
     }
 
-    override fun cancelInput() {
+    private fun cancelInput() {
         pickingSB = false
         pickingHue = false
         pickingChannel = null
         clearPendingColor()
     }
 
-    override fun blurInput() {
+    private fun blurInput() {
         commitFocusedInput(); blurFields()
     }
 

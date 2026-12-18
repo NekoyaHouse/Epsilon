@@ -1,14 +1,17 @@
 package com.github.epsilon.gui.troll
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingLayoutPlanner
 import com.mojang.blaze3d.platform.InputConstants
-import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
 import java.awt.Color
 import java.util.*
+import net.minecraft.client.input.CharacterEvent
+import net.minecraft.client.input.KeyEvent
 
 class TrollSettingsWindow(
     private val module: Module,
@@ -116,12 +119,13 @@ class TrollSettingsWindow(
         }
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
         TrollTheme.run { Window(headerHeight, module.translatedName) }
         Clip(viewport.x, viewport.y, viewport.width, viewport.height) {
             for (entry in entries) {
                 if (entry.row != null) {
-                    LuminUIItem(entry.row) {
+                    key(entry.row) {
                         entry.row.drawInScope(this, mouseX, mouseY)
                     }
                 } else {
@@ -159,15 +163,6 @@ class TrollSettingsWindow(
     fun startSettingAnimations() {
         for (row in allRows()) row.startOpenAnimation()
     }
-
-    override fun keyPressed(event: KeyEvent): Boolean {
-        return false
-    }
-
-    override fun charTyped(event: CharacterEvent): Boolean {
-        return false
-    }
-
 
     fun listenForBind() {
         bindRow.listenForBind()

@@ -1,48 +1,40 @@
 package com.github.epsilon.gui.dropdown
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.schedulers.Render2DTransform
 import com.github.epsilon.gui.dropdown.component.*
 import com.github.epsilon.gui.dropdown.widget.DropdownTextField
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiRenderBatch
 import com.github.epsilon.gui.lib.scene.UiLayer
-import com.github.epsilon.gui.lib.scene.UiScene
 import com.github.epsilon.gui.lib.state.LuminAnimatable
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.lib.state.prepareLuminDataSources
-import com.github.epsilon.gui.panel.popup.PanelPopupHost
 import com.github.epsilon.gui.panel.popup.RegistryListSelectPopup
 import com.github.epsilon.gui.panel.popup.StringListSelectPopup
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
-import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.managers.AssetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.settings.impl.RegistryListSetting
 import com.github.epsilon.settings.impl.StringListSetting
 import com.mojang.blaze3d.platform.InputConstants
-import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.components.IMEPreeditOverlay
-import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
-import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.input.PreeditEvent
-import net.minecraft.network.chat.Component
 import java.awt.Color
 import java.util.*
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.network.chat.Component
 
-object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPopupScreen {
+object DropdownScreen : ComposeScreen(Component.literal("DropdownGui")), ListSettingPopupScreen {
     private val panels: MutableList<DropdownPanel> = ArrayList()
-    private val scene: UiScene = UiScene(EpsilonUiTheme)
-    private val popupHost: PanelPopupHost = PanelPopupHost { scene.input }
     private val scrimAnim: LuminAnimatable = LuminAnimatable(0.0f, Easing.EASE_OUT_SINE, 200L)
     private val entranceAnim: LuminAnimatable = LuminAnimatable(0.0f, Easing.EASE_OUT_CUBIC, 360L)
     private var entranceMode = ClientSetting.DropdownEntranceAnimation.Focus
@@ -60,7 +52,6 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
     private var visiblePanelIds: Set<String> by mutableStateOf(emptySet())
 
     private var renderTarget: LuminRenderSystem.LuminRenderTarget? = null
-    private var preeditOverlay: IMEPreeditOverlay? = null
     private var initialized = false
     private var currentSessionId = 0
     private var renderFrameId = 0
@@ -297,6 +288,21 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         }
 
         dropdownContent(screenBounds, "search") {
+            ScreenEvents {
+                afterPress = { mouse, handled ->
+                    if (handled) raisePanel(mouse)
+                }
+                afterRelease = {
+                    DropdownLayoutState.save(panels)
+                    react(ReisaDropdownCompanion.Action.CONFIRM)
+                }
+                afterScroll = ::reactScroll
+                previewKey = { event ->
+                    val search = event.key() == InputConstants.KEY_F && InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                    if (search && scene.input.requestFocus(searchField)) searchField.focus()
+                    search
+                }
+            }
             InputRegion(
                 key = searchField,
                 bounds = UiRect(searchX, searchY, searchWidth, searchHeight),
@@ -332,9 +338,9 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         popupHost.flush()
     }
 
-    private fun dropdownContent(bounds: UiRect, key: Any, content: UiScope.() -> Unit) {
+    private fun dropdownContent(bounds: UiRect, key: Any, content: @Composable ComposeScope.() -> Unit) {
         dropdownLayer += 10
-        dropdownBatch!!.LuminUIScene(
+        dropdownBatch!!.ComposeScene(
             bounds,
             dropdownLayer,
             key,
@@ -346,9 +352,12 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         }
     }
 
-    private fun dropdownContentImmediate(bounds: UiRect, content: UiScope.() -> Unit) {
+    private fun dropdownContentImmediate(bounds: UiRect, content: @Composable ComposeScope.() -> Unit) {
         dropdownLayer += 10
-        dropdownBatch!!.LuminUISceneImmediate(bounds, dropdownLayer) { entranceContent(content = content) }
+        dropdownBatch!!.ComposeScene(bounds, dropdownLayer, key = reisaCompanion) {
+            com.github.epsilon.gui.lib.state.luminFrameTime(reisaCompanion)
+            entranceContent(content = content)
+        }
     }
 
     private fun entranceProgress(panelId: String? = null): Float {
@@ -400,7 +409,8 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         return inverse.mapX(x, y) to inverse.mapY(x, y)
     }
 
-    private fun UiScope.entranceContent(panelId: String? = null, content: UiScope.() -> Unit) {
+    @Composable
+    private fun ComposeScope.entranceContent(panelId: String? = null, content: @Composable ComposeScope.() -> Unit) {
         if (entranceMode == ClientSetting.DropdownEntranceAnimation.Focus || entranceMode == ClientSetting.DropdownEntranceAnimation.Slide) {
             Transform({ entranceTransform(origin, panelId) }) {
                 Paint({
@@ -412,7 +422,8 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         } else content()
     }
 
-    private fun UiScope.drawHints() {
+    @Composable
+    private fun ComposeScope.drawHints() {
         if (!ClientSetting.dropdownHints) return
         val scale = 6.6f
         val lineGap = 5.0f
@@ -443,84 +454,23 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         }
     }
 
-    override fun mouseClicked(event: MouseButtonEvent, isDoubleClick: Boolean): Boolean {
-        val mouse = LuminRenderSystem.toEpsilonMouseEvent(event)
-        if (popupHost.activePopup != null) return popupHost.mouseClicked(mouse, isDoubleClick)
-        val handled = scene.input.mouseClicked(mouse, isDoubleClick)
-        if (handled) {
-            val panel = panels.lastOrNull {
-                val (px, py) = toContentCoordinates(mouse, it.id)
-                it.isVisible && entranceOpacity(it.id) >= 0.01f &&
-                        UiRect(it.x, it.y, it.width, it.panelHeight).contains(px.toDouble(), py.toDouble())
-            }
-            if (panel != null) {
-                panels.remove(panel); panels.add(panel)
-            }
-            DropdownLayoutState.save(panels)
-            reactMouseButton(mouse.button())
+    private fun raisePanel(mouse: MouseButtonEvent) {
+        val panel = panels.lastOrNull {
+            val (px, py) = toContentCoordinates(mouse, it.id)
+            it.isVisible && entranceOpacity(it.id) >= 0.01f &&
+                    UiRect(it.x, it.y, it.width, it.panelHeight).contains(px.toDouble(), py.toDouble())
         }
-        return handled || super.mouseClicked(mouse, isDoubleClick)
-    }
-
-    override fun mouseReleased(event: MouseButtonEvent): Boolean {
-        if (popupHost.activePopup != null) return popupHost.mouseReleased(LuminRenderSystem.toEpsilonMouseEvent(event))
-
-        val handled = scene.input.mouseReleased(LuminRenderSystem.toEpsilonMouseEvent(event))
-        if (handled) {
-            DropdownLayoutState.save(panels); react(ReisaDropdownCompanion.Action.CONFIRM)
+        if (panel != null) {
+            panels.remove(panel); panels.add(panel)
         }
-        return handled
-    }
-
-    override fun mouseDragged(event: MouseButtonEvent, mouseX: Double, mouseY: Double): Boolean {
-        if (popupHost.activePopup != null) return popupHost.mouseDragged(
-            LuminRenderSystem.toEpsilonMouseEvent(event),
-            LuminRenderSystem.toEpsilonMouseX(mouseX),
-            LuminRenderSystem.toEpsilonMouseY(mouseY)
-        )
-
-        return scene.input.mouseDragged(
-            LuminRenderSystem.toEpsilonMouseEvent(event),
-            LuminRenderSystem.toEpsilonMouseX(mouseX), LuminRenderSystem.toEpsilonMouseY(mouseY)
-        )
-    }
-
-    override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
-        val mx = LuminRenderSystem.toEpsilonMouseX(mouseX)
-        val my = LuminRenderSystem.toEpsilonMouseY(mouseY)
-        if (popupHost.activePopup != null) return popupHost.mouseScrolled(mx, my, scrollX, scrollY)
-        return scene.input.mouseScrolled(mx, my, scrollX, scrollY).also { if (it) reactScroll(scrollY) }
-    }
-
-    override fun keyPressed(event: KeyEvent): Boolean {
-        if (popupHost.activePopup != null) return popupHost.keyPressed(event)
-        if (event.key() == InputConstants.KEY_F && InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)) {
-            if (scene.input.requestFocus(searchField)) searchField.focus()
-            return true
-        }
-        if (scene.input.keyPressed(event)) return true
-        if (event.isEscape) {
-            onClose(); return true
-        }
-        return super.keyPressed(event)
-    }
-
-    override fun charTyped(event: CharacterEvent): Boolean {
-        if (popupHost.activePopup != null) return popupHost.charTyped(event)
-        return scene.input.charTyped(event) || super.charTyped(event)
+        DropdownLayoutState.save(panels)
+        reactMouseButton(mouse.button())
     }
 
     override fun onClose() {
         IMEFocusHelper.forceDeactivate()
         DropdownLayoutState.save(panels)
         super.onClose()
-    }
-
-    override fun preeditUpdated(event: PreeditEvent?): Boolean {
-        if (popupHost.activePopup != null) popupHost.preeditUpdated(event) else scene.input.preeditUpdated(event)
-
-        this.preeditOverlay = if (event != null) IMEPreeditOverlay(event, this.font, 10) else null
-        return true
     }
 
     internal fun resumeWithoutEntrance() {
@@ -547,11 +497,6 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         syncSearchQuery()
         searchField.blur()
         IMEFocusHelper.forceDeactivate()
-        preeditOverlay = null
-    }
-
-    override fun isPauseScreen(): Boolean {
-        return false
     }
 
     private fun buildPanels() {
@@ -566,16 +511,15 @@ object DropdownScreen : Screen(Component.literal("DropdownGui")), ListSettingPop
         mainPanel.setPosition(DropdownTheme.PANEL_MARGIN_X, DropdownTheme.PANEL_MARGIN_Y)
         panels.add(mainPanel)
 
-        val x = DropdownTheme.PANEL_MARGIN_X + mainPanel.width + DropdownTheme.PANEL_GAP
-        var y = DropdownTheme.PANEL_MARGIN_Y
-        for (category in Category.entries) {
-            panels.add(createSubPanel(CategoryPanel(category, index++), x, y))
-            y += DropdownTheme.PANEL_HEADER_HEIGHT + DropdownTheme.PANEL_GAP
-        }
-
-        panels.add(createSubPanel(FriendDropdownPanel(index++), x, y))
-        y += DropdownTheme.PANEL_HEADER_HEIGHT + DropdownTheme.PANEL_GAP
-        panels.add(createSubPanel(ConfigDropdownPanel(index), x, y))
+        val children = Category.entries.map { CategoryPanel(it, index++) } +
+                FriendDropdownPanel(index++) + ConfigDropdownPanel(index)
+        val content = UiRect(
+            DropdownTheme.PANEL_MARGIN_X, DropdownTheme.PANEL_MARGIN_Y,
+            LuminRenderSystem.getScaledWidth(), LuminRenderSystem.getScaledHeight()
+        )
+        val side = ComposeLayout.row(content, listOf(mainPanel.width, children.first().width), DropdownTheme.PANEL_GAP).last()
+        val slots = ComposeLayout.column(side, children.map { DropdownTheme.PANEL_HEADER_HEIGHT }, DropdownTheme.PANEL_GAP)
+        children.forEachIndexed { i, panel -> panels.add(createSubPanel(panel, slots[i].x, slots[i].y)) }
 
         panelEntranceRanks = panels.mapIndexed { rank, panel -> panel.id to rank }.toMap()
         DropdownLayoutState.load(panels)

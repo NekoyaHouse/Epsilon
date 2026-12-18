@@ -1,25 +1,25 @@
 package com.github.epsilon.gui.panel.view.settings
 
-import com.github.epsilon.gui.lib.Input
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.UiScope
 import com.github.epsilon.gui.lib.animate
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.mojang.blaze3d.platform.InputConstants
+import java.awt.Color
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
-import java.awt.Color
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class ClientSettingTextField(private val maxLength: Int) {
 
-    // 绘制入口是与本类同文件的 [UiScope.ClientSettingTextField]，状态需要对该扩展函数可见。
+    // 绘制入口是与本类同文件的 [ComposeScope.ClientSettingTextField]，状态需要对该扩展函数可见。
     internal val hoverAnimation = Animation(Easing.EASE_OUT_CUBIC, HOVER_DURATION)
 
     internal val focusAnimation = Animation(Easing.EASE_OUT_CUBIC, HOVER_DURATION)
@@ -201,9 +201,10 @@ class ClientSettingTextField(private val maxLength: Int) {
 /**
  * 绘制一个客户端设置输入框；作用域原点即输入框左上角，所有坐标都是局部坐标。
  *
- * 命中测试仍由调用方用绝对矩形完成，[UiScope.origin] 只用于换算 IME 光标等需要绝对坐标的位置。
+ * 命中测试仍由调用方用绝对矩形完成，[ComposeScope.origin] 只用于换算 IME 光标等需要绝对坐标的位置。
  */
-fun UiScope.ClientSettingTextField(
+@Composable
+fun ComposeScope.ClientSettingTextField(
     field: ClientSettingTextField, mouseX: Int, mouseY: Int,
     placeholder: String, fontSize: Float, trailingHint: String?,
 ) {

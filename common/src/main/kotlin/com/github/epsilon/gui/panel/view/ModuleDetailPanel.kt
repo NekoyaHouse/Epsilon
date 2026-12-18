@@ -1,11 +1,15 @@
 package com.github.epsilon.gui.panel.view
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiContentBuffer
 import com.github.epsilon.gui.lib.render.UiRenderBatch
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.panel.PanelState
 import com.github.epsilon.gui.panel.adapter.SettingListController
@@ -22,14 +26,13 @@ import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.mojang.blaze3d.platform.InputConstants
+import java.awt.Color
+import java.util.*
+import kotlin.math.abs
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import java.awt.Color
-import java.util.*
-import kotlin.math.abs
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class ModuleDetailPanel(
     protected val state: PanelState,
@@ -104,7 +107,7 @@ class ModuleDetailPanel(
 
         val module = state.getSelectedModule()
         val detailTitle = module?.translatedName ?: EpsilonTranslations.Gui.NO_MODULE.getTranslatedName()
-        renderBatch.LuminUIScene(bounds, key = this to "pass-1") {
+        renderBatch.ComposeScene(bounds, key = this to "pass-1") {
             InputRegion(
                 key = this@ModuleDetailPanel to "input",
                 onPress = ::mouseClicked,
@@ -128,7 +131,7 @@ class ModuleDetailPanel(
             bounds.width - MD3Theme.PANEL_VIEWPORT_INSET * 2.0f, 36.0f
         )
         val header = headerBounds!!
-        renderBatch.LuminUIScene(bounds, key = this to "pass-2") {
+        renderBatch.ComposeScene(bounds, key = this to "pass-2") {
             val localHeader = header.relativeTo(bounds)
             Positioned(localHeader.x, localHeader.y, localHeader.width, localHeader.height) {
                 RoundRect(
@@ -153,7 +156,7 @@ class ModuleDetailPanel(
 
         contentBuffer.clear()
 
-        renderBatch.LuminUIScene(bounds, key = this to "pass-3") {
+        renderBatch.ComposeScene(bounds, key = this to "pass-3") {
             val localViewport = viewport.relativeTo(bounds)
             Viewport(
                 contentBuffer, localViewport, state.getDetailScroll(), maxDetailScroll, contentHeight,
@@ -163,7 +166,7 @@ class ModuleDetailPanel(
                     settingOwnerKey, settings, viewport, state.getDetailScroll(), rowWidth,
                     this, effectiveMouseX, effectiveMouseY
                 ) { setting, row, rowBounds ->
-                    LuminUIItem(setting) {
+                    key(setting) {
                         val hoverAnimation =
                             hoverAnimations.getOrPut(setting) { Animation(Easing.EASE_OUT_CUBIC, 120L) }
                         hoverAnimation.run(
@@ -173,8 +176,6 @@ class ModuleDetailPanel(
                                 )
                             ) 1.0f else 0.0f
                         )
-
-                        // 逐行缓存：只有值或动画变化的行才重新捕获节点，其余行直接重放。
 
                         SettingRow(row, rowBounds, hoverAnimation.value, effectiveMouseX, effectiveMouseY)
                     }
@@ -364,7 +365,8 @@ class ModuleDetailPanel(
         return headerBounds!!.y + (headerBounds!!.height - getHeaderControlHeight()) / 2.0f
     }
 
-    private fun UiScope.buildBindModeControl(module: Module, mouseX: Int, mouseY: Int) {
+    @Composable
+    private fun ComposeScope.buildBindModeControl(module: Module, mouseX: Int, mouseY: Int) {
         val bindModeBounds = getBindModeBounds()
         Interaction(module to "buildBindModeControl", bindModeBounds.relativeTo(origin)) {
             onClick {
@@ -386,7 +388,8 @@ class ModuleDetailPanel(
         }
     }
 
-    private fun UiScope.buildKeybindControl(module: Module, mouseX: Int, mouseY: Int) {
+    @Composable
+    private fun ComposeScope.buildKeybindControl(module: Module, mouseX: Int, mouseY: Int) {
         val keybindBounds = getKeybindBounds()
         InputRegion(
             module to "bind", keybindBounds.relativeTo(origin),
@@ -447,7 +450,8 @@ class ModuleDetailPanel(
         }
     }
 
-    private fun UiScope.buildFavoriteControl(module: Module, mouseX: Int, mouseY: Int) {
+    @Composable
+    private fun ComposeScope.buildFavoriteControl(module: Module, mouseX: Int, mouseY: Int) {
         val favoriteBounds = getFavoriteBounds()
         Interaction(module to "favorite", favoriteBounds.relativeTo(origin)) {
             onClick {
@@ -494,7 +498,8 @@ class ModuleDetailPanel(
         }
     }
 
-    private fun UiScope.buildHiddenControl(module: Module, mouseX: Int, mouseY: Int) {
+    @Composable
+    private fun ComposeScope.buildHiddenControl(module: Module, mouseX: Int, mouseY: Int) {
         val hiddenBounds = getHiddenBounds()
         Interaction(module to "buildHiddenControl", hiddenBounds.relativeTo(origin)) {
             onClick {

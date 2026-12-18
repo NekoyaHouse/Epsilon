@@ -1,10 +1,10 @@
 package com.github.epsilon.gui.dropdown.component
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.github.epsilon.graphics.schedulers.Render2DTransform
-import com.github.epsilon.gui.lib.LuminUIItem
-import com.github.epsilon.gui.lib.Transform
 import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.UiScope
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.kernel.state.derivedStateOf
 import com.github.epsilon.kernel.state.getValue
 import com.github.epsilon.kernel.state.mutableStateOf
@@ -44,16 +44,13 @@ class CategoryPanel : AbstractDropdownPanel {
         }
     }
 
-    override fun UiScope.drawPanelContent(mouseX: Int, mouseY: Int, visibleHeight: Float) {
+    @Composable
+    override fun ComposeScope.drawPanelContent(mouseX: Int, mouseY: Int, visibleHeight: Float) {
         val buttons = visibleButtons()
         val frameId = getRenderFrameId()
         Transform({ Render2DTransform.translation(0f, -scroll) }) {
-            var itemY = 0f
-            for (button in buttons) {
-                val buttonHeight = button.getHeightForFrame(frameId)
-                val itemBounds = UiRect(0f, itemY, width, buttonHeight)
-                LuminUIItem(button) { button.drawInScope(this, mouseX, mouseY, itemBounds) }
-                itemY += buttonHeight
+            Column(buttons, itemHeight = { it.getHeightForFrame(frameId) }) { button, bounds ->
+                button.drawInScope(this, mouseX, mouseY, bounds)
             }
         }
     }

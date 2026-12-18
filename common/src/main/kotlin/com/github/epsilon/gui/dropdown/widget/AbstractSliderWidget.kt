@@ -1,15 +1,15 @@
 package com.github.epsilon.gui.dropdown.widget
 
+import androidx.compose.runtime.Composable
+import com.github.epsilon.gui.lib.UiRect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ReisaDropdownCompanion
-import com.github.epsilon.gui.lib.RoundRect
-import com.github.epsilon.gui.lib.Text
-import com.github.epsilon.gui.lib.UiScope
-import com.github.epsilon.gui.lib.state.afterLuminCommit
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.settings.Setting
 import com.mojang.blaze3d.platform.InputConstants
 import java.util.function.Predicate
@@ -29,8 +29,19 @@ abstract class AbstractSliderWidget<S : Setting<T>, T : Number>(
         return DropdownTheme.SETTING_HEIGHT + 15.0f
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
-        afterLuminCommit { syncSessionState() }
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
+        InputRegion(
+            key = this@AbstractSliderWidget, bounds = UiRect(0f, 0f, width, inputHeight()), screenCoordinates = false,
+            onPress = { event, _ -> press(event.x(), event.y(), event.button()) },
+            onDrag = { event, _, _ -> mouseDragged(event.x(), event.y()) },
+            onRelease = { mouseReleased(it.x(), it.y(), it.button()) },
+            onCancel = ::cancelInput,
+            onKey = { keyPressed(it.key(), it.keycode(), it.modifiers()) },
+            onText = { charTyped(it.codepointAsString()) },
+            onBlur = ::blurInput,
+        )
+        SideEffect { syncSessionState() }
 
         val ratio = getRatio()
         val sliderRatio = ratio.coerceIn(0.0f, 1.0f)
@@ -121,7 +132,7 @@ abstract class AbstractSliderWidget<S : Setting<T>, T : Number>(
         pendingValue = null
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun press(mouseX: Double, mouseY: Double, button: Int): Boolean {
         syncSessionState()
         if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             if (isEditorHitboxHovered(mouseX, mouseY)) {
@@ -165,7 +176,7 @@ abstract class AbstractSliderWidget<S : Setting<T>, T : Number>(
         return false
     }
 
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
         syncSessionState()
         if (button == InputConstants.MOUSE_BUTTON_LEFT && dragging) {
             commitPendingValue()
@@ -185,7 +196,7 @@ abstract class AbstractSliderWidget<S : Setting<T>, T : Number>(
         return false
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    private fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
         syncSessionState()
         if (!inputField.isFocused) return false
         if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
@@ -208,7 +219,7 @@ abstract class AbstractSliderWidget<S : Setting<T>, T : Number>(
         return false
     }
 
-    override fun charTyped(typedText: String): Boolean {
+    private fun charTyped(typedText: String): Boolean {
         syncSessionState()
         if (inputField.charTyped(typedText)) {
             syncInputValue()
@@ -217,13 +228,13 @@ abstract class AbstractSliderWidget<S : Setting<T>, T : Number>(
         return false
     }
 
-    override fun mouseDragged(mouseX: Double, mouseY: Double): Boolean {
+    private fun mouseDragged(mouseX: Double, mouseY: Double): Boolean {
         if (!dragging) return false
         updateValueFromRatio(((mouseX - getTrackX()) / getTrackWidth()).toFloat().coerceIn(0f, 1f))
         return true
     }
 
-    override fun cancelInput() {
+    private fun cancelInput() {
         dragging = false; clearPendingValue()
     }
 
@@ -231,7 +242,7 @@ abstract class AbstractSliderWidget<S : Setting<T>, T : Number>(
         return inputField.isFocused
     }
 
-    override fun blurInput() {
+    private fun blurInput() {
         // 路由焦点也覆盖拖动；只有文本编辑会话才能提交输入缓冲，避免写回旧值。
         if (!inputField.isFocused) return
         commitInput()
@@ -249,7 +260,8 @@ abstract class AbstractSliderWidget<S : Setting<T>, T : Number>(
         inputField.blur()
     }
 
-    protected fun UiScope.drawValueLabels(trackX: Float, trackY: Float, trackW: Float) {
+    @Composable
+    protected fun ComposeScope.drawValueLabels(trackX: Float, trackY: Float, trackW: Float) {
         val minValue = formatValue(getMin())
         val currentValue = formatValue(getVisibleValue())
         val maxValue = formatValue(getMax())

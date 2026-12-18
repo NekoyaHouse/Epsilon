@@ -1,21 +1,20 @@
 package com.github.epsilon.gui.dropdown.widget
 
+import androidx.compose.runtime.Composable
+import com.github.epsilon.gui.lib.UiRect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ReisaDropdownCompanion
-import com.github.epsilon.gui.lib.Outline
-import com.github.epsilon.gui.lib.RoundRect
-import com.github.epsilon.gui.lib.Text
-import com.github.epsilon.gui.lib.UiScope
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.settings.impl.KeybindSetting
 import com.mojang.blaze3d.platform.InputConstants
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class KeybindWidget(setting: KeybindSetting) : SettingWidget<KeybindSetting>(setting) {
 
@@ -30,7 +29,15 @@ class KeybindWidget(setting: KeybindSetting) : SettingWidget<KeybindSetting>(set
         return DropdownTheme.SETTING_HEIGHT
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
+        InputRegion(
+            key = this@KeybindWidget, bounds = UiRect(0f, 0f, width, inputHeight()), screenCoordinates = false,
+            onPress = { event, _ -> press(event.x(), event.y(), event.button()) },
+            onPreviewPress = { event, _ -> previewMouseClicked(event.button()) },
+            onKey = { keyPressed(it.key(), it.keycode(), it.modifiers()) },
+            onBlur = ::blurInput,
+        )
         val lineHeight = metrics.textHeight(DropdownTheme.SETTING_TEXT_SCALE)
         val labelTextY = (getHeight() - lineHeight) * 0.5f
         Text(
@@ -88,11 +95,11 @@ class KeybindWidget(setting: KeybindSetting) : SettingWidget<KeybindSetting>(set
         )
     }
 
-    override fun blurInput() {
+    private fun blurInput() {
         listening = false
     }
 
-    override fun previewMouseClicked(button: Int): Boolean {
+    private fun previewMouseClicked(button: Int): Boolean {
         if (!listening) return false
         setting.value = KeybindUtils.encodeMouseButton(button)
         listening = false
@@ -100,7 +107,7 @@ class KeybindWidget(setting: KeybindSetting) : SettingWidget<KeybindSetting>(set
         return true
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun press(mouseX: Double, mouseY: Double, button: Int): Boolean {
         if (button == InputConstants.MOUSE_BUTTON_LEFT && isHovered(
                 mouseX,
                 mouseY,
@@ -126,7 +133,7 @@ class KeybindWidget(setting: KeybindSetting) : SettingWidget<KeybindSetting>(set
         return false
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    private fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
         if (!listening) return false
 
         if (keyCode == InputConstants.KEY_ESCAPE) {

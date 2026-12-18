@@ -1,24 +1,27 @@
 package com.github.epsilon.gui.panel.popup
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiRenderBatch
 import com.github.epsilon.gui.lib.state.LuminAnimatable
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.settings.impl.ColorSetting
 import com.mojang.blaze3d.platform.InputConstants
-import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
 import java.awt.Color
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.input.CharacterEvent
+import net.minecraft.client.input.KeyEvent
 
 class ColorPickerPopup(
     private val bounds: UiRect,
@@ -73,7 +76,7 @@ class ColorPickerPopup(
         val visibleColor = getVisibleColor()
         // 颜色、输入框焦点/缓冲、鼠标与主题决定绘制结果，任一变化都重建整层。
 
-        renderBatch.LuminUIScene(popupBounds, key = this) {
+        renderBatch.ComposeScene(popupBounds, key = this) {
             Interaction(key = "surface") {
                 onClick {
                     focusedChannel = null
@@ -146,7 +149,7 @@ class ColorPickerPopup(
                 val indicatorProgress = indicatorAnimations[i].value
                 // 逐项缓存：颜色、焦点、输入缓冲、悬停与指示器动画决定该行节点是否重建。
 
-                LuminUIItem(setting to channel) {
+                key(setting to channel) {
                     Interaction(key = "value", bounds = localValueBounds) {
                         onClick {
                             focusedChannel = channel
@@ -360,7 +363,8 @@ class ColorPickerPopup(
         return String.format("#%02X%02X%02X", color.red, color.green, color.blue)
     }
 
-    private fun UiScope.buildValueIndicator(
+    @Composable
+    private fun ComposeScope.buildValueIndicator(
         anchorX: Float, rowTop: Float, valueText: String, progress: Float,
     ) {
         val fontSize = 5.7f
@@ -380,7 +384,8 @@ class ColorPickerPopup(
         )
     }
 
-    private fun UiScope.buildValueBox(bounds: UiRect, valueText: String, focused: Boolean, alpha: Int) {
+    @Composable
+    private fun ComposeScope.buildValueBox(bounds: UiRect, valueText: String, focused: Boolean, alpha: Int) {
         val boxBase = if (MD3Theme.isLightTheme()) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH
         val boxHover = MD3Theme.SURFACE_CONTAINER_HIGHEST
         val boxColor: Color =
@@ -406,7 +411,8 @@ class ColorPickerPopup(
         }
     }
 
-    private fun UiScope.buildCheckerboard(bounds: UiRect, alpha: Int) {
+    @Composable
+    private fun ComposeScope.buildCheckerboard(bounds: UiRect, alpha: Int) {
         val inset = 2.0f
         val cell = 4.0f
         val dark = MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER, alpha)

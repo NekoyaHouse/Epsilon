@@ -1,11 +1,14 @@
 package com.github.epsilon.gui.dropdown.component
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.widget.DropdownTextField
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.managers.FriendManager
 import com.mojang.blaze3d.platform.InputConstants
@@ -20,7 +23,8 @@ class FriendDropdownPanel(panelIndex: Int) :
         return PADDING * 2.0f + FIELD_HEIGHT + GAP + maxOf(ROW_HEIGHT, friendCount * (ROW_HEIGHT + GAP))
     }
 
-    override fun UiScope.drawPanelContent(
+    @Composable
+    override fun ComposeScope.drawPanelContent(
         mouseX: Int,
         mouseY: Int,
         visibleHeight: Float,
@@ -43,7 +47,7 @@ class FriendDropdownPanel(panelIndex: Int) :
         val addX = fieldX + fieldW + GAP
         val addHovered =
             isHoveredAt(this, mouseX.toDouble(), mouseY.toDouble(), addX, fieldY, ADD_BUTTON_WIDTH, FIELD_HEIGHT)
-        LuminUIItem(ADD_BUTTON_KEY) {
+        key(ADD_BUTTON_KEY) {
             Interaction("add", UiRect(addX, fieldY, ADD_BUTTON_WIDTH, FIELD_HEIGHT)) { onClick { addFriend(); true } }
             RoundRect(
                 addX, fieldY, ADD_BUTTON_WIDTH, FIELD_HEIGHT, DropdownTheme.BUTTON_RADIUS,
@@ -78,7 +82,7 @@ class FriendDropdownPanel(panelIndex: Int) :
                 this, mouseX.toDouble(), mouseY.toDouble(), removeX, removeY, REMOVE_BUTTON_SIZE, REMOVE_BUTTON_SIZE
             )
             // 逐项缓存：好友行位置、悬停状态或翻译变化时才重新捕获节点。
-            LuminUIItem("friend-row:$name") {
+            key("friend-row:$name") {
                 Interaction("remove", UiRect(removeX, removeY, REMOVE_BUTTON_SIZE, REMOVE_BUTTON_SIZE)) {
                     onClick { FriendManager.removeFriend(name); true }
                 }

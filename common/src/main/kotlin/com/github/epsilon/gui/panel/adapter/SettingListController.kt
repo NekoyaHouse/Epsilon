@@ -1,8 +1,11 @@
 package com.github.epsilon.gui.panel.adapter
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.gui.lib.*
-import com.github.epsilon.gui.lib.state.afterLuminCommit
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.panel.component.SettingRow
 import com.github.epsilon.gui.panel.component.setting.*
 import com.github.epsilon.gui.panel.popup.*
@@ -15,7 +18,6 @@ import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingLayoutPlanner
 import com.github.epsilon.settings.impl.BoolSetting
 import java.awt.Color
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseable {
 
@@ -72,41 +74,45 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
         return height
     }
 
+    @Composable
     fun layoutRows(
         settings: List<Setting<*>>, viewport: UiRect, scroll: Float, rowWidth: Float,
-        scope: UiScope, mouseX: Int, mouseY: Int,
+        scope: ComposeScope, mouseX: Int, mouseY: Int,
         callback: RowRenderCallback,
     ) {
         layoutRows(null, settings, viewport, scroll, rowWidth, scope, mouseX, mouseY, callback)
     }
 
+    @Composable
     fun layoutRows(
         ownerKey: String?, settings: List<Setting<*>>, viewport: UiRect, scroll: Float, rowWidth: Float,
-        scope: UiScope, mouseX: Int, mouseY: Int,
+        scope: ComposeScope, mouseX: Int, mouseY: Int,
         callback: RowRenderCallback,
     ) {
         prepareLayout(ownerKey, settings)
 
         val activeRow = activeEnumRow
         if (activeRow != null && popupHost.activePopup == null) {
-            afterLuminCommit { activeRow.setDropdownOpen(false) }
+            SideEffect { activeRow.setDropdownOpen(false) }
             activeEnumRow = null
         }
 
         appendRows(ownerKey, settings, viewport, scroll, rowWidth, scope, mouseX, mouseY, callback)
     }
 
+    @Composable
     fun appendRows(
         settings: List<Setting<*>>, viewport: UiRect, scroll: Float, rowWidth: Float,
-        scope: UiScope, mouseX: Int, mouseY: Int,
+        scope: ComposeScope, mouseX: Int, mouseY: Int,
         callback: RowRenderCallback,
     ) {
         appendRows(null, settings, viewport, scroll, rowWidth, scope, mouseX, mouseY, callback)
     }
 
+    @Composable
     fun appendRows(
         ownerKey: String?, settings: List<Setting<*>>, viewport: UiRect, scroll: Float, rowWidth: Float,
-        scope: UiScope, mouseX: Int, mouseY: Int,
+        scope: ComposeScope, mouseX: Int, mouseY: Int,
         callback: RowRenderCallback,
     ) {
         var rowY = viewport.y - scroll
@@ -136,7 +142,8 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
     /**
      * 在行作用域中绘制“当前平台不可用”的提示文案。
      */
-    private fun UiScope.drawDisabledSettingRow(setting: Setting<*>, absoluteBounds: UiRect) {
+    @Composable
+    private fun ComposeScope.drawDisabledSettingRow(setting: Setting<*>, absoluteBounds: UiRect) {
         val local = absoluteBounds.relativeTo(origin)
         Positioned(local.x, local.y, local.width, local.height) {
             Text(
@@ -151,7 +158,8 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
      *
      * @return 该分组卡片的高度
      */
-    private fun UiScope.appendGroupSection(
+    @Composable
+    private fun ComposeScope.appendGroupSection(
         section: SettingLayoutPlanner.Section,
         x: Float, y: Float, width: Float, depth: Int, mouseX: Int, mouseY: Int,
         callback: RowRenderCallback,
@@ -201,7 +209,8 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
         return sectionBounds.height
     }
 
-    private fun UiScope.bindRowInput(row: SettingRow<*>, bounds: UiRect, popupBounds: UiRect) {
+    @Composable
+    private fun ComposeScope.bindRowInput(row: SettingRow<*>, bounds: UiRect, popupBounds: UiRect) {
         InputRegion(
             key = row, bounds = bounds.relativeTo(origin),
             onPreviewPress = { event, _ -> row is KeybindSettingRow && row.bindMouse(event) },
@@ -209,7 +218,19 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
                 if (!row.getSetting().isViaSupported()) {
                     PlatformNoticeScreen.show(row.getSetting())
                     true
-                } else if (!row.mouseClicked(bounds, event, double)) false
+                } else if (!when (row) {
+                    is BoolSettingRow -> row.mouseClicked(bounds, event, double)
+                    is ButtonSettingRow -> row.mouseClicked(bounds, event, double)
+                    is ColorSettingRow -> row.mouseClicked(bounds, event, double)
+                    is DoubleSettingRow -> row.mouseClicked(bounds, event, double)
+                    is EnumSettingRow -> row.mouseClicked(bounds, event, double)
+                    is IntSettingRow -> row.mouseClicked(bounds, event, double)
+                    is KeybindSettingRow -> row.mouseClicked(bounds, event, double)
+                    is RegistryListSettingRow -> row.mouseClicked(bounds, event, double)
+                    is StringListSettingRow -> row.mouseClicked(bounds, event, double)
+                    is StringSettingRow -> row.mouseClicked(bounds, event, double)
+                    else -> false
+                }) false
                 else {
                     when (row) {
                         is EnumSettingRow -> {
@@ -231,9 +252,30 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
                     is DoubleSettingRow -> if (row.isDragging()) row.updateFromMouse(bounds, event.x())
                 }
                 true
-            }, onRelease = { row.mouseReleased(bounds, it) }, onCancel = row::cancelInput,
-            onKey = row::keyPressed, onText = row::charTyped,
-            onPreedit = { it != null && row.preeditUpdated(it) }, onBlur = { row.setFocused(false) })
+            },
+            onRelease = {
+                when (row) {
+                    is IntSettingRow -> row.mouseReleased(bounds, it)
+                    is DoubleSettingRow -> row.mouseReleased(bounds, it)
+                    else -> false
+                }
+            },
+            onCancel = row::cancelInput,
+            onKey = when (row) {
+                is StringSettingRow -> row::keyPressed
+                is IntSettingRow -> row::keyPressed
+                is DoubleSettingRow -> row::keyPressed
+                is KeybindSettingRow -> row::keyPressed
+                else -> null
+            },
+            onText = when (row) {
+                is StringSettingRow -> row::charTyped
+                is IntSettingRow -> row::charTyped
+                is DoubleSettingRow -> row::charTyped
+                else -> null
+            },
+            onBlur = { row.setFocused(false) }
+        )
     }
 
 
@@ -272,7 +314,8 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
         measureTextRenderer.close()
     }
 
-    private fun UiScope.buildSectionCard(
+    @Composable
+    private fun ComposeScope.buildSectionCard(
         section: SettingLayoutPlanner.Section,
         groupBounds: UiRect, headerBounds: UiRect, depth: Int, mouseX: Int, mouseY: Int,
     ): HeaderLabels {
@@ -344,7 +387,8 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
         return checkNotNull(labels)
     }
 
-    private fun UiScope.flushLabels(labels: MutableList<HeaderLabels>) {
+    @Composable
+    private fun ComposeScope.flushLabels(labels: MutableList<HeaderLabels>) {
         for (header in labels) {
             val bounds = header.bounds
             Positioned(bounds.x, bounds.y, bounds.width, bounds.height) {
@@ -546,6 +590,7 @@ class SettingListController(private val popupHost: PanelPopupHost) : AutoCloseab
     }
 
     fun interface RowRenderCallback {
+        @Composable
         fun render(setting: Setting<*>, row: SettingRow<*>, rowBounds: UiRect)
     }
 

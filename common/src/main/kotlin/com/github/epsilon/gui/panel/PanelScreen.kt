@@ -2,33 +2,22 @@ package com.github.epsilon.gui.panel
 
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.shaders.BlurShader
-import com.github.epsilon.gui.lib.LuminUIScene
-import com.github.epsilon.gui.lib.RoundRect
-import com.github.epsilon.gui.lib.Shadow
 import com.github.epsilon.gui.lib.UiRect
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.scene.LayerOffset
 import com.github.epsilon.gui.lib.scene.UiLayer
-import com.github.epsilon.gui.lib.scene.UiScene
 import com.github.epsilon.gui.lib.state.LuminAnimatable
 import com.github.epsilon.gui.lib.state.prepareLuminDataSources
-import com.github.epsilon.gui.panel.popup.PanelPopupHost
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.panel.view.CategoryRailPanel
 import com.github.epsilon.gui.panel.view.ClientSettingPanel
 import com.github.epsilon.gui.panel.view.ModuleDetailPanel
 import com.github.epsilon.gui.panel.view.ModuleListPanel
-import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.impl.ClientSetting
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.GuiPipeline
-import net.minecraft.client.gui.components.IMEPreeditOverlay
-import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
-import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.input.PreeditEvent
 import net.minecraft.network.chat.Component
 
 /**
@@ -37,16 +26,13 @@ import net.minecraft.network.chat.Component
  * 它负责维护全局状态、调度各子面板的 extract 阶段、统一 flush renderer，
  * 并将输入事件路由到 rail、模块列表、详情面板、客户端设置面板和弹窗宿主。
  */
-object PanelScreen : Screen(Component.literal("PanelGui")) {
+object PanelScreen : ComposeScreen(Component.literal("PanelGui")) {
 
     private val state = PanelState()
-    private val scene = UiScene(EpsilonUiTheme)
-    private val popupHost = PanelPopupHost { scene.input }
     private val categoryRailPanel = CategoryRailPanel(state)
     private val moduleListPanel = ModuleListPanel(state)
     private val moduleDetailPanel = ModuleDetailPanel(state, popupHost)
     private val clientSettingPanel = ClientSettingPanel(state, popupHost)
-    private var preeditOverlay: IMEPreeditOverlay? = null
 
     private var renderTarget: LuminRenderSystem.LuminRenderTarget? = null
     private val entranceAnim = LuminAnimatable(0.0f, Easing.EASE_OUT_CUBIC, 360L)
@@ -64,10 +50,6 @@ object PanelScreen : Screen(Component.literal("PanelGui")) {
             entranceAnim.target = 1.0f
             entranceAnim.reset()
         }
-    }
-
-    override fun isPauseScreen(): Boolean {
-        return false
     }
 
     /**
@@ -192,7 +174,20 @@ object PanelScreen : Screen(Component.literal("PanelGui")) {
     }
 
     private fun drawChrome(layout: PanelLayout.Layout) {
-        scene.LuminUIScene(layout.panel, UiLayer.CHROME, LayerOffset(-20), key = "panel-chrome") {
+        scene.ComposeScene(layout.panel, UiLayer.CHROME, LayerOffset(-20), key = "panel-chrome") {
+            ScreenEvents {
+                mapX = ::panelMouseX
+                mapY = ::panelMouseY
+                scale = { entranceScale }
+                previewPress = { mouse ->
+                    val outside = !layout.panel.contains(mouse.x(), mouse.y())
+                    if (outside) {
+                        scene.input.clearFocus()
+                        if (ClientSetting.closeOnOutside) minecraft.gui.setScreen(null)
+                    }
+                    outside
+                }
+            }
             Shadow(
                 0.0f, 0.0f, width, height,
                 MD3Theme.PANEL_RADIUS.toFloat(), MD3Theme.PANEL_SHADOW_BLUR,
@@ -219,7 +214,7 @@ object PanelScreen : Screen(Component.literal("PanelGui")) {
     }
 
     private fun drawSectionBackground(bounds: UiRect, key: String) {
-        scene.LuminUIScene(bounds, UiLayer.CHROME, LayerOffset(-20), key = key) {
+        scene.ComposeScene(bounds, UiLayer.CHROME, LayerOffset(-20), key = key) {
             RoundRect(
                 0.0f, 0.0f, width, height,
                 MD3Theme.SECTION_RADIUS.toFloat(), MD3Theme.SURFACE_DIM
@@ -263,79 +258,6 @@ object PanelScreen : Screen(Component.literal("PanelGui")) {
         return (LuminRenderSystem.toEpsilonMouseY(mouseY) - center - entranceOffsetY) / entranceScale + center
     }
 
-    private fun panelMouseEvent(event: MouseButtonEvent): MouseButtonEvent {
-        return MouseButtonEvent(panelMouseX(event.x()), panelMouseY(event.y()), event.buttonInfo())
-    }
-
-    override fun mouseClicked(event: MouseButtonEvent, isDoubleClick: Boolean): Boolean {
-        val mouse = panelMouseEvent(event)
-        if (popupHost.activePopup != null) return popupHost.mouseClicked(mouse, isDoubleClick)
-        val layout = PanelLayout.compute(
-            LuminRenderSystem.getScaledWidthInt(),
-            LuminRenderSystem.getScaledHeightInt(),
-            categoryRailPanel.getAnimatedWidth()
-        )
-        if (!layout.panel.contains(mouse.x(), mouse.y())) {
-            scene.input.clearFocus()
-            if (ClientSetting.closeOnOutside) minecraft.gui.setScreen(null)
-            return true
-        }
-        return scene.input.mouseClicked(mouse, isDoubleClick) || super.mouseClicked(mouse, isDoubleClick)
-    }
-
-    override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
-        if (popupHost.activePopup != null) return popupHost.mouseScrolled(
-            panelMouseX(mouseX), panelMouseY(mouseY), scrollX, scrollY
-        )
-        return scene.input.mouseScrolled(
-            panelMouseX(mouseX),
-            panelMouseY(mouseY),
-            scrollX,
-            scrollY
-        )
-    }
-
-    override fun mouseReleased(event: MouseButtonEvent): Boolean {
-        if (popupHost.activePopup != null) return popupHost.mouseReleased(panelMouseEvent(event))
-
-        return scene.input.mouseReleased(panelMouseEvent(event))
-    }
-
-    override fun mouseDragged(event: MouseButtonEvent, mouseX: Double, mouseY: Double): Boolean {
-        if (popupHost.activePopup != null) return popupHost.mouseDragged(
-            panelMouseEvent(event),
-            LuminRenderSystem.toEpsilonMouseX(mouseX) / entranceScale,
-            LuminRenderSystem.toEpsilonMouseY(mouseY) / entranceScale
-        )
-
-        return scene.input.mouseDragged(
-            panelMouseEvent(event),
-            LuminRenderSystem.toEpsilonMouseX(mouseX) / entranceScale,
-            LuminRenderSystem.toEpsilonMouseY(mouseY) / entranceScale
-        )
-    }
-
-    override fun keyPressed(event: KeyEvent): Boolean {
-        if (popupHost.activePopup != null) return popupHost.keyPressed(event)
-        if (scene.input.keyPressed(event)) return true
-        if (event.isEscape) {
-            onClose(); return true
-        }
-        return super.keyPressed(event)
-    }
-
-    override fun charTyped(event: CharacterEvent): Boolean {
-        if (popupHost.activePopup != null) return popupHost.charTyped(event)
-        return scene.input.charTyped(event) || super.charTyped(event)
-    }
-
-    override fun preeditUpdated(event: PreeditEvent?): Boolean {
-        if (popupHost.activePopup != null) popupHost.preeditUpdated(event) else scene.input.preeditUpdated(event)
-
-        this.preeditOverlay = if (event != null) IMEPreeditOverlay(event, this.font, 10) else null
-        return true
-    }
-
     override fun onClose() {
         IMEFocusHelper.forceDeactivate()
         super.onClose()
@@ -355,7 +277,6 @@ object PanelScreen : Screen(Component.literal("PanelGui")) {
         clientSettingPanel.resetTransientState()
         state.setListeningKeyBindModule(null)
         IMEFocusHelper.forceDeactivate()
-        preeditOverlay = null
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.github.epsilon.gui.dropdown.component
 
-import com.github.epsilon.gui.lib.UiScope
+import androidx.compose.runtime.Composable
+import com.github.epsilon.gui.lib.compose.*
 
 interface DropdownPanel {
 
@@ -16,10 +17,11 @@ interface DropdownPanel {
     /**
      * 绘制面板背景与标题栏。
      *
-     * 作用域通过 context 参数传入：调用方在 `UiScene.LuminUIScene(...) { }` 等
-     * [UiScope] 作用域内直接写 `panel.drawBackground()`，坐标相对作用域原点。
+     * 作用域通过 context 参数传入：调用方在 `UiScene.ComposeScene(...) { }` 等
+     * [ComposeScope] 作用域内直接写 `panel.drawBackground()`，坐标相对作用域原点。
      */
-    context(scope: UiScope)
+    @Composable
+    context(scope: ComposeScope)
     fun drawBackground()
 
     /**
@@ -27,7 +29,8 @@ interface DropdownPanel {
      *
      * 命中测试使用屏幕绝对坐标，因此 [mouseX] / [mouseY] 保持绝对坐标不变。
      */
-    context(scope: UiScope)
+    @Composable
+    context(scope: ComposeScope)
     fun drawContent(mouseX: Int, mouseY: Int)
 
     val contentClipY: Float

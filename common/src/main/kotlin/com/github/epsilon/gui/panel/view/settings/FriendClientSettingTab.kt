@@ -1,9 +1,12 @@
 package com.github.epsilon.gui.panel.view.settings
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiContentBuffer
 import com.github.epsilon.gui.lib.render.UiRenderBatch
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.panel.PanelState
 import com.github.epsilon.gui.panel.component.RowSurface
@@ -14,12 +17,11 @@ import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.FriendManager
 import com.mojang.blaze3d.platform.InputConstants
+import kotlin.math.abs
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import kotlin.math.abs
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class FriendClientSettingTab(
     private val state: PanelState,
@@ -82,7 +84,7 @@ class FriendClientSettingTab(
         rowHoverAnimations.keys.removeIf { name -> !friends.contains(name) }
         removeHoverAnimations.keys.removeIf { name -> !friends.contains(name) }
 
-        renderBatch.LuminUIScene(bounds, key = this to "pass-1") {
+        renderBatch.ComposeScene(bounds, key = this to "pass-1") {
             InputRegion(
                 key = this@FriendClientSettingTab to "input",
                 onPress = ::mouseClicked,
@@ -239,7 +241,8 @@ class FriendClientSettingTab(
 
     }
 
-    private fun UiScope.buildFriendRow(
+    @Composable
+    private fun ComposeScope.buildFriendRow(
         name: String, bounds: UiRect, removeBounds: UiRect,
         hoverProgress: Float, removeHoverProgress: Float,
     ) {

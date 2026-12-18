@@ -1,12 +1,11 @@
 package com.github.epsilon.gui.panel.component.setting
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
-import com.github.epsilon.gui.lib.Chip
-import com.github.epsilon.gui.lib.Text
 import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.UiScope
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.panel.component.PanelElements
 import com.github.epsilon.gui.panel.component.RowSurface
 import com.github.epsilon.gui.panel.component.SettingRow
@@ -24,7 +23,7 @@ private const val CHIP_MAX_WIDTH = 94.0f
 class StringListSettingRow(private val stringListSetting: StringListSetting) :
     SettingRow<StringListSetting>(stringListSetting) {
 
-    override fun mouseClicked(bounds: UiRect, event: MouseButtonEvent, isDoubleClick: Boolean): Boolean =
+    internal fun mouseClicked(bounds: UiRect, event: MouseButtonEvent, isDoubleClick: Boolean): Boolean =
         bounds.contains(event.x, event.y) && event.button() == InputConstants.MOUSE_BUTTON_LEFT
 
 }
@@ -32,7 +31,8 @@ class StringListSettingRow(private val stringListSetting: StringListSetting) :
 /**
  * 绘制一行字符串列表设置；作用域原点即行左上角，所有坐标都是行局部坐标。
  */
-fun UiScope.StringListSettingRow(row: StringListSettingRow, hoverProgress: Float) {
+@Composable
+fun ComposeScope.StringListSettingRow(row: StringListSettingRow, hoverProgress: Float) {
     val setting = row.getSetting()
     val labelFontSize = 7.2f
     val labelY = (height - metrics.textHeight(labelFontSize)) / 2.0f

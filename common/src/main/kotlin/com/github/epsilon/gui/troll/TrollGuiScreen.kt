@@ -1,5 +1,14 @@
 package com.github.epsilon.gui.troll
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
+import com.github.epsilon.kernel.state.getValue
+import com.github.epsilon.kernel.state.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.graphics.schedulers.Render2DTransform
@@ -8,21 +17,17 @@ import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.dropdown.ListSettingPopupScreen
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiRenderBatch
 import com.github.epsilon.gui.lib.scene.UiLayer
 import com.github.epsilon.gui.lib.scene.UiScene
-import com.github.epsilon.gui.lib.state.LuminRuntime
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.lib.state.prepareLuminDataSources
-import com.github.epsilon.gui.panel.popup.PanelPopupHost
 import com.github.epsilon.gui.panel.popup.RegistryListSelectPopup
 import com.github.epsilon.gui.panel.popup.StringListSelectPopup
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
-import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.GuiSetting
@@ -33,20 +38,13 @@ import com.google.common.base.Supplier
 import com.google.common.base.Suppliers
 import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.blaze3d.systems.RenderSystem
-import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.components.IMEPreeditOverlay
-import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
-import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.input.PreeditEvent
-import net.minecraft.network.chat.Component
 import java.awt.Color
 import java.util.*
 import kotlin.math.roundToInt
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.network.chat.Component
 
-object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupScreen {
+object TrollGuiScreen : ComposeScreen(Component.literal("TrollGui"), 15), ListSettingPopupScreen {
 
     private const val TOGGLE_SIZE = 30.0f
     private const val TOGGLE_GAP = 8.0f
@@ -57,9 +55,7 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
 
     private val textMetrics: Supplier<UiTextMetrics> =
         Suppliers.memoize { TextRenderer.create().asUiTextMetrics() }
-    private val scene: Supplier<UiScene> = Suppliers.memoize { UiScene(EpsilonUiTheme) }
     private val windows: MutableList<TrollWindow> = ArrayList()
-    private val popupHost: PanelPopupHost = PanelPopupHost { scene.get().input }
     private val guiOpenAnimation: Animation = Animation(Easing.EASE_OUT_CUBIC, 400L)
     private val friendToggleHover: Animation = Animation(Easing.EASE_OUT_CUBIC, 120L)
     private val configToggleHover: Animation = Animation(Easing.EASE_OUT_CUBIC, 120L)
@@ -75,13 +71,12 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
     private var settingsWindow: TrollSettingsWindow? = null
     private var colorPicker: TrollColorPicker? = null
     private var renderTarget: LuminRenderSystem.LuminRenderTarget? = null
-    private var preeditOverlay: IMEPreeditOverlay? = null
     private val pendingWindows: MutableList<WindowPass> = ArrayList()
     private var pendingScene: UiScene? = null
     private var pendingBackground: UiRenderBatch? = null
     private var pendingWindowBlurStrength: Float = 0.0f
     private var pendingFullscreenBlurStrength: Float = 0.0f
-    private var guiOpenOffsetY: Float by mutableStateOf(0.0f)
+    private var guiOpenOffsetY: Float by com.github.epsilon.kernel.state.mutableStateOf(0.0f)
     private var pendingFrameWidth: Float = 0.0f
     private var pendingFrameHeight: Float = 0.0f
 
@@ -197,13 +192,11 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
     }
 
     private fun updateToggleBounds() {
-        val screenWidth = screenWidth()
-        val screenHeight = screenHeight()
-        val y = maxOf(0.0f, screenHeight - TOGGLE_MARGIN - TOGGLE_SIZE)
-        val configX = maxOf(0.0f, screenWidth - TOGGLE_MARGIN - TOGGLE_SIZE)
-        val friendX = maxOf(0.0f, configX - TOGGLE_GAP - TOGGLE_SIZE)
-        friendToggleBounds = UiRect(friendX, y, TOGGLE_SIZE, TOGGLE_SIZE)
-        configToggleBounds = UiRect(configX, y, TOGGLE_SIZE, TOGGLE_SIZE)
+        val area = UiRect(0f, 0f, screenWidth(), screenHeight()).inset(TOGGLE_MARGIN)
+        val bar = ComposeLayout.box(area, area.width, TOGGLE_SIZE, Alignment.BottomEnd)
+        val buttons = ComposeLayout.row(bar, listOf(TOGGLE_SIZE, TOGGLE_SIZE), TOGGLE_GAP, Alignment.End)
+        friendToggleBounds = buttons.first()
+        configToggleBounds = buttons.last()
     }
 
     override fun extractBackground(graphics: GuiGraphicsExtractor) {
@@ -237,7 +230,7 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
         renderTarget.clear()
         val mx = LuminRenderSystem.toEpsilonMouseX(mouseX)
         val my = LuminRenderSystem.toEpsilonMouseY(mouseY)
-        val frame = scene.get()
+        val frame = scene
         prepareLuminDataSources()
         frame.beginFrame()
         pendingScene = frame
@@ -256,12 +249,11 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
             }
             graphics.blurBeforeThisStratum()
             pendingBackground = frame.batch(UiLayer.BACKGROUND)
-            if (GuiSetting.background) {
-                pendingBackground!!.LuminUIScene(
-                    UiRect(0f, 0f, pendingFrameWidth, pendingFrameHeight), key = "background"
-                ) {
-                    Fill(Color(0, 0, 0, (144f * guiOpenAnimation.value).roundToInt()))
-                }
+            pendingBackground!!.ComposeScene(
+                UiRect(0f, 0f, pendingFrameWidth, pendingFrameHeight), key = "background"
+            ) {
+                WindowEvents()
+                if (GuiSetting.background) Fill(Color(0, 0, 0, (144f * guiOpenAnimation.value).roundToInt()))
             }
             val modal = settingsWindow != null || colorPicker != null || popupHost.activePopup != null
             val hovered = if (modal) null else hoveredWindow(mx.toDouble(), my.toDouble())
@@ -329,10 +321,10 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
     private fun queueWindow(
         frame: UiScene, layer: UiLayer, relativeLayer: Int, bounds: UiRect, key: Any,
         blurRects: FloatArray? = null, blurRadii: FloatArray? = null, blurSegmentCount: Int = 0,
-        blur: Boolean = true, content: UiScope.() -> Unit,
+        blur: Boolean = true, content: @Composable ComposeScope.() -> Unit,
     ) {
         val batch = frame.batch(layer, relativeLayer)
-        batch.LuminUIScene(UiRect(0f, 0f, screenWidth(), screenHeight()), key = key, block = content)
+        batch.ComposeScene(UiRect(0f, 0f, screenWidth(), screenHeight()), key = key, block = content)
         pendingWindows.add(WindowPass(bounds, batch, false, blurRects, blurRadii, blurSegmentCount, blur))
     }
 
@@ -361,8 +353,8 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
                         onScroll { _, _, _, _ -> true }
                     }
                 }
-                LuminRuntime.currentComposition!!.retain(window.scroll) {
-                    AutoCloseable { window.scroll.close() }
+                DisposableEffect(window.scroll) {
+                    onDispose { window.scroll.close() }
                 }
                 Transform({ Render2DTransform.translation(0f, guiOpenOffsetY) }) {
                     Clip({
@@ -375,7 +367,7 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
                             ) * window.getOpenProgress()
                         )
                     }) {
-                        LuminUIGroup("content") {
+                        key("content") {
                             window.drawInScope(this, mouseX, mouseY)
                         }
                     }
@@ -399,10 +391,10 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
             frame, UiLayer.FLOATING, -90, UiRect(left, top, right - left, bottom - top), "toggles",
             blurRects, blurRadii, 2
         ) {
-            LuminUIGroup("friend") {
+            key("friend") {
                 ToggleButton(friendToggleBounds, IconChars.PEOPLE, friendWindowOpen, mouseX, mouseY, friendToggleHover)
             }
-            LuminUIGroup("config") {
+            key("config") {
                 ToggleButton(
                     configToggleBounds,
                     IconChars.SETTINGS,
@@ -415,7 +407,8 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
         }
     }
 
-    private fun UiScope.ToggleButton(
+    @Composable
+    private fun ComposeScope.ToggleButton(
         bounds: UiRect, icon: String, active: Boolean, mouseX: Int, mouseY: Int, hoverAnimation: Animation,
     ) {
         Positioned(bounds.x, bounds.y, bounds.width, bounds.height) {
@@ -564,8 +557,8 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
     }
 
     fun openSettings(module: Module, x: Double, y: Double): TrollSettingsWindow {
-        scene.get().input.cancelPointer()
-        scene.get().input.clearFocus()
+        scene.input.cancelPointer()
+        scene.input.clearFocus()
 
         for (window in windows) window.blurInput()
         closeSettings()
@@ -578,8 +571,8 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
     }
 
     fun openColorPicker(setting: ColorSetting, x: Double, y: Double) {
-        scene.get().input.cancelPointer()
-        scene.get().input.clearFocus()
+        scene.input.cancelPointer()
+        scene.input.clearFocus()
 
         for (window in windows) window.blurInput()
         colorPicker?.cancel()
@@ -605,82 +598,47 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
         }
     }
 
-    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-        val mouse = LuminRenderSystem.toEpsilonMouseEvent(event)
-        if (popupHost.activePopup != null) return popupHost.mouseClicked(mouse, doubleClick)
-        val modal = settingsWindow != null || colorPicker != null
-        val handled = scene.get().input.mouseClicked(mouse, doubleClick)
-        if (colorPicker?.isClosed() == true) closeColorPicker()
-        if (!modal && settingsWindow == null && colorPicker == null) {
-            hoveredWindow(mouse.x(), mouse.y())?.let { windows.remove(it); windows.add(it) }
-        }
-        return handled
-    }
-
-    override fun mouseReleased(event: MouseButtonEvent): Boolean {
-        if (popupHost.activePopup != null) return popupHost.mouseReleased(LuminRenderSystem.toEpsilonMouseEvent(event))
-
-        return scene.get().input.mouseReleased(LuminRenderSystem.toEpsilonMouseEvent(event))
-    }
-
-    override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
-        if (popupHost.activePopup != null) return popupHost.mouseDragged(
-            LuminRenderSystem.toEpsilonMouseEvent(event),
-            LuminRenderSystem.toEpsilonMouseX(dx),
-            LuminRenderSystem.toEpsilonMouseY(dy)
-        )
-
-        return scene.get().input.mouseDragged(
-            LuminRenderSystem.toEpsilonMouseEvent(event),
-            LuminRenderSystem.toEpsilonMouseX(dx), LuminRenderSystem.toEpsilonMouseY(dy)
-        )
-    }
-
-    override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
-        val mx = LuminRenderSystem.toEpsilonMouseX(x)
-        val my = LuminRenderSystem.toEpsilonMouseY(y)
-        if (popupHost.activePopup != null) return popupHost.mouseScrolled(mx, my, scrollX, scrollY)
-        if (colorPicker != null) return true
-        return scene.get().input.mouseScrolled(mx, my, scrollX, scrollY)
-    }
-
-    override fun keyPressed(event: KeyEvent): Boolean {
-        if (popupHost.activePopup != null) {
-            popupHost.keyPressed(event)
-            return true
-        }
-        val colorPicker = this.colorPicker
-        if (colorPicker != null) {
-            if (event.isEscape) {
-                colorPicker.cancel()
-            } else if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) {
-                colorPicker.confirm()
+    @Composable
+    private fun WindowEvents() {
+        ScreenEvents {
+            var modalAtPress = false
+            previewPress = {
+                modalAtPress = settingsWindow != null || colorPicker != null
+                false
             }
-            if (colorPicker.isClosed()) closeColorPicker()
-            return true
+            afterPress = { mouse, _ ->
+                if (colorPicker?.isClosed() == true) closeColorPicker()
+                if (!modalAtPress && settingsWindow == null && colorPicker == null) {
+                    hoveredWindow(mouse.x(), mouse.y())?.let(::bringToFront)
+                }
+            }
+            previewScroll = { colorPicker != null }
+            previewKey = { event ->
+                val picker = colorPicker
+                if (picker != null) {
+                    when (event.key()) {
+                        InputConstants.KEY_ESCAPE -> picker.cancel()
+                        InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> picker.confirm()
+                    }
+                    if (picker.isClosed()) closeColorPicker()
+                }
+                picker != null
+            }
+            onKey = { event ->
+                when {
+                    settingsWindow != null -> if (event.isEscape) closeSettings()
+                    event.key() == InputConstants.KEY_BACKSPACE || event.key() == InputConstants.KEY_DELETE -> clearSearch()
+                    event.isEscape -> onClose()
+                }
+                true
+            }
+            onText = { event ->
+                val accepts = colorPicker == null && settingsWindow == null &&
+                        (event.codepoint() == ' '.code || Character.isLetter(event.codepoint()))
+                if (accepts) appendSearch(event.codepointAsString())
+                accepts
+            }
         }
-        if (scene.get().input.keyPressed(event)) return true
-        if (settingsWindow != null) {
-            if (event.isEscape) closeSettings()
-            return true
-        }
-        if (event.key() == InputConstants.KEY_BACKSPACE || event.key() == InputConstants.KEY_DELETE) {
-            clearSearch()
-            return true
-        }
-        if (event.isEscape) onClose()
-        return true
-    }
-
-    override fun charTyped(event: CharacterEvent): Boolean {
-        if (popupHost.activePopup != null) return popupHost.charTyped(event)
-        if (scene.get().input.charTyped(event)) return true
-        if (colorPicker != null || settingsWindow != null) return false
-        if (event.codepoint() == ' '.code || Character.isLetter(event.codepoint())) {
-            appendSearch(event.codepointAsString())
-            return true
-        }
-        return false
     }
 
     private fun appendSearch(text: String) {
@@ -722,13 +680,6 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
         }
     }
 
-    override fun preeditUpdated(event: PreeditEvent?): Boolean {
-        if (popupHost.activePopup != null) popupHost.preeditUpdated(event) else scene.get().input.preeditUpdated(event)
-
-        preeditOverlay = event?.let { IMEPreeditOverlay(it, font, 15) }
-        return true
-    }
-
     override fun openRegistryListSettingPopup(setting: RegistryListSetting<*>) {
         popupHost.open(
             RegistryListSelectPopup.create(
@@ -760,7 +711,6 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
         friendWindowOpen = false
         configWindowOpen = false
         guiAnimationStarted = false
-        preeditOverlay = null
         IMEFocusHelper.forceDeactivate()
         renderTarget?.close()
         renderTarget = null
@@ -768,11 +718,7 @@ object TrollGuiScreen : Screen(Component.literal("TrollGui")), ListSettingPopupS
         luminView.close()
         windowViews.values.forEach { it.close() }
         windowViews.clear()
-        scene.get().resetComposition()
-    }
-
-    override fun isPauseScreen(): Boolean {
-        return false
+        scene.resetComposition()
     }
 
     private class WindowPass(

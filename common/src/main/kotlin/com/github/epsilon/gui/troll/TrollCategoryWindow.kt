@@ -1,10 +1,13 @@
 package com.github.epsilon.gui.troll
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.gui.lib.*
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -51,11 +54,9 @@ class TrollCategoryWindow(private val category: Category?) : TrollWindow() {
         size(minOf(minOf(width, 300.0f), screenWidth), minOf(600.0f, screenHeight), screenWidth, screenHeight)
         val step = TrollTheme.rowHeight(metrics) + TrollTheme.yMargin()
         scrollPosition = scroll.update(maxOf(0.0f, visibleModules.size * step + TrollTheme.yMargin() - viewport.height))
-        var y = viewport.y + TrollTheme.yMargin() - scrollPosition
-        for (module in visibleModules) {
-            rows.getValue(module).layout(UiRect(viewport.x, y, viewport.width, TrollTheme.rowHeight(metrics)))
-            y += step
-        }
+        val content = viewport.translate(0f, TrollTheme.yMargin() - scrollPosition)
+        val slots = ComposeLayout.column(content, visibleModules.map { TrollTheme.rowHeight(metrics) }, TrollTheme.yMargin())
+        visibleModules.forEachIndexed { index, module -> rows.getValue(module).layout(slots[index]) }
     }
 
     override fun onOpenAnimationStarted() {
@@ -66,11 +67,12 @@ class TrollCategoryWindow(private val category: Category?) : TrollWindow() {
         return true
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
         TrollTheme.run { Window(headerHeight, title()) }
         Clip(viewport.x, viewport.y, viewport.width, viewport.height) {
             for (module in visibleModules) {
-                LuminUIItem(rows.getValue(module)) { rows.getValue(module).drawInScope(this, mouseX, mouseY) }
+                key(rows.getValue(module)) { rows.getValue(module).drawInScope(this, mouseX, mouseY) }
             }
         }
     }

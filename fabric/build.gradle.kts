@@ -6,6 +6,7 @@ plugins {
 val modId = project.property("mod_id").toString()
 
 dependencies {
+    libs.bundles.layout.get().map { it.copy().apply { isTransitive = false } }.forEach { implementation(include(it)!!) }
     implementation(include(libs.msdfgen.get())!!)
     minecraft(libs.minecraft)
     implementation(libs.fabric.loader)
@@ -19,6 +20,7 @@ dependencies {
     runtimeOnly(include("org.bytedeco:javacpp:1.5.10:macosx-arm64")!!)
     runtimeOnly("org.bytedeco:ffmpeg:6.1.1-1.5.10:windows-x86_64")
     runtimeOnly("org.bytedeco:ffmpeg:6.1.1-1.5.10:macosx-arm64")
+    libs.bundles.compose.get().forEach { implementation(include(it)!!) }
     implementation(libs.kotlinx.coroutines.core)
     include(libs.kotlin.stdlib.get())
     include(libs.kotlinx.coroutines.core.get())

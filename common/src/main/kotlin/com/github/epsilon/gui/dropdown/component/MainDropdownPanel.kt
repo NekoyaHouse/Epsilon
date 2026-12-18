@@ -1,12 +1,16 @@
 package com.github.epsilon.gui.dropdown.component
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.github.epsilon.Constants
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.scene.LayerOffset
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Category
@@ -14,7 +18,6 @@ import com.github.epsilon.modules.impl.ClientSetting
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import kotlin.math.ceil
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class MainDropdownPanel(
     panelIndex: Int,
@@ -92,7 +95,8 @@ class MainDropdownPanel(
         )
     }
 
-    context(scope: UiScope)
+    @Composable
+    context(scope: ComposeScope)
     override fun drawBackground() {
         super.drawBackground()
 
@@ -123,7 +127,8 @@ class MainDropdownPanel(
                 settingsContent.computeContentHeight(getRenderFrameId())
     }
 
-    override fun UiScope.drawPanelContent(
+    @Composable
+    override fun ComposeScope.drawPanelContent(
         mouseX: Int,
         mouseY: Int,
         visibleHeight: Float,
@@ -147,7 +152,7 @@ class MainDropdownPanel(
             // 悬停动画在逐项缓存之外推进，否则缓存命中时动画会冻结。
             entry.hoverAnim.run(if (hovered) 1.0f else 0.0f)
             val hover = entry.hoverAnim.value
-            LuminUIItem(entry) {
+            key(entry) {
                 Interaction(key = entry, bounds = UiRect(iconX, iconY, ICON_SIZE, ICON_SIZE)) {
                     onClick { entry.action.accept(entry.panelId); true }
                 }

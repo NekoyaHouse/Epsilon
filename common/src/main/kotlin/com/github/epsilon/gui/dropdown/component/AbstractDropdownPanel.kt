@@ -1,21 +1,23 @@
 package com.github.epsilon.gui.dropdown.component
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ReisaDropdownCompanion
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.control.UiScrollBar
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.MouseButtonEvent
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 abstract class AbstractDropdownPanel protected constructor(
     override val id: String,
@@ -106,14 +108,15 @@ abstract class AbstractDropdownPanel protected constructor(
             return introAnim.value
         }
 
-    context(scope: UiScope)
+    @Composable
+    context(scope: ComposeScope)
     override fun drawBackground() {
         ensureFrameMetrics()
         val expand = cachedExpand
         val contentHeight = cachedContentHeight
         val visibleHeight = cachedVisibleContentHeight
         val panelHeight = cachedPanelHeight
-        // 面板左上角的局部坐标：调用方用面板矩形开 LuminUIScene 作用域使其归零。
+        // 面板左上角的局部坐标：调用方用面板矩形开 ComposeScene 作用域使其归零。
         val left = x - scope.origin.x
         val top = y - scope.origin.y
         val panelWidth = width
@@ -198,7 +201,8 @@ abstract class AbstractDropdownPanel protected constructor(
         }
     }
 
-    context(scope: UiScope)
+    @Composable
+    context(scope: ComposeScope)
     override fun drawContent(mouseX: Int, mouseY: Int) {
         ensureFrameMetrics()
         if (cachedExpand < 0.01f) return
@@ -235,15 +239,17 @@ abstract class AbstractDropdownPanel protected constructor(
                 true
             }, onRelease = { scrollBar.mouseReleased() }, onCancel = { scrollBar.reset() })
         // 滚动条与内容共用同一作用域：把视口和鼠标都平移到该作用域的坐标系。
-        scrollBar.draw(
-            scope,
-            scrollbarViewport.relativeTo(scope.origin),
-            scroll,
-            maxScroll,
-            contentHeight,
-            (mouseX - scope.origin.x).toDouble(),
-            (mouseY - scope.origin.y).toDouble()
-        )
+        scope.Canvas {
+            scrollBar.draw(
+                this,
+                scrollbarViewport.relativeTo(scope.origin),
+                scroll,
+                maxScroll,
+                contentHeight,
+                (mouseX - scope.origin.x).toDouble(),
+                (mouseY - scope.origin.y).toDouble()
+            )
+        }
     }
 
     override val contentClipY: Float
@@ -308,7 +314,8 @@ abstract class AbstractDropdownPanel protected constructor(
     /**
      * 绘制内容区；坐标相对当前作用域，命中测试仍用绝对坐标。
      */
-    protected abstract fun UiScope.drawPanelContent(mouseX: Int, mouseY: Int, visibleHeight: Float)
+    @Composable
+    protected abstract fun ComposeScope.drawPanelContent(mouseX: Int, mouseY: Int, visibleHeight: Float)
 
 
     protected fun getTitle(): String {
@@ -366,8 +373,9 @@ abstract class AbstractDropdownPanel protected constructor(
      *
      * 绘制走局部坐标，命中测试仍使用绝对坐标，因此这里补上作用域原点。
      */
+    @Composable
     protected fun isHoveredAt(
-        scope: UiScope,
+        scope: ComposeScope,
         mouseX: Double,
         mouseY: Double,
         x: Float,

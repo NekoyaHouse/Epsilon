@@ -1,12 +1,14 @@
 package com.github.epsilon.gui.troll
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.scene.LayerOffset
 import com.github.epsilon.modules.impl.GuiSetting
 import java.awt.Color
 
 /** 局部矩形转换到屏幕坐标后查询；鼠标参数不做整数减法，保留宿主 hover 探针的坐标基准。 */
-internal fun UiScope.isHovered(mouseX: Int, mouseY: Int, bounds: UiRect = size): Boolean =
+internal fun ComposeScope.isHovered(mouseX: Int, mouseY: Int, bounds: UiRect = size): Boolean =
     bounds.translate(origin.x, origin.y).contains(mouseX.toDouble(), mouseY.toDouble())
 
 object TrollTheme {
@@ -47,7 +49,8 @@ object TrollTheme {
         )
     }
 
-    fun UiScope.Window(headerHeight: Float, title: String) {
+    @Composable
+    fun ComposeScope.Window(headerHeight: Float, title: String) {
         Fill(GuiSetting.backgroundColor)
         if (GuiSetting.titleBar) {
             Rect(0f, 0f, width, headerHeight, primary())

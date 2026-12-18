@@ -1,24 +1,27 @@
 package com.github.epsilon.gui.troll
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.Constants
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.dropdown.widget.DropdownTextField
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.panel.popup.ConfirmActionPopup
 import com.github.epsilon.gui.panel.popup.MessagePopup
 import com.github.epsilon.gui.panel.popup.PanelPopupHost
 import com.github.epsilon.kernel.client.ConfigFolderOpener
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.managers.ConfigManager
-import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
 import java.awt.Color
 import java.nio.file.Path
 import java.util.function.Supplier
+import net.minecraft.client.input.CharacterEvent
+import net.minecraft.client.input.KeyEvent
 
 class TrollConfigWindow(private val popupHost: PanelPopupHost) : TrollWindow() {
 
@@ -105,7 +108,8 @@ class TrollConfigWindow(private val popupHost: PanelPopupHost) : TrollWindow() {
         }
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
         InputRegion(
             inputField, inputBounds, onPress = { _, _ -> inputField.focus(); true },
             onKey = ::keyPressed, onText = ::charTyped, onBlur = inputField::blur
@@ -165,7 +169,7 @@ class TrollConfigWindow(private val popupHost: PanelPopupHost) : TrollWindow() {
                 return@Clip
             }
             for (row in rows) {
-                LuminUIItem(row.name) {
+                key(row.name) {
                     Interaction("switch", row.bounds) { onClick { trySwitchConfig(row.name); true } }
                     Interaction("delete", row.deleteBounds) { onClick { openDeleteConfirmation(row.name); true } }
                     val active = row.name == ConfigManager.activeConfigName
@@ -243,13 +247,9 @@ class TrollConfigWindow(private val popupHost: PanelPopupHost) : TrollWindow() {
         }
     }
 
-    override fun mouseScrolled(mouseX: Double, mouseY: Double, amount: Double): Boolean {
-        if (!listViewport.contains(mouseX, mouseY)) return false
-        scroll.scroll(amount)
-        return true
-    }
+    override val scrollBounds: UiRect get() = listViewport
 
-    override fun keyPressed(event: KeyEvent): Boolean {
+    private fun keyPressed(event: KeyEvent): Boolean {
         if (!inputField.isFocused) return false
         if (event.isEscape) {
             inputField.blur()
@@ -258,7 +258,7 @@ class TrollConfigWindow(private val popupHost: PanelPopupHost) : TrollWindow() {
         return inputField.keyPressed(event)
     }
 
-    override fun charTyped(event: CharacterEvent): Boolean {
+    private fun charTyped(event: CharacterEvent): Boolean {
         return inputField.charTyped(event)
     }
 

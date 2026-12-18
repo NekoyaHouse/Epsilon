@@ -1,11 +1,18 @@
 package com.github.epsilon.gui.panel.view
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiContentBuffer
 import com.github.epsilon.gui.lib.render.UiRenderBatch
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.panel.PanelState
 import com.github.epsilon.gui.panel.component.ModuleRow
@@ -15,21 +22,17 @@ import com.github.epsilon.gui.panel.utils.ScrollBarUtils
 import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.InputConstants
+import java.awt.Color
+import kotlin.math.abs
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import java.awt.Color
-import kotlin.math.abs
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
 
@@ -107,7 +110,7 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
 
         contentBuffer.clear()
 
-        renderBatch.LuminUIScene(bounds, key = this to "pass-1") {
+        renderBatch.ComposeScene(bounds, key = this to "pass-1") {
             InputRegion(
                 key = this@ModuleListPanel to "input",
                 onPress = ::mouseClicked,
@@ -143,75 +146,71 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
             Viewport(
                 contentBuffer, localViewport, state.getModuleScroll(), maxModuleScroll, contentHeight, mouseX, mouseY
             ) {
-                var y = viewport.y - state.getModuleScroll()
-                for (module in modules) {
-                    val row = ModuleRow(module, UiRect(viewport.x, y, rowWidth, ModuleRow.HEIGHT))
-                    val localRow = row.getBounds().relativeTo(origin)
-                    LuminUIItem(module) {
-                        val hoverAnimation = hoverAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_CUBIC, 120L) }
-                        val selectionAnimation =
-                            selectionAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_CUBIC, 160L) }
-                        val toggleAnimation =
-                            toggleAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_ELASTIC, 620L) }
-                        val toggleHoverAnimation =
-                            toggleHoverAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_CUBIC, 120L) }
-                        val favoriteAnimation = favoriteAnimations.getOrPut(module) {
-                            Animation(Easing.EASE_OUT_CUBIC, 160L).apply {
-                                startValue = if (module.isFavorite) 1.0f else 0.0f
-                            }
-                        }
-                        val favoriteRevealAnimation = favoriteRevealAnimations.getOrPut(module) {
-                            Animation(Easing.EASE_OUT_CUBIC, 140L).apply {
-                                startValue = if (module.isFavorite) 1.0f else 0.0f
-                            }
-                        }
-                        val favoriteHoverAnimation =
-                            favoriteHoverAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_CUBIC, 120L) }
-                        val rowHovered = row.getBounds().contains(mouseX.toDouble(), mouseY.toDouble())
-                        hoverAnimation.run(if (rowHovered) 1.0f else 0.0f)
-                        selectionAnimation.run(if (state.getSelectedModule() === module) 1.0f else 0.0f)
-                        toggleAnimation.run(if (module.isEnabled) 1.0f else 0.0f)
-                        toggleHoverAnimation.run(
-                            if (row.getToggleBounds().contains(mouseX.toDouble(), mouseY.toDouble())) 1.0f else 0.0f
-                        )
-                        favoriteAnimation.run(if (module.isFavorite) 1.0f else 0.0f)
-                        favoriteRevealAnimation.run(if (module.isFavorite || rowHovered) 1.0f else 0.0f)
-                        favoriteHoverAnimation.run(
-                            if (row.getFavoriteBounds().contains(mouseX.toDouble(), mouseY.toDouble())) 1.0f else 0.0f
-                        )
-                        Positioned(localRow.x, localRow.y, localRow.width, localRow.height) {
-                            Interaction(key = module) {
-                                onClick {
-                                    scrollVelocity = 0f
-                                    when {
-                                        row.getFavoriteBounds().contains(it.x, it.y) -> {
-                                            module.isFavorite = !module.isFavorite
-                                            SoundManager.playInUi(
-                                                if (module.isFavorite) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE
-                                            )
-                                        }
-
-                                        row.getToggleBounds().contains(it.x, it.y) -> {
-                                            module.toggle()
-                                            SoundManager.playInUi(
-                                                if (module.isEnabled) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE
-                                            )
-                                        }
-
-                                        else -> state.setSelectedModule(module)
-                                    }
-                                    true
-                                }
-                            }
-                            ModuleRow(
-                                row, hoverAnimation.value, selectionAnimation.value,
-                                toggleAnimation.value, toggleHoverAnimation.value,
-                                favoriteAnimation.value, favoriteRevealAnimation.value,
-                                favoriteHoverAnimation.value
-                            )
+                Column(modules, MD3Theme.ROW_GAP, { ModuleRow.HEIGHT }) { module, slot ->
+                    val localRow = slot.copy(width = rowWidth)
+                    val row = ModuleRow(module, localRow.translate(origin.x, origin.y))
+                    val hoverAnimation = hoverAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_CUBIC, 120L) }
+                    val selectionAnimation =
+                        selectionAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_CUBIC, 160L) }
+                    val toggleAnimation =
+                        toggleAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_ELASTIC, 620L) }
+                    val toggleHoverAnimation =
+                        toggleHoverAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_CUBIC, 120L) }
+                    val favoriteAnimation = favoriteAnimations.getOrPut(module) {
+                        Animation(Easing.EASE_OUT_CUBIC, 160L).apply {
+                            startValue = if (module.isFavorite) 1.0f else 0.0f
                         }
                     }
-                    y += ModuleRow.HEIGHT + MD3Theme.ROW_GAP
+                    val favoriteRevealAnimation = favoriteRevealAnimations.getOrPut(module) {
+                        Animation(Easing.EASE_OUT_CUBIC, 140L).apply {
+                            startValue = if (module.isFavorite) 1.0f else 0.0f
+                        }
+                    }
+                    val favoriteHoverAnimation =
+                        favoriteHoverAnimations.getOrPut(module) { Animation(Easing.EASE_OUT_CUBIC, 120L) }
+                    val rowHovered = row.getBounds().contains(mouseX.toDouble(), mouseY.toDouble())
+                    hoverAnimation.run(if (rowHovered) 1.0f else 0.0f)
+                    selectionAnimation.run(if (state.getSelectedModule() === module) 1.0f else 0.0f)
+                    toggleAnimation.run(if (module.isEnabled) 1.0f else 0.0f)
+                    toggleHoverAnimation.run(
+                        if (row.getToggleBounds().contains(mouseX.toDouble(), mouseY.toDouble())) 1.0f else 0.0f
+                    )
+                    favoriteAnimation.run(if (module.isFavorite) 1.0f else 0.0f)
+                    favoriteRevealAnimation.run(if (module.isFavorite || rowHovered) 1.0f else 0.0f)
+                    favoriteHoverAnimation.run(
+                        if (row.getFavoriteBounds().contains(mouseX.toDouble(), mouseY.toDouble())) 1.0f else 0.0f
+                    )
+                    Positioned(localRow.x, localRow.y, localRow.width, localRow.height) {
+                        Interaction(key = module) {
+                            onClick {
+                                scrollVelocity = 0f
+                                when {
+                                    row.getFavoriteBounds().contains(it.x, it.y) -> {
+                                        module.isFavorite = !module.isFavorite
+                                        SoundManager.playInUi(
+                                            if (module.isFavorite) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE
+                                        )
+                                    }
+
+                                    row.getToggleBounds().contains(it.x, it.y) -> {
+                                        module.toggle()
+                                        SoundManager.playInUi(
+                                            if (module.isEnabled) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE
+                                        )
+                                    }
+
+                                    else -> state.setSelectedModule(module)
+                                }
+                                true
+                            }
+                        }
+                        ModuleRow(
+                            row, hoverAnimation.value, selectionAnimation.value,
+                            toggleAnimation.value, toggleHoverAnimation.value,
+                            favoriteAnimation.value, favoriteRevealAnimation.value,
+                            favoriteHoverAnimation.value
+                        )
+                    }
                 }
             }
         }
@@ -393,7 +392,8 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
         )
     }
 
-    private fun UiScope.buildSortButton(mouseX: Int, mouseY: Int) {
+    @Composable
+    private fun ComposeScope.buildSortButton(mouseX: Int, mouseY: Int) {
         val sortBounds = getSortButtonBounds()
         val localBounds = sortBounds.relativeTo(origin)
         Interaction("sort", localBounds) {
@@ -444,7 +444,8 @@ class ModuleListPanel(protected val state: PanelState) : AutoCloseable {
         }
     }
 
-    private fun UiScope.buildSearchField(mouseX: Int, mouseY: Int) {
+    @Composable
+    private fun ComposeScope.buildSearchField(mouseX: Int, mouseY: Int) {
         val searchBounds = getSearchBounds()
         InputRegion(
             "search", searchBounds.relativeTo(origin),

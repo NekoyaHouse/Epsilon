@@ -1,8 +1,14 @@
 package com.github.epsilon.gui.panel.popup
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiContentBuffer
 import com.github.epsilon.gui.lib.render.UiRenderBatch
 import com.github.epsilon.gui.lib.state.LuminAnimatable
@@ -15,12 +21,13 @@ import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.gameplay.world.BlockRegistryUtils
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.RegistryListSetting
 import com.mojang.blaze3d.platform.InputConstants
+import java.awt.Color
+import java.util.*
+import java.util.function.Predicate
+import kotlin.math.abs
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
@@ -37,10 +44,6 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Block
-import java.awt.Color
-import java.util.*
-import java.util.function.Predicate
-import kotlin.math.abs
 
 class RegistryListSelectPopup<T : Any> private constructor(
     private val bounds: UiRect,
@@ -171,7 +174,7 @@ class RegistryListSelectPopup<T : Any> private constructor(
 
         IMEFocusHelper.updateCursorPos(searchBounds.x + 8.0f, searchBounds.y + 4.0f)
 
-        renderBatch.LuminUIScene(animatedBounds, key = this) {
+        renderBatch.ComposeScene(animatedBounds, key = this) {
             InputRegion(
                 key = this@RegistryListSelectPopup to "input",
                 onPress = ::mouseClicked,
@@ -401,7 +404,8 @@ class RegistryListSelectPopup<T : Any> private constructor(
         return result
     }
 
-    private fun UiScope.buildColumn(
+    @Composable
+    private fun ComposeScope.buildColumn(
         entries: List<T>, columnX: Float, startY: Float,
         columnWidth: Float, mouseX: Int, mouseY: Int, addColumn: Boolean, viewport: UiRect,
     ) {
@@ -435,7 +439,7 @@ class RegistryListSelectPopup<T : Any> private constructor(
             val localRowBounds = rowBounds.relativeTo(origin)
             // 逐项缓存：只有悬停/预览宽度/行位置变化的行才重新捕获节点。
 
-            LuminUIItem(Triple(setting, addColumn, entry)) {
+            key(Triple(setting, addColumn, entry)) {
                 Positioned(localRowBounds.x, localRowBounds.y, localRowBounds.width, localRowBounds.height) {
                     Interaction("entry") {
                         onClick { if (addColumn) addFn(entry) else removeFn(entry); true }
@@ -565,7 +569,7 @@ class RegistryListSelectPopup<T : Any> private constructor(
         }
     }
 
-    private fun UiScope.trim(value: String?, fontSize: Float, maxWidth: Float): String {
+    private fun ComposeScope.trim(value: String?, fontSize: Float, maxWidth: Float): String {
         if (value.isNullOrEmpty() || maxWidth <= 0.0f) return ""
         if (metrics.textWidth(value, fontSize) <= maxWidth) return value
         val ellipsis = "..."
@@ -577,7 +581,7 @@ class RegistryListSelectPopup<T : Any> private constructor(
         return ellipsis
     }
 
-    private fun UiScope.centeredTextY(boxY: Float, boxHeight: Float, fontSize: Float): Float {
+    private fun ComposeScope.centeredTextY(boxY: Float, boxHeight: Float, fontSize: Float): Float {
         return boxY + (boxHeight - metrics.textHeight(fontSize)) * 0.5f
     }
 

@@ -1,10 +1,10 @@
 package com.github.epsilon.gui.dropdown.component
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.widget.*
-import com.github.epsilon.gui.lib.Text
-import com.github.epsilon.gui.lib.UiScope
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.*
@@ -35,15 +35,17 @@ class SettingsContent(ownerKey: String, settings: List<Setting<*>>) {
         return cachedContentHeight
     }
 
+    @Composable
     fun draw(
-        scope: UiScope, mouseX: Int, mouseY: Int,
+        scope: ComposeScope, mouseX: Int, mouseY: Int,
         contentY: Float, panelWidth: Float,
     ) {
         draw(scope, mouseX, mouseY, contentY, panelWidth, Int.MIN_VALUE)
     }
 
+    @Composable
     fun draw(
-        scope: UiScope, mouseX: Int, mouseY: Int,
+        scope: ComposeScope, mouseX: Int, mouseY: Int,
         contentY: Float, panelWidth: Float, frameId: Int,
     ) {
         if (renderer.isEmpty()) {

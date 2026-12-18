@@ -1,8 +1,10 @@
 package com.github.epsilon.gui.panel.component
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.scene.LayerOffset
 import com.github.epsilon.gui.lib.state.luminFrameTime
 import com.github.epsilon.gui.panel.adapter.ModuleViewModel
@@ -112,9 +114,10 @@ class ModuleRow(private val module: Module, private val rowBounds: UiRect) {
  * 绘制一行模块。
  *
  * 坐标是相对当前作用域局部的（调用方用 [com.github.epsilon.gui.lib.Positioned] 把行矩形推入），
- * 因此这里只依赖 [UiScope.width] / [UiScope.height] 与 [UiScope.metrics]。
+ * 因此这里只依赖 [ComposeScope.width] / [ComposeScope.height] 与 [ComposeScope.metrics]。
  */
-fun UiScope.ModuleRow(
+@Composable
+fun ComposeScope.ModuleRow(
     row: ModuleRow,
     hover: Float,
     selected: Float,

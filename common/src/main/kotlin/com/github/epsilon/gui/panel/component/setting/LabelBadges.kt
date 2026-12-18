@@ -1,9 +1,9 @@
 package com.github.epsilon.gui.panel.component.setting
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.assets.i18n.EpsilonTranslations
-import com.github.epsilon.gui.lib.Chip
 import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.UiScope
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 
 private const val CHIP_FONT_SIZE = 5.7f
@@ -21,7 +21,8 @@ private const val CHIP_PADDING = 8.0f
  * @param trailing 行尾控件区域（行局部坐标）
  * @param label    标记文本
  */
-fun UiScope.PlatformOnlyChip(
+@Composable
+fun ComposeScope.PlatformOnlyChip(
     trailing: UiRect,
     label: String = EpsilonTranslations.PlatformOnly.BADGE.getTranslatedName(),
 ) {

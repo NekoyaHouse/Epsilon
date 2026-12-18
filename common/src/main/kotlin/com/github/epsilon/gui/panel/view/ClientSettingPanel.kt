@@ -1,8 +1,10 @@
 package com.github.epsilon.gui.panel.view
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiRenderBatch
 import com.github.epsilon.gui.lib.state.LuminAnimatable
 import com.github.epsilon.gui.lib.state.LuminView
@@ -14,8 +16,8 @@ import com.github.epsilon.gui.panel.view.settings.FriendClientSettingTab
 import com.github.epsilon.gui.panel.view.settings.GeneralClientSettingTab
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import java.util.*
+import net.minecraft.client.gui.GuiGraphicsExtractor
 
 class ClientSettingPanel(
     protected val state: PanelState,
@@ -83,7 +85,7 @@ class ClientSettingPanel(
 
         // 标题与 tab 条只随当前 tab / 语言 / 主题变化重建；切换 tab 会同时切换下面的内容视图。
 
-        renderBatch.LuminUIScene(bounds, key = this) {
+        renderBatch.ComposeScene(bounds, key = this) {
 
             Text(
                 EpsilonTranslations.Gui.CLIENT_SETTINGS.getTranslatedName(), MD3Theme.PANEL_TITLE_INSET,
@@ -108,7 +110,8 @@ class ClientSettingPanel(
     }
 
 
-    private fun UiScope.buildTabs() {
+    @Composable
+    private fun ComposeScope.buildTabs() {
         val tabBar = getTabBarRect()
         val localTabBar = tabBar.relativeTo(origin)
         val segmentWidth = tabBar.width / TABS.size

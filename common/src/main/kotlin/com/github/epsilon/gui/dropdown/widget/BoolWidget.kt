@@ -1,9 +1,12 @@
 package com.github.epsilon.gui.dropdown.widget
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ReisaDropdownCompanion
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
@@ -12,7 +15,6 @@ import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.settings.impl.BoolSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.util.Mth
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class BoolWidget(setting: BoolSetting) : SettingWidget<BoolSetting>(setting) {
 
@@ -30,7 +32,12 @@ class BoolWidget(setting: BoolSetting) : SettingWidget<BoolSetting>(setting) {
         return DropdownTheme.SETTING_HEIGHT
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
+        InputRegion(
+            key = this@BoolWidget, bounds = UiRect(0f, 0f, width, inputHeight()), screenCoordinates = false,
+            onPress = { event, _ -> press(event.x(), event.y(), event.button()) },
+        )
         val supported = setting.isSupported()
         val target = if (setting.value) 1.0f else 0.0f
         toggleAnim.run(target)
@@ -99,7 +106,7 @@ class BoolWidget(setting: BoolSetting) : SettingWidget<BoolSetting>(setting) {
         )
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun press(mouseX: Double, mouseY: Double, button: Int): Boolean {
         if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             val sw = SWITCH_WIDTH
             val sh = SWITCH_HEIGHT
@@ -122,7 +129,8 @@ class BoolWidget(setting: BoolSetting) : SettingWidget<BoolSetting>(setting) {
         return false
     }
 
-    private fun UiScope.drawPlatformBadge(trailingX: Float) {
+    @Composable
+    private fun ComposeScope.drawPlatformBadge(trailingX: Float) {
         val label = setting.unsupportedLabel
         val scale = 5.3f
         val width = metrics.textWidth(label, scale) + 16.0f

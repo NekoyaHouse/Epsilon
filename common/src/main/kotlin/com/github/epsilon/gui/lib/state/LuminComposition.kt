@@ -239,6 +239,7 @@ class LuminSceneRoot internal constructor(val clock: LuminFrameClock = LuminFram
         visited.clear()
         inputFrame.clear()
         LuminRuntime.activeRoot = this
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
         clock.advance()
     }
 

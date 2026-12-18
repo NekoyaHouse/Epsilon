@@ -1,9 +1,14 @@
 package com.github.epsilon.gui.panel.popup
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiContentBuffer
 import com.github.epsilon.gui.lib.render.UiRenderBatch
 import com.github.epsilon.gui.lib.state.LuminAnimatable
@@ -12,13 +17,10 @@ import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.EnumSetting
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import java.awt.Color
+import net.minecraft.client.gui.GuiGraphicsExtractor
 
 class EnumSelectPopup(bounds: UiRect, private val setting: EnumSetting<*>) : PanelPopupHost.Popup {
 
@@ -80,7 +82,7 @@ class EnumSelectPopup(bounds: UiRect, private val setting: EnumSetting<*>) : Pan
         )
         val popupBounds = UiRect(bounds.x, popupY, bounds.width, bounds.height)
 
-        renderBatch.LuminUIScene(popupBounds, key = this) {
+        renderBatch.ComposeScene(popupBounds, key = this) {
             InputRegion(
                 key = this@EnumSelectPopup to "input", onScroll = ::mouseScrolled,
                 onBlur = {}, onCancel = {})
@@ -108,7 +110,7 @@ class EnumSelectPopup(bounds: UiRect, private val setting: EnumSetting<*>) : Pan
                     val supported = setting.isModeSupportedUnchecked(modes[i])
                     // 逐项缓存：行节点按位置与状态复用，只有悬停/选中/滚动变化的行重新捕获。
 
-                    LuminUIItem(modes[i]) {
+                    key(modes[i]) {
                         val localItemBounds = UiRect(0.0f, i * ITEM_HEIGHT, itemAreaWidth, ITEM_INNER_HEIGHT)
                         Interaction(modes[i], localItemBounds) {
                             onClick {

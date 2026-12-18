@@ -1,8 +1,9 @@
 package com.github.epsilon.gui.dropdown.component
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.gui.dropdown.widget.SettingWidget
-import com.github.epsilon.gui.lib.UiScope
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.settings.Setting
 
 class SettingsListPanel : AbstractDropdownPanel {
@@ -29,7 +30,8 @@ class SettingsListPanel : AbstractDropdownPanel {
         return settingsContent.computeContentHeight(getRenderFrameId())
     }
 
-    override fun UiScope.drawPanelContent(mouseX: Int, mouseY: Int, visibleHeight: Float) {
+    @Composable
+    override fun ComposeScope.drawPanelContent(mouseX: Int, mouseY: Int, visibleHeight: Float) {
         settingsContent.draw(
             this, mouseX, mouseY, contentLocalTop(origin) - scroll,
             width, getRenderFrameId()

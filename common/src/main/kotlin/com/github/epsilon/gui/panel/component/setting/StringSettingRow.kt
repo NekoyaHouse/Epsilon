@@ -1,31 +1,33 @@
 package com.github.epsilon.gui.panel.component.setting
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.panel.component.RowSurface
 import com.github.epsilon.gui.panel.component.SettingRow
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.MinecraftWrapper.mc
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.settings.impl.StringSetting
 import com.mojang.blaze3d.platform.InputConstants
+import java.awt.Color
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import java.awt.Color
 
 class StringSettingRow(private val stringSetting: StringSetting) : SettingRow<StringSetting>(stringSetting) {
 
-    // 绘制入口是与本类同文件的 [UiScope.StringSettingRow]，度量需要对该扩展函数可见。
+    // 绘制入口是与本类同文件的 [ComposeScope.StringSettingRow]，度量需要对该扩展函数可见。
     internal var textMetrics: UiTextMetrics? = null
     private var focusedState by mutableStateOf(false)
     private var inputBuffer: String? by mutableStateOf(null)
     private var cursorIndex by mutableStateOf(0)
     private var selectionAnchor by mutableStateOf(-1)
 
-    override fun mouseClicked(bounds: UiRect, event: MouseButtonEvent, isDoubleClick: Boolean): Boolean {
+    internal fun mouseClicked(bounds: UiRect, event: MouseButtonEvent, isDoubleClick: Boolean): Boolean {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             return false
         }
@@ -44,7 +46,7 @@ class StringSettingRow(private val stringSetting: StringSetting) : SettingRow<St
         return true
     }
 
-    override fun keyPressed(event: KeyEvent): Boolean {
+    internal fun keyPressed(event: KeyEvent): Boolean {
         if (!focusedState) {
             return false
         }
@@ -106,7 +108,7 @@ class StringSettingRow(private val stringSetting: StringSetting) : SettingRow<St
         }
     }
 
-    override fun charTyped(event: CharacterEvent): Boolean {
+    internal fun charTyped(event: CharacterEvent): Boolean {
         if (!focusedState) {
             return false
         }
@@ -403,7 +405,8 @@ class StringSettingRow(private val stringSetting: StringSetting) : SettingRow<St
 /**
  * 绘制一行字符串设置；作用域原点即行左上角，所有坐标都是行局部坐标。
  */
-fun UiScope.StringSettingRow(row: StringSettingRow, hoverProgress: Float, mouseX: Int, mouseY: Int) {
+@Composable
+fun ComposeScope.StringSettingRow(row: StringSettingRow, hoverProgress: Float, mouseX: Int, mouseY: Int) {
     val setting = row.getSetting()
     row.textMetrics = metrics
     val labelFontSize = 7.2f

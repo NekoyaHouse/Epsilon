@@ -1,11 +1,14 @@
 package com.github.epsilon.gui.panel.view
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.Constants
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.render.UiRenderBatch
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.panel.PanelState
 import com.github.epsilon.gui.theme.MD3Theme
@@ -14,10 +17,9 @@ import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Category
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import java.awt.Color
 import kotlin.math.abs
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
+import net.minecraft.client.gui.GuiGraphicsExtractor
 
 class CategoryRailPanel(protected val state: PanelState) {
 
@@ -80,7 +82,7 @@ class CategoryRailPanel(protected val state: PanelState) {
         val targetContent = if (state.isSidebarExpanded()) 1.0f else 0.0f
         val requiresScissor = abs(bounds.width - targetWidth) > 0.001f ||
                 abs(contentAnimation.value - targetContent) > 0.001f
-        renderBatch.LuminUIScene(bounds, key = this to "pass-1") {
+        renderBatch.ComposeScene(bounds, key = this to "pass-1") {
 
             ClipIf(requiresScissor, 0.0f, 0.0f, width, height) {
                 val contentProgress = animate(contentAnimation, state.isSidebarExpanded())
@@ -254,7 +256,8 @@ class CategoryRailPanel(protected val state: PanelState) {
         return bounds!!.bottom() - CATEGORY_ITEM_HEIGHT - 5.0f
     }
 
-    private fun UiScope.menuGlyph(buttonWidth: Float, buttonHeight: Float, menuHover: Float) {
+    @Composable
+    private fun ComposeScope.menuGlyph(buttonWidth: Float, buttonHeight: Float, menuHover: Float) {
         RoundRect(
             0.0f, 0.0f, buttonWidth, buttonHeight, 12.0f,
             MD3Theme.lerp(
@@ -271,7 +274,8 @@ class CategoryRailPanel(protected val state: PanelState) {
         Rect(x, y + 8.0f, 12.0f, 1.6f, lineColor)
     }
 
-    private fun UiScope.buildCategoryItem(
+    @Composable
+    private fun ComposeScope.buildCategoryItem(
         menuButton: UiRect, itemRect: UiRect, category: Category, count: Int,
         hovered: Boolean, selected: Boolean, contentProgress: Float,
         itemIconScale: Float, itemLabelScale: Float, itemCountScale: Float,
@@ -318,7 +322,8 @@ class CategoryRailPanel(protected val state: PanelState) {
         }
     }
 
-    private fun UiScope.buildSettingsItem(
+    @Composable
+    private fun ComposeScope.buildSettingsItem(
         menuButton: UiRect, settingsRect: UiRect,
         settingsHovered: Boolean, settingsSelected: Boolean, contentProgress: Float, settingsHover: Float,
         itemIconScale: Float, itemLabelScale: Float,

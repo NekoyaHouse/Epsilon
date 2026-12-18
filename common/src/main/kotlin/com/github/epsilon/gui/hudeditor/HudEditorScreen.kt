@@ -1,5 +1,11 @@
 package com.github.epsilon.gui.hudeditor
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.renderers.TextRenderer
@@ -8,39 +14,29 @@ import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ListSettingPopupScreen
 import com.github.epsilon.gui.dropdown.component.CategoryPanel
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.scene.LayerOffset
 import com.github.epsilon.gui.lib.scene.UiLayer
-import com.github.epsilon.gui.lib.scene.UiScene
 import com.github.epsilon.gui.lib.state.LuminView
 import com.github.epsilon.gui.lib.state.prepareLuminDataSources
-import com.github.epsilon.gui.panel.popup.PanelPopupHost
 import com.github.epsilon.gui.panel.popup.RegistryListSelectPopup
 import com.github.epsilon.gui.panel.popup.StringListSelectPopup
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
-import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.gui.theme.MD3Theme
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.managers.HudElementManager
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.settings.impl.RegistryListSetting
 import com.github.epsilon.settings.impl.StringListSetting
 import com.mojang.blaze3d.platform.InputConstants
-import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.GuiPipeline
-import net.minecraft.client.gui.components.IMEPreeditOverlay
-import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
-import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.input.PreeditEvent
-import net.minecraft.network.chat.Component
 import java.awt.Color
 import kotlin.math.abs
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.GuiPipeline
+import net.minecraft.client.input.KeyEvent
+import net.minecraft.network.chat.Component
 
-object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopupScreen {
+object HudEditorScreen : ComposeScreen(Component.literal("HudEditor")), ListSettingPopupScreen {
 
     private const val SNAP_DISTANCE = 6.0f
     private const val ELEMENT_PADDING = 3.0f
@@ -85,7 +81,6 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
 
     private var hudPanel: CategoryPanel? = null
     private var renderTarget: LuminRenderSystem.LuminRenderTarget? = null
-    private var preeditOverlay: IMEPreeditOverlay? = null
     private var renderFrameId = 0
     private var panelElementCount = -1
     private var selectedElement: HudModule? by mutableStateOf(null)
@@ -95,8 +90,6 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
     private var currentSnap: SnapInfo by mutableStateOf(SnapInfo.none())
 
     private val textMetrics: TextRenderer = TextRenderer.create()
-    private val scene: UiScene = UiScene(EpsilonUiTheme)
-    private val popupHost: PanelPopupHost = PanelPopupHost { scene.input }
     private var shouldRenderElements = false
 
 
@@ -193,14 +186,15 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
         popupHost.setOverlayBounds(screenBounds)
 
         // 背景、参考线与边框都是纯静态输入驱动：只有屏幕尺寸、吸附线或元素几何变化时才重建。
-        scene.LuminUIScene(screenBounds, UiLayer.CONTENT, HudEditorZ.Backdrop, key = HudEditorZ.Backdrop) {
+        scene.ComposeScene(screenBounds, UiLayer.CONTENT, HudEditorZ.Backdrop, key = HudEditorZ.Backdrop) {
+            ScreenEvents { onKey = ::handleEditorKey }
             Interaction(key = "canvas") {
                 onClick { selectedElement = null; currentSnap = SnapInfo.none(); true }
             }
             Rect(0.0f, 0.0f, screenW, screenH, MD3Theme.withAlpha(MD3Theme.SURFACE_DIM, 72))
         }
 
-        scene.LuminUIScene(screenBounds, UiLayer.CONTENT, HudEditorZ.Guides, key = HudEditorZ.Guides) {
+        scene.ComposeScene(screenBounds, UiLayer.CONTENT, HudEditorZ.Guides, key = HudEditorZ.Guides) {
             val centerX = screenW / 2.0f
             val centerY = screenH / 2.0f
             val centerGuide = MD3Theme.withAlpha(MD3Theme.OUTLINE, 52)
@@ -214,30 +208,31 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
         val backgroundMouseY = if (popupActive) Int.MIN_VALUE else mouseY
 
         hoveredElement = findElementAt(backgroundMouseX.toDouble(), backgroundMouseY.toDouble(), true)
-        scene.LuminUIScene(
+        scene.ComposeScene(
             screenBounds, UiLayer.CONTENT, HudEditorZ.Frames, key = HudEditorZ.Frames
         ) {
             for (element in HudElementManager.getElements()) {
                 if (!element.isEnabled) continue
-                Interaction(key = element, bounds = UiRect(element.x, element.y, element.width, element.height)) {
-                    onDrag(
-                        onStart = {
-                            selectedElement = element
-                            draggingElement = element
-                            dragOffsetX = it.x.toFloat() - element.x
-                            dragOffsetY = it.y.toFloat() - element.y
-                            currentSnap = SnapInfo.none()
-                            true
-                        },
-                        onEnd = { draggingElement = null; currentSnap = SnapInfo.none() },
-                        onCancel = { draggingElement = null; currentSnap = SnapInfo.none() },
-                    ) { moveElementTo(element, it.x.toFloat() - dragOffsetX, it.y.toFloat() - dragOffsetY, true) }
-                    onKeyPressed(::handleEditorKey)
+                key(element) {
+                    Interaction(key = element, bounds = UiRect(element.x, element.y, element.width, element.height)) {
+                        onDrag(
+                            onStart = {
+                                selectedElement = element
+                                draggingElement = element
+                                dragOffsetX = it.x.toFloat() - element.x
+                                dragOffsetY = it.y.toFloat() - element.y
+                                currentSnap = SnapInfo.none()
+                                true
+                            },
+                            onEnd = { draggingElement = null; currentSnap = SnapInfo.none() },
+                            onCancel = { draggingElement = null; currentSnap = SnapInfo.none() },
+                        ) { moveElementTo(element, it.x.toFloat() - dragOffsetX, it.y.toFloat() - dragOffsetY, true) }
+                        onKeyPressed(::handleEditorKey)
+                    }
+                    val selected = element === selectedElement
+                    val hover = element === hoveredElement
+                    if (selected || hover) drawElementFrame(element, selected, hover)
                 }
-                val selected = element === selectedElement
-                val hover = element === hoveredElement
-                if (!selected && !hover) continue
-                drawElementFrame(element, selected, hover)
             }
         }
 
@@ -305,7 +300,7 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
      * 绘制 HUD 元素列表面板。
      *
      * 面板的作用域原点就是面板矩形：面板内部用 `x - scope.origin.x` 换算自身局部坐标，
-     * 因此这里只需要把面板矩形交给 [LuminUIScene]，不要再写绝对定位入口。
+     * 因此这里只需要把面板矩形交给 [ComposeScene]，不要再写绝对定位入口。
      * 滚动与展开由宿主帧时钟推进，只有读取变化值的组合重建。
      */
     private fun drawPanel(mouseX: Int, mouseY: Int) {
@@ -325,9 +320,9 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
             val revealedH = panelH * intro
 
             val surfaceBounds = UiRect(panel.x, panel.y, panel.width, panelH)
-            scene.LuminUIScene(surfaceBounds, UiLayer.CONTENT, HudEditorZ.PanelSurface, key = HudEditorZ.PanelSurface) {
-                LuminUIGroup(key = "panel-content") {
-                    val activePanel = hudPanel ?: return@LuminUIGroup
+            scene.ComposeScene(surfaceBounds, UiLayer.CONTENT, HudEditorZ.PanelSurface, key = HudEditorZ.PanelSurface) {
+                key("panel-content") {
+                    val activePanel = hudPanel ?: return@key
                     // 入场动画期间裁掉尚未展开的部分；scissor 矩形可以超出作用域矩形
                     ClipIf(
                         intro < 1.0f, -shadowPad, -shadowPad,
@@ -345,13 +340,13 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
             val requiresScissor = intro < 1.0f || panel.requiresContentScissor()
             if (actualClipH > 0.5f) {
                 val contentBounds = UiRect(panel.x, clipY, panel.width, actualClipH)
-                scene.LuminUIScene(
+                scene.ComposeScene(
                     contentBounds, UiLayer.CONTENT, HudEditorZ.PanelContent, key = HudEditorZ.PanelContent
                 ) {
-                    LuminUIGroup(key = "panel-content") {
-                        val activePanel = hudPanel ?: return@LuminUIGroup
+                    key("panel-content") {
+                        val activePanel = hudPanel ?: return@key
                         val clipHeight = actualClipH
-                        if (clipHeight <= 0.5f) return@LuminUIGroup
+                        if (clipHeight <= 0.5f) return@key
                         ClipIf(requiresScissor, 0.0f, 0.0f, activePanel.width, clipHeight) {
                             activePanel.drawContent(mouseX, mouseY)
                         }
@@ -364,38 +359,40 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
     }
 
     private fun drawCanvasChrome() {
-        val title = "HUD Editor"
-        val subtitle = selectedElement?.translatedName ?: "Select and drag an element"
-        val titleScale = 6.8f
-        val subtitleScale = 5.9f
-        val titleW = textMetrics.getWidth(title, titleScale)
-        val subW = textMetrics.getWidth(subtitle, subtitleScale)
-        val titleH = textMetrics.getHeight(titleScale)
-        val subtitleH = textMetrics.getHeight(subtitleScale)
-        val boxW = maxOf(titleW, subW) + 24.0f
-        val boxH = 32.0f
-        val radius = 8.0f
-        val middlePadding = 3.0f
-        val labelX = (LuminRenderSystem.getScaledWidth() - boxW) * 0.5f
-        val labelY = DropdownTheme.PANEL_MARGIN_Y + 2.0f
-        val titleY = labelY + (boxH - titleH - middlePadding - subtitleH) * 0.5f
-        val subtitleY = titleY + titleH + middlePadding
-
         val screenBounds = UiRect(0.0f, 0.0f, LuminRenderSystem.getScaledWidth(), LuminRenderSystem.getScaledHeight())
-        scene.LuminUIScene(
+        scene.ComposeScene(
             screenBounds, UiLayer.CONTENT, HudEditorZ.Chrome, key = "canvas-chrome"
         ) {
-            Shadow(
-                labelX, labelY, boxW, boxH, radius, MD3Theme.FLOATING_LABEL_SHADOW_BLUR,
-                MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.FLOATING_LABEL_SHADOW_ALPHA)
+            val title = "HUD Editor"
+            val subtitle = selectedElement?.translatedName ?: "Select and drag an element"
+            val titleScale = 6.8f
+            val subtitleScale = 5.9f
+            val titleW = textMetrics.getWidth(title, titleScale)
+            val subW = textMetrics.getWidth(subtitle, subtitleScale)
+            val titleH = textMetrics.getHeight(titleScale)
+            val subtitleH = textMetrics.getHeight(subtitleScale)
+            val card = ComposeLayout.box(
+                size.inset(0f, DropdownTheme.PANEL_MARGIN_Y), maxOf(titleW, subW) + 24f,
+                maxOf(32f, titleH + subtitleH + 11f), Alignment.TopCenter
             )
-            RoundRect(labelX, labelY, boxW, boxH, radius, MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER, 238))
-            Text(title, labelX + 12.0f, titleY, titleScale, MD3Theme.TEXT_PRIMARY)
-            Text(subtitle, labelX + 12.0f, subtitleY, subtitleScale, MD3Theme.TEXT_MUTED)
+            Positioned(card.x, card.y, card.width, card.height) {
+                val radius = 8f
+                Shadow(
+                    0f, 0f, width, height, radius, MD3Theme.FLOATING_LABEL_SHADOW_BLUR,
+                    MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.FLOATING_LABEL_SHADOW_ALPHA)
+                )
+                RoundRect(0f, 0f, width, height, radius, MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER, 238))
+                val (heading, caption) = ComposeLayout.column(
+                    size.inset(12f, 0f), listOf(titleH, subtitleH), 3f, Alignment.CenterVertically
+                )
+                Text(title, heading.x, heading.y, titleScale, MD3Theme.TEXT_PRIMARY)
+                Text(subtitle, caption.x, caption.y, subtitleScale, MD3Theme.TEXT_MUTED)
+            }
         }
     }
 
-    private fun UiScope.drawSnapGuides(screenW: Float, screenH: Float) {
+    @Composable
+    private fun ComposeScope.drawSnapGuides(screenW: Float, screenH: Float) {
         if (currentSnap.hasAny()) {
             val guideColor = MD3Theme.withAlpha(MD3Theme.PRIMARY, GUIDE_ALPHA.toInt())
             val verticalLineX = currentSnap.verticalLineX
@@ -409,7 +406,8 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
         }
     }
 
-    private fun UiScope.drawElementFrame(element: HudModule, selected: Boolean, hover: Boolean) {
+    @Composable
+    private fun ComposeScope.drawElementFrame(element: HudModule, selected: Boolean, hover: Boolean) {
         val x = element.x - ELEMENT_PADDING
         val y = element.y - ELEMENT_PADDING
         val w = element.width + ELEMENT_PADDING * 2.0f
@@ -430,13 +428,15 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
         }
     }
 
-    private fun UiScope.drawAnchorMarker(element: HudModule, color: Color) {
+    @Composable
+    private fun ComposeScope.drawAnchorMarker(element: HudModule, color: Color) {
         val anchorX = HudLayoutHelper.getAnchorPointX(element.horizontalAnchor, element.x, element.width)
         val anchorY = HudLayoutHelper.getAnchorPointY(element.verticalAnchor, element.y, element.height)
         Rect(anchorX - 2.5f, anchorY - 2.5f, 5.0f, 5.0f, color)
     }
 
-    private fun UiScope.drawElementLabel(element: HudModule, frameX: Float, frameY: Float) {
+    @Composable
+    private fun ComposeScope.drawElementLabel(element: HudModule, frameX: Float, frameY: Float) {
         val label = element.translatedName
         val scale = 5.1f
         val textW = metrics.textWidth(label, scale)
@@ -445,59 +445,6 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
         val textY = labelY + (LABEL_HEIGHT - metrics.textHeight(scale)) * 0.5f
         RoundRect(frameX, labelY, labelW, LABEL_HEIGHT, 6.5f, MD3Theme.PRIMARY_CONTAINER)
         Text(label, frameX + (labelW - textW) / 2.0f, textY, scale, MD3Theme.ON_PRIMARY_CONTAINER)
-    }
-
-    override fun keyPressed(event: KeyEvent): Boolean {
-        if (popupHost.activePopup != null) return popupHost.keyPressed(event)
-        if (scene.input.keyPressed(event)) return true
-        if (event.isEscape) {
-            onClose(); return true
-        }
-        return handleEditorKey(event) || super.keyPressed(event)
-    }
-
-    override fun charTyped(event: CharacterEvent): Boolean {
-        if (popupHost.activePopup != null) return popupHost.charTyped(event)
-        return scene.input.charTyped(event) || super.charTyped(event)
-    }
-
-    override fun preeditUpdated(event: PreeditEvent?): Boolean {
-        if (popupHost.activePopup != null) popupHost.preeditUpdated(event) else scene.input.preeditUpdated(event)
-
-        preeditOverlay = if (event == null) null else IMEPreeditOverlay(event, font, 10)
-        return true
-    }
-
-    override fun mouseClicked(event: MouseButtonEvent, isDoubleClick: Boolean): Boolean {
-        val mouse = LuminRenderSystem.toEpsilonMouseEvent(event)
-        if (popupHost.activePopup != null) return popupHost.mouseClicked(mouse, isDoubleClick)
-        return scene.input.mouseClicked(mouse, isDoubleClick)
-    }
-
-    override fun mouseReleased(event: MouseButtonEvent): Boolean {
-        if (popupHost.activePopup != null) return popupHost.mouseReleased(LuminRenderSystem.toEpsilonMouseEvent(event))
-
-        return scene.input.mouseReleased(LuminRenderSystem.toEpsilonMouseEvent(event))
-    }
-
-    override fun mouseDragged(event: MouseButtonEvent, mouseX: Double, mouseY: Double): Boolean {
-        if (popupHost.activePopup != null) return popupHost.mouseDragged(
-            LuminRenderSystem.toEpsilonMouseEvent(event),
-            LuminRenderSystem.toEpsilonMouseX(mouseX),
-            LuminRenderSystem.toEpsilonMouseY(mouseY)
-        )
-
-        return scene.input.mouseDragged(
-            LuminRenderSystem.toEpsilonMouseEvent(event),
-            LuminRenderSystem.toEpsilonMouseX(mouseX), LuminRenderSystem.toEpsilonMouseY(mouseY)
-        )
-    }
-
-    override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
-        val mx = LuminRenderSystem.toEpsilonMouseX(mouseX)
-        val my = LuminRenderSystem.toEpsilonMouseY(mouseY)
-        if (popupHost.activePopup != null) return popupHost.mouseScrolled(mx, my, scrollX, scrollY)
-        return scene.input.mouseScrolled(mx, my, scrollX, scrollY)
     }
 
     private fun handleEditorKey(event: KeyEvent): Boolean {
@@ -640,10 +587,6 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
         }
     }
 
-    override fun isPauseScreen(): Boolean {
-        return false
-    }
-
     override fun onClose() {
         IMEFocusHelper.forceDeactivate()
         super.onClose()
@@ -661,7 +604,6 @@ object HudEditorScreen : Screen(Component.literal("HudEditor")), ListSettingPopu
         draggingElement = null
         currentSnap = SnapInfo.none()
         IMEFocusHelper.forceDeactivate()
-        preeditOverlay = null
     }
 
     override fun extractBackground(graphics: GuiGraphicsExtractor) {

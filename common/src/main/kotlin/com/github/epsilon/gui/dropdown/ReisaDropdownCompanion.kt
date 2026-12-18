@@ -1,18 +1,17 @@
 package com.github.epsilon.gui.dropdown
 
-import com.github.epsilon.gui.lib.Layer
-import com.github.epsilon.gui.lib.Texture
-import com.github.epsilon.gui.lib.UiScope
+import androidx.compose.runtime.Composable
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.scene.LayerOffset
 import com.github.epsilon.gui.lib.state.LuminAnimatable
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.AssetManager
 import com.github.epsilon.modules.impl.ClientSetting
+import java.awt.Color
+import kotlin.math.sin
 import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 import net.minecraft.util.Util
-import java.awt.Color
-import kotlin.math.sin
 
 class ReisaDropdownCompanion {
 
@@ -72,8 +71,9 @@ class ReisaDropdownCompanion {
         return reactionRevision
     }
 
+    @Composable
     fun draw(
-        scope: UiScope, screenWidth: Float, screenHeight: Float,
+        scope: ComposeScope, screenWidth: Float, screenHeight: Float,
         mouseX: Int, mouseY: Int, mouseBlockedByGui: Boolean,
     ) {
         val now = Util.getMillis()
@@ -149,7 +149,8 @@ class ReisaDropdownCompanion {
         shownAction = desiredAction
     }
 
-    private fun prewarmTextures(scope: UiScope) {
+    @Composable
+    private fun prewarmTextures(scope: ComposeScope) {
         val transparent = withAlpha(Color.WHITE, 0.0f)
         with(scope) {
             Layer(ReisaDropdownZ.Prewarm) {

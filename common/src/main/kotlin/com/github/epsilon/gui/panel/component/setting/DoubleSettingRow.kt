@@ -1,26 +1,28 @@
 package com.github.epsilon.gui.panel.component.setting
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.panel.component.RowSurface
 import com.github.epsilon.gui.panel.component.SettingRow
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.settings.impl.DoubleSetting
 import com.mojang.blaze3d.platform.InputConstants
-import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
-import net.minecraft.client.input.MouseButtonEvent
 import java.awt.Color
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
+import net.minecraft.client.input.CharacterEvent
+import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
 
 class DoubleSettingRow(private val doubleSetting: DoubleSetting) : SettingRow<DoubleSetting>(doubleSetting) {
 
-    // 绘制入口是与本类同文件的 [UiScope.DoubleSettingRow]，以下状态需要对该扩展函数可见。
+    // 绘制入口是与本类同文件的 [ComposeScope.DoubleSettingRow]，以下状态需要对该扩展函数可见。
     internal val hoverAnimation = Animation(Easing.EASE_OUT_QUART, 150L)
     internal val pressAnimation = Animation(Easing.EASE_OUT_CUBIC, 120L)
     internal val indicatorAnimation = Animation(Easing.EASE_OUT_QUART, 150L)
@@ -55,7 +57,7 @@ class DoubleSettingRow(private val doubleSetting: DoubleSetting) : SettingRow<Do
     internal fun localFieldBounds(rowWidth: Float): UiRect =
         UiRect(rowWidth - MD3Theme.ROW_TRAILING_INSET - 40.0f, 4.0f, 40.0f, 18.0f)
 
-    override fun mouseClicked(bounds: UiRect, event: MouseButtonEvent, isDoubleClick: Boolean): Boolean {
+    internal fun mouseClicked(bounds: UiRect, event: MouseButtonEvent, isDoubleClick: Boolean): Boolean {
         val fieldBounds = getFieldBounds(bounds)
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && fieldBounds.contains(event.x, event.y)) {
             dragging = false
@@ -75,7 +77,7 @@ class DoubleSettingRow(private val doubleSetting: DoubleSetting) : SettingRow<Do
         return true
     }
 
-    override fun mouseReleased(bounds: UiRect, event: MouseButtonEvent): Boolean {
+    internal fun mouseReleased(bounds: UiRect, event: MouseButtonEvent): Boolean {
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && dragging) {
             commitPendingValue()
             dragging = false
@@ -85,7 +87,7 @@ class DoubleSettingRow(private val doubleSetting: DoubleSetting) : SettingRow<Do
         return false
     }
 
-    override fun keyPressed(event: KeyEvent): Boolean {
+    internal fun keyPressed(event: KeyEvent): Boolean {
         if (!focusedState) {
             return false
         }
@@ -133,7 +135,7 @@ class DoubleSettingRow(private val doubleSetting: DoubleSetting) : SettingRow<Do
         }
     }
 
-    override fun charTyped(event: CharacterEvent): Boolean {
+    internal fun charTyped(event: CharacterEvent): Boolean {
         if (!focusedState) {
             return false
         }
@@ -278,7 +280,8 @@ class DoubleSettingRow(private val doubleSetting: DoubleSetting) : SettingRow<Do
 /**
  * 绘制一行浮点设置；作用域原点即行左上角，所有坐标都是行局部坐标。
  */
-fun UiScope.DoubleSettingRow(row: DoubleSettingRow, hoverProgress: Float) {
+@Composable
+fun ComposeScope.DoubleSettingRow(row: DoubleSettingRow, hoverProgress: Float) {
     val setting = row.getSetting()
     row.textMetrics = metrics
     val labelFontSize = 7.2f

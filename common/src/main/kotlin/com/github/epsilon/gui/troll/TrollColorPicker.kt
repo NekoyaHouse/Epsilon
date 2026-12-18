@@ -1,11 +1,13 @@
 package com.github.epsilon.gui.troll
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.gui.lib.*
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.settings.impl.ColorSetting
 import java.awt.Color
 import kotlin.math.roundToInt
@@ -63,7 +65,8 @@ class TrollColorPicker(private val setting: ColorSetting, x: Float, y: Float) : 
         currentColor = previousColor.translate(previewWidth + 3.0f, 0.0f)
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
         for (part in 0 until channelCount() + 2) {
             val region = when (part) {
                 0 -> field; 1 -> hueBar; else -> sliders[part - 2]
@@ -180,7 +183,8 @@ class TrollColorPicker(private val setting: ColorSetting, x: Float, y: Float) : 
         }
     }
 
-    private fun UiScope.drawPreview(bounds: UiRect, color: Color) {
+    @Composable
+    private fun ComposeScope.drawPreview(bounds: UiRect, color: Color) {
         Layer(TrollZ.Base) {
             Rect(bounds.x, bounds.y, bounds.width, bounds.height, Color.WHITE)
             Rect(bounds.x, bounds.centerY(), bounds.width, bounds.height / 2.0f, Color.BLACK)

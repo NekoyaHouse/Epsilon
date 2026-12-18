@@ -1,16 +1,18 @@
 package com.github.epsilon.gui.troll
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 abstract class TrollWindow protected constructor() {
 
@@ -40,25 +42,32 @@ abstract class TrollWindow protected constructor() {
     abstract fun layout(metrics: UiTextMetrics, screenWidth: Float, screenHeight: Float)
 
     /** 绘制使用局部坐标，鼠标参数保留宿主屏幕坐标（包括屏蔽 hover 的哨兵值）。 */
-    abstract fun UiScope.draw(mouseX: Int, mouseY: Int)
+    @Composable
+    abstract fun ComposeScope.draw(mouseX: Int, mouseY: Int)
 
     /** 窗口内容与输入区域都使用窗口内的局部坐标。 */
-    fun drawInScope(scope: UiScope, mouseX: Int, mouseY: Int) {
+    @Composable
+    fun drawInScope(scope: ComposeScope, mouseX: Int, mouseY: Int) {
         scope.Positioned(bounds.x, bounds.y, bounds.width, bounds.height) {
             bindInput()
             draw(mouseX, mouseY)
         }
     }
 
-    private fun UiScope.bindInput() {
+    @Composable
+    private fun ComposeScope.bindInput() {
         // 拖拽/缩放模型使用屏幕坐标；路由提供变换前坐标，排除开场动画的偏移。
         InputRegion(
             key = this@TrollWindow, screenCoordinates = false,
             onPress = { event, _ -> mouseClicked(event) || bounds.contains(event.x(), event.y()) },
             onDrag = { event, _, _ -> mouseDragged(event) },
             onRelease = { event -> mouseReleased(event); true },
-            onCancel = ::resetInput, onKey = ::keyPressed, onText = ::charTyped, onBlur = ::blurInput,
-            onScroll = { x, y, _, amount -> mouseScrolled(x - origin.x, y - origin.y, amount) }
+            onCancel = ::resetInput, onBlur = ::blurInput,
+            onScroll = { x, y, _, amount ->
+                val hit = scrollBounds.contains(x - origin.x, y - origin.y)
+                if (hit) scroll.scroll(amount)
+                hit
+            }
         )
     }
 
@@ -119,7 +128,7 @@ abstract class TrollWindow protected constructor() {
         return false
     }
 
-    open fun mouseClicked(event: MouseButtonEvent): Boolean {
+    private fun mouseClicked(event: MouseButtonEvent): Boolean {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || !bounds.contains(event.x(), event.y())) {
             return false
         }
@@ -145,7 +154,7 @@ abstract class TrollWindow protected constructor() {
         return false
     }
 
-    open fun mouseDragged(event: MouseButtonEvent): Boolean {
+    private fun mouseDragged(event: MouseButtonEvent): Boolean {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false
         if (resizing) {
             resizeFrom(event.x(), event.y())
@@ -156,7 +165,7 @@ abstract class TrollWindow protected constructor() {
         return true
     }
 
-    open fun mouseReleased(event: MouseButtonEvent) {
+    private fun mouseReleased(event: MouseButtonEvent) {
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             dragging = false
             resizing = false
@@ -164,19 +173,7 @@ abstract class TrollWindow protected constructor() {
         }
     }
 
-    open fun keyPressed(event: KeyEvent): Boolean {
-        return false
-    }
-
-    open fun charTyped(event: CharacterEvent): Boolean {
-        return false
-    }
-
-    open fun mouseScrolled(mouseX: Double, mouseY: Double, amount: Double): Boolean {
-        if (!viewport.contains(mouseX, mouseY)) return false
-        scroll.scroll(amount)
-        return true
-    }
+    protected open val scrollBounds: UiRect get() = viewport
 
     open fun blurInput() {
     }

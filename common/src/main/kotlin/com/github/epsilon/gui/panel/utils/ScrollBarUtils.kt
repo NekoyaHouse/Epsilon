@@ -1,7 +1,8 @@
 package com.github.epsilon.gui.panel.utils
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.UiScope
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.control.UiScrollBar
 import com.github.epsilon.gui.theme.EpsilonUiTheme
 
@@ -12,14 +13,15 @@ object ScrollBarUtils {
      */
     const val TOTAL_WIDTH = UiScrollBar.TOTAL_WIDTH
 
+    @Composable
     fun draw(
-        scope: UiScope,
+        scope: ComposeScope,
         viewport: UiRect,
         scroll: Float,
         maxScroll: Float,
         contentHeight: Float
     ) {
-        UiScrollBar.draw(scope, EpsilonUiTheme, viewport, scroll, maxScroll, contentHeight)
+        scope.Canvas { UiScrollBar.draw(this, EpsilonUiTheme, viewport, scroll, maxScroll, contentHeight) }
     }
 
     /**

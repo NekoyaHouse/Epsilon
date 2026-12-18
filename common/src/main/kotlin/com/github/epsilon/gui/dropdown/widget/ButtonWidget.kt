@@ -1,15 +1,15 @@
 package com.github.epsilon.gui.dropdown.widget
 
+import androidx.compose.runtime.Composable
+import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ReisaDropdownCompanion
-import com.github.epsilon.gui.lib.RoundRect
-import com.github.epsilon.gui.lib.Text
-import com.github.epsilon.gui.lib.UiScope
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.settings.impl.ButtonSetting
 import com.mojang.blaze3d.platform.InputConstants
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class ButtonWidget(setting: ButtonSetting) : SettingWidget<ButtonSetting>(setting) {
 
@@ -19,7 +19,12 @@ class ButtonWidget(setting: ButtonSetting) : SettingWidget<ButtonSetting>(settin
         return DropdownTheme.SETTING_HEIGHT + 2.0f
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
+        InputRegion(
+            key = this@ButtonWidget, bounds = UiRect(0f, 0f, width, inputHeight()), screenCoordinates = false,
+            onPress = { event, _ -> press(event.x(), event.y(), event.button()) },
+        )
         val btnX = DropdownTheme.SETTING_PADDING_X
         val btnY = 1.0f
         val btnW = width - DropdownTheme.SETTING_PADDING_X * 2.0f
@@ -49,7 +54,7 @@ class ButtonWidget(setting: ButtonSetting) : SettingWidget<ButtonSetting>(settin
         )
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun press(mouseX: Double, mouseY: Double, button: Int): Boolean {
         if (button != InputConstants.MOUSE_BUTTON_LEFT) return false
 
         val btnX = absoluteX(DropdownTheme.SETTING_PADDING_X)

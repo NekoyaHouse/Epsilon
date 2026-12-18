@@ -1,11 +1,12 @@
 package com.github.epsilon.gui.dropdown.widget
 
+import androidx.compose.runtime.Composable
+import com.github.epsilon.gui.lib.UiRect
+import androidx.compose.runtime.SideEffect
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ReisaDropdownCompanion
-import com.github.epsilon.gui.lib.Text
-import com.github.epsilon.gui.lib.UiScope
-import com.github.epsilon.gui.lib.state.afterLuminCommit
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.settings.impl.StringSetting
 import com.mojang.blaze3d.platform.InputConstants
 
@@ -17,7 +18,15 @@ class StringWidget(setting: StringSetting) : SettingWidget<StringSetting>(settin
         return DropdownTheme.SETTING_HEIGHT + DropdownTheme.INPUT_HEIGHT + 2.0f
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
+        InputRegion(
+            key = this@StringWidget, bounds = UiRect(0f, 0f, width, inputHeight()), screenCoordinates = false,
+            onPress = { event, _ -> press(event.x(), event.y(), event.button()) },
+            onKey = { keyPressed(it.key(), it.keycode(), it.modifiers()) },
+            onText = { charTyped(it.codepointAsString()) },
+            onBlur = ::blurInput,
+        )
         Text(
             setting.displayName,
             DropdownTheme.SETTING_PADDING_X,
@@ -33,7 +42,7 @@ class StringWidget(setting: StringSetting) : SettingWidget<StringSetting>(settin
 
         if (!inputField.isFocused && inputField.text != setting.value) {
             val currentValue = setting.value
-            afterLuminCommit { inputField.text = currentValue }
+            SideEffect { inputField.text = currentValue }
         }
         inputField.draw(
             this,
@@ -48,7 +57,7 @@ class StringWidget(setting: StringSetting) : SettingWidget<StringSetting>(settin
         )
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun press(mouseX: Double, mouseY: Double, button: Int): Boolean {
         val fieldX = absoluteX(DropdownTheme.SETTING_PADDING_X)
         val fieldY = absoluteY(DropdownTheme.SETTING_HEIGHT)
         val fieldW = width - DropdownTheme.SETTING_PADDING_X * 2.0f
@@ -69,7 +78,7 @@ class StringWidget(setting: StringSetting) : SettingWidget<StringSetting>(settin
         return false
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    private fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
         if (!inputField.isFocused) return false
 
         if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
@@ -91,7 +100,7 @@ class StringWidget(setting: StringSetting) : SettingWidget<StringSetting>(settin
         return false
     }
 
-    override fun charTyped(typedText: String): Boolean {
+    private fun charTyped(typedText: String): Boolean {
         if (inputField.charTyped(typedText)) {
             previewSetting()
             return true
@@ -103,7 +112,7 @@ class StringWidget(setting: StringSetting) : SettingWidget<StringSetting>(settin
         return inputField.isFocused
     }
 
-    override fun blurInput() {
+    private fun blurInput() {
         if (!inputField.isFocused) return
         commitSetting()
         inputField.blur()

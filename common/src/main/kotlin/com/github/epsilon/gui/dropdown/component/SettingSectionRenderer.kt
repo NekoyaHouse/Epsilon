@@ -1,10 +1,14 @@
 package com.github.epsilon.gui.dropdown.component
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ReisaDropdownCompanion
 import com.github.epsilon.gui.dropdown.widget.SettingWidget
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
@@ -13,7 +17,6 @@ import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingLayoutPlanner
 import com.github.epsilon.settings.impl.BoolSetting
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 /**
  * Dropdown 侧 Setting section 树的共用渲染器。
@@ -46,8 +49,9 @@ class SettingSectionRenderer private constructor(nodes: List<Node>) {
         return height
     }
 
+    @Composable
     fun draw(
-        scope: UiScope, mouseX: Int, mouseY: Int,
+        scope: ComposeScope, mouseX: Int, mouseY: Int,
         x: Float, y: Float, width: Float,
     ) {
         val sectionX = x + DropdownTheme.SETTING_INDENT
@@ -104,7 +108,8 @@ class SettingSectionRenderer private constructor(nodes: List<Node>) {
 
     // --- 绘制 ---
 
-    private fun UiScope.drawNode(
+    @Composable
+    private fun ComposeScope.drawNode(
         mouseX: Int, mouseY: Int,
         node: Node, depth: Int, x: Float, y: Float, width: Float,
         labels: MutableList<HeaderLabels>,
@@ -198,7 +203,8 @@ class SettingSectionRenderer private constructor(nodes: List<Node>) {
         }
     }
 
-    private fun UiScope.drawElements(
+    @Composable
+    private fun ComposeScope.drawElements(
         mouseX: Int, mouseY: Int,
         node: Node, depth: Int, x: Float, y: Float, width: Float,
     ) {
@@ -215,7 +221,7 @@ class SettingSectionRenderer private constructor(nodes: List<Node>) {
                     val widgetHeight = widget.getHeight()
                     val widgetBounds = UiRect(x, cursor, width, widgetHeight)
                     if (widget.setting !is BoolSetting && !widget.setting.isViaSupported()) {
-                        LuminUIItem(widget) {
+                        key(widget) {
                             Positioned(widgetBounds.x, widgetBounds.y, widgetBounds.width, widgetBounds.height) {
                                 Interaction(key = widget to "unsupported") {
                                     onClick { PlatformNoticeScreen.show(widget.setting); true }
@@ -231,7 +237,7 @@ class SettingSectionRenderer private constructor(nodes: List<Node>) {
                         }
                     } else {
                         // 逐项缓存：设置值、悬停状态或控件动画变化时才重新绘制该控件。
-                        LuminUIItem(widget) {
+                        key(widget) {
                             widget.drawInScope(this, mouseX, mouseY, widgetBounds)
                         }
                     }
@@ -253,7 +259,8 @@ class SettingSectionRenderer private constructor(nodes: List<Node>) {
         flushLabels(labels)
     }
 
-    private fun UiScope.flushLabels(labels: MutableList<HeaderLabels>) {
+    @Composable
+    private fun ComposeScope.flushLabels(labels: MutableList<HeaderLabels>) {
         for (header in labels) {
             Text(
                 header.title, header.titleX, header.titleY,

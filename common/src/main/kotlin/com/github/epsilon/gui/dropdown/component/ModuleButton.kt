@@ -1,5 +1,10 @@
 package com.github.epsilon.gui.dropdown.component
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
@@ -8,20 +13,18 @@ import com.github.epsilon.gui.dropdown.DropdownTheme
 import com.github.epsilon.gui.dropdown.ReisaDropdownCompanion
 import com.github.epsilon.gui.dropdown.widget.*
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.scene.LayerOffset
+import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.kernel.state.getValue
-import com.github.epsilon.kernel.state.mutableStateOf
-import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.*
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
 import java.util.*
-import com.github.epsilon.gui.lib.state.LuminAnimatable as Animation
 
 class ModuleButton(val module: Module) : Component() {
 
@@ -51,7 +54,7 @@ class ModuleButton(val module: Module) : Component() {
     }
 
     override fun inputHeight(): Float = DropdownTheme.MODULE_HEIGHT
-    override fun blurInput() {
+    private fun blurInput() {
         listeningKeybind = false
     }
 
@@ -86,7 +89,17 @@ class ModuleButton(val module: Module) : Component() {
         return DropdownTheme.SETTING_GAP + sectionRenderer.height()
     }
 
-    override fun UiScope.draw(mouseX: Int, mouseY: Int) {
+    @Composable
+    override fun ComposeScope.draw(mouseX: Int, mouseY: Int) {
+        InputRegion(
+            key = this@ModuleButton, bounds = UiRect(0f, 0f, width, inputHeight()), screenCoordinates = false,
+            onPress = { event, _ -> press(event.x(), event.y(), event.button()) },
+            onPreviewPress = { event, _ -> previewMouseClicked(event.button()) },
+            onRelease = { mouseReleased(it.x(), it.y(), it.button()) },
+            onKey = { keyPressed(it.key(), it.keycode(), it.modifiers()) },
+            onText = { charTyped(it.codepointAsString()) },
+            onBlur = ::blurInput,
+        )
         expandAnim.run(if (expanded) 1.0f else 0.0f)
         toggleAnim.run(if (module.isEnabled) 1.0f else 0.0f)
         val headerHovered = isHovered(mouseX.toDouble(), mouseY.toDouble(), x, y, width, DropdownTheme.MODULE_HEIGHT)
@@ -121,9 +134,9 @@ class ModuleButton(val module: Module) : Component() {
             }
         }
 
-        LuminUIGroup("favorite") { drawFavoriteButton(mouseX, mouseY) }
-        LuminUIGroup("keybind") { drawKeybindButton(mouseX, mouseY, toggleAnim.value) }
-        LuminUIGroup("hidden") { drawHiddenButton(mouseX, mouseY) }
+        key("favorite") { drawFavoriteButton(mouseX, mouseY) }
+        key("keybind") { drawKeybindButton(mouseX, mouseY, toggleAnim.value) }
+        key("hidden") { drawHiddenButton(mouseX, mouseY) }
 
         val expand = expandAnim.value
 
@@ -135,7 +148,8 @@ class ModuleButton(val module: Module) : Component() {
         }
     }
 
-    private fun UiScope.drawKeybindButton(
+    @Composable
+    private fun ComposeScope.drawKeybindButton(
         mouseX: Int,
         mouseY: Int,
         toggle: Float
@@ -221,7 +235,8 @@ class ModuleButton(val module: Module) : Component() {
         )
     }
 
-    private fun UiScope.drawHiddenButton(mouseX: Int, mouseY: Int) {
+    @Composable
+    private fun ComposeScope.drawHiddenButton(mouseX: Int, mouseY: Int) {
         val btnW = 18.0f
         val btnH = DropdownTheme.KEYBIND_HEIGHT
         val btnX = width - DropdownTheme.MODULE_PADDING_X - DropdownTheme.KEYBIND_WIDTH - 4.0f - btnW
@@ -258,7 +273,8 @@ class ModuleButton(val module: Module) : Component() {
         }
     }
 
-    private fun UiScope.drawFavoriteButton(mouseX: Int, mouseY: Int) {
+    @Composable
+    private fun ComposeScope.drawFavoriteButton(mouseX: Int, mouseY: Int) {
         val btnX = FAVORITE_BUTTON_X
         val btnSize = FAVORITE_BUTTON_SIZE
         val btnY = (DropdownTheme.MODULE_HEIGHT - btnSize) * 0.5f
@@ -336,7 +352,7 @@ class ModuleButton(val module: Module) : Component() {
         return isHovered(mouseX, mouseY, absoluteX(btnX), absoluteY(btnY), btnW, btnH)
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun press(mouseX: Double, mouseY: Double, button: Int): Boolean {
         if (listeningKeybind) {
             module.keyBind = KeybindUtils.encodeMouseButton(button)
             listeningKeybind = false
@@ -395,7 +411,7 @@ class ModuleButton(val module: Module) : Component() {
         return false
     }
 
-    override fun previewMouseClicked(button: Int): Boolean {
+    private fun previewMouseClicked(button: Int): Boolean {
         if (!listeningKeybind) return false
         module.keyBind = KeybindUtils.encodeMouseButton(button)
         listeningKeybind = false
@@ -403,11 +419,11 @@ class ModuleButton(val module: Module) : Component() {
         return true
     }
 
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    private fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
         return false
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    private fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
         if (listeningKeybind) {
             module.keyBind = if (keyCode == InputConstants.KEY_ESCAPE || keyCode == InputConstants.KEY_BACKSPACE) {
                 KeybindUtils.NONE
@@ -424,7 +440,7 @@ class ModuleButton(val module: Module) : Component() {
         return false
     }
 
-    override fun charTyped(typedText: String): Boolean {
+    private fun charTyped(typedText: String): Boolean {
         return false
     }
 

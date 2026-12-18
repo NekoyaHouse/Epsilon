@@ -1,9 +1,8 @@
 package com.github.epsilon.gui.panel.component.setting
 
-import com.github.epsilon.gui.lib.RoundRect
-import com.github.epsilon.gui.lib.Text
+import androidx.compose.runtime.Composable
 import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.UiScope
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.panel.component.RowSurface
 import com.github.epsilon.gui.panel.component.SettingRow
 import com.github.epsilon.gui.theme.MD3Theme
@@ -29,7 +28,7 @@ class ColorSettingRow(private val colorSetting: ColorSetting) : SettingRow<Color
         SWATCH_SIZE
     )
 
-    override fun mouseClicked(bounds: UiRect, event: MouseButtonEvent, isDoubleClick: Boolean): Boolean =
+    internal fun mouseClicked(bounds: UiRect, event: MouseButtonEvent, isDoubleClick: Boolean): Boolean =
         event.button() == InputConstants.MOUSE_BUTTON_LEFT && bounds.contains(event.x, event.y)
 
 }
@@ -37,7 +36,8 @@ class ColorSettingRow(private val colorSetting: ColorSetting) : SettingRow<Color
 /**
  * 绘制一行颜色设置；作用域原点即行左上角。
  */
-fun UiScope.ColorSettingRow(row: ColorSettingRow, hoverProgress: Float) {
+@Composable
+fun ComposeScope.ColorSettingRow(row: ColorSettingRow, hoverProgress: Float) {
     val setting = row.getSetting()
     val labelFontSize = 7.2f
     val labelY = (height - metrics.textHeight(labelFontSize)) / 2.0f
