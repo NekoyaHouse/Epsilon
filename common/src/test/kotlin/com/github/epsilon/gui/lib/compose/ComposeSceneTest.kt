@@ -7,6 +7,7 @@ import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.dropdown.moduleRowEvents
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.panel.PanelScreen
+import com.github.epsilon.gui.panel.panelBounds
 import com.github.epsilon.gui.troll.TrollGuiScreen
 import com.github.epsilon.gui.troll.FloatingWindow
 import com.github.epsilon.gui.troll.categorySlots
@@ -17,18 +18,28 @@ import kotlin.test.*
 
 class ComposeSceneTest {
     @Test
-    fun dropdownKeepsReferenceProportionsAcrossGuiScales() {
-        for (width in listOf(1280f, 1024f)) {
-            val bounds = Bounds(0f, 0f, width, 680f)
-            val scale = ComposeLayout.dropdownScale(bounds)
-            val panels = ComposeLayout.windows(bounds.inset(20f * scale), List(7) { 300f }, List(7) { null }, scale)
-            assertEquals(1, panels.map { it.y }.distinct().size)
-            assertEquals(width / 8, panels.first().width, 0.125f)
-            assertEquals(0.815625f, panels.last().right() / width, 0.001f)
-            val rows = Rows(scale, spacing = 2f * scale, itemHeight = 17f)
-            repeat(20) { rows.item(it) {} }
-            assertEquals(414f * scale, rows.windowHeight(true), 0.125f)
+    fun renderScaleControlsPanelPixelsWithoutASecondViewportMultiplier() {
+        for (scale in listOf(1f, 2f, 2.5f, 3f, 4f, 6f)) {
+            val bounds = Bounds(0f, 0f, 2560f / scale, 1440f / scale)
+            val panels = ComposeLayout.windows(bounds.inset(20f), List(7) { 300f }, List(7) { null })
+            assertEquals(160f, panels.first().width)
+            assertTrue(panels.drop(1).all { it.width == 130f })
+            if (scale <= 2.5f) assertEquals(1, panels.map { it.y }.distinct().size)
+            if (scale == 2f) assertEquals(1044f, panels.last().right())
+            if (scale == 2.5f) assertEquals(325f, panels[1].width * scale)
         }
+    }
+
+    @Test
+    fun panelUsesReferenceSizeLimitsAndFitsSmallWindows() {
+        val large = panelBounds(Bounds(0f, 0f, 1280f, 720f))
+        assertEquals(584f, large.width)
+        assertEquals(324f, large.height)
+        val medium = panelBounds(Bounds(0f, 0f, 800f, 450f))
+        assertEquals(528f, medium.width)
+        assertEquals(300f, medium.height)
+        val small = panelBounds(Bounds(0f, 0f, 480f, 270f))
+        assertTrue(small.width <= 480f && small.height <= 270f)
     }
 
     @Test
@@ -65,6 +76,16 @@ class ComposeSceneTest {
     }
 
     @Test
+    fun savedUtilityPanelDoesNotHideAnAutomaticHeaderAfterScaling() {
+        val parent = Bounds(20f, 20f, 984f, 512f)
+        val position = Offset(580f, 21f)
+        val panels = ComposeLayout.windows(parent, List(7) { 250f }, List(5) { null } + listOf(position, null))
+        assertEquals(position, Offset(panels[5].x, panels[5].y))
+        assertTrue(panels[4].x >= panels[5].right())
+        assertTrue(panels[4].right() <= panels[6].x)
+    }
+
+    @Test
     fun shortWindowsWrapContentAndKeepNonOverlappingPositions() {
         val rows = Rows()
         rows.item("first") {}
@@ -98,8 +119,8 @@ class ComposeSceneTest {
     @Test
     fun smallClientKeepsVisibleContentBelowEveryHeader() {
         val viewport = Bounds(0f, 0f, 341.6f, 192f)
-        val cards = ComposeLayout.windows(viewport.inset(10f).copy(height = 151f), List(7) { 240f }, List(7) { null }, 0.75f)
-        assertTrue(cards.all { it.height >= 42f })
+        val cards = ComposeLayout.windows(viewport.inset(10f).copy(height = 151f), List(7) { 240f }, List(7) { null })
+        assertTrue(cards.all { it.height > 28f && it.width >= 130f })
         val windows = categorySlots(viewport, List(5) { 124f }, 20f)
         assertTrue(windows.all { it.height > 40f })
         assertTrue(windows.zipWithNext().all { (a, b) -> a.right() <= b.x || a.bottom() <= b.y })

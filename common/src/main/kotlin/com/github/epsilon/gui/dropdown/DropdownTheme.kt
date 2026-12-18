@@ -5,6 +5,7 @@ import java.awt.Color
 
 object DropdownTheme {
 
+    const val MAIN_PANEL_WIDTH = 160f
     const val PANEL_WIDTH = 130.0f
     const val PANEL_HEADER_HEIGHT = 28.0f
     const val PANEL_RADIUS = 10.0f

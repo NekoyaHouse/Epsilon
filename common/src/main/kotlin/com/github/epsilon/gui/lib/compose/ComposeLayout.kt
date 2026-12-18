@@ -5,6 +5,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.geometry.Offset
+import com.github.epsilon.gui.dropdown.DropdownTheme
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
@@ -19,23 +21,21 @@ internal object ComposeLayout : MeasureScope {
     private fun Float.px() = (this * density).roundToInt().coerceAtLeast(0)
     private fun Int.dpValue() = this / density
 
-    /** 以 1280 宽的逻辑视口为基准，小窗口缩至可读下限后换行。 */
-    fun dropdownScale(bounds: Bounds) = (bounds.width / 1280f).coerceIn(0.75f, 1f)
-
-    /** 自动排列未移动的列。手动位置仅受视口边界限制，允许用户叠放面板。 */
+    /**
+     * Lumin 已按 Render Scale 换算视口。面板、行和文字使用原始逻辑尺寸。
+     * 空间不足时先收紧列间距再换行，手动拖动的位置只受视口边界限制。
+     */
     fun windows(
         parent: Bounds, heights: List<Float>, positions: List<Offset?>,
-        scale: Float = 1f, mainIndex: Int = 0,
     ): List<Bounds> {
         if (heights.isEmpty()) return emptyList()
-        // 小窗口优先让同一行容纳更多面板，避免多次换行吃掉滚动视口。
-        val desired = if (mainIndex in heights.indices) 160f else 130f
-        val minimum = 96f * scale
-        val columns = ((parent.width + 5f) / (minimum + 5f)).toInt().coerceIn(1, heights.size)
-        val naturalWidth = (desired + (columns - 1) * 144f) * scale
-        val fit = ((parent.width - 0.25f) / naturalWidth).coerceIn(0.65f, 1f)
-        val gap = minOf(14f * scale * fit, parent.height / heights.size / 4f)
-        val widths = heights.indices.map { (if (it == mainIndex) 160f else 130f) * scale * fit }
+        val widths = heights.indices.map {
+            minOf(parent.width, if (it == 0) DropdownTheme.MAIN_PANEL_WIDTH else DropdownTheme.PANEL_WIDTH)
+        }
+        val spare = parent.width - widths.sum()
+        val gap = if (widths.size > 1 && spare >= 4f * (widths.size - 1)) {
+            minOf(DropdownTheme.PANEL_GAP, floor(spare * density / (widths.size - 1)) / density)
+        } else DropdownTheme.PANEL_GAP
         val lines = mutableListOf<MutableList<Int>>()
         var occupied = 0f
         for (index in widths.indices) {
@@ -46,8 +46,9 @@ internal object ComposeLayout : MeasureScope {
             lines.last().add(index)
             occupied += widths[index] + gap
         }
-        val cellHeight = ((parent.height - gap * (lines.size - 1)) / lines.size).coerceAtLeast(0f)
-        val rows = column(parent, List(lines.size) { cellHeight }, gap)
+        val verticalGap = minOf(DropdownTheme.PANEL_GAP, parent.height / lines.size / 8f)
+        val cellHeight = ((parent.height - verticalGap * (lines.size - 1)) / lines.size).coerceAtLeast(0f)
+        val rows = column(parent, List(lines.size) { cellHeight }, verticalGap)
         val cells = lines.flatMapIndexed { line, indices ->
             val tracks = row(rows[line], indices.map { widths[it].coerceAtMost(parent.width) }, gap)
             tracks.mapIndexed { column, track ->
@@ -55,7 +56,27 @@ internal object ComposeLayout : MeasureScope {
                 size.copy(height = minOf(size.height, (parent.bottom() - size.y).coerceAtLeast(0f)))
             }
         }
-        return cells.mapIndexed { i, cell -> positions[i]?.let { cell.at(it, parent) } ?: cell }
+        val placed = cells.mapIndexed { i, cell -> positions[i]?.let { cell.at(it, parent) } ?: cell }.toMutableList()
+        // 缩放后已保存的浮动面板可能盖住整列标题。只给被遮住的自动列寻找空位。
+        val pinned = positions.indices.filter { positions[it] != null }
+        if (pinned.isEmpty()) return placed
+        for (i in cells.indices) {
+            if (positions[i] != null) continue
+            val cell = cells[i]
+            val center = Offset(cell.x + cell.width / 2, cell.y + minOf(cell.height, DropdownTheme.PANEL_HEADER_HEIGHT) / 2)
+            if (pinned.none { center in placed[it] }) continue
+            val free = pinned.asSequence().map { index ->
+                val slot = cells[index]
+                cell.at(Offset(slot.x, slot.y), parent)
+            }.firstOrNull { candidate ->
+                placed.indices.none { j ->
+                    val overlap = candidate.intersect(placed[j])
+                    i != j && overlap.width > 0f && overlap.height > 0f
+                }
+            }
+            if (free != null) placed[i] = free
+        }
+        return placed
     }
 
     fun box(parent: Bounds, width: Float, height: Float, alignment: Alignment): Bounds {

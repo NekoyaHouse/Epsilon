@@ -17,7 +17,7 @@ object PanelScreen : ComposeScreen("PanelGui") {
     internal override fun Content(bounds: Bounds) {
         var query by remember { mutableStateOf("") }
         var selected by remember { mutableStateOf<Module?>(null) }
-        val area = ComposeLayout.box(bounds.inset(6f), 584f, 324f, Alignment.Center)
+        val area = panelBounds(bounds)
         val bg = Surface.current
         Element(bounds, Events(press = { at, _ -> if (at !in area && ClientSetting.closeOnOutside) onClose() }),
             { fill(it, Color(0, 0, 0, 105), 0f) })
@@ -57,3 +57,10 @@ object PanelScreen : ComposeScreen("PanelGui") {
         }
     }
 }
+
+internal fun panelBounds(bounds: Bounds): Bounds = ComposeLayout.box(
+    bounds.inset(6f),
+    (bounds.width * 0.56f).coerceIn(528f, 584f),
+    (bounds.height * 0.56f).coerceIn(300f, 324f),
+    Alignment.Center,
+)

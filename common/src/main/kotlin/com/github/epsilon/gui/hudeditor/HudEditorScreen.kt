@@ -76,12 +76,11 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
         val accent = MD3Theme.PRIMARY
         val panel = remember { DropdownPanel("hud") }
         val reaction = remember { CompanionState() }
-        val scale = ComposeLayout.dropdownScale(bounds)
-        val rows = Rows(scale, 0f, DropdownTheme.MODULE_HEIGHT)
+        val rows = Rows(spacing = 0f, itemHeight = DropdownTheme.MODULE_HEIGHT)
         if (panel.isOpened) rows.dropdownModules(panel, elements, reaction)
-        val workspace = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X * scale, bounds.height * 0.045f))
-        val limit = observe { minOf(ClientSetting.dropdownCategoryMaxHeight.toFloat(), bounds.height * ClientSetting.dropdownHeightPercent / 100f) }
-        val slot = ComposeLayout.box(workspace, DropdownTheme.PANEL_WIDTH * scale, rows.dropdownHeight(panel, limit), Alignment.TopStart)
+        val workspace = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))
+        val limit = minOf(bounds.height * 0.72f, 350f)
+        val slot = ComposeLayout.box(workspace, DropdownTheme.PANEL_WIDTH, rows.dropdownHeight(panel, limit), Alignment.TopStart)
         val area = panel.position?.let { slot.at(it, workspace) } ?: slot
         DisposableEffect(scene) {
             scene.shortcuts = ::handleEditorKey
@@ -101,7 +100,7 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                 val rect = observe { Bounds(element.x, element.y, element.width, element.height) }
                 var grab by remember { mutableStateOf(Offset.Zero) }
                 val selected = selectedElement === element
-                val frame = rect.inset(-3f * scale)
+                val frame = rect.inset(-3f)
                 val hover = scene.pointer in frame && scene.pointer !in area
                 val color = if (selected) accent else MD3Theme.withAlpha(MD3Theme.OUTLINE, if (hover) 220 else 140)
                 val anchor = observe {
@@ -117,20 +116,20 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                     drag = { p, _ -> moveElementTo(element, p.x - grab.x, p.y - grab.y, true) },
                     release = { currentSnap = SnapInfo.none() }
                 ), {
-                    if (selected || hover) fill(it, MD3Theme.withAlpha(color, if (selected) 28 else 16), 3f * scale)
-                    addOutline(it.x, it.y, it.width, it.height, 3f * scale, scale, color)
+                    if (selected || hover) fill(it, MD3Theme.withAlpha(color, if (selected) 28 else 16), 3f)
+                    addOutline(it.x, it.y, it.width, it.height, 3f, 1f, color)
                     if (selected || hover) {
-                        val dot = 2f * scale
+                        val dot = 2f
                         fill(Bounds(anchor.x - dot, anchor.y - dot, 2 * dot, 2 * dot), color, dot)
                     }
                 })
                 if (selected || hover) {
                     val name = observe { element.translatedName }
-                    val size = 6.5f * scale
-                    val tag = ComposeLayout.box(bounds, textMetrics.getWidth(name, size) + 10f * scale, 14f * scale, Alignment.TopStart)
+                    val size = 6.5f
+                    val tag = ComposeLayout.box(bounds, textMetrics.getWidth(name, size) + 10f, 14f, Alignment.TopStart)
                     val y = if (frame.y >= tag.height) frame.y - tag.height else frame.bottom()
                     Element(tag.at(Offset(frame.x, y), bounds), paint = {
-                        fill(it, MD3Theme.SURFACE_CONTAINER_HIGH, 4f * scale)
+                        fill(it, MD3Theme.SURFACE_CONTAINER_HIGH, 4f)
                         caption(it, name, size, MD3Theme.TEXT_PRIMARY)
                     })
                 }

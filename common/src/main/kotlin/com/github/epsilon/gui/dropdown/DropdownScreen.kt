@@ -49,10 +49,9 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 DropdownLayoutState.save(panels)
             }
         }
-        val scale = ComposeLayout.dropdownScale(bounds)
-        val inner = bounds.inset(minOf(20f * scale, bounds.height * 0.045f))
-        val search = ComposeLayout.box(inner, 200f * scale, 20f * scale, Alignment.BottomStart)
-        val workspace = inner.copy(height = (search.y - inner.y - 4f * scale).coerceAtLeast(0f))
+        val inner = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))
+        val search = ComposeLayout.box(inner, 200f, 20f, Alignment.BottomStart)
+        val workspace = inner.copy(height = (search.y - inner.y - 4f).coerceAtLeast(0f))
         val visible = panels.filter { it.isVisible }
         val maxHeight = bounds.height * observe { ClientSetting.dropdownHeightPercent } / 100f
         val lists = mutableMapOf<DropdownPanel, Rows>()
@@ -65,7 +64,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 panel.id == "main" -> DropdownTheme.SETTING_GAP
                 else -> 4f
             }
-            val rows = Rows(scale, spacing * scale, DropdownTheme.MODULE_HEIGHT)
+            val rows = Rows(spacing = spacing, itemHeight = DropdownTheme.MODULE_HEIGHT)
             if (panel.isOpened) {
                 when (panel.id) {
                     "main" -> {
@@ -92,7 +91,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             lists[panel] = rows
             heights.add(rows.dropdownHeight(panel, minOf(limit.toFloat(), maxHeight)))
         }
-        val placements = ComposeLayout.windows(workspace, heights, visible.map { it.position }, scale)
+        val placements = ComposeLayout.windows(workspace, heights, visible.map { it.position })
         Element(bounds, paint = { fill(it, DropdownTheme.scrim(), 0f) })
         CompanionAndHints(bounds, inner, search, reaction)
         for (panel in order.filter { it.isVisible }) key(panel) {
@@ -114,7 +113,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             }
             DropdownCard(area, panel, lists.getValue(panel), query, events)
         }
-        DropdownField(search, query, Tr.Gui.SEARCH.getTranslatedName(), scale, searchId) { query = it; reaction.show("12") }
+        DropdownField(search, query, Tr.Gui.SEARCH.getTranslatedName(), 1f, searchId) { query = it; reaction.show("12") }
     }
 }
 
