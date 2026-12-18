@@ -11,6 +11,58 @@ import kotlin.test.*
 
 class ComposeSceneTest {
     @Test
+    fun dropdownKeepsReferenceProportionsAcrossGuiScales() {
+        for (width in listOf(1280f, 1024f)) {
+            val bounds = Bounds(0f, 0f, width, 680f)
+            val scale = ComposeLayout.dropdownScale(bounds)
+            val panels = ComposeLayout.windows(bounds.inset(20f * scale), List(7) { 300f }, List(7) { null }, scale)
+            assertEquals(1, panels.map { it.y }.distinct().size)
+            assertEquals(width / 8, panels.first().width, 0.125f)
+            assertEquals(0.815625f, panels.last().right() / width, 0.001f)
+            val rows = Rows(scale, compact = true)
+            repeat(20) { rows.item(it) {} }
+            assertEquals(414f * scale, rows.windowHeight(true), 0.125f)
+        }
+    }
+
+    @Test
+    fun legacyWindowPositionsReflowWithoutCoveringOtherPanelsOrTheToolbar() {
+        val positions = listOf(
+            Offset(606f, 136f), Offset(18f, 26f), Offset(295f, 25f), Offset(156f, 25f),
+            Offset(434f, 22f), Offset(829f, 394f), Offset(811f, 77f),
+        )
+        val heights = listOf(77f, 350f, 350f, 350f, 350f, 53f, 220f)
+        for (width in listOf(1016f, 720f, 380f, 200f)) {
+            val parent = Bounds(4f, 4f, width, 564f)
+            val windows = ComposeLayout.windows(parent, heights, positions)
+            assertEquals(positions.size, windows.size)
+            for ((i, a) in windows.withIndex()) {
+                assertTrue(a.x >= parent.x && a.y >= parent.y && a.bottom() <= parent.bottom() && a.right() <= parent.right())
+                assertTrue(a.height in 24f..heights[i])
+                for (b in windows.take(i)) {
+                    val overlap = a.intersect(b)
+                    assertTrue(overlap.width <= 0f || overlap.height <= 0f, "$a overlaps $b")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun shortWindowsWrapContentAndKeepNonOverlappingPositions() {
+        val rows = Rows()
+        rows.item("first") {}
+        rows.item("second") {}
+        val windows = ComposeLayout.windows(
+            Bounds(4f, 4f, 600f, 300f), listOf(rows.windowHeight(true), rows.windowHeight(false)),
+            listOf(Offset(48f, 24f), Offset(48f, 120f)),
+        )
+        assertEquals(24f, windows.first().y)
+        assertTrue(windows.first().bottom() < windows.last().y)
+        assertEquals(120f, windows.last().y)
+        assertEquals(48f, windows.last().x)
+    }
+
+    @Test
     fun screenClassesLoadWithoutStartingMinecraft() {
         // 让 JVM 校验字节码，避免在测试中初始化依赖 Minecraft 的界面单例。
         val screens = listOf(

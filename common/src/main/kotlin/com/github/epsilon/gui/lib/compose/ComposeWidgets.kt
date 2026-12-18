@@ -18,7 +18,8 @@ internal fun Render2DScheduler.Canvas.fill(area: Bounds, color: Color, radius: F
 }
 
 internal fun Render2DScheduler.Canvas.label(area: Bounds, value: String, color: Color, size: Float = 7f) {
-    addText(value, area.x + 5f, area.y + (area.height - size) / 2f, size, color)
+    val font = minOf(size, area.height * 0.43f)
+    addText(value, area.x + minOf(5f, area.width * 0.12f), area.y + (area.height - font) / 2f, font, color)
 }
 
 @Composable
@@ -70,7 +71,7 @@ internal fun Field(area: Bounds, value: String, hint: String, change: (String) -
 }
 
 @Composable
-internal fun Binding(area: Bounds, code: Int, update: (Int) -> Unit) {
+internal fun Binding(area: Bounds, code: Int, size: Float = 7f, update: (Int) -> Unit) {
     val host = LocalScene.current
     var listening by remember { mutableStateOf(false) }
     val text = if (listening) "…" else KeybindUtils.format(code)
@@ -88,7 +89,7 @@ internal fun Binding(area: Bounds, code: Int, update: (Int) -> Unit) {
             host.focus(null)
             true
         }
-    ), { fill(it, MD3Theme.SURFACE_DIM); label(it, text, color) })
+    ), { fill(it, MD3Theme.SURFACE_DIM); label(it, text, color, size) })
 }
 
 @Composable
@@ -111,29 +112,36 @@ internal fun Slider(area: Bounds, title: String, progress: Float, deferred: Bool
     })
 }
 
-internal class Rows {
+internal const val ROW_GAP = 3f
+
+internal class Rows(val scale: Float = 1f, val compact: Boolean = false) {
+    val spacing = if (compact) 2f * scale else ROW_GAP
     internal class Item(val id: Any, val height: Float, val content: @Composable (Bounds) -> Unit)
     val entries = ArrayList<Item>()
-    fun item(id: Any, height: Float = 21f, content: @Composable (Bounds) -> Unit) {
-        entries.add(Item(id, height, content))
+    fun height(gap: Float = spacing) =
+        entries.sumOf { it.height.toDouble() }.toFloat() + gap * (entries.size - 1).coerceAtLeast(0)
+    fun item(id: Any, height: Float = if (compact) 17f else 21f, content: @Composable (Bounds) -> Unit) {
+        entries.add(Item(id, height * scale, content))
     }
 }
 
 /** 按 Compose 排列结果裁剪列表。滚动只组合可见项，焦点与拖动跟随稳定的业务键。 */
 @Composable
-internal inline fun Column(area: Bounds, gap: Float = 3f, rows: @Composable Rows.() -> Unit) {
+internal inline fun Column(area: Bounds, gap: Float = ROW_GAP, rows: @Composable Rows.() -> Unit) {
     val builder = Rows()
     builder.rows()
-    PlaceRows(area, gap, builder.entries)
+    PlaceRows(area, builder, gap)
 }
 
 @Composable
-internal fun PlaceRows(area: Bounds, gap: Float, items: List<Rows.Item>) {
+internal fun PlaceRows(area: Bounds, rows: Rows, gap: Float = rows.spacing) {
+    val items = rows.entries
     var scroll by remember { mutableFloatStateOf(0f) }
-    val total = items.sumOf { it.height.toDouble() }.toFloat() + gap * (items.size - 1)
+    val total = rows.height(gap)
     val limit = (total - area.height).coerceAtLeast(0f)
     val offset = scroll.coerceAtMost(limit)
-    val placements = ComposeLayout.column(area.copy(y = area.y - offset), items.map { it.height }, gap)
+    val content = if (limit > 0f) area.copy(width = (area.width - 5f).coerceAtLeast(0f)) else area
+    val placements = ComposeLayout.column(content.copy(y = area.y - offset), items.map { it.height }, gap)
     Element(area, Events(scroll = { scroll = (offset - it * 26f).coerceIn(0f, limit) })) {
         for (index in items.indices) {
             val row = items[index]

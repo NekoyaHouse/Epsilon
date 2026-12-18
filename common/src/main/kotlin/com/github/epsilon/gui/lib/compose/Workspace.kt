@@ -25,7 +25,21 @@ internal fun Rows.modules(modules: List<Module>, selected: Module? = null, selec
         var expanded by remember { mutableStateOf(false) }
         val enabled = observe { module.isEnabled }
         val title = observe { (if (module.isFavorite) "★ " else "") + module.translatedName }
-        item(module) { bounds ->
+        if (compact) item(module) { bounds ->
+            val (name, bind) = bounds.divide(5f, 2f, gap = 2f * scale)
+            val ink = Ink.current
+            Element(bounds, paint = { if (enabled) fill(it, MD3Theme.SURFACE_CONTAINER_HIGHEST, 4f) }) {
+                Element(name, Events(press = { _, button ->
+                    when (button) {
+                        1 -> expanded = !expanded
+                        2 -> module.isFavorite = !module.isFavorite
+                        else -> module.toggle()
+                    }
+                }), { label(it, title, ink, 7.4f * scale) })
+                Binding(ComposeLayout.box(bind, 34f * scale, 14f * scale, Alignment.CenterEnd),
+                    observe { module.keyBind }, 4.8f * scale) { module.keyBind = it }
+            }
+        } else item(module) { bounds ->
             val (name, toggle) = bounds.divide(5f, 1f)
             Button(name, title, module === selected || enabled) { button ->
                 when {
@@ -63,6 +77,10 @@ internal fun Rows.friends() {
             names = FriendManager.getFriends().sorted()
             input = ""
         }
+    }
+    if (names.isEmpty()) item("friend-empty", 24f) { bounds ->
+        val text = Tr.Gui.FRIEND_EMPTY.getTranslatedName()
+        Element(bounds, paint = { label(it, text, MD3Theme.TEXT_MUTED) })
     }
     for (name in names) item(name to "friend") { bounds ->
         Button(bounds, "−   $name") {
@@ -117,22 +135,41 @@ internal fun Rows.configs() {
     }
 }
 
+private const val HEADER_HEIGHT = 28f
+private const val BODY_PADDING = 4f
+
+internal fun Rows.windowHeight(opened: Boolean) =
+    if (opened && entries.isNotEmpty()) (HEADER_HEIGHT + BODY_PADDING * 2) * scale + height() else HEADER_HEIGHT * scale
+
 @Composable
 internal fun Window(area: Bounds, title: String, opened: Boolean, toggle: () -> Unit,
-                    drag: (Offset) -> Unit, release: () -> Unit, content: @Composable (Bounds) -> Unit) {
+                    drag: (Offset) -> Unit, release: () -> Unit, scale: Float = 1f, compact: Boolean = false,
+                    hide: (() -> Unit)? = null, content: @Composable (Bounds) -> Unit) {
     val bg = Surface.current
     val accent = Accent.current
-    val header = area.copy(height = 24f)
+    val ink = Ink.current
+    val header = area.copy(height = minOf(HEADER_HEIGHT * scale, area.height))
     val surface = if (opened) area else header
     Element(surface, Events(press = { _, _ -> }, scroll = {}), { fill(it, bg, 8f) }) {
         Element(header, Events(
-            press = { _, code -> if (code == 1) toggle() },
+            press = { _, code ->
+                if (code == 1) toggle()
+                if (code == 2) hide?.invoke()
+            },
             drag = { _, delta -> drag(delta) }, release = release
         ), {
-            fill(it, accent, 7f)
-            label(it, (if (opened) "▾  " else "▸  ") + title, MD3Theme.ON_PRIMARY)
+            if (compact) {
+                val (name, arrow) = it.divide(7f, 1f)
+                label(name, title, ink, 8.5f * scale)
+                label(arrow, if (opened) "▾" else "▸", MD3Theme.TEXT_MUTED, 8f * scale)
+            } else {
+                fill(it, accent, 7f)
+                label(it, (if (opened) "▾  " else "▸  ") + title, MD3Theme.ON_PRIMARY)
+            }
         })
-        if (opened) content(Bounds(area.x, header.bottom(), area.width, area.height - header.height).inset(4f))
+        if (opened && area.height > header.height) {
+            content(Bounds(area.x, header.bottom(), area.width, area.height - header.height).inset(BODY_PADDING * scale))
+        }
     }
 }
 
@@ -145,20 +182,44 @@ internal fun Windows(bounds: Bounds, troll: Boolean) {
             listOf(Tr.Gui.TAB_FRIEND.getTranslatedName(), Tr.Gui.TAB_CONFIG.getTranslatedName())
     val slots = remember {
         val ids = categories.map { if (it == null) "main" else "category:$it" } + listOf("friend", "config")
-        val count = (bounds.width / 154f).toInt().coerceIn(1, ids.size)
-        val width = minOf(174f, (bounds.width - 6f) / count - 5f)
-        val rows = ComposeLayout.column(bounds.inset(4f), List((ids.size + count - 1) / count) { 26f }, 2f)
-        val columns = ComposeLayout.row(bounds.inset(4f), List(count) { width }, 5f)
         ids.mapIndexed { i, id ->
-            DropdownPanel(id, columns[i % count].x, rows[i / count].y).apply {
-                isVisible = i < categories.size
-                isOpened = i < count
-            }
+            DropdownPanel(id).apply { isVisible = !troll || i < categories.size }
         }.also { if (!troll) DropdownLayoutState.load(it) }
     }
     val order = remember { slots.toMutableStateList() }
-    val width = minOf(174f, (bounds.width - 6f) / (bounds.width / 154f).toInt().coerceIn(1, slots.size) - 5f).coerceAtLeast(1f)
-    val height = minOf(bounds.height - 42f, if (troll) 480f else bounds.height * ClientSetting.dropdownHeightPercent / 100f)
+    val visible = slots.filter { it.isVisible }
+    val scale = if (troll) 1f else ComposeLayout.dropdownScale(bounds)
+    val margin = if (troll) 4f else 20f * scale
+    val bar = ComposeLayout.box(bounds.inset(margin), bounds.width, 20f * scale, Alignment.BottomStart)
+    val workspace = bounds.inset(margin).let { it.copy(height = (bar.y - it.y - 4f).coerceAtLeast(0f)) }
+    val maxHeight = if (troll) 480f else bounds.height * observe { ClientSetting.dropdownHeightPercent } / 100f
+    val heights = ArrayList<Float>()
+    val lists = ArrayList<Rows>()
+    for (panel in visible) key(panel) {
+        val index = slots.indexOf(panel)
+        val rows = Rows(scale, compact = !troll)
+        if (panel.isOpened) {
+            when (index) {
+                categories.size -> rows.friends()
+                categories.size + 1 -> rows.configs()
+                0 -> {
+                    if (!troll) rows.moduleSettings(ClientSetting, showBinding = false)
+                    rows.modules(filtered(null, query).filter { troll || it !== ClientSetting })
+                }
+                else -> rows.modules(filtered(categories[index], query))
+            }
+        }
+        val limit = if (troll) maxHeight else observe {
+            when (index) {
+                0 -> ClientSetting.dropdownMainMaxHeight
+                in categories.indices -> ClientSetting.dropdownCategoryMaxHeight
+                else -> ClientSetting.dropdownUtilityMaxHeight
+            }.toFloat()
+        }
+        lists.add(rows)
+        heights.add(minOf(rows.windowHeight(panel.isOpened), limit, maxHeight))
+    }
+    val placements = ComposeLayout.windows(workspace, heights, visible.map { it.position }, scale, visible.indexOf(slots.first()))
     val save = { if (!troll) DropdownLayoutState.save(slots) }
     DisposableEffect(host) {
         host.shortcuts = { event ->
@@ -177,30 +238,39 @@ internal fun Windows(bounds: Bounds, troll: Boolean) {
         }
     }
     if (!troll || GuiSetting.background) Element(bounds, paint = { fill(it, Color(0, 0, 0, 110), 0f) })
-    for (panel in order) key(panel) {
-        if (!panel.isVisible) continue
-        val index = slots.indexOf(panel)
-        val x = panel.x.coerceIn(0f, (bounds.width - width).coerceAtLeast(0f))
-        val y = panel.y.coerceIn(0f, (bounds.height - 50f).coerceAtLeast(0f))
-        val area = Bounds(x, y, width, minOf(height, bounds.height - y - 28f).coerceAtLeast(24f))
-        Window(area, titles[index], panel.isOpened, { panel.isOpened = !panel.isOpened; save() }, { delta ->
-            panel.setPosition(panel.x + delta.x, panel.y + delta.y)
+    for (panel in order.filter { it.isVisible }) key(panel) {
+        val index = visible.indexOf(panel)
+        val slot = placements[index]
+        var dragging by remember { mutableStateOf<Offset?>(null) }
+        val area = dragging?.let { slot.at(it, workspace) } ?: slot
+        Window(area, titles[slots.indexOf(panel)], panel.isOpened, { panel.isOpened = !panel.isOpened; save() }, { delta ->
+            val moved = slot.at((dragging ?: Offset(slot.x, slot.y)) + delta, workspace)
+            dragging = Offset(moved.x, moved.y)
             if (order.last() !== panel) { order.remove(panel); order.add(panel) }
-        }, save) { body ->
-            Column(body) {
-                when (index) {
-                    categories.size -> friends()
-                    categories.size + 1 -> configs()
-                    else -> modules(filtered(categories[index], query))
+        }, {
+            dragging?.let { position ->
+                // 拖动从实际布局起步，松开时再处理碰撞，避免旧坐标让面板跳回原处。
+                visible.forEachIndexed { i, window ->
+                    val placed = placements[i]
+                    window.position = if (window === panel) position else Offset(placed.x, placed.y)
                 }
+                dragging = null
+                save()
             }
-        }
+        }, scale, compact = !troll, hide = {
+            panel.isVisible = false
+            save()
+        }) { body -> PlaceRows(body, lists[index]) }
     }
-    val bar = ComposeLayout.box(bounds.inset(4f), bounds.width, 22f, Alignment.BottomCenter)
-    val parts = bar.divide(2f, *FloatArray(slots.size) { 1f })
-    Field(parts.first(), query, Tr.Gui.SEARCH.getTranslatedName()) { query = it }
-    slots.forEachIndexed { i, panel ->
-        Button(parts[i + 1], titles[i], panel.isVisible) {
+    val buttons = if (troll) slots else slots.filterNot { it.isVisible }
+    val searchWidth = if (troll) bar.width * 2 / (2 + slots.size)
+        else minOf(200f * scale, if (buttons.isEmpty()) bar.width else bar.width / 2)
+    val search = ComposeLayout.box(bar, searchWidth, bar.height, Alignment.CenterStart)
+    Field(search, query, Tr.Gui.SEARCH.getTranslatedName()) { query = it }
+    val remaining = bar.copy(x = search.right(), width = (bar.width - search.width).coerceAtLeast(0f)).inset(2f)
+    val parts = ComposeLayout.row(remaining, List(buttons.size) { minOf(80f, remaining.width / buttons.size - 3f) }, 3f)
+    buttons.forEachIndexed { i, panel ->
+        Button(parts[i], titles[slots.indexOf(panel)], panel.isVisible) {
             panel.isVisible = !panel.isVisible
             if (panel.isVisible) { panel.isOpened = true; order.remove(panel); order.add(panel) }
             save()

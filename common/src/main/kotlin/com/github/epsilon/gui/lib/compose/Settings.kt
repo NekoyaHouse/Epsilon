@@ -12,8 +12,8 @@ import kotlin.math.roundToInt
 
 @Composable
 @NonRestartableComposable
-internal fun Rows.moduleSettings(module: Module) {
-    item(module to "bind") { area ->
+internal fun Rows.moduleSettings(module: Module, showBinding: Boolean = true) {
+    if (showBinding) item(module to "bind") { area ->
         val (key, mode, hidden, starred) = area.divide(3f, 2f, 2f, 1f)
         Binding(key, observe { module.keyBind }) { module.keyBind = it }
         val hold = observe { module.bindMode == Module.BindMode.Hold }

@@ -102,11 +102,12 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
         }
         var offset by remember { mutableStateOf(Offset.Zero) }
         var opened by remember { mutableStateOf(true) }
-        val box = ComposeLayout.box(bounds.inset(6f), 180f, bounds.height * 0.75f, Alignment.TopStart)
-        val area = box.copy(x = (box.x + offset.x).coerceIn(0f, bounds.width - box.width),
-            y = (box.y + offset.y).coerceIn(0f, bounds.height - box.height))
+        val rows = Rows()
+        if (opened) rows.modules(elements)
+        val box = ComposeLayout.box(bounds.inset(6f), 180f, minOf(rows.windowHeight(opened), bounds.height * 0.75f), Alignment.TopStart)
+        val area = box.at(Offset(box.x, box.y) + offset, bounds)
         Window(area, selectedElement?.translatedName ?: "HUD", opened, { opened = !opened }, { offset += it }, {}) {
-            Column(it) { modules(elements) }
+            PlaceRows(it, rows)
         }
     }
 

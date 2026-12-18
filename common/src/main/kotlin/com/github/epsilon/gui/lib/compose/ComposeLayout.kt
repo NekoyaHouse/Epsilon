@@ -19,6 +19,47 @@ internal object ComposeLayout : MeasureScope {
     private fun Float.px() = (this * density).roundToInt().coerceAtLeast(0)
     private fun Int.dpValue() = this / density
 
+    /** 以 1280 宽的逻辑视口为基准，小窗口缩至可读下限后换行。 */
+    fun dropdownScale(bounds: Bounds) = (bounds.width / 1280f).coerceIn(0.75f, 1f)
+
+    /** 根据内容和可用空间排列，再尝试应用保存的拖动位置。碰撞时回到默认列序。 */
+    fun windows(
+        parent: Bounds, heights: List<Float>, positions: List<Offset?>,
+        scale: Float = 1f, mainIndex: Int = 0,
+    ): List<Bounds> {
+        if (heights.isEmpty()) return emptyList()
+        val gap = 14f * scale
+        val widths = heights.indices.map { (if (it == mainIndex) 160f else 130f) * scale }
+        val lines = mutableListOf<MutableList<Int>>()
+        var occupied = 0f
+        for (index in widths.indices) {
+            if (lines.isEmpty() || occupied + widths[index] > parent.width) {
+                lines.add(mutableListOf())
+                occupied = 0f
+            }
+            lines.last().add(index)
+            occupied += widths[index] + gap
+        }
+        val cellHeight = ((parent.height - gap * (lines.size - 1)) / lines.size).coerceAtLeast(0f)
+        val rows = column(parent, List(lines.size) { cellHeight }, gap)
+        val cells = lines.flatMapIndexed { line, indices ->
+            val tracks = row(rows[line], indices.map { widths[it].coerceAtMost(parent.width) }, gap)
+            tracks.mapIndexed { column, track ->
+                val size = box(track, track.width, heights[indices[column]], Alignment.TopStart)
+                size.copy(height = minOf(size.height, (parent.bottom() - size.y).coerceAtLeast(0f)))
+            }
+        }
+        if (positions.all { it == null }) return cells
+        val preferred = cells.mapIndexed { i, cell -> positions[i]?.let { cell.at(it, parent) } ?: cell }
+        for ((i, a) in preferred.withIndex()) {
+            for (j in 0 until i) {
+                val b = preferred[j]
+                if (a.right() > b.x && b.right() > a.x && a.bottom() > b.y && b.bottom() > a.y) return cells
+            }
+        }
+        return preferred
+    }
+
     fun box(parent: Bounds, width: Float, height: Float, alignment: Alignment): Bounds {
         val available = IntSize(parent.width.px(), parent.height.px())
         val constraints = Constraints.fitPrioritizingWidth(minWidth = 0, minHeight = 0, maxWidth = available.width, maxHeight = available.height)
@@ -49,6 +90,10 @@ internal object ComposeLayout : MeasureScope {
 internal data class Bounds(val x: Float, val y: Float, val width: Float, val height: Float) {
     fun right() = x + width
     fun bottom() = y + height
+    fun at(position: Offset, parent: Bounds) = copy(
+        x = position.x.coerceIn(parent.x, maxOf(parent.x, parent.right() - width)),
+        y = position.y.coerceIn(parent.y, maxOf(parent.y, parent.bottom() - height)),
+    )
     operator fun contains(p: Offset) = p.x >= x && p.x < right() && p.y >= y && p.y < bottom()
     fun inset(p: Float) = Bounds(x + p, y + p, (width - p * 2).coerceAtLeast(0f), (height - p * 2).coerceAtLeast(0f))
     fun intersect(other: Bounds): Bounds {
