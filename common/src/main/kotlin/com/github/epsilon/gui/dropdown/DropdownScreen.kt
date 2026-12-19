@@ -17,6 +17,11 @@ import java.awt.Color
 object DropdownScreen : ComposeScreen("DropdownGui") {
     @Composable
     internal override fun Content(bounds: Bounds) {
+        SettingPopupHost(bounds) { WorkspaceContent(bounds) }
+    }
+
+    @Composable
+    private fun WorkspaceContent(bounds: Bounds) {
         val host = LocalScene.current
         val searchId = remember { Any() }
         var query by remember { mutableStateOf("") }

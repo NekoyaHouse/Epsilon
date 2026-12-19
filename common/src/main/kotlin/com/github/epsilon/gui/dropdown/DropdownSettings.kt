@@ -4,6 +4,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.gui.utils.RegistryListUi
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
@@ -127,6 +129,27 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
             }
             value is ColorSetting -> dropdownColor(value, name)
             value is EnumSetting<*> -> dropdownEnum(value, name)
+            value is StringListSetting || value is RegistryListSetting<*> -> {
+                val titleHeight = DropdownTheme.SETTING_HEIGHT - 1f
+                item(value, titleHeight + 14f) { bounds ->
+                    val open = LocalOpenPicker.current
+                    val (title, field) = ComposeLayout.column(bounds.padSides(inset), listOf(titleHeight * scale, 14f * scale), 0f)
+                    val count = observe { (value.value as List<*>).size }
+                    val hover = motion(if (pointerPosition() in field) 1f else 0f, DropdownTheme.ANIM_HOVER)
+                    Element(title, paint = { dropdownText(it, name, font, DropdownTheme.settingLabel()) })
+                    Element(field, pickerClick { open(value, field) }, {
+                        val suffix = if (value is RegistryListSetting<*>) RegistryListUi.labelText(value.registryType)
+                            else Tr.Gui.LIST_ENTRIES.getTranslatedName()
+                        val radius = DropdownTheme.INPUT_RADIUS * scale
+                        fill(it, MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover * 0.6f), radius)
+                        addOutline(it.x, it.y, it.width, it.height, radius, 0.7f * scale,
+                            MD3Theme.lerp(MD3Theme.withAlpha(MD3Theme.OUTLINE, 90), MD3Theme.PRIMARY, hover))
+                        val line = it.padSides(6f * scale)
+                        caption(line, count.toString() + suffix, 5.3f * scale, MD3Theme.ON_SECONDARY_CONTAINER, Alignment.CenterStart)
+                        caption(line, "+", 5.7f * scale, MD3Theme.ON_SECONDARY_CONTAINER, Alignment.CenterEnd)
+                    })
+                }
+            }
             else -> setting(value)
         }
     }

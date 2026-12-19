@@ -32,6 +32,7 @@ internal fun Button(area: Bounds, title: String, active: Boolean = false, click:
 @Composable
 internal fun Field(
     area: Bounds, value: String, hint: String, focusId: Any? = null,
+    submit: (() -> Unit)? = null, dismiss: (() -> Unit)? = null,
     paint: (Canvas2D.(Bounds, String, Int?) -> Unit)? = null,
     change: (String) -> Unit,
 ) {
@@ -49,7 +50,8 @@ internal fun Field(
         },
         key = { event ->
             when (event.key()) {
-                InputConstants.KEY_ESCAPE, InputConstants.KEY_RETURN -> host.focus(null)
+                InputConstants.KEY_ESCAPE -> dismiss?.invoke() ?: host.focus(null)
+                InputConstants.KEY_RETURN -> submit?.invoke() ?: host.focus(null)
                 InputConstants.KEY_LEFT -> if (index > 0) cursor = value.offsetByCodePoints(index, -1)
                 InputConstants.KEY_RIGHT -> if (index < value.length) cursor = value.offsetByCodePoints(index, 1)
                 InputConstants.KEY_HOME -> cursor = 0

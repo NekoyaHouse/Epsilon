@@ -49,7 +49,6 @@ private fun Rows.settings(values: List<Setting<*>>, groups: List<SettingGroup>, 
 internal fun Rows.setting(s: Setting<*>) {
     val name = observe { s.displayName }
     val value = observe { s.value }
-    var expanded by remember { mutableStateOf(false) }
     item(s) { area ->
         if (!s.isSupported()) {
             Button(area, "$name · ${s.unsupportedLabel}") { PlatformNoticeScreen.show(s) }
@@ -82,41 +81,9 @@ internal fun Rows.setting(s: Setting<*>) {
                     s.value = from + if (s.step > 0) (raw / s.step).roundToInt() * s.step else raw
                 }
             }
-            is EnumSetting<*> -> Button(area, "$name   ${s.getTranslatedValueUnchecked(s.value)}", expanded) { expanded = !expanded }
             is ColorSetting -> PanelColorRow(area, name, s)
-            else -> Button(area, "$name   ${(value as? List<*>)?.size ?: 0}", expanded) { expanded = !expanded }
+            is EnumSetting<*> -> PickerRow(area, s, name, s.getTranslatedValueUnchecked(value as Enum<*>))
+            is StringListSetting, is RegistryListSetting<*> -> PickerRow(area, s, name, (value as List<*>).size.toString())
         }
-    }
-    if (!expanded) return
-    when (s) {
-        is EnumSetting<*> -> s.modes.forEach { mode ->
-            if (s.isModeSupportedUnchecked(mode)) item(s to mode) { area ->
-                Button(area, s.getTranslatedValueUnchecked(mode), value == mode) { s.setMode(mode.name); expanded = false }
-            }
-        }
-        is StringListSetting -> {
-            var input by remember { mutableStateOf("") }
-            item(s to "add") { area ->
-                val (field, add) = area.divide(4f, 1f)
-                Field(field, input, Tr.Gui.LIST_TYPE_TO_ADD.getTranslatedName()) { input = it }
-                Button(add, "+") { s.add(input); input = "" }
-            }
-            s.value.forEach { entry -> item(s to entry) { Button(it, "−  $entry") { s.remove(entry) } } }
-        }
-        is RegistryListSetting<*> -> registry(s)
-    }
-}
-
-@Composable
-@NonRestartableComposable
-internal fun <T : Any> Rows.registry(s: RegistryListSetting<T>) {
-    var query by remember { mutableStateOf("") }
-    val all = remember(s) {
-        s.getRegistry()?.filter { s.getFilter()?.test(it) != false }?.map { s.registryType.toId(it) to it }?.sortedBy { it.first }.orEmpty()
-    }
-    item(s to "query") { Field(it, query, Tr.Gui.LIST_SEARCH.getTranslatedName()) { query = it } }
-    val selected = observe { s.value.toSet() }
-    for ((id, entry) in all.filter { it.first.contains(query, true) }.sortedByDescending { it.second in selected }) {
-        item(s to id) { Button(it, id, entry in selected) { s.toggle(entry) } }
     }
 }

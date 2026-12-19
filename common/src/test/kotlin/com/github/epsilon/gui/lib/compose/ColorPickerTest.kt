@@ -3,7 +3,6 @@ package com.github.epsilon.gui.lib.compose
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.gui.dropdown.dropdownSettings
-import com.github.epsilon.gui.panel.ColorPopupHost
 import com.github.epsilon.settings.impl.ColorSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.KeyEvent
@@ -87,7 +86,7 @@ class ColorPickerTest {
             var scrolled = false
             scene.setContent {
                 CompositionLocalProvider(LocalScene provides scene) {
-                    ColorPopupHost(scene.viewport, scene.viewport) {
+                    SettingPopupHost(scene.viewport, scene.viewport) {
                         Element(scene.viewport, Events(scroll = { scrolled = true }))
                         Column(Bounds(50f, 200f, 250f, 30f)) { setting(setting) }
                     }

@@ -2,60 +2,28 @@ package com.github.epsilon.gui.panel
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.settings.impl.ColorSetting
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
 
-private val LocalOpenColor = staticCompositionLocalOf<(ColorSetting, Bounds) -> Unit> { error("Missing color popup host") }
-
 @Composable
-internal fun ColorPopupHost(viewport: Bounds, panel: Bounds, content: @Composable () -> Unit) {
-    var popup by remember { mutableStateOf<Pair<ColorSetting, Bounds>?>(null) }
-    val scene = LocalScene.current
-    val open = remember { { setting: ColorSetting, anchor: Bounds -> popup = setting to anchor } }
-    CompositionLocalProvider(LocalOpenColor provides open) { content() }
-    val (setting, anchor) = popup ?: return
-    DisposableEffect(scene) {
-        val previous = scene.shortcuts
-        scene.shortcuts = {
-            if (it.key() == InputConstants.KEY_ESCAPE) popup = null
-            true
-        }
-        onDispose { scene.shortcuts = previous }
-    }
-    Element(viewport, Events(press = { _, _ -> popup = null }, scroll = {}))
+internal fun PanelColorPicker(card: Bounds, setting: ColorSetting) {
     val editor = remember(setting) { ColorEditor(setting) }
-    val progress = motion(1f, 160L)
-    val limit = panel.inset(MD3Theme.PANEL_VIEWPORT_INSET)
-    val size = ComposeLayout.box(limit, 156f, 58f + editor.channels.size * 24f, Alignment.TopStart)
-    val below = anchor.bottom() + 4f
-    val top = if (below + size.height <= limit.bottom()) below else anchor.y - size.height - 4f
-    val card = size.at(Offset(anchor.right() - size.width, top - (1f - progress) * 6f), limit)
-    val radius = MD3Theme.CARD_RADIUS.toFloat()
-    val blur = MD3Theme.POPUP_SHADOW_BLUR
-    Element(card.inset(-blur), paint = {
-        addShadow(card.x, card.y, card.width, card.height, radius, blur,
-            MD3Theme.withAlpha(MD3Theme.SHADOW, (MD3Theme.POPUP_SHADOW_ALPHA * progress).toInt()))
-        fill(card, MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_LOW, 255), radius)
-    })
-    Element(card, Events(press = { _, _ -> })) {
-        val inner = card.inset(8f)
-        val (preview, body) = ComposeLayout.column(inner, listOf(34f, inner.height - 42f), 8f)
-        val color = observe { editor.color }
-        ColorPreview(preview, editor.channels, color)
-        val rows = ComposeLayout.column(body, List(editor.channels.size) { 20f }, 4f)
-        for ((index, channel) in editor.channels.withIndex()) {
-            PanelChannel(rows[index], editor, channel, channel.read(color))
-        }
+    val inner = card.inset(8f)
+    val (preview, body) = ComposeLayout.column(inner, listOf(34f, inner.height - 42f), 8f)
+    val color = observe { editor.color }
+    ColorPreview(preview, editor.channels, color)
+    val rows = ComposeLayout.column(body, List(editor.channels.size) { 20f }, 4f)
+    for ((index, channel) in editor.channels.withIndex()) {
+        PanelChannel(rows[index], editor, channel, channel.read(color))
     }
 }
 
 @Composable
 internal fun PanelColorRow(area: Bounds, name: String, setting: ColorSetting) {
-    val open = LocalOpenColor.current
+    val open = LocalOpenPicker.current
     val hover = motion(if (pointerPosition() in area) 1f else 0f, 120L)
     val line = ComposeLayout.box(area, area.width - MD3Theme.ROW_TRAILING_INSET, area.height, Alignment.CenterStart)
     val swatch = ComposeLayout.box(line, 12f, 12f, Alignment.CenterEnd)
