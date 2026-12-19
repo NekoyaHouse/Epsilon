@@ -53,11 +53,13 @@ internal fun Rows.setting(s: Setting<*>) {
                     else -> Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) s.reset() })
                 }
                 Element(area, events, {
-                    fill(it, MD3Theme.rowSurface(hover), MD3Theme.CARD_RADIUS.toFloat())
                     if (s is ButtonSetting) {
-                        fill(line, MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover), 8f)
+                        fill(it, MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover), MD3Theme.CARD_RADIUS.toFloat())
                         dropdownText(line, name, 7.2f, MD3Theme.ON_SECONDARY_CONTAINER, Alignment.Center)
-                    } else dropdownText(title, name, 7.2f, MD3Theme.TEXT_PRIMARY)
+                    } else {
+                        fill(it, MD3Theme.rowSurface(hover), MD3Theme.CARD_RADIUS.toFloat())
+                        dropdownText(title, name, 7.2f, MD3Theme.TEXT_PRIMARY)
+                    }
                 }) {
                     when (s) {
                         is BoolSetting -> PanelSwitch(trailing, value == true) {
