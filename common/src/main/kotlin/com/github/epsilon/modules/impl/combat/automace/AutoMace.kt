@@ -439,6 +439,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         verticalDisplacement = 0.0f
         recentFlightTimer.time = 0L
         strikePlanner.reset()
+        boostTimer.time = 0L
     }
 
     private fun NonNullContext.performMaceAttack(currentTarget: Entity) {
