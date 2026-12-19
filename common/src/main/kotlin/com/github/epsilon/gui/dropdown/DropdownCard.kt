@@ -16,7 +16,7 @@ private val DropdownPanel.padding get() = when {
     else -> 6f
 }
 
-private val DropdownPanel.topPadding get() = if (isModuleList) 0f else padding
+private val DropdownPanel.topPadding get() = if (isModuleList || id == "main") 0f else padding
 
 internal fun Rows.dropdownHeight(panel: DropdownPanel, limit: Float, progress: Float): Float {
     val header = DropdownTheme.PANEL_HEADER_HEIGHT * scale
@@ -69,9 +69,13 @@ internal fun DropdownCard(area: Bounds, panel: DropdownPanel, rows: Rows, query:
 @Composable
 @NonRestartableComposable
 internal fun Rows.mainDivider(id: String) {
-    item("divider-$id", 1f) { area ->
+    val isTop = id == "top"
+    item("divider-$id", if (isTop) 4.7f else 1f) { area ->
         Element(area.padSides(2f * scale), paint = {
-            val line = ComposeLayout.box(it, it.width, 0.7f * scale, Alignment.Center)
+            val line = ComposeLayout.box(
+                it, it.width, 0.7f * scale,
+                if (isTop) Alignment.TopStart else Alignment.Center
+            )
             fill(line, MD3Theme.withAlpha(MD3Theme.OUTLINE, 55), 0f)
         })
     }
