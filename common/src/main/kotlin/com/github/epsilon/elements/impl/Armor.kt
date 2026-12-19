@@ -42,13 +42,25 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
     private var frameEntries: List<ArmorEntry> = emptyList()
     private var frameLayout: Layout? = null
 
-    private val previewStacks: Array<ItemStack> by lazy {
-        arrayOf(
-            createPreviewStack(Items.NETHERITE_HELMET, 0.92f),
-            createPreviewStack(Items.NETHERITE_CHESTPLATE, 0.68f),
-            createPreviewStack(Items.NETHERITE_LEGGINGS, 0.42f),
-            createPreviewStack(Items.NETHERITE_BOOTS, 0.18f),
+    private var cachedPreviewStacks: Array<ItemStack>? = null
+
+    private fun getPreviewStacksOrNull(): Array<ItemStack>? {
+        cachedPreviewStacks?.let { return it }
+        val items = arrayOf(
+            Items.NETHERITE_HELMET,
+            Items.NETHERITE_CHESTPLATE,
+            Items.NETHERITE_LEGGINGS,
+            Items.NETHERITE_BOOTS,
         )
+        if (!items.all { it.builtInRegistryHolder().areComponentsBound() }) {
+            return null
+        }
+        return arrayOf(
+            createPreviewStack(items[0], 0.92f),
+            createPreviewStack(items[1], 0.68f),
+            createPreviewStack(items[2], 0.42f),
+            createPreviewStack(items[3], 0.18f),
+        ).also { cachedPreviewStacks = it }
     }
 
     init {
@@ -271,7 +283,8 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
         }
 
         if (inEditor) {
-            return List(4) { i -> buildEntry(i, previewStacks[i], PREVIEW_COUNTS[i]) }
+            val stacks = getPreviewStacksOrNull() ?: return emptyList()
+            return List(4) { i -> buildEntry(i, stacks[i], PREVIEW_COUNTS[i]) }
         }
 
         return emptyList()

@@ -312,9 +312,6 @@ class ProjectileEntitySimulator {
         setSimulationData(standIn, data, owner = user, isHeldItem = true)
     }
 
-    /**
-     * 按实体当前视角（本地玩家在 RotationManager 托管时优先使用托管角度）初始化手持投掷物模拟。
-     */
     fun set(
         user: Entity,
         itemStack: ItemStack,
