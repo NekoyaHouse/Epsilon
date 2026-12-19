@@ -145,35 +145,12 @@ internal const val ROW_GAP = 3f
 
 internal class Rows(val scale: Float = 1f, val spacing: Float = ROW_GAP, private val itemHeight: Float = 21f) {
     internal class Item(val id: Any, val height: Float, val content: @Composable (Bounds) -> Unit)
-    internal class Decoration(val y: Float, val height: Float, val paint: Render2DScheduler.Canvas.(Bounds) -> Unit)
     val entries = ArrayList<Item>()
-    val decorations = ArrayList<Decoration>()
     fun height(gap: Float = spacing) =
         entries.sumOf { it.height.toDouble() }.toFloat() + gap * (entries.size - 1).coerceAtLeast(0)
 
-    /** Adds a non-interactive background at the position where the next row will start. */
-    fun background(height: Float, paint: Render2DScheduler.Canvas.(Bounds) -> Unit) {
-        val y = entries.sumOf { it.height.toDouble() }.toFloat() + spacing * entries.size
-        backgroundAt(y, height, paint)
-    }
-
-    fun backgroundAt(y: Float, height: Float, paint: Render2DScheduler.Canvas.(Bounds) -> Unit) {
-        if (height > 0f) decorations.add(Decoration(y, height, paint))
-    }
-
-    fun appendDecorations(source: Rows, yOffset: Float) {
-        source.decorations.forEach { backgroundAt(yOffset + it.y, it.height, it.paint) }
-    }
-
     /** 从上到下揭示子列表，末行使用同一裁剪区限制绘制和点击。 */
     fun reveal(children: Rows, progress: Float) {
-        val offset = entries.sumOf { it.height.toDouble() }.toFloat() + spacing * entries.size
-        val visible = (children.height() * progress).coerceAtLeast(0f)
-        for (decoration in children.decorations) {
-            val top = decoration.y.coerceAtLeast(0f)
-            val bottom = (decoration.y + decoration.height).coerceAtMost(visible)
-            if (bottom > top) decorations.add(Decoration(offset + top, bottom - top, decoration.paint))
-        }
         if (progress >= 1f) {
             entries.addAll(children.entries)
             return
@@ -220,12 +197,6 @@ internal fun PlaceRows(
     val content = if (limit > 0f) area.copy(width = (area.width - scrollbarSpace).coerceAtLeast(0f)) else area
     val placements = ComposeLayout.column(content.copy(y = area.y - offset), items.map { it.height }, gap)
     Element(area, Events(scroll = { scroll = (scroll.coerceAtMost(limit) - it * scrollStep).coerceIn(0f, limit) })) {
-        for (decoration in rows.decorations) {
-            val bounds = Bounds(content.x, content.y - offset + decoration.y, content.width, decoration.height)
-            if (bounds.bottom() > area.y && bounds.y < area.bottom()) {
-                Element(bounds, paint = decoration.paint)
-            }
-        }
         for (index in items.indices) {
             val row = items[index]
             key(row.id) {

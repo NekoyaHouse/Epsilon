@@ -4,10 +4,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.gui.dropdown.DropdownScreen
+import com.github.epsilon.gui.dropdown.dropdownSettings
 import com.github.epsilon.gui.dropdown.moduleRowEvents
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.panel.PanelScreen
 import com.github.epsilon.gui.panel.panelBounds
+import com.github.epsilon.settings.SettingGroup
+import com.github.epsilon.settings.group
+import com.github.epsilon.settings.impl.EnumSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
@@ -97,34 +101,92 @@ class ComposeSceneTest {
         assertEquals(48f, windows.last().x)
     }
 
-    @Test
-    fun rowBackgroundsFollowRevealOffsetAndClipToExpansionProgress() {
-        val parent = Rows(scale = 1f, spacing = 3f)
-        parent.item("header", 10f) {}
-        val child = Rows(scale = 1f, spacing = 3f)
-        child.background(20f) {}
-        child.item("first", 40f) {}
-        parent.reveal(child, 0.5f)
+    private enum class Mode { First, Second, Third }
 
-        assertEquals(1, parent.decorations.size)
-        assertEquals(13f, parent.decorations.single().y)
-        assertEquals(20f, parent.decorations.single().height)
+    @Test
+    fun dropdownOptionsStayInsideFieldWidthAndOnlyOfferOtherModes() {
+        val setting = EnumSetting("Mode", Mode.First, null, null)
+        ComposeScene().use { scene ->
+            scene.viewport = Bounds(0f, 0f, 126f, 120f)
+            scene.setContent {
+                CompositionLocalProvider(LocalScene provides scene) {
+                    val rows = Rows(spacing = 0f)
+                    rows.item("module", 19f) {}
+                    rows.dropdownSettings(listOf(setting), emptyList())
+                    PlaceRows(scene.viewport, rows)
+                }
+            }
+            var time = 0L
+            fun advance() {
+                time += 16_000_000L
+                scene.frame(time)
+            }
+            advance()
+            val panel = scene.root.children.single()
+            val field = panel.children.single { it.input != null }
+            fun click(bounds: Bounds) {
+                assertTrue(scene.press(Offset(50f, bounds.y + bounds.height / 2), 0))
+                scene.release(0)
+            }
+            repeat(2) {
+                click(field.bounds)
+                repeat(20) frame@{
+                    advance()
+                    val list = panel.children.firstOrNull { it.children.isNotEmpty() } ?: return@frame
+                    assertEquals(field.bounds.x, list.bounds.x)
+                    assertEquals(field.bounds.right(), list.bounds.right())
+                    assertTrue(list.bounds.y >= field.bounds.bottom())
+                    assertTrue(list.children.single().bounds.bottom() < list.bounds.bottom())
+                }
+                val list = panel.children.single { it.children.isNotEmpty() }
+                val options = list.children.single().children
+                assertEquals(2, options.size)
+                assertEquals(2f, options.first().bounds.y - list.bounds.y)
+                assertEquals(2f, list.bounds.bottom() - options.last().bounds.bottom())
+                assertFalse(scene.press(Offset(50f, list.bounds.bottom() - 1f), 0))
+                click(options.last().bounds)
+                assertEquals(if (it == 0) Mode.Third else Mode.Second, setting.value)
+                repeat(20) { advance() }
+                assertTrue(panel.children.none { it.children.isNotEmpty() })
+            }
+        }
     }
 
     @Test
-    fun nestedSettingBackgroundsSurviveFlatteningIntoThePanelRows() {
-        val settings = Rows(scale = 1f, spacing = 4f)
-        settings.item("enum", 30f) {}
-        settings.background(24f) {}
-        val panel = Rows(scale = 1f, spacing = 3f)
-        panel.item("module-header", 19f) {}
-        val settingsStart = panel.entries.sumOf { it.height.toDouble() }.toFloat() + panel.spacing * panel.entries.size
-        panel.entries.addAll(settings.entries)
-        panel.appendDecorations(settings, settingsStart)
-
-        assertEquals(1, panel.decorations.size)
-        assertEquals(56f, panel.decorations.single().y)
-        assertEquals(24f, panel.decorations.single().height)
+    fun nestedGroupKeepsItsBottomInsetWhenExpandedAndScrolled() {
+        val parent = SettingGroup("Parent").apply { isCollapsed = false }
+        val child = parent.child("Child")
+        val setting = EnumSetting("Mode", Mode.First, null, null).group(child)
+        ComposeScene().use { scene ->
+            scene.viewport = Bounds(0f, 0f, 150f, 48f)
+            scene.setContent {
+                CompositionLocalProvider(LocalScene provides scene) {
+                    val rows = Rows()
+                    rows.dropdownSettings(listOf(setting), listOf(parent))
+                    PlaceRows(scene.viewport, rows, scrollbarSpace = 0f)
+                }
+            }
+            scene.frame(1L)
+            val panel = scene.root.children.single()
+            val card = panel.children.single()
+            val nested = card.children.last().children.single()
+            fun checkInsets() {
+                assertEquals(8f, nested.bounds.x - card.bounds.x)
+                assertEquals(8f, card.bounds.right() - nested.bounds.right())
+                assertEquals(7f, card.bounds.bottom() - nested.bounds.bottom())
+            }
+            checkInsets()
+            assertTrue(scene.press(Offset(50f, nested.bounds.y + 5f), 0))
+            scene.release(0)
+            repeat(20) { scene.frame((it + 1) * 16_000_000L) }
+            assertFalse(child.isCollapsed)
+            checkInsets()
+            panel.input!!.scroll!!(-10f)
+            scene.frame(350_000_000L)
+            assertEquals(scene.viewport.bottom(), card.bounds.bottom())
+            checkInsets()
+            assertFalse(scene.press(Offset(50f, card.bounds.bottom() - 1f), 0))
+        }
     }
 
     @Test
