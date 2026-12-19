@@ -1089,6 +1089,7 @@
         "ambient": "Ambient",
         "water": "Water",
         "others": "Others",
+        "projectiles": "Projectiles",
         "invisible": "Invisible",
         "esp": "ESP",
         "esp mode": {

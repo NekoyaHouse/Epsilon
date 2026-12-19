@@ -38,11 +38,16 @@ import net.minecraft.network.protocol.handshake.ClientIntentionPacket
 import net.minecraft.network.protocol.login.ServerboundHelloPacket
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket
 import net.minecraft.network.protocol.status.ServerboundStatusRequestPacket
+import net.minecraft.tags.EntityTypeTags
 import net.minecraft.tags.ItemTags
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.world.entity.projectile.ShulkerBullet
+import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.WindCharge
 import net.minecraft.world.phys.EntityHitResult
 import java.awt.Color
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -139,6 +144,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     private val ambient by boolSetting("Ambient", false).group(sgTargets)
     private val water by boolSetting("Water", false).group(sgTargets)
     private val others by boolSetting("Others", false).group(sgTargets)
+    private val projectiles by boolSetting("Projectiles", false).group(sgTargets)
     private val invisible by boolSetting("Invisible", true).group(sgTargets)
 
     // ESP
@@ -257,12 +263,15 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     var target: LivingEntity? = null
     val targets: MutableList<LivingEntity> = ArrayList()
+    var projectileTarget: Projectile? = null
+    val projectileTargets: MutableList<Projectile> = ArrayList()
 
     private val attackTimer = TickTimer()
+    private val projectileAttackTimer = TickTimer()
     private val switchTimer = TickTimer()
     private val packets = ConcurrentLinkedQueue<Packet<*>>()
 
-    override fun getInfo(): String? = target?.name?.string
+    override fun getInfo(): String? = target?.name?.string ?: projectileTarget?.name?.string
 
     init {
         onDisable {
@@ -324,35 +333,61 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
             }
 
             sortTargets()
+            sortProjectileTargets()
 
-            attacking = targets.isNotEmpty() && (!pauseOnScaffold || !Scaffold.isEnabled)
-            blocking = autoBlock && attacking && isHoldingSword()
+            val canEngage = !pauseOnScaffold || !Scaffold.isEnabled
+            val hasProjectileTarget = projectileTargets.isNotEmpty()
+            val hasLivingTarget = targets.isNotEmpty()
+
+            attacking = (hasProjectileTarget || hasLivingTarget) && canEngage
+            blocking = autoBlock && hasLivingTarget && !hasProjectileTarget && canEngage && isHoldingSword()
 
             if (attacking) {
-                targetIndex = when (targetMode) {
-                    TargetMode.Switch -> {
-                        if (switchTimer.tickAndReset(switchDelay)) (targetIndex + 1) % targets.size
-                        else targetIndex.coerceIn(0, targets.lastIndex)
-                    }
+                val livingTarget = if (hasLivingTarget) {
+                    targetIndex = when (targetMode) {
+                        TargetMode.Switch -> {
+                            if (switchTimer.tickAndReset(switchDelay)) (targetIndex + 1) % targets.size
+                            else targetIndex.coerceIn(0, targets.lastIndex)
+                        }
 
-                    TargetMode.Single, TargetMode.Multi -> 0
+                        TargetMode.Single, TargetMode.Multi -> 0
+                    }
+                    targets[targetIndex]
+                } else {
+                    targetIndex = 0
+                    switchTimer.reset()
+                    null
                 }
-                val currentTarget = targets[targetIndex]
-                target = currentTarget
+                target = livingTarget
+
+                val activeProjectile = projectileTargets.firstOrNull()
+                projectileTarget = activeProjectile
+
+                val combatTarget: Entity = activeProjectile ?: livingTarget!!
 
                 if (rotate) {
-                    updateRotations(currentTarget)
+                    updateRotations(combatTarget)
                 }
 
                 if (Velocity.attackQueue <= 0 &&
-                    canPassHitSelect(currentTarget) &&
-                    (throughWalls || (isMouseOverTarget(currentTarget) && !wasBlocking)) &&
-                    canAttackNow()
+                    (throughWalls || (isMouseOverTarget(combatTarget) && !wasBlocking))
                 ) {
-                    performAttack(currentTarget)
+                    if (activeProjectile != null) {
+                        val hasReachableProjectile = if (targetMode == TargetMode.Multi) {
+                            projectileTargets.any { isWithinAttackRange(it) }
+                        } else {
+                            isWithinAttackRange(activeProjectile)
+                        }
+                        if (hasReachableProjectile && canAttackProjectileNow()) {
+                            performProjectileAttack(activeProjectile)
+                        }
+                    } else if (livingTarget != null && canPassHitSelect(livingTarget) && canAttackNow()) {
+                        performAttack(livingTarget)
+                    }
                 }
             } else {
                 target = null
+                projectileTarget = null
                 targetIndex = 0
                 switchTimer.reset()
             }
@@ -430,11 +465,53 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         }
     }
 
-    private fun NonNullContext.updateRotations(currentTarget: LivingEntity) {
+    private fun NonNullContext.sortProjectileTargets() {
+        projectileTargets.clear()
+        if (!projectiles) return
+
+        val range = maxOf(searchRange, aimRange)
+        val fovLimit = fov.toFloat()
+
+        for (entity in level.entitiesForRendering()) {
+            if (!isAttackableProjectile(entity)) continue
+            val projectile = entity as Projectile
+            if (RotationUtils.getEyeDistanceToEntity(projectile) > range) continue
+            if (fovLimit < 360.0f && !RotationUtils.isInFov(projectile, fovLimit)) continue
+            if (!throughWalls && !player.hasLineOfSight(projectile)) continue
+            projectileTargets.add(projectile)
+        }
+
+        if (projectileTargets.size > 1) {
+            projectileTargets.sortBy { RotationUtils.getEyeDistanceToEntity(it) }
+        }
+    }
+
+    private fun NonNullContext.isAttackableProjectile(entity: Entity): Boolean {
+        if (entity !is Projectile || !entity.isAlive || entity.isRemoved || !entity.isAttackable) return false
+        val redirectable = entity.`is`(EntityTypeTags.REDIRECTABLE_PROJECTILE)
+        if (!redirectable && entity !is ShulkerBullet) return false
+        if (entity.owner === player) return false
+        if (entity is WindCharge && entity.tickCount < 5) return false
+        if (redirectable && isProjectileMovingAway(entity)) return false
+        return true
+    }
+
+    private fun NonNullContext.isProjectileMovingAway(projectile: Projectile): Boolean {
+        val velocity = projectile.deltaMovement
+        if (velocity.lengthSqr() <= 1.0E-4) return false
+        val toPlayer = player.boundingBox.center.subtract(projectile.boundingBox.center)
+        return velocity.dot(toPlayer) <= 0.0
+    }
+
+    private fun NonNullContext.updateRotations(currentTarget: Entity) {
         val speed = rotationSpeed.toDouble()
+        val targetRotations = if (currentTarget is Projectile) {
+            RotationUtils.calculate(currentTarget.boundingBox.center)
+        } else {
+            RotationUtils.calculate(currentTarget, !throughWalls, aimRange)
+        }
         when (rotationMode) {
             RotationMode.Normal -> {
-                val targetRotations = RotationUtils.calculate(currentTarget, !throughWalls, aimRange)
                 if (!throughWalls) {
                     RotationManager.setRotations(
                         targetRotations,
@@ -448,7 +525,6 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
             }
 
             RotationMode.Instant -> {
-                val targetRotations = RotationUtils.calculate(currentTarget, !throughWalls, aimRange)
                 RotationManager.updateSmoothed(false)
                 RotationManager.setRotations(targetRotations, speed, rotationPriority)
             }
@@ -461,10 +537,15 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         return currentTarget.hurtTime <= 3 + latencyTicks || player.hurtTime >= 8 || Criticals.fallTicks == 2
     }
 
-    private fun NonNullContext.isMouseOverTarget(currentTarget: LivingEntity): Boolean {
+    private fun NonNullContext.isMouseOverTarget(currentTarget: Entity): Boolean {
         if (!RotationManager.isActive()) return true
         val hit = RaycastUtils.raycast(RotationManager.getRotation(), aimRange) as? EntityHitResult
         return hit != null && hit.entity === currentTarget
+    }
+
+    private fun NonNullContext.canAttackProjectileNow(): Boolean = when (mode) {
+        Mode.OnePointNinePlus -> !player.cannotAttackWithItem(player.mainHandItem, 0) && projectileAttackTimer.tickAndReset(100)
+        Mode.OnePointEight -> canAttackNow()
     }
 
     private fun NonNullContext.canAttackNow(): Boolean = when (mode) {
@@ -480,6 +561,24 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 true
             }
         }
+    }
+
+    private fun NonNullContext.performProjectileAttack(currentTarget: Projectile) {
+        if (targetMode == TargetMode.Multi) {
+            for (projectile in projectileTargets) {
+                if (isWithinAttackRange(projectile)) {
+                    attackProjectile(projectile)
+                }
+            }
+        } else if (isWithinAttackRange(currentTarget)) {
+            attackProjectile(currentTarget)
+        }
+    }
+
+    private fun NonNullContext.attackProjectile(projectile: Projectile) {
+        if (!projectile.isAlive || projectile.isRemoved) return
+        gameMode.attack(player, projectile)
+        SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
     }
 
     private fun NonNullContext.performAttack(currentTarget: LivingEntity) {
@@ -544,7 +643,9 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     private fun clearCombatState(releaseSilent: Boolean) {
         target = null
+        projectileTarget = null
         targets.clear()
+        projectileTargets.clear()
         targetIndex = 0
         blocking = false
         attacking = false
@@ -571,7 +672,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     private fun NonNullContext.isHoldingSword(): Boolean =
         player.mainHandItem.`is`(ItemTags.SWORDS)
 
-    private fun NonNullContext.isWithinAttackRange(entity: LivingEntity): Boolean =
+    private fun NonNullContext.isWithinAttackRange(entity: Entity): Boolean =
         RotationUtils.getEyeDistanceToEntity(entity) <= aimRange
 
     private fun isEsp(mode: ESPMode): Boolean = esp && espMode == mode

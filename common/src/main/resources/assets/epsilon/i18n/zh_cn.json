@@ -1089,6 +1089,7 @@
         "ambient": "环境生物",
         "water": "水生生物",
         "others": "其他",
+        "projectiles": "飞行物",
         "invisible": "隐身",
         "esp": "ESP",
         "esp mode": {

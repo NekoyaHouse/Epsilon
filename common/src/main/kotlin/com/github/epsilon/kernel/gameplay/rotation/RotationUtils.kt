@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.HitResult
@@ -153,13 +152,13 @@ object RotationUtils {
     }
 
     /**
-     * 计算玩家眼睛到实体眼睛的距离。
+     * 计算玩家眼睛到实体包围盒的距离。
      *
      * @param entity 实体
      * @return 获取或计算得到的结果
      */
     context(nn: NonNullContext)
-    fun getEyeDistanceToEntity(entity: LivingEntity): Double {
+    fun getEyeDistanceToEntity(entity: Entity): Double {
         val eyePos = nn.player.eyePosition
         val box = entity.boundingBox
         val dx = maxOf(box.minX - eyePos.x, maxOf(0.0, eyePos.x - box.maxX))
