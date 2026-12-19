@@ -4,9 +4,18 @@ import com.github.epsilon.kernel.jvm.NonNullContext
 import net.minecraft.core.BlockPos
 import net.minecraft.core.component.DataComponents
 import net.minecraft.util.Mth
+import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.block.WebBlock
 
 object PlayerUtils {
+
+    /**
+     * 获取指定玩家在服务端列表中的网络延迟（毫秒）。
+     */
+    context(nn: NonNullContext)
+    fun getPing(player: Player): Int {
+        return nn.connection.getPlayerInfo(player.uuid)?.latency ?: 0
+    }
 
     /**
      * 判断本地玩家是否正在使用食物。

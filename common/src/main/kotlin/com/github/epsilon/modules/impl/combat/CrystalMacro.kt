@@ -20,7 +20,7 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 
-object CrystalObiAssist : Module("Crystal Obi Assist", Category.COMBAT) {
+object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
 
     private val triggerKey by keybindSetting("Trigger Key", KeybindUtils.NONE)
     private val switchableItems by itemListSetting(

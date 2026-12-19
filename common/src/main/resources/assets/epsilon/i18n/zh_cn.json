@@ -737,8 +737,8 @@
         "min crystal delay": "最小水晶延迟",
         "max crystal delay": "最大水晶延迟"
       },
-      "auto lunge": {
-        "_value": "自动突刺",
+      "spear lunge": {
+        "_value": "长矛突刺",
         "mode": {
           "_value": "模式",
           "legit": "合法",
@@ -791,8 +791,8 @@
         "hostiles": "敌对生物",
         "neutrals": "中立生物"
       },
-      "crystal obi assist": {
-        "_value": "黑曜石水晶宏",
+      "crystal macro": {
+        "_value": "水晶宏",
         "trigger key": "触发按键",
         "switchable items": "可切换物品",
         "advanced": "防误触保护",
@@ -2747,6 +2747,40 @@
         "cinematic": "电影视角",
         "hide hud": "隐藏 HUD",
         "show hands": "显示手部"
+      },
+      "pearl chaser": {
+        "_value": "自动追珠",
+        "general": "常规",
+        "targeting": "目标选择",
+        "solver": "弹道求解",
+        "debug": "调试信息",
+        "ignore friends": "忽略好友",
+        "silent swap": "静默切换",
+        "swap back delay": "切回延迟",
+        "no rotation": "禁用转头",
+        "rotate delay ticks": "转头延迟刻",
+        "low health pause": "低血量暂停",
+        "using item pause": "使用物品暂停",
+        "min follow distance": "最小追踪距离",
+        "prefer last landing pearl": "优先最晚落地珍珠",
+        "last landing tick margin": "最晚落地刻差",
+        "switch threshold": "切换目标阈值",
+        "retarget interval": "重选目标间隔",
+        "max pending ticks": "最大等待刻数",
+        "repredict threshold": "落点重算阈值",
+        "simulation steps": "模拟步数",
+        "max error": "最大落点误差",
+        "time weight": "飞行时间权重",
+        "inherit motion": {
+          "_value": "速度继承",
+          "none": "无",
+          "horizontal": "仅水平",
+          "full": "完整"
+        },
+        "avoid early player collision": "避开初期玩家碰撞",
+        "early collision ticks": "初期碰撞检测刻数",
+        "latency compensation": "延迟补偿",
+        "tps compensation": "TPS 补偿"
       }
     },
     "elements": {

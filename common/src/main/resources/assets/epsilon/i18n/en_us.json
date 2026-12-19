@@ -737,8 +737,8 @@
         "min crystal delay": "Min Crystal Delay",
         "max crystal delay": "Max Crystal Delay"
       },
-      "auto lunge": {
-        "_value": "Auto Lunge",
+      "spear lunge": {
+        "_value": "Spear Lunge",
         "mode": {
           "_value": "Mode",
           "legit": "Legit",
@@ -791,8 +791,8 @@
         "hostiles": "Hostiles",
         "neutrals": "Neutrals"
       },
-      "crystal obi assist": {
-        "_value": "Crystal Obi Assist",
+      "crystal macro": {
+        "_value": "Crystal Macro",
         "trigger key": "Trigger Key",
         "switchable items": "Switchable Items",
         "advanced": "Advanced",
@@ -2747,6 +2747,40 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
+      },
+      "pearl chaser": {
+        "_value": "Pearl Chaser",
+        "general": "General",
+        "targeting": "Targeting",
+        "solver": "Solver",
+        "debug": "Debug",
+        "ignore friends": "Ignore Friends",
+        "silent swap": "Silent Swap",
+        "swap back delay": "Swap Back Delay",
+        "no rotation": "No Rotation",
+        "rotate delay ticks": "Rotate Delay Ticks",
+        "low health pause": "Low Health Pause",
+        "using item pause": "Using Item Pause",
+        "min follow distance": "Min Follow Distance",
+        "prefer last landing pearl": "Prefer Last Landing Pearl",
+        "last landing tick margin": "Last Landing Tick Margin",
+        "switch threshold": "Switch Threshold",
+        "retarget interval": "Retarget Interval",
+        "max pending ticks": "Max Pending Ticks",
+        "repredict threshold": "Repredict Threshold",
+        "simulation steps": "Simulation Steps",
+        "max error": "Max Error",
+        "time weight": "Time Weight",
+        "inherit motion": {
+          "_value": "Inherit Motion",
+          "none": "None",
+          "horizontal": "Horizontal",
+          "full": "Full"
+        },
+        "avoid early player collision": "Avoid Early Player Collision",
+        "early collision ticks": "Early Collision Ticks",
+        "latency compensation": "Latency Compensation",
+        "tps compensation": "TPS Compensation"
       }
     },
     "elements": {

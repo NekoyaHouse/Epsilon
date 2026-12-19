@@ -31,7 +31,7 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
+object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
 
     private const val BUSY_LIMIT = 10
     private const val PROBE_TICKS = 10
@@ -369,7 +369,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
             }
             status = "No Lunge spear in hotbar"
         }
-        if (pressed) Constants.LOGGER.debug("AutoLunge: {}", status)
+        if (pressed) Constants.LOGGER.debug("SpearLunge: {}", status)
     }
 
     private fun plan(): LungeSwapPlan.Choice? {
@@ -486,7 +486,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
         status = "Waiting for $blocked"
         if (lastBlocked != blocked) {
             lastBlocked = blocked
-            Constants.LOGGER.debug("AutoLunge jab held by {}", blocked)
+            Constants.LOGGER.debug("SpearLunge jab held by {}", blocked)
         }
         if (++busyTicks > BUSY_LIMIT) lapse(blocked)
     }
@@ -565,7 +565,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
 
         val lunged = peakSpeed >= LUNGE_SPEED
         Constants.LOGGER.debug(
-            "AutoLunge: {} blocks/tick peak, {} blocks moved (collided={}, {})",
+            "SpearLunge: {} blocks/tick peak, {} blocks moved (collided={}, {})",
             peakSpeed,
             currentPlayer.position().subtract(start).horizontalDistance(),
             probeCollided,
@@ -598,7 +598,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
         }
         val old = learnedProfile.put(server, next)
         if (old != next) {
-            Constants.LOGGER.info("AutoLunge: {} swap profile updated to {}", server, next)
+            Constants.LOGGER.info("SpearLunge: {} swap profile updated to {}", server, next)
         }
     }
 
@@ -611,7 +611,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
         var other = ""
         if (isBindingSet(binding)) {
             if (this.keyBind == binding) {
-                other = "Auto Lunge toggle"
+                other = "Spear Lunge toggle"
             } else {
                 for (module in ModuleManager.getModules()) {
                     if (module === this) continue
@@ -630,7 +630,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
             }
         }
         if (other.isNotEmpty() && other != conflict) {
-            Constants.LOGGER.warn("AutoLunge activation key is also bound to {}", other)
+            Constants.LOGGER.warn("SpearLunge activation key is also bound to {}", other)
         }
         conflict = other
     }
@@ -721,7 +721,6 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
     }
 
     internal object LungeSwapPlan {
-
         enum class Rule {
             FAST_KEPT,
             SPEAR_KEPT,
@@ -851,7 +850,6 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
         }
 
         fun seconds(ticks: Int): String = String.format(Locale.ROOT, "%.2fs", max(0, ticks) / 20.0)
-
     }
 
 }
