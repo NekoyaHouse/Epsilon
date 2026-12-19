@@ -30,10 +30,13 @@ internal fun Rows.dropdownSettings(module: Module) {
 internal fun Rows.dropdownSettings(values: List<Setting<*>>, groups: List<SettingGroup>) {
     val settings = Rows(scale, DropdownTheme.SETTING_GAP * scale, DropdownTheme.SETTING_HEIGHT)
     settings.dropdownSections(values, groups, null, 0)
+    val gap = (settings.spacing - spacing).coerceAtLeast(0f)
+    if (gap > 0f && settings.entries.isNotEmpty()) {
+        entries.add(Rows.Item("settings-top-gap" to values.firstOrNull(), gap) {})
+    }
     for (entry in settings.entries) {
-        val gap = (settings.spacing - spacing).coerceAtLeast(0f)
         entries.add(Rows.Item(entry.id, entry.height + gap) { bounds ->
-            val slot = ComposeLayout.box(bounds, bounds.width, entry.height, Alignment.Center)
+            val slot = ComposeLayout.box(bounds, bounds.width, entry.height, Alignment.TopCenter)
             entry.content(slot.padSides(2f * scale))
         })
     }
