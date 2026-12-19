@@ -18,6 +18,7 @@ internal fun Rows.dropdownSettings(module: Module) {
     val values = observe { module.settings.filter { it.isVisible } }
     val settings = Rows(scale, DropdownTheme.SETTING_GAP * scale, DropdownTheme.SETTING_HEIGHT)
     settings.dropdownSections(values, module.settingGroups, null, 0)
+    val startY = entries.sumOf { it.height.toDouble() }.toFloat() + spacing * entries.size
     for (entry in settings.entries) {
         val gap = (settings.spacing - spacing).coerceAtLeast(0f)
         entries.add(Rows.Item(entry.id, entry.height + gap) { bounds ->
@@ -25,6 +26,7 @@ internal fun Rows.dropdownSettings(module: Module) {
             entry.content(slot.padSides(2f * scale))
         })
     }
+    appendDecorations(settings, startY)
 }
 
 @Composable

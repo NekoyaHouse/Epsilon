@@ -153,9 +153,16 @@ internal class Rows(val scale: Float = 1f, val spacing: Float = ROW_GAP, private
 
     /** Adds a non-interactive background at the position where the next row will start. */
     fun background(height: Float, paint: Render2DScheduler.Canvas.(Bounds) -> Unit) {
-        if (height <= 0f) return
         val y = entries.sumOf { it.height.toDouble() }.toFloat() + spacing * entries.size
-        decorations.add(Decoration(y, height, paint))
+        backgroundAt(y, height, paint)
+    }
+
+    fun backgroundAt(y: Float, height: Float, paint: Render2DScheduler.Canvas.(Bounds) -> Unit) {
+        if (height > 0f) decorations.add(Decoration(y, height, paint))
+    }
+
+    fun appendDecorations(source: Rows, yOffset: Float) {
+        source.decorations.forEach { backgroundAt(yOffset + it.y, it.height, it.paint) }
     }
 
     /** 从上到下揭示子列表，末行使用同一裁剪区限制绘制和点击。 */
@@ -214,7 +221,7 @@ internal fun PlaceRows(
     val placements = ComposeLayout.column(content.copy(y = area.y - offset), items.map { it.height }, gap)
     Element(area, Events(scroll = { scroll = (scroll.coerceAtMost(limit) - it * scrollStep).coerceIn(0f, limit) })) {
         for (decoration in rows.decorations) {
-            val bounds = Bounds(content.x, content.y + decoration.y, content.width, decoration.height)
+            val bounds = Bounds(content.x, content.y - offset + decoration.y, content.width, decoration.height)
             if (bounds.bottom() > area.y && bounds.y < area.bottom()) {
                 Element(bounds, paint = decoration.paint)
             }

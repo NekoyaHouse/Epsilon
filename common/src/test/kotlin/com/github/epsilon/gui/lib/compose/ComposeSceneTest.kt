@@ -112,6 +112,22 @@ class ComposeSceneTest {
     }
 
     @Test
+    fun nestedSettingBackgroundsSurviveFlatteningIntoThePanelRows() {
+        val settings = Rows(scale = 1f, spacing = 4f)
+        settings.item("enum", 30f) {}
+        settings.background(24f) {}
+        val panel = Rows(scale = 1f, spacing = 3f)
+        panel.item("module-header", 19f) {}
+        val settingsStart = panel.entries.sumOf { it.height.toDouble() }.toFloat() + panel.spacing * panel.entries.size
+        panel.entries.addAll(settings.entries)
+        panel.appendDecorations(settings, settingsStart)
+
+        assertEquals(1, panel.decorations.size)
+        assertEquals(56f, panel.decorations.single().y)
+        assertEquals(24f, panel.decorations.single().height)
+    }
+
+    @Test
     fun screenClassesLoadWithoutStartingMinecraft() {
         // 让 JVM 校验字节码，避免在测试中初始化依赖 Minecraft 的界面单例。
         val screens = listOf(
