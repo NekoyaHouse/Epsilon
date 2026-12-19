@@ -152,12 +152,15 @@ private fun ModuleRow(area: Bounds, module: Module, scale: Float, reaction: Comp
     val content = area.padSides((DropdownTheme.MODULE_PADDING_X - 2f) * scale)
     val favoriteTarget = if (favorite) 1f else 0f
     val favoriteProgress = motion(favoriteTarget, DropdownTheme.ANIM_HOVER, start = favoriteTarget)
-    val star = 11f * scale * reveal
+    val nameShift = 11f * scale * reveal
     val eye = if (hover || !hidden) 16f * scale else 0f
     val bind = minOf(DropdownTheme.KEYBIND_WIDTH * scale, content.width * 0.32f)
-    val title = (content.width - star - eye - bind).coerceAtLeast(0f)
-    val parts = ComposeLayout.row(content, listOf(star, title, eye, bind), 0f)
-    val starHover = motion(if (star > 0f && pointer in parts[0]) 1f else 0f, DropdownTheme.ANIM_HOVER)
+    val title = (content.width - nameShift - eye - bind).coerceAtLeast(0f)
+    val parts = ComposeLayout.row(content, listOf(nameShift, title, eye, bind), 0f)
+    val starSize = 13f * scale
+    val starBase = ComposeLayout.box(area.copy(x = area.x + 2f * scale, width = starSize), starSize, starSize, Alignment.Center)
+    val starBox = starBase.copy(x = starBase.x - (1f - reveal) * 4f * scale)
+    val starHover = motion(if (reveal > 0.01f && pointer in starBase) 1f else 0f, DropdownTheme.ANIM_HOVER)
     Element(area, moduleRowEvents(expand) {
         module.toggle()
         reaction.show(if (module.isEnabled) "07" else "08")
@@ -167,10 +170,21 @@ private fun ModuleRow(area: Bounds, module: Module, scale: Float, reaction: Comp
         val ink = MD3Theme.lerp(DropdownTheme.moduleTextDisabled(highlight), DropdownTheme.moduleTextEnabled(), active)
         dropdownText(parts[1], name, DropdownTheme.MODULE_TEXT_SCALE * scale, ink)
     }) {
-        if (star > 0f) Element(parts[0], Events(acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT }, press = { _, _ -> module.isFavorite = !favorite }), {
-            val base = MD3Theme.lerp(MD3Theme.TEXT_MUTED, MD3Theme.TERTIARY, favoriteProgress)
-            val color = MD3Theme.lerp(base, MD3Theme.TEXT_PRIMARY, 0.3f * starHover)
-            caption(it, IconChars.STAR, 7.5f * scale, MD3Theme.withAlpha(color, (255 * reveal).toInt()), icon = true)
+        if (reveal > 0.01f) Element(starBox, Events(acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT }, press = { _, _ ->
+            module.isFavorite = !favorite
+        }), {
+            if (starHover > 0.01f) {
+                fill(it, MD3Theme.stateLayer(MD3Theme.TERTIARY, starHover * reveal, 42), 4f * scale)
+            }
+            val unfavoritedColor = MD3Theme.lerp(
+                MD3Theme.lerp(MD3Theme.TEXT_MUTED, MD3Theme.ON_PRIMARY_CONTAINER, active * 0.45f),
+                MD3Theme.TERTIARY,
+                starHover * 0.65f
+            )
+            val baseColor = MD3Theme.lerp(unfavoritedColor, MD3Theme.TERTIARY, favoriteProgress)
+            val alphaFactor = reveal * (0.55f + 0.45f * maxOf(favoriteProgress, starHover))
+            val iconColor = MD3Theme.withAlpha(baseColor, (baseColor.alpha * alphaFactor).toInt().coerceIn(0, 255))
+            caption(it, IconChars.STAR, (7.1f + starHover * 0.5f) * scale, iconColor, icon = true)
         })
         if (eye > 0f) Element(parts[2], Events(acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT }, press = { _, _ ->
             module.isHidden = !hidden
