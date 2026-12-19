@@ -44,19 +44,10 @@ import kotlin.math.sqrt
 
 object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
 
-    private enum class TriggerSwingMode {
+    private enum class TriggerAttackMode {
         Packet,
-        Legit,
         Key,
         Simulate,
-    }
-
-    private enum class PacketMode {
-        PreHandSwing,
-        PostHandSwing,
-        None,
-        Spoof,
-        ClientOnly,
     }
 
     private enum class RaytraceMode {
@@ -102,15 +93,8 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     private val minDelay by intSetting("Min Delay", 10, 0..100, 1).group(sgGeneral)
     private val maxDelay by intSetting("Max Delay", 10, 0..100, 1).group(sgGeneral)
     private val lockTarget by boolSetting("Lock Target", false).group(sgGeneral)
-    private val lockTargetRange by doubleSetting("Lock Target Range", 6.0, 0.0..10.0, 0.1, { lockTarget }).group(
-        sgGeneral
-    )
-    private val swingMode by enumSetting("Swing Mode", TriggerSwingMode.Legit).group(sgGeneral)
-    private val packetMode by enumSetting(
-        "Packet Mode",
-        PacketMode.PostHandSwing,
-        { swingMode == TriggerSwingMode.Packet },
-    ).group(sgGeneral)
+    private val lockTargetRange by doubleSetting("Lock Target Range", 6.0, 0.0..10.0, 0.1, { lockTarget }).group(sgGeneral)
+    private val attackMode by enumSetting("Attack Mode", TriggerAttackMode.Packet).group(sgGeneral)
     private val raytraceMode by enumSetting("Raytrace Mode", RaytraceMode.CrosshairTarget).group(sgGeneral)
     private val optimizedCrit by boolSetting("Optimized Crit", false).group(sgGeneral)
     private val stunSlamDelayMs by intSetting(
@@ -514,31 +498,15 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     }
 
     private fun NonNullContext.attack(entity: Entity) {
-        when (swingMode) {
-            TriggerSwingMode.Packet -> {
-                when (packetMode) {
-                    PacketMode.None, PacketMode.Spoof -> {
-                        gameMode.attack(player, entity)
-                        SwingMode.Packet.attackSwing(InteractionHand.MAIN_HAND)
-                    }
-
-                    PacketMode.ClientOnly, PacketMode.PostHandSwing -> {
-                        gameMode.attack(player, entity)
-                        SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
-                    }
-
-                    PacketMode.PreHandSwing -> {
-                        SwingMode.Packet.attackSwing(InteractionHand.MAIN_HAND)
-                        gameMode.attack(player, entity)
-                    }
-                }
+        when (attackMode) {
+            TriggerAttackMode.Packet -> {
+                gameMode.attack(player, entity)
+                SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
             }
 
-            TriggerSwingMode.Key -> KeyMapping.click(mc.options.keyAttack.key)
+            TriggerAttackMode.Key -> KeyMapping.click(mc.options.keyAttack.key)
 
-            TriggerSwingMode.Legit -> pressLegitAttack()
-
-            TriggerSwingMode.Simulate -> {
+            TriggerAttackMode.Simulate -> {
                 if (mc.missTime == 10000) {
                     mc.missTime = 0
                 }
@@ -548,31 +516,15 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     }
 
     private fun NonNullContext.missSwing() {
-        when (swingMode) {
-            TriggerSwingMode.Packet -> SwingMode.Packet.attackSwing(InteractionHand.MAIN_HAND)
-            TriggerSwingMode.Key -> KeyMapping.click(mc.options.keyAttack.key)
-            TriggerSwingMode.Simulate -> {
+        when (attackMode) {
+            TriggerAttackMode.Packet -> SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
+            TriggerAttackMode.Key -> KeyMapping.click(mc.options.keyAttack.key)
+            TriggerAttackMode.Simulate -> {
                 if (mc.missTime == 10000) {
                     mc.missTime = 0
                 }
                 KeyMapping.click(mc.options.keyAttack.key)
             }
-
-            TriggerSwingMode.Legit -> pressLegitAttack()
-        }
-    }
-
-    private fun pressLegitAttack() {
-        mc.options.keyAttack.isDown = true
-        val pressMs = MathUtils.getRandom(
-            minOf(minPressDuration, maxPressDuration),
-            maxOf(minPressDuration, maxPressDuration)
-        )
-        val releaseTicks = msToTicks(pressMs.toLong())
-        if (releaseTicks <= 0) {
-            mc.options.keyAttack.isDown = false
-        } else {
-            pendingLegitReleaseTicks = releaseTicks
         }
     }
 
