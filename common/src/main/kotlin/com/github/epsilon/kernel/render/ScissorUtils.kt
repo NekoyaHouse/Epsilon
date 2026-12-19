@@ -22,8 +22,9 @@ object ScissorUtils {
         val framebufferHeight = getFramebufferHeight()
         val sx = (x * scale).roundToInt()
         val sy = (framebufferHeight - (y + height) * scale).roundToInt()
-        val sw = maxOf(0, (width * scale).roundToInt())
-        val sh = maxOf(0, (height * scale).roundToInt())
+        // 相邻矩形共用取整后的边界，避免非整数缩放下出现一像素的空隙或重叠。
+        val sw = maxOf(0, ((x + width) * scale).roundToInt() - sx)
+        val sh = maxOf(0, (framebufferHeight - y * scale).roundToInt() - sy)
         return clampFramebufferScissor(sx, sy, sw, sh)
     }
 

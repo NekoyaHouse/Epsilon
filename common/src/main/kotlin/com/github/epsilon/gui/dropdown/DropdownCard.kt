@@ -144,8 +144,7 @@ private fun ModuleRow(area: Bounds, module: Module, scale: Float, reaction: Comp
         reaction.show(if (module.isEnabled) "07" else "08")
     }, {
         val bg = MD3Theme.lerp(DropdownTheme.moduleDisabled(highlight), DropdownTheme.moduleEnabled(highlight), active)
-        addRect(it.x, it.y, it.width, it.height, bg)
-        addRect(it.x, it.bottom() - 0.5f * scale, it.width, 0.5f * scale, DropdownTheme.moduleDivider())
+        addRowBackground(it.x, it.y, it.width, it.height, bg, DropdownTheme.moduleDivider(), 0.5f * scale, scale)
         val ink = MD3Theme.lerp(DropdownTheme.moduleTextDisabled(highlight), DropdownTheme.moduleTextEnabled(), active)
         dropdownText(parts[1], name, DropdownTheme.MODULE_TEXT_SCALE * scale, ink)
     }) {

@@ -11,6 +11,7 @@ import com.mojang.renderpearl.api.textures.GpuSampler
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import net.minecraft.util.ARGB
 import java.awt.Color
+import kotlin.math.roundToInt
 
 /** Absolute node state. The parent clip has already been intersected in screen space. */
 internal class Canvas2D(private val layouts: TextLayoutCache) {
@@ -86,6 +87,23 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         page.position(page.position() + 16)
         page.putFloat(m01).putFloat(m10).putFloat(m11).putInt(tint)
         page.putFloat(e).putFloat(f).putFloat(g).putFloat(h)
+    }
+
+    /** 连续行使用与帧缓冲裁剪相同的纵向边界，避免相邻背景各自抗锯齿导致底色透出。 */
+    fun addRowBackground(
+        x: Float, y: Float, width: Float, height: Float, color: Color,
+        divider: Color, thickness: Float, inset: Float,
+    ) {
+        if (scale <= 0f || height <= 0f) return
+        fun edge(local: Float) = (framebufferHeight - (local * scale + ty) * pixelScale).roundToInt()
+        fun localY(edge: Int) = (((framebufferHeight - edge) / pixelScale - ty) / scale).toFloat()
+        val first = edge(y)
+        val last = edge(y + height)
+        if (first <= last) return
+        val end = localY(last)
+        emit(FLAT, x, localY(first), x + width, end, 0f, 0f, 0f, 0f, color, style = -1f)
+        val pixels = (thickness * scale * pixelScale).roundToInt().coerceIn(1, first - last)
+        emit(FLAT, x + inset, localY(last + pixels), x + width - inset, end, 0f, 0f, 0f, 0f, divider, style = -1f)
     }
 
     fun addRect(x: Float, y: Float, width: Float, height: Float, color: Color) =
