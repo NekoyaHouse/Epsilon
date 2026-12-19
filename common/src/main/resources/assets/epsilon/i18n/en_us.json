@@ -2658,6 +2658,40 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
+      },
+      "automace": {
+        "_value": "AutoMace",
+        "attack": "Attack",
+        "targets": "Targets",
+        "sorting": {
+          "_value": "Sorting",
+          "distance": "Distance",
+          "crosshair": "Crosshair",
+          "health": "Health"
+        },
+        "range": "Range",
+        "smart": "Smart",
+        "height": "Height",
+        "angle": "Angle",
+        "auto boost": "Auto Boost",
+        "strict swap": "Strict Swap",
+        "render": "Render",
+        "color": "Color",
+        "auto attack": "Auto Attack",
+        "attack range": "Attack Range",
+        "wall range": "Wall Range",
+        "swing mode": {
+          "_value": "Swing Mode",
+          "both": "Both",
+          "packet": "Packet",
+          "client": "Client",
+          "none": "None"
+        },
+        "players": "Players",
+        "nakeds": "Nakeds",
+        "animals": "Animals",
+        "hostiles": "Hostiles",
+        "neutrals": "Neutrals"
       }
     },
     "elements": {

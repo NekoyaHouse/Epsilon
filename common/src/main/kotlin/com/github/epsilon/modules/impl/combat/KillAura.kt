@@ -544,7 +544,11 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     }
 
     private fun NonNullContext.canAttackProjectileNow(): Boolean = when (mode) {
-        Mode.OnePointNinePlus -> !player.cannotAttackWithItem(player.mainHandItem, 0) && projectileAttackTimer.tickAndReset(100)
+        Mode.OnePointNinePlus -> !player.cannotAttackWithItem(
+            player.mainHandItem,
+            0
+        ) && projectileAttackTimer.tickAndReset(100)
+
         Mode.OnePointEight -> canAttackNow()
     }
 

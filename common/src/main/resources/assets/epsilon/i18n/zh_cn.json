@@ -2658,6 +2658,40 @@
         "cinematic": "电影视角",
         "hide hud": "隐藏 HUD",
         "show hands": "显示手部"
+      },
+      "automace": {
+        "_value": "自动重锤",
+        "attack": "攻击",
+        "targets": "目标",
+        "sorting": {
+          "_value": "排序方式",
+          "distance": "距离",
+          "crosshair": "准星",
+          "health": "生命值"
+        },
+        "range": "搜索范围",
+        "smart": "智能俯冲",
+        "height": "爬升高度",
+        "angle": "爬升仰角",
+        "auto boost": "自动烟花加速",
+        "strict swap": "严格切甲",
+        "render": "渲染",
+        "color": "颜色",
+        "auto attack": "自动攻击",
+        "attack range": "攻击范围",
+        "wall range": "穿墙范围",
+        "swing mode": {
+          "_value": "挥手模式",
+          "both": "双向",
+          "packet": "仅发包",
+          "client": "仅客户端",
+          "none": "无"
+        },
+        "players": "玩家",
+        "nakeds": "无甲玩家",
+        "animals": "动物",
+        "hostiles": "敌对生物",
+        "neutrals": "中立生物"
       }
     },
     "elements": {

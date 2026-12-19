@@ -12,6 +12,7 @@ import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.combat.*
+import com.github.epsilon.modules.impl.combat.automace.AutoMace
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.*
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
@@ -51,6 +52,7 @@ object ModuleManager : AlwaysListening {
         addModule(AimBot)
         addModule(AutoCrystal)
         addModule(AutoHitCrystal)
+        addModule(AutoMace)
         addModule(CrystalObiAssist)
         addModule(CrystalOptimizer)
         addModule(SelfTrap)
