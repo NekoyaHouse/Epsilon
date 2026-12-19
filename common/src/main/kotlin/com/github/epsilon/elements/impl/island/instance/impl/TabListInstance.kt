@@ -4,7 +4,7 @@ import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.elements.impl.island.IslandPalette
 import com.github.epsilon.elements.impl.island.instance.LandInstance
 import com.github.epsilon.elements.impl.island.pattern.LCPattern
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.*
@@ -32,7 +32,7 @@ internal fun limitTabListCornerRadius(radius: Float, paddingX: Float, paddingY: 
     minOf(radius, paddingX + paddingY + sqrt(2f * paddingX * paddingY))
 
 class TabListInstance(
-    private val textRendererSupplier: Supplier<TextRenderer>,
+    private val textRendererSupplier: Supplier<TextMetrics>,
     pattern: LCPattern,
 ) : LandInstance(pattern, 5) {
 
@@ -319,7 +319,7 @@ class TabListInstance(
         }
     }
 
-    private fun flatten(component: Component, fallback: Color, renderer: TextRenderer): List<TextSegment> {
+    private fun flatten(component: Component, fallback: Color, renderer: TextMetrics): List<TextSegment> {
         val raw: MutableList<TextSegment> = ArrayList()
         component.visitWithoutResult(
             { style: Style, text: String ->
@@ -337,7 +337,7 @@ class TabListInstance(
         fallback: Color,
         scale: Float,
         output: MutableList<List<TextSegment>>,
-        renderer: TextRenderer,
+        renderer: TextMetrics,
     ) {
         if (component == null) return
 
@@ -365,7 +365,7 @@ class TabListInstance(
         baseColor: Color,
         resetColor: Color,
         scale: Float,
-        renderer: TextRenderer,
+        renderer: TextMetrics,
     ) {
         if (text.isNullOrEmpty()) return
         var currentColor = baseColor
@@ -419,7 +419,7 @@ class TabListInstance(
         baseColor: Color,
         resetColor: Color,
         scale: Float,
-        renderer: TextRenderer,
+        renderer: TextMetrics,
     ) {
         if (text.isNullOrEmpty()) return
         var currentColor = baseColor
@@ -459,7 +459,7 @@ class TabListInstance(
         flushSegment(output, builder, currentColor, scale, renderer)
     }
 
-    private fun mergeSegments(raw: List<TextSegment>, scale: Float, renderer: TextRenderer): List<TextSegment> {
+    private fun mergeSegments(raw: List<TextSegment>, scale: Float, renderer: TextMetrics): List<TextSegment> {
         if (raw.isEmpty()) return emptyList()
 
         var segments = raw
@@ -503,7 +503,7 @@ class TabListInstance(
         builder: StringBuilder,
         color: Color,
         scale: Float,
-        renderer: TextRenderer
+        renderer: TextMetrics
     ) {
         if (builder.isEmpty()) return
         val text = builder.toString()
@@ -516,7 +516,7 @@ class TabListInstance(
         builder: StringBuilder,
         color: Color,
         scale: Float,
-        renderer: TextRenderer
+        renderer: TextMetrics
     ) {
         if (builder.isEmpty()) return
         val text = builder.toString()
@@ -605,7 +605,7 @@ class TabListInstance(
             return width
         }
 
-        private fun centerTextY(renderer: TextRenderer, scale: Float, top: Float, height: Float): Float {
+        private fun centerTextY(renderer: TextMetrics, scale: Float, top: Float, height: Float): Float {
             return top + (height - renderer.getHeight(scale)) * 0.5f
         }
 

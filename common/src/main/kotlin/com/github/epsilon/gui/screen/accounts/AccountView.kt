@@ -4,7 +4,7 @@ import com.github.epsilon.accounts.Account
 import com.github.epsilon.accounts.AccountType
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.assets.resources.ResourceLocationUtils
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
@@ -42,7 +42,7 @@ internal enum class AccountButton {
 }
 
 internal class AccountView(
-    val tree: UiTree.Scope, val layout: AccountLayout, val text: TextRenderer,
+    val tree: UiTree.Scope, val layout: AccountLayout, val text: TextMetrics,
     val mouseX: Double, val mouseY: Double, val interactive: Boolean,
 ) {
     val s = layout.scale

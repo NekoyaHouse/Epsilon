@@ -4,7 +4,7 @@ import com.github.epsilon.elements.HudModule
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.lib.*
@@ -90,7 +90,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 96.0f, 22.0f) {
     private val backgroundBlur by boolSetting("Background Blur", true)
     private val blurStrength by intSetting("Blur Strength", 6, 1..16, 1, { backgroundBlur })
 
-    private val textRendererSupplier: Supplier<TextRenderer> = Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> = Suppliers.memoize { TextMetrics() }
 
     private val effectStates: LinkedHashMap<Holder<MobEffect>, EffectAnimState> = LinkedHashMap()
     private val trackedMaxDurations: HashMap<Holder<MobEffect>, Int> = HashMap()
@@ -323,7 +323,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 96.0f, 22.0f) {
         }
     }
 
-    private fun computeCapsuleWidth(textRenderer: TextRenderer, snapshot: EffectSnapshot, scaled: Float): Float {
+    private fun computeCapsuleWidth(textRenderer: TextMetrics, snapshot: EffectSnapshot, scaled: Float): Float {
         val capsuleH = CAPSULE_HEIGHT * scaled
         val fontSize = TEXT_FONT_SIZE * scaled
         val textW = textRenderer.getWidth(snapshot.displayName, fontSize)
@@ -338,7 +338,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 96.0f, 22.0f) {
     }
 
     private fun measureVertical(
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         states: List<EffectAnimState>,
         scaled: Float,
         deltaSec: Float,
@@ -413,7 +413,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 96.0f, 22.0f) {
     }
 
     private fun measureHorizontal(
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         states: List<EffectAnimState>,
         scaled: Float,
         deltaSec: Float,
@@ -484,7 +484,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 96.0f, 22.0f) {
         frameBlurBatches = buildBlurBatches(items)
     }
 
-    private fun UiScope.drawCapsule(textRenderer: TextRenderer, item: CapsuleItem, scaled: Float) {
+    private fun UiScope.drawCapsule(textRenderer: TextMetrics, item: CapsuleItem, scaled: Float) {
         val alpha = item.alpha
         val itemScale = scaled * item.scaleFactor
         val lowUrgency = computeLowTimeUrgency(item.snapshot)

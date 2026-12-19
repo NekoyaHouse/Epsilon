@@ -5,7 +5,7 @@ import com.github.epsilon.elements.impl.island.instance.LandInstance
 import com.github.epsilon.elements.impl.island.pattern.LCPattern
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.LuminTexture
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
@@ -26,7 +26,7 @@ import kotlin.math.sin
 
 class MusicInstance(
     private val snapshotSupplier: Supplier<MediaSessionSnapshot?>,
-    private val textRendererSupplier: Supplier<TextRenderer>,
+    private val textRendererSupplier: Supplier<TextMetrics>,
     pattern: LCPattern,
 ) : LandInstance(pattern, 1) {
     private var frame: MediaSessionSnapshot? = null
@@ -193,7 +193,7 @@ class MusicInstance(
 
     private fun drawMarqueeText(
         scope: UiScope,
-        renderer: TextRenderer,
+        renderer: TextMetrics,
         text: String,
         x: Float,
         y: Float,
@@ -216,12 +216,12 @@ class MusicInstance(
         }
     }
 
-    private fun iconRowWidth(icon: String, text: String, scale: Float, renderer: TextRenderer): Float =
+    private fun iconRowWidth(icon: String, text: String, scale: Float, renderer: TextMetrics): Float =
         renderer.getWidth(icon, ICON_SCALE, StaticFontLoader.ICONS) + ICON_GAP + renderer.getWidth(text, scale)
 
     private fun drawIconText(
         scope: UiScope,
-        renderer: TextRenderer,
+        renderer: TextMetrics,
         icon: String,
         text: String,
         x: Float,

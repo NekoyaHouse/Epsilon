@@ -6,7 +6,7 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.AttackEntityEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
@@ -72,8 +72,8 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
         { backgroundBlur }
     ).group(appearanceGroup)
 
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> =
+        Suppliers.memoize { TextMetrics() }
 
     @Volatile
     private var animationStartMs: Long = 0L
@@ -295,7 +295,7 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
     }
 
     private fun createLayout(
-        renderer: TextRenderer,
+        renderer: TextMetrics,
         bannerTitle: String,
         bannerSubtitle: String,
         uiScale: Float
@@ -325,7 +325,7 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
     }
 
     private fun UiScope.drawMessage(
-        renderer: TextRenderer,
+        renderer: TextMetrics,
         layout: Layout,
         bannerTitle: String,
         bannerSubtitle: String,
@@ -376,7 +376,7 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
     }
 
     private fun UiScope.drawStatusModule(
-        renderer: TextRenderer,
+        renderer: TextMetrics,
         layout: Layout,
         alpha: Float,
         offset: Float,
@@ -493,7 +493,7 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
     }
 
     private fun fitFontSize(
-        renderer: TextRenderer,
+        renderer: TextMetrics,
         text: String?,
         requested: Float,
         maxWidth: Float,

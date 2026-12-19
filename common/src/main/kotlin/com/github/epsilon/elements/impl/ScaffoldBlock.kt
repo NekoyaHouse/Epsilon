@@ -1,7 +1,7 @@
 package com.github.epsilon.elements.impl
 
 import com.github.epsilon.elements.HudModule
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.lib.*
@@ -43,8 +43,8 @@ object ScaffoldBlock : HudModule("Scaffold Block", 0f, 0f, 84f, 28f) {
     private var frameAnimation: AnimationState = AnimationState(0f, 0f, 0f)
     private var frameVisible: Boolean = false
 
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> =
+        Suppliers.memoize { TextMetrics() }
 
     init {
         onEnable {
@@ -116,7 +116,7 @@ object ScaffoldBlock : HudModule("Scaffold Block", 0f, 0f, 84f, 28f) {
         return AnimationState(panelProgress, contentProgress, contentAlpha)
     }
 
-    private fun createLayout(textRenderer: TextRenderer): Layout {
+    private fun createLayout(textRenderer: TextMetrics): Layout {
         val scaled = scale.toFloat()
         val height = BASE_HEIGHT * scaled
         val radius = cornerRadius.toFloat() * scaled
@@ -165,7 +165,7 @@ object ScaffoldBlock : HudModule("Scaffold Block", 0f, 0f, 84f, 28f) {
         )
     }
 
-    private fun UiScope.drawText(textRenderer: TextRenderer, layout: Layout, animation: AnimationState) {
+    private fun UiScope.drawText(textRenderer: TextMetrics, layout: Layout, animation: AnimationState) {
         val centerX = layout.totalWidth / 2.0f
         val numberColumnX = layout.padX
         val numberY = (layout.height - textRenderer.getHeight(layout.numberFontSize)) / 2.0f
@@ -261,7 +261,7 @@ object ScaffoldBlock : HudModule("Scaffold Block", 0f, 0f, 84f, 28f) {
         }
     }
 
-    private fun getNumberColumnWidth(textRenderer: TextRenderer, numberScale: Float): Float {
+    private fun getNumberColumnWidth(textRenderer: TextMetrics, numberScale: Float): Float {
         val width = maxOf(
             textRenderer.getWidth(previousCountText, numberScale),
             textRenderer.getWidth(targetCountText, numberScale)
@@ -270,7 +270,7 @@ object ScaffoldBlock : HudModule("Scaffold Block", 0f, 0f, 84f, 28f) {
     }
 
     private fun UiScope.drawRollingNumber(
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         numberScale: Float,
         columnX: Float,
         columnWidth: Float,

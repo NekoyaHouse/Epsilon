@@ -6,7 +6,7 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -47,8 +47,8 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
     private val blurStrength by intSetting("Blur Strength", 5, 1..16, 1, { backgroundBlur })
 
     private val nameScrollStartTimes: MutableMap<UUID, Long> = HashMap()
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> =
+        Suppliers.memoize { TextMetrics() }
     private var cachedRows: List<PlayerRow> = emptyList()
     private var rowsInitialized: Boolean = false
 
@@ -203,7 +203,7 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
         nameScrollStartTimes.keys.retainAll(visiblePlayers)
     }
 
-    private fun createLayout(textRenderer: TextRenderer, rows: List<PlayerRow>): Layout {
+    private fun createLayout(textRenderer: TextMetrics, rows: List<PlayerRow>): Layout {
         val scale = this.scale.toFloat()
         val headerFontSize = HEADER_FONT_SIZE * scale
         val textFontSize = TEXT_FONT_SIZE * scale
@@ -263,7 +263,7 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
     }
 
     private fun UiScope.drawRow(
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         layout: Layout,
         row: PlayerRow,
         rowY: Float,

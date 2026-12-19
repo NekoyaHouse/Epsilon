@@ -1,8 +1,7 @@
-package com.github.epsilon.graphics.schedulers
+package com.github.epsilon.graphics.render2d
 
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.LuminTexture
-import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.textures.FilterMode
@@ -25,7 +24,7 @@ import kotlin.math.floor
  * Canvas 的原版物品模型桥接。普通模型使用 GuiItemAtlas，超大模型使用原版 PIP；
  * 这里只准备纹理，最终合成仍进入 Canvas 的有序队列。所有 GPU 操作在渲染线程执行。
  */
-internal class CanvasItemAtlas(private val metrics: TextRenderer) : AutoCloseable {
+internal class CanvasItemAtlas(private val metrics: TextMetrics) : AutoCloseable {
     private var atlas: GuiItemAtlas? = null
     private var generation = Long.MIN_VALUE
     private var frame = Long.MIN_VALUE

@@ -1,4 +1,4 @@
-package com.github.epsilon.graphics.schedulers
+package com.github.epsilon.graphics.render2d
 
 import kotlin.math.abs
 

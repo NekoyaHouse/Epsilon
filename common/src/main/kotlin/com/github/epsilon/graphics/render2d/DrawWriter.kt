@@ -1,11 +1,13 @@
 package com.github.epsilon.graphics.render2d
 
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline
 import com.mojang.renderpearl.api.textures.GpuSampler
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import org.lwjgl.system.MemoryUtil
 import java.nio.ByteBuffer
 
-internal const val STRIDE = 96
+internal const val STRIDE = 128
 internal const val PAGE_BYTES = 2048 * STRIDE
 internal const val SLOTS = 8
 
@@ -43,13 +45,16 @@ internal class TextureTable {
 }
 
 internal class DrawBatch {
+    var effect: BatchEffect? = null
+    var compiled: CompiledRenderPipeline? = null
+    var uniforms: GpuBufferSlice? = null
     val textures = TextureTable()
     var page = 0
     var first = 0
     var count = 0
 
     fun matches(other: DrawBatch) = page == other.page && first == other.first &&
-        count == other.count && textures.matches(other.textures)
+        effect == other.effect && count == other.count && textures.matches(other.textures)
 }
 
 internal class DrawPlan {
@@ -75,7 +80,12 @@ internal class DrawPlan {
     }
 
     fun clear() {
-        for (i in 0 until size) batches[i].textures.clear()
+        for (i in 0 until size) {
+            batches[i].textures.clear()
+            batches[i].effect = null
+            batches[i].uniforms = null
+            batches[i].compiled = null
+        }
         size = 0
     }
 }
@@ -93,8 +103,8 @@ internal class DrawWriter : AutoCloseable {
     operator fun get(i: Int) = pages[i]
 
     // The material tail contains the primitive kind, texture slot, style parameter and padding.
-    // Reserve first, then append the five vec4s in Canvas2D. Use absolute writes for the tail.
-    fun reserve(kind: Float, style: Float, view: GpuTextureView?, sampler: GpuSampler?): ByteBuffer {
+    // Reserve first, then append the instance fields in Canvas2D. Use absolute writes for the tail.
+    fun reserve(kind: Float, style: Float, view: GpuTextureView?, sampler: GpuSampler?, effect: BatchEffect? = null): ByteBuffer {
         if (pageCount == 0 || !pages[pageCount - 1].hasRemaining()) {
             if (pageCount == pages.size) pages.add(MemoryUtil.memAlloc(PAGE_BYTES))
             pages[pageCount++].clear()
@@ -102,6 +112,10 @@ internal class DrawWriter : AutoCloseable {
         }
         val page = pages[pageCount - 1]
         var batch = checkNotNull(current)
+        if (batch.count > 0 && batch.effect != effect) {
+            batch = plan.start(pageCount - 1, page.position() / STRIDE)
+            current = batch
+        }
         var slot = 0
         if (view != null) {
             checkNotNull(sampler)
@@ -112,6 +126,7 @@ internal class DrawWriter : AutoCloseable {
                 slot = batch.textures.slot(view, sampler)
             }
         }
+        batch.effect = effect
         batch.count++
         instances++
         val start = page.position()

@@ -3,7 +3,7 @@ package com.github.epsilon.modules.impl.render
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.LayerQueue2D
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.interfaces.ChatComponentAccessor
 import com.github.epsilon.kernel.render.animation.Animation
@@ -47,7 +47,7 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
     private val chatHeightAnimation = Animation(Easing.EASE_OUT_CUBIC, CHAT_RESIZE_DURATION_MS)
     private val inputVisibilityAnimation = Animation(Easing.EASE_OUT_CUBIC, INPUT_VISIBILITY_DURATION_MS)
 
-    private val scheduler: Supplier<Render2DScheduler> = Suppliers.memoize { Render2DScheduler() }
+    private val scheduler: Supplier<LayerQueue2D> = Suppliers.memoize { LayerQueue2D() }
 
     private var lastChatBottom = 0.0f
     private var lastPanelOpacity = 1.0f

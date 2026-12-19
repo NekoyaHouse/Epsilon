@@ -1,7 +1,7 @@
 package com.github.epsilon.gui.screen
 
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.gui.lib.scene.UiLayer
 import com.github.epsilon.gui.lib.scene.UiScene
@@ -198,7 +198,7 @@ internal object DialogCard {
     /**
      * 供卡片正文测量文本使用的渲染器。
      */
-    fun textMetrics(): TextRenderer {
+    fun textMetrics(): TextMetrics {
         return scene.scheduler().textMetrics()
     }
 

@@ -1,6 +1,6 @@
 package com.github.epsilon.gui.lib
 
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.scene.LayerOffset
 import com.github.epsilon.gui.lib.state.LuminAnimatable
@@ -209,14 +209,14 @@ fun UiScope.animate(animation: Animation, target: Float): Float {
 fun UiTree.Scope.asUiScope(metrics: UiTextMetrics, layer: LayerOffset = LayerOffset.Same): UiScope =
     UiScope(this, metrics, layer, bound())
 
-/** 以 [TextRenderer] 为度量的桥接重载。 */
-fun UiTree.Scope.asUiScope(renderer: TextRenderer, layer: LayerOffset = LayerOffset.Same): UiScope =
+/** 以 [TextMetrics] 为度量的桥接重载。 */
+fun UiTree.Scope.asUiScope(renderer: TextMetrics, layer: LayerOffset = LayerOffset.Same): UiScope =
     asUiScope(renderer.asUiTextMetrics(), layer)
 
-/** 把 [TextRenderer] 适配成库内最小度量接口。 */
-fun TextRenderer.asUiTextMetrics(): UiTextMetrics = TextRendererMetrics(this)
+/** 把 [TextMetrics] 适配成库内最小度量接口。 */
+fun TextMetrics.asUiTextMetrics(): UiTextMetrics = TextRendererMetrics(this)
 
-private data class TextRendererMetrics(private val renderer: TextRenderer) : UiTextMetrics {
+private data class TextRendererMetrics(private val renderer: TextMetrics) : UiTextMetrics {
 
     override fun textWidth(text: String, fontSize: Float): Float = renderer.getWidth(text, fontSize)
 

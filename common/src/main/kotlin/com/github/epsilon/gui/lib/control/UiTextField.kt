@@ -1,6 +1,6 @@
 package com.github.epsilon.gui.lib.control
 
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
@@ -43,7 +43,7 @@ class UiTextField(maxLength: Int) {
 
     fun buildUi(
         scope: UiScope, bounds: UiRect, mouseX: Double, mouseY: Double,
-        textRenderer: TextRenderer, placeholder: String, fontSize: Float
+        textRenderer: TextMetrics, placeholder: String, fontSize: Float
     ) {
         val hovered = bounds.contains(mouseX, mouseY)
         val hoverProgress = scope.animate(hoverAnimation, hovered)

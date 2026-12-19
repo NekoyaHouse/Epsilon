@@ -4,7 +4,7 @@ import com.github.epsilon.elements.HudModule
 import com.github.epsilon.elements.impl.notification.Notification
 import com.github.epsilon.elements.impl.notification.NotificationMode
 import com.github.epsilon.elements.impl.notification.Notifications
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
@@ -69,7 +69,7 @@ class QuantumNotification(private val owner: Notifications) {
      */
     fun draw(
         scope: UiScope,
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         entries: List<Notification>,
         scale: Float,
         fontScale: Float,
@@ -101,7 +101,7 @@ class QuantumNotification(private val owner: Notifications) {
 
     private fun renderToast(
         scope: UiScope,
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         notification: Notification,
         x: Float,
         y: Float,
@@ -145,7 +145,7 @@ class QuantumNotification(private val owner: Notifications) {
 
     private fun drawContent(
         scope: UiScope,
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         notification: Notification,
         x: Float,
         right: Float,
@@ -175,7 +175,7 @@ class QuantumNotification(private val owner: Notifications) {
 
     private fun drawIcon(
         scope: UiScope,
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         mode: NotificationMode,
         x: Float,
         y: Float,
@@ -281,7 +281,7 @@ class QuantumNotification(private val owner: Notifications) {
 
     private fun drawWarning(
         scope: UiScope,
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         cx: Float,
         cy: Float,
         s: Float,
@@ -475,7 +475,7 @@ class QuantumNotification(private val owner: Notifications) {
         private const val TRANSITION_DURATION = 200L
 
         private fun fitTextScale(
-            metrics: TextRenderer,
+            metrics: TextMetrics,
             text: String,
             desiredScale: Float,
             availableWidth: Float

@@ -1,10 +1,10 @@
 package com.github.epsilon.gui.lib.render
 
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.renderers.TextRenderer
-import com.github.epsilon.graphics.schedulers.Render2DProperties
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
-import com.github.epsilon.graphics.schedulers.Render2DScissor
+import com.github.epsilon.graphics.render2d.TextMetrics
+import com.github.epsilon.graphics.render2d.Render2DProperties
+import com.github.epsilon.graphics.render2d.LayerQueue2D
+import com.github.epsilon.graphics.render2d.Render2DScissor
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.gui.lib.control.UiScrollBar
@@ -50,11 +50,11 @@ class UiContentBuffer(theme: UiTheme) : AutoCloseable {
         return theme
     }
 
-    fun contentCanvas(): Render2DScheduler.Canvas {
+    fun contentCanvas(): LayerQueue2D.Canvas {
         return batch.canvas(0)
     }
 
-    fun textMetrics(): TextRenderer {
+    fun textMetrics(): TextMetrics {
         return batch.scheduler().textMetrics()
     }
 

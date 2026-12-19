@@ -5,7 +5,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.Constants
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
-import com.github.epsilon.graphics.schedulers.Render2DTexture
+import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.managers.AssetManager

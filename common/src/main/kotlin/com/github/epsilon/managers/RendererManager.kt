@@ -1,19 +1,17 @@
 package com.github.epsilon.managers
 
-import com.github.epsilon.graphics.renderers.IRenderer
-
 object RendererManager {
 
-    private val renderers = ArrayList<IRenderer>()
+    private val renderers = ArrayList<AutoCloseable>()
 
     @Synchronized
-    fun <T : IRenderer> register(renderer: T): T {
+    fun <T : AutoCloseable> register(renderer: T): T {
         renderers.add(renderer)
         return renderer
     }
 
     @Synchronized
-    fun unregister(renderer: IRenderer) {
+    fun unregister(renderer: AutoCloseable) {
         renderers.remove(renderer)
     }
 

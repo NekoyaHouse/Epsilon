@@ -1,7 +1,7 @@
 package com.github.epsilon.elements.impl
 
 import com.github.epsilon.elements.HudModule
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.Shadow
@@ -44,8 +44,8 @@ object Hotkey : HudModule("Hotkey", 96.0f, ROW_HEIGHT) {
     private val showSuffix by boolSetting("Show Suffix", true)
 
     private val moduleAnimations: MutableMap<Module, ToggleAnimation> = HashMap()
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> =
+        Suppliers.memoize { TextMetrics() }
 
     /** 本帧布局结果：measure 阶段生成，drawUi 阶段只读。 */
     private var layoutEntries: List<Entry> = emptyList()

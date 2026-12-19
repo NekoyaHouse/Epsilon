@@ -1,6 +1,5 @@
 package com.github.epsilon.graphics.render2d
 
-import com.github.epsilon.graphics.schedulers.Render2DTexture
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.LAYOUT_FLOATS_PER_GLYPH
 import com.github.epsilon.graphics.text.ttf.TextLayoutCache
@@ -22,7 +21,12 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
     private var bottom = 0f
     private var right = 0f
     private var top = 0f
+    private var framebufferWidth = 0
     private var scale = 1f
+    private var m01 = 0f
+    private var m10 = 0f
+    private var m11 = 1f
+    private var tint = -1
     private var tx = 0f
     private var ty = 0f
     private var alpha = 1f
@@ -31,6 +35,7 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         this.writer = writer
         this.pixelScale = pixelScale
         framebufferHeight = height
+        framebufferWidth = width
         setState(0, 0, width, height, 1f, 0f, 0f, 1f)
     }
 
@@ -40,6 +45,10 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         right = (x + w).toFloat()
         top = (y + h).toFloat()
         this.scale = scale
+        m01 = 0f
+        m10 = 0f
+        m11 = scale
+        tint = -1
         this.tx = tx
         this.ty = ty
         this.alpha = alpha
@@ -51,21 +60,32 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         bl: Color = color, br: Color = color, tr: Color = color,
         style: Float = 0f, pad: Float = 0f,
         view: GpuTextureView? = null, sampler: GpuSampler? = null,
+        e: Float = 0f, f: Float = 0f, g: Float = 0f, h: Float = 0f,
+        effect: BatchEffect? = null, leftArgb: Int = color.rgb, rightArgb: Int = tr.rgb,
     ) {
-        if (alpha <= 0f || scale <= 0f || right <= left || top <= bottom || x2 <= x || y2 <= y) return
-        if (((x2 + pad) * scale + tx) * pixelScale <= left ||
-            ((x - pad) * scale + tx) * pixelScale >= right ||
-            framebufferHeight - ((y - pad) * scale + ty) * pixelScale <= bottom ||
-            framebufferHeight - ((y2 + pad) * scale + ty) * pixelScale >= top) return
+        if (alpha <= 0f || right <= left || top <= bottom || x2 <= x || y2 <= y) return
+        val cx = (x + x2) * 0.5f
+        val cy = (y + y2) * 0.5f
+        val rx = (x2 - x) * 0.5f + pad
+        val ry = (y2 - y) * 0.5f + pad
+        val mx = scale * cx + m01 * cy + tx
+        val my = m10 * cx + m11 * cy + ty
+        val dx = kotlin.math.abs(scale) * rx + kotlin.math.abs(m01) * ry
+        val dy = kotlin.math.abs(m10) * rx + kotlin.math.abs(m11) * ry
+        if ((mx + dx) * pixelScale <= left || (mx - dx) * pixelScale >= right ||
+            framebufferHeight - (my - dy) * pixelScale <= bottom ||
+            framebufferHeight - (my + dy) * pixelScale >= top) return
 
-        val page = writer.reserve(kind, style, view, sampler)
+        val page = writer.reserve(kind, style, view, sampler, effect)
         page.putFloat(x).putFloat(y).putFloat(x2).putFloat(y2)
         page.putFloat(a).putFloat(b).putFloat(c).putFloat(d)
         page.putFloat(left).putFloat(bottom).putFloat(right).putFloat(top)
-        page.putInt(ARGB.toABGR(color.rgb)).putInt(ARGB.toABGR(bl.rgb))
-            .putInt(ARGB.toABGR(br.rgb)).putInt(ARGB.toABGR(tr.rgb))
+        page.putInt(ARGB.toABGR(leftArgb)).putInt(ARGB.toABGR(if (kind == GLYPH) leftArgb else bl.rgb))
+        page.putInt(ARGB.toABGR(if (kind == GLYPH) rightArgb else br.rgb)).putInt(ARGB.toABGR(rightArgb))
         page.putFloat(scale).putFloat(tx).putFloat(ty).putFloat(alpha)
         page.position(page.position() + 16)
+        page.putFloat(m01).putFloat(m10).putFloat(m11).putInt(tint)
+        page.putFloat(e).putFloat(f).putFloat(g).putFloat(h)
     }
 
     fun addRect(x: Float, y: Float, width: Float, height: Float, color: Color) =
@@ -108,27 +128,37 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         emit(CHEVRON, x, y, maxOf(bx, cx), maxOf(by, cy), bx, by, cx, cy, color)
     }
 
-    fun addText(text: String, x: Float, y: Float, fontSize: Float, color: Color, fontLoader: TtfFontLoader? = null) {
-        if (text.isEmpty() || !fontSize.isFinite() || fontSize <= 0f || color.alpha == 0) return
+    fun addText(text: String, x: Float, y: Float, fontSize: Float, color: Color,
+                fontLoader: TtfFontLoader? = null, end: Color = color, blur: Float = 0f, glitch: BatchEffect.Glitch? = null) {
+        if (text.isEmpty() || !fontSize.isFinite() || fontSize <= 0f || (color.alpha == 0 && end.alpha == 0)) return
         val font = fontLoader ?: StaticFontLoader.defaultFont()
         font.prepareChars(text)
         val layout = layouts.layoutFor(text, font)
+        val gradient = color.rgb != end.rgb
+        val width = if (!gradient || layout.complete) layout.width else layouts.baseWidth(text, font)
+        val kind = if (glitch != null) GLITCH else if (blur > 0f) BLUR else GLYPH
+        val pad = glitch?.effect?.requiredPadding() ?: if (blur > 0f) blur + 2f else 0f
         for (run in layout.runs) {
-            val atlas = run.atlas.getTexture()
+            val atlas = if (kind == GLYPH) run.atlas.getTexture() else run.atlas.getAlphaTexture()
             val data = run.data
             for (i in 0 until run.glyphCount) {
                 val p = i * LAYOUT_FLOATS_PER_GLYPH
-                emit(GLYPH, x + data[p] * fontSize, y + data[p + 1] * fontSize,
+                emit(kind, x + data[p] * fontSize, y + data[p + 1] * fontSize,
                     x + data[p + 2] * fontSize, y + data[p + 3] * fontSize,
                     data[p + 4], data[p + 5], data[p + 6], data[p + 7], color,
-                    view = atlas.textureView, sampler = atlas.sampler)
+                    style = blur, pad = pad, view = atlas.textureView, sampler = atlas.sampler, e = pad, effect = glitch,
+                    leftArgb = if (gradient) gradientColor(data[p + 8], width, color, end) else color.rgb,
+                    rightArgb = if (gradient) gradientColor(data[p + 9], width, color, end) else color.rgb)
             }
         }
     }
 
+    private fun gradientColor(advance: Float, width: Float, start: Color, end: Color) =
+        ARGB.srgbLerp((advance / maxOf(width, 1e-5f)).coerceIn(0f, 1f), start.rgb, end.rgb)
+
     fun addTexture(
         texture: Render2DTexture, x: Float, y: Float, width: Float, height: Float,
-        u0: Float, v0: Float, u1: Float, v1: Float, color: Color,
+        u0: Float, v0: Float, u1: Float, v1: Float, color: Color, image: Render2DCommand.Texture? = null,
     ) {
         val view: GpuTextureView
         val sampler: GpuSampler
@@ -145,7 +175,108 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
                 sampler = handle.sampler
             }
         }
-        emit(IMAGE, x, y, x + width, y + height, u0, v0, u1, v1, color, view = view, sampler = sampler)
+        emit(IMAGE, x, y, x + width, y + height, u0, v0, u1, v1, color,
+            style = if (image?.premultipliedAlpha == true) 1f else 0f, view = view, sampler = sampler,
+            e = image?.radiusTopLeft ?: 0f, f = image?.radiusTopRight ?: 0f,
+            g = image?.radiusBottomRight ?: 0f, h = image?.radiusBottomLeft ?: 0f)
+    }
+
+    internal fun replay(command: Render2DCommand, properties: Render2DProperties, clip: Render2DScissor?) {
+        val m = properties.transform
+        setState(clip?.x ?: 0, clip?.y ?: 0, clip?.width ?: framebufferWidth, clip?.height ?: framebufferHeight,
+            m.m00, m.x, m.y, properties.alpha)
+        m01 = m.m01
+        m10 = m.m10
+        m11 = m.m11
+        tint = channel(properties.red) or (channel(properties.green) shl 8) or (channel(properties.blue) shl 16)
+        val box = command.bounds
+        val x0 = box.x
+        val y0 = box.y
+        val x1 = box.right()
+        val y1 = box.bottom()
+        when (command) {
+            is Render2DCommand.Rect -> with(command) {
+                addRectGradient(x0, y0, box.width, box.height, topLeft, bottomLeft, bottomRight, topRight, antialias)
+            }
+            is Render2DCommand.RoundRect -> with(command) {
+                addRoundRectGradient(x0, y0, box.width, box.height, radiusTopLeft, radiusTopRight,
+                    radiusBottomRight, radiusBottomLeft, topLeft, bottomLeft, bottomRight, topRight)
+            }
+            is Render2DCommand.RoundRectOutline -> with(command) {
+                if (outlineWidth > 0f) emit(SHAPE, x0, y0, x1, y1, radiusTopLeft, radiusTopRight,
+                    radiusBottomRight, radiusBottomLeft, color, style = outlineWidth, pad = outlineWidth * 0.5f)
+            }
+            is Render2DCommand.Triangle -> with(command) { addChevronTriangle(centerX, centerY, size, progress, color) }
+            is Render2DCommand.Shadow -> with(command) {
+                if (blurRadius > 0f) emit(SHADOW, x0, y0, x1, y1, radiusTopLeft, radiusTopRight,
+                    radiusBottomRight, radiusBottomLeft, color, style = blurRadius, pad = blurRadius)
+            }
+            is Render2DCommand.SegmentedShadow -> segmented(command)
+            is Render2DCommand.Arc -> with(command) {
+                if (radius <= 0f || strokeWidth <= 0f || sweepDegrees == 0f) return
+                val start = startDegrees + minOf(0f, sweepDegrees)
+                emit(ARC, x0, y0, x1, y1, radians(start), radians(minOf(360f, kotlin.math.abs(sweepDegrees))),
+                    if (roundCap) 1f else 0f, radians(gradientRotationDegrees), startColor, middleColor, endColor,
+                    e = centerX, f = centerY, g = radius, h = strokeWidth * 0.5f)
+            }
+            is Render2DCommand.Texture -> with(command) {
+                rotate(m, originX, originY, rotationDegrees)
+                addTexture(texture, x0, y0, box.width, box.height, u0, v0, u1, v1, color, command)
+            }
+            is Render2DCommand.Text -> with(command) {
+                rotate(m, originX, originY, rotationDegrees)
+                addText(text, x, y, fontSize, color, fontLoader)
+            }
+            is Render2DCommand.GradientText -> with(command) {
+                addText(text, x, y, fontSize, startColor, fontLoader, endColor)
+            }
+            is Render2DCommand.BlurText -> with(command) {
+                for (i in 0 until intensity) addText(text, x, y, fontSize, color, fontLoader, blur = blurRadius)
+            }
+            is Render2DCommand.GlitchText -> with(command) {
+                addText(text, x, y, fontSize, color, fontLoader, glitch = BatchEffect.Glitch(effect))
+            }
+            is Render2DCommand.Item -> error("Expand items before recording")
+        }
+    }
+
+    private fun channel(value: Float) = (value.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
+    private fun radians(value: Float) = Math.toRadians(value.toDouble()).toFloat()
+
+    private fun rotate(m: Render2DTransform, x: Float, y: Float, degrees: Float) {
+        if (degrees == 0f) return
+        val angle = radians(degrees)
+        val c = kotlin.math.cos(angle)
+        val s = kotlin.math.sin(angle)
+        scale = m.m00 * c + m.m01 * s
+        m01 = m.m01 * c - m.m00 * s
+        m10 = m.m10 * c + m.m11 * s
+        m11 = m.m11 * c - m.m10 * s
+        tx = m.mapX(x, y) - scale * x - m01 * y
+        ty = m.mapY(x, y) - m10 * x - m11 * y
+    }
+
+    private fun segmented(shadow: Render2DCommand.SegmentedShadow) = with(shadow) {
+        if (blurRadius <= 0f) return@with
+        val count = minOf(segmentCount, segmentRects.size / 4, 64)
+        var x = Float.POSITIVE_INFINITY
+        var y = Float.POSITIVE_INFINITY
+        var x2 = Float.NEGATIVE_INFINITY
+        var y2 = Float.NEGATIVE_INFINITY
+        for (i in 0 until count) {
+            val j = i * 4
+            x = minOf(x, segmentRects[j])
+            y = minOf(y, segmentRects[j + 1])
+            x2 = maxOf(x2, segmentRects[j] + maxOf(0f, segmentRects[j + 2]))
+            y2 = maxOf(y2, segmentRects[j + 1] + maxOf(0f, segmentRects[j + 3]))
+        }
+        if (x2 > x && y2 > y && x.isFinite() && y.isFinite()) {
+            emit(SEGMENTS, x, y, x2, y2, 0f, 0f, 0f, 0f, color, style = blurRadius, pad = blurRadius,
+                effect = BatchEffect.Segments(shadow, count))
+        } else {
+            emit(SHADOW, bounds.x, bounds.y, bounds.right(), bounds.bottom(), radiusTopLeft, radiusTopRight,
+                radiusBottomRight, radiusBottomLeft, color, style = blurRadius, pad = blurRadius)
+        }
     }
 
     // Keep in sync with ui_instance.vsh/fsh.
@@ -156,5 +287,9 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         const val CHEVRON = 3f
         const val GLYPH = 4f
         const val IMAGE = 5f
+        const val ARC = 6f
+        const val BLUR = 7f
+        const val GLITCH = 8f
+        const val SEGMENTS = 9f
     }
 }

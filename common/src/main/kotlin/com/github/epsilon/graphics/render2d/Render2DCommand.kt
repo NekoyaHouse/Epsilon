@@ -1,4 +1,4 @@
-package com.github.epsilon.graphics.schedulers
+package com.github.epsilon.graphics.render2d
 
 import com.github.epsilon.graphics.text.TextGlitchEffect
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
@@ -6,7 +6,7 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.ItemStack
 import java.awt.Color
 
-sealed interface Render2DCommand {
+internal sealed interface Render2DCommand {
 
     val layer: Int
 
@@ -15,10 +15,6 @@ sealed interface Render2DCommand {
     val bounds: Render2DBounds
 
     val scissor: Render2DScissor?
-
-    fun kind(): Render2DCommandKind
-
-    fun orderingBounds(): Render2DBounds = bounds
 
     data class Shadow(
         override val layer: Int,
@@ -31,19 +27,7 @@ sealed interface Render2DCommand {
         val radiusBottomLeft: Float,
         val blurRadius: Float,
         val color: Color,
-    ) : Render2DCommand {
-
-        override fun orderingBounds(): Render2DBounds {
-            val pad = maxOf(0.0f, blurRadius)
-            return Render2DBounds.of(
-                bounds.x - pad, bounds.y - pad,
-                bounds.width + pad * 2.0f, bounds.height + pad * 2.0f
-            )
-        }
-
-        override fun kind(): Render2DCommandKind = Render2DCommandKind.SHADOW
-
-    }
+    ) : Render2DCommand
 
     data class SegmentedShadow(
         override val layer: Int,
@@ -60,19 +44,7 @@ sealed interface Render2DCommand {
         val segmentRadii: FloatArray,
         val segmentColors: FloatArray?,
         val segmentCount: Int,
-    ) : Render2DCommand {
-
-        override fun orderingBounds(): Render2DBounds {
-            val pad = maxOf(0.0f, blurRadius)
-            return Render2DBounds.of(
-                bounds.x - pad, bounds.y - pad,
-                bounds.width + pad * 2.0f, bounds.height + pad * 2.0f
-            )
-        }
-
-        override fun kind(): Render2DCommandKind = Render2DCommandKind.SHADOW
-
-    }
+    ) : Render2DCommand
 
     data class RoundRect(
         override val layer: Int,
@@ -87,11 +59,7 @@ sealed interface Render2DCommand {
         val bottomLeft: Color,
         val bottomRight: Color,
         val topRight: Color,
-    ) : Render2DCommand {
-
-        override fun kind(): Render2DCommandKind = Render2DCommandKind.ROUND_RECT
-
-    }
+    ) : Render2DCommand
 
     data class RoundRectOutline(
         override val layer: Int,
@@ -104,19 +72,7 @@ sealed interface Render2DCommand {
         val radiusBottomLeft: Float,
         val outlineWidth: Float,
         val color: Color,
-    ) : Render2DCommand {
-
-        override fun orderingBounds(): Render2DBounds {
-            val pad = maxOf(0.0f, outlineWidth * 0.5f)
-            return Render2DBounds.of(
-                bounds.x - pad, bounds.y - pad,
-                bounds.width + pad * 2.0f, bounds.height + pad * 2.0f
-            )
-        }
-
-        override fun kind(): Render2DCommandKind = Render2DCommandKind.ROUND_RECT_OUTLINE
-
-    }
+    ) : Render2DCommand
 
     data class Rect(
         override val layer: Int,
@@ -128,12 +84,7 @@ sealed interface Render2DCommand {
         val bottomRight: Color,
         val topRight: Color,
         val antialias: Boolean = true,
-    ) : Render2DCommand {
-
-        override fun kind(): Render2DCommandKind =
-            if (antialias) Render2DCommandKind.RECT else Render2DCommandKind.FLAT_RECT
-
-    }
+    ) : Render2DCommand
 
     data class Triangle(
         override val layer: Int,
@@ -145,11 +96,7 @@ sealed interface Render2DCommand {
         val size: Float,
         val progress: Float,
         val color: Color,
-    ) : Render2DCommand {
-
-        override fun kind(): Render2DCommandKind = Render2DCommandKind.TRIANGLE
-
-    }
+    ) : Render2DCommand
 
     data class Arc(
         override val layer: Int,
@@ -167,11 +114,7 @@ sealed interface Render2DCommand {
         val startColor: Color,
         val middleColor: Color,
         val endColor: Color,
-    ) : Render2DCommand {
-
-        override fun kind(): Render2DCommandKind = Render2DCommandKind.ARC
-
-    }
+    ) : Render2DCommand
 
     /** 只保存物品快照；模型、动画和图集 UV 在每次提交前重新解析。 */
     data class Item(
@@ -186,9 +129,7 @@ sealed interface Render2DCommand {
         val decorations: Boolean,
         val countText: String?,
         val animated: Boolean,
-    ) : Render2DCommand {
-        override fun kind() = Render2DCommandKind.ITEM
-    }
+    ) : Render2DCommand
 
     data class Texture(
         override val layer: Int,
@@ -209,12 +150,7 @@ sealed interface Render2DCommand {
         val originY: Float,
         val rotationDegrees: Float,
         val premultipliedAlpha: Boolean = false,
-    ) : Render2DCommand {
-
-        override fun kind(): Render2DCommandKind =
-            if (premultipliedAlpha) Render2DCommandKind.PREMULTIPLIED_TEXTURE else Render2DCommandKind.TEXTURE
-
-    }
+    ) : Render2DCommand
 
     data class Text(
         override val layer: Int,
@@ -230,11 +166,7 @@ sealed interface Render2DCommand {
         val originX: Float,
         val originY: Float,
         val rotationDegrees: Float,
-    ) : Render2DCommand {
-
-        override fun kind(): Render2DCommandKind = Render2DCommandKind.TEXT
-
-    }
+    ) : Render2DCommand
 
     data class GradientText(
         override val layer: Int,
@@ -248,11 +180,7 @@ sealed interface Render2DCommand {
         val startColor: Color,
         val endColor: Color,
         val fontLoader: TtfFontLoader?,
-    ) : Render2DCommand {
-
-        override fun kind(): Render2DCommandKind = Render2DCommandKind.TEXT
-
-    }
+    ) : Render2DCommand
 
     data class BlurText(
         override val layer: Int,
@@ -267,11 +195,7 @@ sealed interface Render2DCommand {
         val blurRadius: Float,
         val intensity: Int,
         val fontLoader: TtfFontLoader?,
-    ) : Render2DCommand {
-
-        override fun kind(): Render2DCommandKind = Render2DCommandKind.BLUR_TEXT
-
-    }
+    ) : Render2DCommand
 
     data class GlitchText(
         override val layer: Int,
@@ -285,10 +209,6 @@ sealed interface Render2DCommand {
         val color: Color,
         val effect: TextGlitchEffect,
         val fontLoader: TtfFontLoader?,
-    ) : Render2DCommand {
-
-        override fun kind(): Render2DCommandKind = Render2DCommandKind.GLITCH_TEXT
-
-    }
+    ) : Render2DCommand
 
 }

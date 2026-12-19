@@ -1,8 +1,9 @@
 package com.github.epsilon.graphics.render2d
 
 import com.github.epsilon.assets.resources.ResourceLocationUtils
+import com.github.epsilon.graphics.LuminBindGroupLayouts
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.Render2DResources
+import com.mojang.renderpearl.api.textures.GpuTextureView
 import com.github.epsilon.graphics.text.ttf.TextLayoutCache
 import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
@@ -17,7 +18,7 @@ import net.minecraft.client.renderer.RenderPassLayouts
 import org.lwjgl.system.MemoryStack
 import java.util.Optional
 
-/** One owner per Compose screen. All recording and submission happens on the render thread. */
+/** One owner per screen or layer queue. All recording and submission happens on the render thread. */
 internal class Renderer2D : AutoCloseable {
     private val layouts = TextLayoutCache()
     private val canvas = Canvas2D(layouts)
@@ -27,7 +28,7 @@ internal class Renderer2D : AutoCloseable {
     var stats = Renderer2DStats()
         private set
 
-    fun render(target: LuminRenderSystem.LuminRenderTarget, paint: Canvas2D.() -> Unit) {
+    fun render(target: LuminRenderSystem.LuminRenderTarget?, paint: Canvas2D.() -> Unit) {
         RenderSystem.assertOnRenderThread()
         val previous = LuminRenderSystem.getActiveTarget()
         val frame = Renderer2DStats()
@@ -39,10 +40,11 @@ internal class Renderer2D : AutoCloseable {
                 layouts.clear()
                 generation = revision
             }
-            canvas.begin(buffers.begin(), target.width(), target.height(), LuminRenderSystem.getGuiScale())
+            val color = LuminRenderSystem.resolveColorView() ?: return
+            canvas.begin(buffers.begin(), color.getWidth(0), color.getHeight(0), LuminRenderSystem.getGuiScale())
             canvas.paint()
             frame.recordNanos = System.nanoTime() - start
-            buffers.submit(revision, frame) { plan, pages -> pass.draw(target, plan, pages, frame) }
+            buffers.submit(revision, frame) { plan, pages -> pass.draw(color, plan, pages, frame) }
             stats = frame
         } finally {
             LuminRenderSystem.setActiveTarget(previous)
@@ -58,14 +60,14 @@ internal class Renderer2D : AutoCloseable {
 
 private class Render2DPass : AutoCloseable {
     private val projection = Projection()
-    private val matrix = ProjectionMatrixBuffer("Lumin Compose")
+    private val matrix = ProjectionMatrixBuffer("Lumin 2D")
     private val corners = MemoryStack.stackPush().use { stack ->
         val data = stack.malloc(32)
         data.asFloatBuffer().put(floatArrayOf(0f, 0f, 0f, 1f, 1f, 1f, 1f, 0f))
         RenderSystem.getDevice().createBuffer({ "Lumin unit quad" }, GpuBuffer.USAGE_VERTEX, data)
     }
 
-    fun draw(target: LuminRenderSystem.LuminRenderTarget, plan: DrawPlan, pages: List<GpuBuffer>, stats: Renderer2DStats) {
+    fun draw(target: GpuTextureView, plan: DrawPlan, pages: List<GpuBuffer>, stats: Renderer2DStats) {
         val layout = RenderPassLayouts.COLOR_ONLY
         val subpass = layout.subpass(0)
         // Bind a local projection so the surrounding Minecraft pass retains its own matrix.
@@ -74,21 +76,22 @@ private class Render2DPass : AutoCloseable {
         val transform = LuminRenderSystem.writeDefaultGuiTransform()
         val indices = LuminRenderSystem.getQuadIndexBuffer(6)
         val indexType = LuminRenderSystem.getQuadIndexType()
-        var plain: CompiledRenderPipeline? = null
-        var textured: CompiledRenderPipeline? = null
         for (i in 0 until plan.size) {
-            val table = plan[i].textures
-            if (table.size == 0) {
-                if (plain == null) plain = RenderSystem.getCompiledPipeline(shapePipeline, subpass)
-            } else {
-                if (textured == null) textured = RenderSystem.getCompiledPipeline(texturePipeline, subpass)
-                for (slot in 0 until table.size) {
-                    check(!table.view(slot).isClosed && !table.sampler(slot).isClosed) { "Closed Compose texture" }
-                }
+            val batch = plan[i]
+            val table = batch.textures
+            batch.uniforms = batch.effect?.upload()
+            val pipeline = when (batch.effect) {
+                is BatchEffect.Segments -> segmentPipeline
+                is BatchEffect.Glitch -> glitchPipeline
+                null -> if (table.size == 0) shapePipeline else texturePipeline
+            }
+            batch.compiled = RenderSystem.getCompiledPipeline(pipeline, subpass)
+            for (slot in 0 until table.size) {
+                check(!table.view(slot).isClosed && !table.sampler(slot).isClosed) { "Closed 2D texture" }
             }
         }
         RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            { "Lumin Compose 2D" }, layout, target.colorView(), Optional.empty()
+            { "Lumin 2D" }, layout, target, Optional.empty()
         ).use { pass ->
             RenderSystem.bindDefaultUniforms(pass)
             pass.setUniform("Projection", ortho)
@@ -99,11 +102,12 @@ private class Render2DPass : AutoCloseable {
             for (i in 0 until plan.size) {
                 val batch = plan[i]
                 val table = batch.textures
-                val pipeline = checkNotNull(if (table.size == 0) plain else textured)
+                val pipeline = checkNotNull(batch.compiled)
                 if (bound !== pipeline) {
                     pass.setPipeline(pipeline)
                     bound = pipeline
                 }
+                batch.effect?.let { pass.setUniform(it.name, checkNotNull(batch.uniforms)) }
                 if (table.size > 0) {
                     for (slot in 0 until SLOTS) pass.setUniform(names[slot], table.view(slot), table.sampler(slot))
                 }
@@ -132,13 +136,19 @@ private class Render2DPass : AutoCloseable {
             .addAttribute("TopRight", GpuFormat.RGBA8_UNORM)
             .addAttribute("Transform", GpuFormat.RGBA32_FLOAT)
             .addAttribute("Material", GpuFormat.RGBA32_FLOAT)
+            .addAttribute("Linear", GpuFormat.RGB32_FLOAT)
+            .addAttribute("Tint", GpuFormat.RGBA8_UNORM)
+            .addAttribute("Detail", GpuFormat.RGBA32_FLOAT)
             .build().also { check(it.vertexSize == STRIDE) }
 
         val shapePipeline = pipeline(false)
         val texturePipeline = pipeline(true)
 
-        fun pipeline(textured: Boolean): RenderPipeline {
-            val name = if (textured) "ui_instance_textured" else "ui_instance"
+        val segmentPipeline = pipeline(false, "UI_SEGMENTS", LuminBindGroupLayouts.SEGMENTED_SHADOW)
+        val glitchPipeline = pipeline(true, "UI_GLITCH", LuminBindGroupLayouts.GLITCH_DATA)
+
+        fun pipeline(textured: Boolean, define: String? = null, layout: BindGroupLayout? = null): RenderPipeline {
+            val name = define?.lowercase() ?: if (textured) "ui_instance_textured" else "ui_instance"
             val shader = ResourceLocationUtils.getIdentifier("ui_instance")
             val builder = RenderPipeline.builder()
                 .withLocation(ResourceLocationUtils.getIdentifier("pipelines/$name"))
@@ -149,6 +159,7 @@ private class Render2DPass : AutoCloseable {
                 .withBindGroupLayout(BindGroupLayouts.PROJECTION)
                 .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
                 .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT))
+            if (define != null) builder.withShaderDefine(define).withBindGroupLayout(checkNotNull(layout))
             if (textured) {
                 val textures = BindGroupLayout.builder()
                 for (slot in names) textures.withUniform(slot, UniformType.COMBINED_IMAGE_SAMPLER)

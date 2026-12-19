@@ -3,7 +3,7 @@ package com.github.epsilon.gui.screen.accounts
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.LuminRenderSystem.LuminRenderTarget
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.gui.lib.LuminUITree
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.scene.UiLayer
@@ -25,7 +25,7 @@ import net.minecraft.network.chat.Component
 
 object AccountsScreen : Screen(Component.empty()) {
     private val scene = UiScene(EpsilonUiTheme)
-    private val textRenderer = TextRenderer.create()
+    private val textRenderer = TextMetrics()
     private val controller = AccountController { preeditOverlay = null }
     private var preeditOverlay: IMEPreeditOverlay? = null
     private var preview = AccountPreview()

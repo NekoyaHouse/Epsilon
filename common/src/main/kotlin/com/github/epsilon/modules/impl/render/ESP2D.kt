@@ -3,7 +3,7 @@ package com.github.epsilon.modules.impl.render
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.LayerQueue2D
 import com.github.epsilon.kernel.render.WorldToScreen
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.HealthManager
@@ -200,7 +200,7 @@ object ESP2D : Module("ESP 2D", Category.RENDER) {
     }
 
     private fun drawSolidBox(
-        rectRenderer: Render2DScheduler.Canvas,
+        rectRenderer: LayerQueue2D.Canvas,
         x: Float,
         y: Float,
         endX: Float,
@@ -214,7 +214,7 @@ object ESP2D : Module("ESP 2D", Category.RENDER) {
     }
 
     private fun drawHealthBar(
-        rectRenderer: Render2DScheduler.Canvas,
+        rectRenderer: LayerQueue2D.Canvas,
         entity: LivingEntity,
         x: Float,
         y: Float,
