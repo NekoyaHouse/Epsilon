@@ -132,11 +132,8 @@ class TtfFontFile private constructor(
             val glyphHeight = y1[0] - y0[0] + padding * 2
             val xOffset = x0[0] - padding
             val yOffset = y0[0] - padding
-            val msdfPixels =
-                MsdfGlyphGenerator.generate(fontInfo, glyphIndex, scale, glyphWidth, glyphHeight, xOffset, yOffset)
-            var alphaPixels: ByteBuffer? = null
+            val alphaPixels = MemoryUtil.memCalloc(glyphWidth * glyphHeight)
             try {
-                alphaPixels = MemoryUtil.memCalloc(glyphWidth * glyphHeight)
                 val bitmapWidth = stack.callocInt(1)
                 val bitmapHeight = stack.callocInt(1)
                 val bitmapX = stack.callocInt(1)
@@ -164,9 +161,11 @@ class TtfFontFile private constructor(
                 } finally {
                     if (bitmap != null) STBTruetype.stbtt_FreeBitmap(bitmap)
                 }
+                val msdfPixels = MsdfGlyphGenerator.generate(
+                    fontInfo, glyphIndex, scale, glyphWidth, glyphHeight, xOffset, yOffset, alphaPixels
+                )
                 return TtfGlyph(msdfPixels, alphaPixels, glyphWidth, glyphHeight, xOffset, yOffset, glyphAdvance)
             } catch (failure: Throwable) {
-                MemoryUtil.memFree(msdfPixels)
                 MemoryUtil.memFree(alphaPixels)
                 throw failure
             }
