@@ -83,17 +83,23 @@ object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
             cachedCrystalTimer.reset()
         }
 
-        safeEventHandler<ClientTickEvent.Pre> {
+        handler<ClientTickEvent.Pre> {
+            if (mc.gui.screen() != null || mc.gui.overlay() != null) {
+                resetMacro()
+            }
+        }
+
+        safeEventHandler<RightClickEvent> {
             if (mc.gui.screen() != null || !mc.isWindowActive) {
                 resetMacro()
                 return@safeEventHandler
             }
 
+            val hit = mc.hitResult
             when (stage) {
                 Stage.IDLE -> return@safeEventHandler
 
                 Stage.START -> {
-                    val hit = hitResult
                     if (hit !is BlockHitResult || hit.type != HitResult.Type.BLOCK) {
                         resetMacro()
                         return@safeEventHandler
@@ -117,24 +123,20 @@ object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
 
                     val pos = hit.blockPos
                     if (!isAbleToCrystal(pos)) {
-                        InvUtils.swap(obsidian.slot, false)
-                        KeyMapping.click(mc.options.keyUse.key)
+                        useHotbarItem(obsidian.slot)
                         stage = Stage.PLACE_CRYSTAL
                         crystalWaitTicks = 0
                     } else {
-                        InvUtils.swap(crystal.slot, false)
-                        KeyMapping.click(mc.options.keyUse.key)
+                        useHotbarItem(crystal.slot)
                         resetMacro()
                     }
                 }
 
                 Stage.PLACE_CRYSTAL -> {
-                    val hit = hitResult
                     if (hit is BlockHitResult && hit.type == HitResult.Type.BLOCK && isAbleToCrystal(hit.blockPos)) {
                         val crystal = InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL)
                         if (crystal.found()) {
-                            InvUtils.swap(crystal.slot, false)
-                            KeyMapping.click(mc.options.keyUse.key)
+                            useHotbarItem(crystal.slot)
                         }
                         resetMacro()
                         return@safeEventHandler
@@ -158,6 +160,12 @@ object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
                 event.cancel()
             }
         }
+    }
+
+    private fun NonNullContext.useHotbarItem(slot: Int) {
+        gameMode.ensureHasSentCarriedItem()
+        InvUtils.swap(slot, false)
+        KeyMapping.click(mc.options.keyUse.key)
     }
 
     private fun handleTriggerKey(key: Int, action: Int) {

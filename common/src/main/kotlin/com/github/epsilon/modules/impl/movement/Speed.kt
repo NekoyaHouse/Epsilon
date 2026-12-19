@@ -1,10 +1,7 @@
 package com.github.epsilon.modules.impl.movement
 
 import com.github.epsilon.events.api.EventPriority
-import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.LevelUpdateEvent
 import com.github.epsilon.events.impl.MoveEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
@@ -100,12 +97,18 @@ object Speed : Module("Speed", Category.MOVEMENT) {
                 stage = Stage.Slowdown
                 speed * 2.149
             }
+
             stage == Stage.Slowdown -> {
                 stage = Stage.Decay
                 distance - 0.66 * (distance - minimum)
             }
+
             else -> {
-                if (player.verticalCollision || !level.noBlockCollision(player, player.boundingBox.move(0.0, motion.y, 0.0))) {
+                if (player.verticalCollision || !level.noBlockCollision(
+                        player,
+                        player.boundingBox.move(0.0, motion.y, 0.0)
+                    )
+                ) {
                     stage = Stage.Jump
                 }
                 distance - distance / 159.0
