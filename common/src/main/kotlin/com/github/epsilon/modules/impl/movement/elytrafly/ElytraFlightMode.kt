@@ -31,7 +31,14 @@ abstract class ElytraFlightMode(protected val elytraFly: ElytraFly) {
     open fun onPlayerTick() {
     }
 
+    open fun onPlayerTickPost() {
+    }
+
     open fun onTravel(event: TravelEvent) {
+    }
+
+    open fun isHoverFrozen(): Boolean {
+        return false
     }
 
     open fun onKeyboardInput(event: KeyboardInputEvent) {

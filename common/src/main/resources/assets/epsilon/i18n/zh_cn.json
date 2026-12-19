@@ -1144,6 +1144,15 @@
         "line color": "线条颜色",
         "line width": "线条宽度"
       },
+      "wind pearl": {
+        "_value": "风弹珍珠",
+        "activate key": "激活按键",
+        "max predict ticks": "最大预测刻数",
+        "collision distance": "碰撞距离",
+        "switch back": "切换回来",
+        "swing hand": "挥手",
+        "debug": "调试"
+      },
       "silent aim": {
         "_value": "静默瞄准",
         "weapon only": "仅武器",

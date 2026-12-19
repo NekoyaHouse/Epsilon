@@ -2,6 +2,7 @@ package com.github.epsilon.mixins;
 
 import com.github.epsilon.events.impl.*;
 import com.github.epsilon.modules.impl.movement.Velocity;
+import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly;
 import com.github.epsilon.modules.impl.player.InvManager;
 import com.github.epsilon.modules.impl.render.NoRender;
 import com.github.epsilon.modules.impl.render.TotemAnimation;
@@ -81,6 +82,14 @@ public class MixinLocalPlayer extends AbstractClientPlayer {
     @Inject(method = "sendPosition", at = @At("HEAD"), cancellable = true)
     private void onPreSendPosition(CallbackInfo ci) {
         LocalPlayer player = (LocalPlayer) (Object) this;
+        if (ElytraFly.INSTANCE.isHoverFrozen()) {
+            // 停空滞留冻结期间位置不变：同步上次发送位置并清空位置提醒计数，让原版只发
+            // 旋转/状态包（不含位置），不触发 Grim 对位置的滑翔预测。
+            this.xLast = player.getX();
+            this.yLast = player.getY();
+            this.zLast = player.getZ();
+            this.positionReminder = 0;
+        }
         epsilon$sendPositionEvent = new SendPositionEvent(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), player.onGround());
         epsilon$sendPositionEvent.post();
         if (epsilon$sendPositionEvent.isCancelled()) {

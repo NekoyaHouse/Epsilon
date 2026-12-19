@@ -1144,6 +1144,15 @@
         "line color": "Line Color",
         "line width": "Line Width"
       },
+      "wind pearl": {
+        "_value": "Wind Pearl",
+        "activate key": "Activate Key",
+        "max predict ticks": "Max Predict Ticks",
+        "collision distance": "Collision Distance",
+        "switch back": "Switch Back",
+        "swing hand": "Swing Hand",
+        "debug": "Debug"
+      },
       "silent aim": {
         "_value": "Silent Aim",
         "weapon only": "Weapon Only",
