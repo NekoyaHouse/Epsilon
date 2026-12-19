@@ -73,7 +73,7 @@ internal fun PanelEnumRow(
     val expanded = LocalActivePicker.current === setting
     val inline = !expanded && labels.size in 2..5 && groupWidth <= minOf(216f, line.width - nameWidth - 8f) &&
         setting.modes.all(setting::isModeSupportedUnchecked)
-    val width = if (inline) groupWidth else (widest + 26f).coerceIn(80f, 150f).coerceAtMost(line.width * 0.56f)
+    val width = if (inline) groupWidth else ceil(widest + 26f).coerceIn(80f, 150f).coerceAtMost(line.width * 0.56f)
     val control = ComposeLayout.box(line, width, line.height, Alignment.CenterEnd)
     val title = ComposeLayout.box(line, line.width - control.width - 6f, line.height, Alignment.CenterStart)
     val hover = panelHover(if (inline) control else area)
