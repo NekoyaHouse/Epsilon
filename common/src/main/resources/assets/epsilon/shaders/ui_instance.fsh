@@ -307,6 +307,16 @@ float roundDistance(vec4 radii) {
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
+float edgeCoverage(float d, vec2 gradient) {
+    float major = max(max(gradient.x, gradient.y), 1e-5);
+    float minor = min(gradient.x, gradient.y);
+    float t = 0.5 * (major + minor) - abs(d);
+    if (t <= 0.0) return d < 0.0 ? 1.0 : 0.0;
+    float area = t < minor ? 0.5 * t * t / minor : t - 0.5 * minor;
+    float coverage = area / major;
+    return d < 0.0 ? 1.0 - coverage : coverage;
+}
+
 float chevron() {
     vec2 ab = params.xy - rect.xy;
     vec2 ac = params.zw - rect.xy;
@@ -333,16 +343,16 @@ void main() {
         result = arcColor();
     } else if (kind == 0 || kind == 2) {
         float d = roundDistance(params);
-        float aa = 0.5 * max(length(vec2(dFdx(d), dFdy(d))), 0.0001);
+        vec2 gradient = abs(vec2(dFdx(d), dFdy(d)));
         if (kind == 2) {
             if (d >= style) discard;
             const float edge = 1.0 / (1.0 + exp(4.0));
             float falloff = 0.5 * (1.0 / (1.0 + exp(4.0 * max(d, 0.0) / style)) - edge) / (0.5 - edge);
-            result.a *= max(0.0, falloff) * smoothstep(-aa, aa, d);
+            result.a *= max(0.0, falloff) * edgeCoverage(-d, gradient);
             if (result.a <= 0.001) discard;
         } else {
-            result.a *= style < 0.0 ? 1.0 - smoothstep(-aa, aa, d)
-                : 1.0 - smoothstep(0.5 * style - aa, 0.5 * style + aa, abs(d));
+            float halfStroke = 0.5 * style;
+            result.a *= style < 0.0 ? edgeCoverage(d, gradient) : edgeCoverage(d - halfStroke, gradient) - edgeCoverage(d + halfStroke, gradient);
             if (result.a < 0.001) discard;
         }
     } else if (kind == 3) {

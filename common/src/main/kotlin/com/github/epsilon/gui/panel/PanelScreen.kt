@@ -63,7 +63,7 @@ object PanelScreen : ComposeScreen("PanelGui") {
         }
         Element(bounds, Events(press = { at, _ -> if (at !in entrance.map(area) && ClientSetting.closeOnOutside) onClose() }))
         CompositionLocalProvider(LocalEntrance provides entrance) {
-            SettingPopupHost(bounds, area) {
+            SettingPopupHost(bounds, area, LuminRenderSystem.getGuiScale()) {
                 val blur = T.PANEL_SHADOW_BLUR
                 Element(area.inset(-blur), paint = {
                     addShadow(area.x, area.y, area.width, area.height, T.PANEL_RADIUS.toFloat(), blur,

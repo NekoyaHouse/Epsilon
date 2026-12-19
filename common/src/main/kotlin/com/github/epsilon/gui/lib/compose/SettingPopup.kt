@@ -12,18 +12,24 @@ import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.*
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.KeyEvent
+import kotlin.math.roundToInt
 
 internal val LocalOpenPicker = staticCompositionLocalOf<(Setting<*>, Bounds) -> Unit> { error("Missing setting popup host") }
 internal val LocalActivePicker = compositionLocalOf<Setting<*>?> { null }
 
 /** 弹窗与滚动列表同级，避免继承列表的裁剪区域和滚动事件。 */
 @Composable
-internal fun SettingPopupHost(viewport: Bounds, panel: Bounds? = null, content: @Composable () -> Unit) {
+internal fun SettingPopupHost(
+    viewport: Bounds, panel: Bounds? = null, pixelScale: Double = 1.0, content: @Composable () -> Unit,
+) {
     var popup by remember { mutableStateOf<Pair<Setting<*>, Bounds>?>(null) }
     val open = remember { { setting: Setting<*>, anchor: Bounds -> popup = setting to anchor } }
     val active = popup
     val progress = if (active != null) motion(1f, 160L) else 0f
-    val card = active?.let { (setting, anchor) -> popupBounds(viewport, panel, setting, anchor, progress) }
+    val card = active?.let { (setting, anchor) ->
+        val bounds = popupBounds(viewport, panel, setting, anchor, progress)
+        if (setting is EnumSetting<*>) bounds.alignMenuToPixels(pixelScale) else bounds
+    }
     // 仅屏蔽弹窗下方的悬停，包括内边距和选项间隙。弹窗自身仍读取真实指针。
     CompositionLocalProvider(
         LocalOpenPicker provides open,
@@ -48,6 +54,13 @@ internal fun SettingPopupHost(viewport: Bounds, panel: Bounds? = null, content: 
             is RegistryListSetting<*> -> RegistryPicker(card.inset(8f), setting, dismiss)
         }
     }
+}
+
+private fun Bounds.alignMenuToPixels(scale: Double): Bounds {
+    fun snap(value: Float) = ((value * scale).roundToInt() / scale).toFloat()
+    val left = snap(x)
+    val top = -snap(-y)
+    return Bounds(left, top, snap(right()) - left, -snap(-bottom()) - top)
 }
 
 private fun popupBounds(viewport: Bounds, panel: Bounds?, setting: Setting<*>, anchor: Bounds, progress: Float): Bounds {
