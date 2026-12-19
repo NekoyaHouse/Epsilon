@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.gui.panel.PanelEnumNavigation
 import com.github.epsilon.gui.panel.PanelEnumRow
+import com.github.epsilon.gui.panel.panelHover
 import com.github.epsilon.settings.impl.EnumSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.KeyEvent
@@ -165,6 +166,42 @@ class PanelEnumTest {
             assertEquals(1, shortcuts)
             scene.key(InputConstants.KEY_TAB)
             assertSame(mode, scene.focused?.input?.focusId)
+        }
+    }
+
+    @Test
+    fun menuBlocksHoverOnlyOverTheCoveredPartOfARow() {
+        val preset = EnumSetting("Preset", Preset.A, null, null)
+        val row = Bounds(10f, 86f, 260f, 28f)
+        ComposeScene().use { scene ->
+            var hover = 0f
+            scene.panel {
+                val highlight = panelHover(row)
+                SideEffect { hover = highlight }
+                Row(preset, 200f)
+            }
+            scene.click(scene.root.findFocus(preset)!!.bounds)
+            val options = scene.root.children.last().children.single().children
+            val second = options[1].bounds
+            val overOption = Offset(second.x + second.width / 2, second.y + second.height / 2)
+            assertTrue(overOption in row)
+            scene.pointer = overOption
+            scene.advance()
+            assertEquals(0f, hover)
+            scene.pointer = Offset(row.x + 4f, overOption.y)
+            scene.advance()
+            assertEquals(1f, hover)
+            scene.pointer = Offset(overOption.x, (options[0].bounds.bottom() + second.y) / 2f)
+            scene.advance()
+            assertEquals(0f, hover)
+            scene.pointer = overOption
+            assertTrue(scene.press(overOption, InputConstants.MOUSE_BUTTON_LEFT))
+            scene.release(InputConstants.MOUSE_BUTTON_LEFT)
+            assertEquals(Preset.B, preset.value)
+            scene.advance(12)
+            assertEquals(0f, hover)
+            scene.advance(20)
+            assertEquals(1f, hover)
         }
     }
 

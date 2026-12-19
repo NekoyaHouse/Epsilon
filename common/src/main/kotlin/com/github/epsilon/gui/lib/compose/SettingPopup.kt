@@ -21,30 +21,26 @@ internal val LocalActivePicker = compositionLocalOf<Setting<*>?> { null }
 internal fun SettingPopupHost(viewport: Bounds, panel: Bounds? = null, content: @Composable () -> Unit) {
     var popup by remember { mutableStateOf<Pair<Setting<*>, Bounds>?>(null) }
     val open = remember { { setting: Setting<*>, anchor: Bounds -> popup = setting to anchor } }
-    CompositionLocalProvider(LocalOpenPicker provides open, LocalActivePicker provides popup?.first) { content() }
-    val (setting, anchor) = popup ?: return
+    val active = popup
+    val progress = if (active != null) motion(1f, 160L) else 0f
+    val card = active?.let { (setting, anchor) -> popupBounds(viewport, panel, setting, anchor, progress) }
+    // 仅屏蔽弹窗下方的悬停，包括内边距和选项间隙。弹窗自身仍读取真实指针。
+    CompositionLocalProvider(
+        LocalOpenPicker provides open,
+        LocalActivePicker provides active?.first,
+        LocalHoverBlocker provides card?.let(LocalEntrance.current::map),
+    ) { content() }
+    if (active == null || card == null) return
+    val (setting, anchor) = active
     val dismiss = remember { { popup = null } }
     if (setting !is EnumSetting<*>) PopupShortcuts(dismiss)
     CompositionLocalProvider(LocalEntrance provides Entrance.None) {
         Element(viewport, Events(press = { _, _ -> dismiss() }, scroll = {}))
     }
-    val progress = motion(1f, 160L)
-    val frame = panel ?: viewport
-    val size = when (setting) {
-        is StringListSetting -> ComposeLayout.box(frame.inset(if (panel == null) 14f else 12f),
-            300f, if (panel == null) 260f else 220f, Alignment.Center)
-        is RegistryListSetting<*> -> ComposeLayout.box(frame.inset(if (panel == null) 14f else 12f),
-            360f, if (panel == null) 300f else 246f, Alignment.Center)
-        is ColorSetting -> anchored(frame, anchor, 156f, if (setting.isAllowAlpha()) 154f else 130f)
-        is EnumSetting<*> -> anchored(frame, anchor, maxOf(108f, anchor.width + 24f),
-            enumMenuHeight(frame, anchor, setting.modes.size))
-        else -> error("Unsupported popup setting")
-    }
     if (setting is EnumSetting<*>) {
-        PanelEnumMenu(size, anchor, setting, progress, dismiss)
+        PanelEnumMenu(card, anchor, setting, progress, dismiss)
         return
     }
-    val card = size.at(Offset(size.x, size.y - (1f - progress) * 6f), frame)
     PopupCard(card, progress) {
         when (setting) {
             is ColorSetting -> PanelColorPicker(card, setting)
@@ -52,6 +48,21 @@ internal fun SettingPopupHost(viewport: Bounds, panel: Bounds? = null, content: 
             is RegistryListSetting<*> -> RegistryPicker(card.inset(8f), setting, dismiss)
         }
     }
+}
+
+private fun popupBounds(viewport: Bounds, panel: Bounds?, setting: Setting<*>, anchor: Bounds, progress: Float): Bounds {
+    val frame = panel ?: viewport
+    val size = when (setting) {
+        is StringListSetting -> ComposeLayout.box(frame.inset(if (panel == null) 14f else 12f),
+            300f, if (panel == null) 260f else 220f, Alignment.Center)
+        is RegistryListSetting<*> -> ComposeLayout.box(frame.inset(if (panel == null) 14f else 12f),
+            360f, if (panel == null) 300f else 246f, Alignment.Center)
+        is ColorSetting -> anchored(frame, anchor, 156f, if (setting.isAllowAlpha()) 154f else 130f)
+        is EnumSetting<*> -> return anchored(frame, anchor, maxOf(108f, anchor.width + 24f),
+            enumMenuHeight(frame, anchor, setting.modes.size))
+        else -> error("Unsupported popup setting")
+    }
+    return size.at(Offset(size.x, size.y - (1f - progress) * 6f), frame)
 }
 
 @Composable

@@ -104,20 +104,12 @@ repositories {
     }
 }
 
-val licenseFileName = "LICENSE_${modName}"
-
 tasks.named<Jar>("sourcesJar") {
-    from(rootProject.file("LICENSE")) {
-        // Avoid lambda-based rename to keep configuration cache serialization stable.
-        rename("LICENSE", licenseFileName)
-    }
+    from(rootProject.file("LICENSE"))
 }
 
 tasks.named<Jar>("jar") {
-    from(rootProject.file("LICENSE")) {
-        // Avoid lambda-based rename to keep configuration cache serialization stable.
-        rename("LICENSE", licenseFileName)
-    }
+    from(rootProject.file("LICENSE"))
 
     manifest {
         attributes(

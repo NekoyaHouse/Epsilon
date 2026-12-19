@@ -27,8 +27,15 @@ internal data class Entrance(val scale: Float = 1f, val x: Float = 0f, val y: Fl
 
 internal val LocalEntrance = compositionLocalOf { Entrance.None }
 
+/** 遮挡范围使用屏幕坐标，避免底层控件的局部变换影响悬停判定。 */
+internal val LocalHoverBlocker = compositionLocalOf<Bounds?> { null }
+
 @Composable
-internal fun pointerPosition() = LocalEntrance.current.local(LocalScene.current.pointer)
+internal fun pointerPosition(): Offset {
+    val pointer = LocalScene.current.pointer
+    if (LocalHoverBlocker.current?.contains(pointer) == true) return Offset.Infinite
+    return LocalEntrance.current.local(pointer)
+}
 
 /** 直接由 Compose 管理的 Lumin 节点，布局、裁剪和输入共享屏幕坐标。 */
 internal class Node {
