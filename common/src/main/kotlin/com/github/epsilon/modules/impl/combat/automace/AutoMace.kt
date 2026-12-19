@@ -50,7 +50,6 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
-import java.awt.Color
 import kotlin.math.abs
 import kotlin.math.hypot
 
