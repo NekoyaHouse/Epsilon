@@ -31,7 +31,7 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
+object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
 
     private const val BUSY_LIMIT = 10
     private const val PROBE_TICKS = 10
@@ -166,7 +166,67 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
         }
 
         handler<ClientTickEvent.Pre>(EventPriority.LOW) {
-            onTickPre()
+            if (player !== mc.player || level !== mc.level) {
+                cancel(false)
+                player = mc.player
+                level = mc.level
+                probeTicks = 0
+                consecutiveProbeFails = 0
+                pendingPress = false
+            }
+
+            val binding = activationKey
+            if (selectedBinding != binding) {
+                cancel(true)
+                selectedBinding = binding
+                conflictCheck = 0
+                pendingPress = false
+            }
+
+            if (--conflictCheck <= 0) {
+                conflictCheck = 20
+                checkBinding(binding)
+            }
+
+            val currentPlayer = player
+            if (probeTicks > 0 && currentPlayer != null) {
+                observeLunge(currentPlayer)
+            }
+
+            val playable = canAct()
+            val pressed = pendingPress && playable
+            pendingPress = false
+
+            if (!playable) {
+                cancel(true)
+                status = "Paused"
+                return@handler
+            }
+
+            if (cancelReleasedHold()) return@handler
+
+            // 先完成延迟切回，保证连按或按住连刺可在同一 tick 发起下一次突刺。
+            if (stage == Stage.SWAPPED) {
+                if (--restoreTicksLeft <= 0) {
+                    cancel(true)
+                    status = "Ready"
+                } else {
+                    return@handler
+                }
+            }
+
+            if (stage == Stage.IDLE && (pressed || (holdToLunge && isActivationDown()))) {
+                startPress(pressed)
+            }
+
+            when (stage) {
+                Stage.WAITING -> prepareJab()
+                Stage.CHARGING -> prepareChargedJab()
+                Stage.SWAPPED -> {}
+                Stage.IDLE -> {
+                    if (!isBindingSet(binding)) status = "Set an Activation Key"
+                }
+            }
         }
     }
 
@@ -204,70 +264,6 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
     private fun isActivationDown(): Boolean {
         val binding = activationKey
         return isBindingSet(binding) && KeybindUtils.isPressed(binding)
-    }
-
-    private fun onTickPre() {
-        if (player !== mc.player || level !== mc.level) {
-            cancel(false)
-            player = mc.player
-            level = mc.level
-            probeTicks = 0
-            consecutiveProbeFails = 0
-            pendingPress = false
-        }
-
-        val binding = activationKey
-        if (selectedBinding != binding) {
-            cancel(true)
-            selectedBinding = binding
-            conflictCheck = 0
-            pendingPress = false
-        }
-
-        if (--conflictCheck <= 0) {
-            conflictCheck = 20
-            checkBinding(binding)
-        }
-
-        val currentPlayer = player
-        if (probeTicks > 0 && currentPlayer != null) {
-            observeLunge(currentPlayer)
-        }
-
-        val playable = canAct()
-        val pressed = pendingPress && playable
-        pendingPress = false
-
-        if (!playable) {
-            cancel(true)
-            status = "Paused"
-            return
-        }
-
-        if (cancelReleasedHold()) return
-
-        // 先完成延迟切回，保证连按或按住连刺可在同一 tick 发起下一次突刺。
-        if (stage == Stage.SWAPPED) {
-            if (--restoreTicksLeft <= 0) {
-                cancel(true)
-                status = "Ready"
-            } else {
-                return
-            }
-        }
-
-        if (stage == Stage.IDLE && (pressed || (holdToLunge && isActivationDown()))) {
-            startPress(pressed)
-        }
-
-        when (stage) {
-            Stage.WAITING -> prepareJab()
-            Stage.CHARGING -> prepareChargedJab()
-            Stage.SWAPPED -> {}
-            Stage.IDLE -> {
-                if (!isBindingSet(binding)) status = "Set an Activation Key"
-            }
-        }
     }
 
     private fun executeReadyAction() {
@@ -369,7 +365,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
             }
             status = "No Lunge spear in hotbar"
         }
-        if (pressed) Constants.LOGGER.debug("AutoLunge: {}", status)
+        if (pressed) Constants.LOGGER.debug("SpearLunge: {}", status)
     }
 
     private fun plan(): LungeSwapPlan.Choice? {
@@ -486,7 +482,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
         status = "Waiting for $blocked"
         if (lastBlocked != blocked) {
             lastBlocked = blocked
-            Constants.LOGGER.debug("AutoLunge jab held by {}", blocked)
+            Constants.LOGGER.debug("SpearLunge jab held by {}", blocked)
         }
         if (++busyTicks > BUSY_LIMIT) lapse(blocked)
     }
@@ -565,7 +561,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
 
         val lunged = peakSpeed >= LUNGE_SPEED
         Constants.LOGGER.debug(
-            "AutoLunge: {} blocks/tick peak, {} blocks moved (collided={}, {})",
+            "SpearLunge: {} blocks/tick peak, {} blocks moved (collided={}, {})",
             peakSpeed,
             currentPlayer.position().subtract(start).horizontalDistance(),
             probeCollided,
@@ -598,7 +594,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
         }
         val old = learnedProfile.put(server, next)
         if (old != next) {
-            Constants.LOGGER.info("AutoLunge: {} swap profile updated to {}", server, next)
+            Constants.LOGGER.info("SpearLunge: {} swap profile updated to {}", server, next)
         }
     }
 
@@ -611,7 +607,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
         var other = ""
         if (isBindingSet(binding)) {
             if (this.keyBind == binding) {
-                other = "Auto Lunge toggle"
+                other = "Spear Lunge toggle"
             } else {
                 for (module in ModuleManager.getModules()) {
                     if (module === this) continue
@@ -630,7 +626,7 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
             }
         }
         if (other.isNotEmpty() && other != conflict) {
-            Constants.LOGGER.warn("AutoLunge activation key is also bound to {}", other)
+            Constants.LOGGER.warn("SpearLunge activation key is also bound to {}", other)
         }
         conflict = other
     }
@@ -721,7 +717,6 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
     }
 
     internal object LungeSwapPlan {
-
         enum class Rule {
             FAST_KEPT,
             SPEAR_KEPT,
@@ -851,7 +846,6 @@ object AutoLunge : Module("Auto Lunge", Category.COMBAT) {
         }
 
         fun seconds(ticks: Int): String = String.format(Locale.ROOT, "%.2fs", max(0, ticks) / 20.0)
-
     }
 
 }

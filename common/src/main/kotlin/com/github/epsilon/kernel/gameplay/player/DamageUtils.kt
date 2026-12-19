@@ -328,6 +328,15 @@ object DamageUtils {
         return fallDamageReductions(nn.level, entity, raycastResult.blockPos.y)
     }
 
+    /**
+     * 计算末影珍珠传送对实体造成的实际伤害（含护甲、抗性、保护附魔减伤）。
+     */
+    context(nn: NonNullContext)
+    fun enderPearlDamage(entity: LivingEntity): Float {
+        if (entity is Player && entity.abilities.instabuild) return 0f
+        return calculateReductions(5.0f, entity, nn.level.damageSources().enderPearl())
+    }
+
     context(nn: NonNullContext)
     private fun fallDamageReductions(level: ClientLevel, entity: LivingEntity, surface: Int): Float {
         var fallHeight = (entity.y - surface.toDouble() + entity.fallDistance - 3.0).toInt()

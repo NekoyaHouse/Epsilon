@@ -5,12 +5,20 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.level.ClipContext
-import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.EntityHitResult
-import net.minecraft.world.phys.HitResult
-import net.minecraft.world.phys.Vec3
+import net.minecraft.world.phys.*
 
 object RaycastUtils {
+
+    /**
+     * 只检测射线与指定包围盒的交点，距离上限与原版准星一致，不扩张包围盒。
+     */
+    internal fun hitsBox(eye: Vec3, direction: Vec3, box: AABB, range: Double): Boolean {
+        if (range <= 0.0 || box.distanceToSqr(eye) >= range * range) return false
+        if (box.contains(eye)) return true
+        val end = eye.add(direction.normalize().scale(range))
+        val hit = box.clip(eye, end).orElse(null) ?: return false
+        return hit.closerThan(eye, range)
+    }
 
     /**
      * 判断两点之间是否没有方块遮挡。

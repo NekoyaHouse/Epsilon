@@ -116,7 +116,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         { targetMode == TargetMode.Multi }).group(sgGeneral)
     private val priorityMode by enumSetting("Priority Mode", PriorityMode.Range).group(sgGeneral)
     private val searchRange by doubleSetting("Search Range", 4.0, 1.0..6.0, 0.1).group(sgGeneral)
-    val aimRange by doubleSetting("Aim Range", 3.0, 1.0..6.0, 0.1).group(sgGeneral)
+    val attackRange by doubleSetting("Attack Range", 3.0, 1.0..6.0, 0.1).group(sgGeneral)
     private val fov by intSetting("FOV", 360, 10..360, 1).group(sgGeneral)
     private val rotate by boolSetting("Rotate", true).group(sgGeneral)
     private val rotationMode by enumSetting("Rotation Mode", RotationMode.Normal, { rotate }).group(sgGeneral)
@@ -327,7 +327,11 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 return@safeEventHandler
             }
 
-            if ((pauseOnEat && PlayerUtils.isEating()) || NoSlowdown.isWorking()) {
+            if ((pauseOnEat && PlayerUtils.isEating()) ||
+                NoSlowdown.isWorking() ||
+                PearlChaser.isWorking() ||
+                PearlIntercept.isWorking()
+            ) {
                 clearCombatState(releaseSilent = false)
                 return@safeEventHandler
             }
@@ -435,7 +439,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         targets.clear()
         val maxTargets = if (targetMode == TargetMode.Multi) maxTargetAmount else 64
         val acquired = TargetManager.acquireTargets(
-            range = maxOf(searchRange, aimRange),
+            range = maxOf(searchRange, attackRange),
             fov = fov.toFloat(),
             player = players,
             mob = mobs,
@@ -469,7 +473,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         projectileTargets.clear()
         if (!projectiles) return
 
-        val range = maxOf(searchRange, aimRange)
+        val range = maxOf(searchRange, attackRange)
         val fovLimit = fov.toFloat()
 
         for (entity in level.entitiesForRendering()) {
@@ -505,10 +509,11 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     private fun NonNullContext.updateRotations(currentTarget: Entity) {
         val speed = rotationSpeed.toDouble()
+        val traceRange = maxOf(searchRange, attackRange)
         val targetRotations = if (currentTarget is Projectile) {
             RotationUtils.calculate(currentTarget.boundingBox.center)
         } else {
-            RotationUtils.calculate(currentTarget, !throughWalls, aimRange)
+            RotationUtils.calculate(currentTarget, !throughWalls, traceRange)
         }
         when (rotationMode) {
             RotationMode.Normal -> {
@@ -516,7 +521,10 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                     RotationManager.setRotations(
                         targetRotations,
                         speed,
-                        { rot -> RaycastUtils.raycast(rot, searchRange) is EntityHitResult },
+                        { rot ->
+                            val hit = RaycastUtils.raycast(rot, traceRange) as? EntityHitResult
+                            hit != null && hit.entity === currentTarget
+                        },
                         rotationPriority,
                     )
                 } else {
@@ -539,7 +547,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     private fun NonNullContext.isMouseOverTarget(currentTarget: Entity): Boolean {
         if (!RotationManager.isActive()) return true
-        val hit = RaycastUtils.raycast(RotationManager.getRotation(), aimRange) as? EntityHitResult
+        val hit = RaycastUtils.raycast(RotationManager.getRotation(), attackRange) as? EntityHitResult
         return hit != null && hit.entity === currentTarget
     }
 
@@ -673,11 +681,13 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 packet !is ServerboundStatusRequestPacket &&
                 packet !is ServerboundPingRequestPacket
 
-    private fun NonNullContext.isHoldingSword(): Boolean =
-        player.mainHandItem.`is`(ItemTags.SWORDS)
+    private fun NonNullContext.isHoldingSword(): Boolean = player.mainHandItem.`is`(ItemTags.SWORDS)
 
-    private fun NonNullContext.isWithinAttackRange(entity: Entity): Boolean =
-        RotationUtils.getEyeDistanceToEntity(entity) <= aimRange
+    private fun NonNullContext.isWithinAttackRange(entity: Entity): Boolean {
+        val rotation = RotationManager.getRotation()
+        val direction = Entity.calculateViewVector(rotation.pitch, rotation.yaw)
+        return RaycastUtils.hitsBox(player.eyePosition, direction, entity.boundingBox, attackRange)
+    }
 
     private fun isEsp(mode: ESPMode): Boolean = esp && espMode == mode
 

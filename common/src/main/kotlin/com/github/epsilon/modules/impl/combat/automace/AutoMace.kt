@@ -13,6 +13,7 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.time.TickTimer
+import com.github.epsilon.kernel.time.TimeUnit
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.managers.TargetManager
@@ -106,7 +107,8 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
 
     private val strikePlanner = AutoMaceStrikePlanner()
     private val boostTimer = TickTimer().apply { time = 0L }
-    private val recentFlightTimer = TickTimer().apply { time = 0L }
+    private val flightTimer = TickTimer().apply { time = 0L }
+    private val glideTimer = TickTimer(TimeUnit.Ticks).apply { time = 0L }
 
     private var verticalDisplacement = 0.0f
     private var tickDisplacement = Vec3.ZERO
@@ -135,15 +137,9 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
 
     init {
         onEnable {
+            resetState()
             runSafe {
                 selectTarget()
-                strikePlanner.reset()
-                savedChestplateInvSlot = -1
-                pendingChestSwapMenuSlot = -1
-                externalSwapBack = ExternalSwapBack.None
-                internalAttacking = false
-                striking = false
-                wantGlide = false
                 pendingJump = player.onGround()
             }
         }
@@ -164,15 +160,9 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
                         savedChestplateInvSlot = -1
                     }
                     restoreChestSwap()
-                } else {
-                    savedChestplateInvSlot = -1
-                    pendingChestSwapMenuSlot = -1
                 }
-                striking = false
-                pendingJump = false
-                wantGlide = false
-                strikePlanner.reset()
             }
+            resetState()
         }
 
         safeEventHandler<PacketEvent.Send>(EventPriority.LOWEST, alwaysListening = true) { event ->
@@ -188,7 +178,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
 
                 is ServerboundPlayerCommandPacket -> {
                     if (packet.action == ServerboundPlayerCommandPacket.Action.START_FALL_FLYING) {
-                        lastGlidePacketTick = player.tickCount
+                        glideTimer.reset()
                     }
                 }
             }
@@ -211,7 +201,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
             }
 
             if (player.isFallFlying) {
-                recentFlightTimer.reset()
+                flightTimer.reset()
             }
         }
 
@@ -349,7 +339,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
                     return@safeEventHandler
                 }
 
-                if (lastSentJump || lastSentOnGround || player.tickCount - lastGlidePacketTick < 2) {
+                if (lastSentJump || lastSentOnGround || !glideTimer.tick(2)) {
                     event.jump = false
                 } else {
                     event.jump = true
@@ -382,24 +372,12 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         handler<Render3DEvent> { event ->
             // todo: render
         }
-
-        handler<GameLeftEvent> {
-            resetOnDisconnect()
-        }
-
-        handler<LevelUpdateEvent> {
-            resetOnDisconnect()
-        }
-
-        handler<RespawnEvent> {
-            resetOnDisconnect()
-        }
     }
 
     fun isStrikingTarget(): Boolean = target != null && striking
 
     fun isFlightControlActive(): Boolean {
-        return target != null && maceAvailable && (!recentFlightTimer.tick(100L) || wantGlide)
+        return target != null && maceAvailable && (!flightTimer.tick(100L) || wantGlide)
     }
 
     context(nn: NonNullContext)
@@ -422,13 +400,11 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         return Rotation(yaw, pitch)
     }
 
-    private fun resetOnDisconnect() {
+    private fun resetState() {
         striking = false
         target = null
         pendingJump = false
         wantGlide = false
-        lastSentJump = false
-        lastSentOnGround = true
         lastGlidePacketTick = -10
         savedChestplateInvSlot = -1
         pendingChestSwapMenuSlot = -1
@@ -437,9 +413,10 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         trackedFallDistance = 0.0
         tickDisplacement = Vec3.ZERO
         verticalDisplacement = 0.0f
-        recentFlightTimer.time = 0L
+        flightTimer.time = 0L
         strikePlanner.reset()
         boostTimer.time = 0L
+        glideTimer.time = 0L
     }
 
     private fun NonNullContext.performMaceAttack(currentTarget: Entity) {
