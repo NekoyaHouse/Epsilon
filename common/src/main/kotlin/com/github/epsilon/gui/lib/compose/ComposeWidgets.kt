@@ -122,6 +122,7 @@ internal fun Binding(
 internal fun Slider(
     area: Bounds, title: String, progress: Float, deferred: Boolean = false,
     track: Bounds = area,
+    onDragChange: ((Boolean) -> Unit)? = null,
     paint: (Canvas2D.(Bounds, Float) -> Unit)? = null,
     update: (Float) -> Unit,
 ) {
@@ -134,8 +135,9 @@ internal fun Slider(
     val accent = Accent.current
     val text = Ink.current
     Element(area, Events(
-        press = { point, _ -> apply(point) }, drag = { point, _ -> apply(point) },
-        release = { pending?.let(update); pending = null }
+        press = { point, _ -> onDragChange?.invoke(true); apply(point) },
+        drag = { point, _ -> apply(point) },
+        release = { onDragChange?.invoke(false); pending?.let(update); pending = null }
     ), {
         if (paint != null) paint(it, fill) else {
             fill(it, MD3Theme.SURFACE_CONTAINER)

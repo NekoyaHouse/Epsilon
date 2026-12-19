@@ -114,13 +114,14 @@ internal fun panelColumns(area: Bounds, reveal: Float, client: Boolean): List<Bo
 private fun Rail(area: Bounds, category: Category?, progress: Float, toggle: () -> Unit, choose: (Category?) -> Unit) {
     val inner = area.inset(5f)
     val entries = Category.entries + listOf(null)
-    val (header, body) = ComposeLayout.column(inner, listOf(35f, inner.height - 35f))
+    val (header, body) = ComposeLayout.column(inner, listOf(34f, (inner.height - 38f).coerceAtLeast(0f)), 4f)
     val gaps = 4f * (entries.size - 1)
     val height = minOf(34f, ((body.height - gaps) / entries.size).coerceAtLeast(0f))
     val buttons = ComposeLayout.column(body, List(entries.size - 1) { height }, 4f) +
         ComposeLayout.box(body, body.width, height, Alignment.BottomStart)
     val target = buttons[entries.indexOf(category)]
     val y = motion(target.y - area.y, 200L, start = target.y - area.y)
+    val itemRadius = T.CARD_RADIUS.toFloat()
     Element(area) {
         val (menu, brand) = ComposeLayout.row(header, listOf(32f, inner.width - 33f), 1f)
         val hit = ComposeLayout.box(menu, 28f, 28f, Alignment.TopCenter)
@@ -133,14 +134,14 @@ private fun Rail(area: Bounds, category: Category?, progress: Float, toggle: () 
         })
         if (progress > 0f) Element(ComposeLayout.box(header, inner.width * progress, 1f, Alignment.BottomCenter),
             paint = { fill(it, T.withAlpha(T.OUTLINE, (48 * progress).toInt())) })
-        Element(target.copy(y = area.y + y), paint = { fill(it, T.SECONDARY_CONTAINER, 17f) })
+        Element(target.copy(y = area.y + y), paint = { fill(it, T.SECONDARY_CONTAINER, itemRadius) })
         entries.forEachIndexed { i, item ->
             val slot = buttons[i]
             val hover = panelHover(slot)
             val count = if (item != null && progress > 0f) observe { ModuleManager.getModules().count { it.category == item } } else 0
             Element(slot, pickerClick { choose(item) }, {
                 val color = if (category == item) T.ON_SECONDARY_CONTAINER else T.TEXT_SECONDARY
-                fill(it, T.stateLayer(T.TEXT_PRIMARY, hover, 18), 17f)
+                fill(it, T.stateLayer(T.TEXT_PRIMARY, hover, 18), itemRadius)
                 val icon = ComposeLayout.box(it, 32f, it.height, Alignment.CenterStart)
                 caption(icon, item?.icon ?: IconChars.SETTINGS, 11.9f, color, icon = true)
                 if (progress > 0f) {

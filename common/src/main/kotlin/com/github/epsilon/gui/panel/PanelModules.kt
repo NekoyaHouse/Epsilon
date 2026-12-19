@@ -53,7 +53,8 @@ internal fun PanelSwitch(line: Bounds, enabled: Boolean, click: () -> Unit) {
 internal fun PanelField(area: Bounds, value: String, hint: String, id: Any? = null, submit: (() -> Unit)? = null,
                         change: (String) -> Unit) {
     val hover = panelHover(area)
-    Field(area, value, hint, id, submit = submit, paint = { box, display, cursor ->
+    Field(area.inset(-1f), value, hint, id, submit = submit, paint = { padded, display, cursor ->
+        val box = padded.inset(1f)
         val focused = cursor != null
         fill(box, T.filledFieldSurface(focused, hover), T.CONTROL_RADIUS)
         dropdownOutline(box, T.CONTROL_RADIUS, if (focused) 1f else 0.6f, T.filledFieldIndicator(focused, hover))

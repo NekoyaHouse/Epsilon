@@ -116,7 +116,15 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         0f, 0f, 0f, 0f, topLeft, bottomLeft, bottomRight, topRight, -1f)
 
     fun addRoundRect(x: Float, y: Float, width: Float, height: Float, radius: Float, color: Color) =
-        addRoundRectGradient(x, y, width, height, radius, radius, radius, radius, color, color, color, color)
+        addRoundRect(x, y, width, height, radius, radius, radius, radius, color)
+
+    fun addRoundRect(
+        x: Float, y: Float, width: Float, height: Float, topLeftRadius: Float, topRightRadius: Float,
+        bottomRightRadius: Float, bottomLeftRadius: Float, color: Color,
+    ) = addRoundRectGradient(
+        x, y, width, height, topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius,
+        color, color, color, color
+    )
 
     fun addRoundRectGradient(
         x: Float, y: Float, width: Float, height: Float, topLeftRadius: Float, topRightRadius: Float,
@@ -127,7 +135,7 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
 
     fun addOutline(x: Float, y: Float, width: Float, height: Float, radius: Float, outlineWidth: Float, color: Color) {
         if (outlineWidth > 0f) emit(SHAPE, x, y, x + width, y + height, radius, radius, radius, radius,
-            color, style = outlineWidth, pad = outlineWidth * 0.5f)
+            color, style = outlineWidth, pad = outlineWidth * 0.5f + 1f)
     }
 
     fun addShadow(x: Float, y: Float, width: Float, height: Float, radius: Float, blurRadius: Float, color: Color) {

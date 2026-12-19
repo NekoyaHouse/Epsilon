@@ -99,16 +99,28 @@ private fun PanelNumber(area: Bounds, value: String, fraction: Float, deferred: 
                         format: (Float) -> String, update: (String) -> Unit) {
     val fieldWidth = minOf(40f, area.width * 0.4f)
     val (slider, field) = ComposeLayout.row(area, listOf(area.width - fieldWidth - 4f, fieldWidth), 4f)
-    val track = ComposeLayout.box(slider, slider.width - 6f, 6f, Alignment.Center)
+    val track = ComposeLayout.box(slider.padSides(2f), (slider.width - 4f).coerceAtLeast(1f), 6f, Alignment.Center)
     var draft by remember(value) { mutableStateOf<String?>(null) }
+    var pressing by remember { mutableStateOf(false) }
     val scene = LocalScene.current
-    val hover = motion(if (pointerPosition() in slider) 1f else 0f, 120L)
-    Slider(slider, value, fraction, deferred, track, paint = { _, amount ->
-        fill(track, MD3Theme.SURFACE_CONTAINER_HIGHEST, 3f)
-        val active = track.copy(width = track.width * amount)
-        if (active.width > 0f) fill(active, MD3Theme.PRIMARY, 3f)
-        val handle = ComposeLayout.box(slider, 4f + hover, 14f, Alignment.Center)
-        fill(handle.copy(x = active.right() - handle.width / 2), MD3Theme.PRIMARY, 2f)
+    val press = motion(if (pressing) 1f else 0f, 120L)
+    Slider(slider, value, fraction, deferred, track, onDragChange = { pressing = it }, paint = { _, amount ->
+        val centerX = track.x + track.width * amount
+        // M3 slider handle: 4dp resting -> 2dp pressed, full-pill radius, 44dp height (scaled to 16f/3.5f/2f).
+        val handleWidth = 3.5f - press * 1.5f
+        val handleRadius = handleWidth / 2f
+        val gap = handleRadius + 2f
+        val activeWidth = (centerX - gap - track.x).coerceAtLeast(0f)
+        if (activeWidth > 0f) {
+            addRoundRect(track.x, track.y, activeWidth, track.height, 3f, 0f, 0f, 3f, MD3Theme.PRIMARY)
+        }
+        val inactiveStart = centerX + gap
+        val inactiveWidth = (track.right() - inactiveStart).coerceAtLeast(0f)
+        if (inactiveWidth > 0f) {
+            addRoundRect(inactiveStart, track.y, inactiveWidth, track.height, 0f, 3f, 3f, 0f, MD3Theme.SECONDARY_CONTAINER)
+        }
+        val handle = ComposeLayout.box(slider, handleWidth, 16f, Alignment.CenterStart)
+        fill(handle.copy(x = centerX - handleRadius), MD3Theme.PRIMARY, handleRadius)
     }) { update(format(it)) }
     Field(field, draft ?: value, value, submit = {
         draft?.let(update)
