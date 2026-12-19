@@ -2700,6 +2700,29 @@
         "animals": "Animals",
         "hostiles": "Hostiles",
         "neutrals": "Neutrals"
+      },
+      "auto lunge": {
+        "_value": "Auto Lunge",
+        "mode": {
+          "_value": "Mode",
+          "legit": "Legit",
+          "blatant": "Blatant"
+        },
+        "activation key": "Activation Key",
+        "charge tolerance": "Charge Tolerance",
+        "swap back": "Swap Back",
+        "swap back delay": "Swap Back Delay",
+        "randomize swap back delay": "Randomize Swap Back Delay",
+        "swap back to slot": "Swap Back To Slot",
+        "swap back slot": "Swap Back Slot",
+        "hold to lunge": "Hold To Lunge",
+        "charge after swap": "Charge After Swap",
+        "swap rule": {
+          "_value": "Swap Rule",
+          "detect": "Detect",
+          "kept": "Kept",
+          "reset": "Reset"
+        }
       }
     },
     "elements": {

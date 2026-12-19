@@ -11,6 +11,7 @@ import kotlin.math.roundToInt
 internal object MsdfGlyphGenerator {
     // 与 ui_font_texture.glsl 的 EPSILON_MSDF_PIXEL_RANGE 保持一致；轮廓两侧各覆盖四个 atlas 像素。
     private const val PIXEL_RANGE = 8.0
+
     // 仅统计与 STB 覆盖率偏差超过 0.25 个图集像素的明确误判，避免把边缘抗锯齿差异当成绕向错误。
     private const val OPAQUE_MIN_MEDIAN = 136
     private const val TRANSPARENT_MAX_MEDIAN = 119

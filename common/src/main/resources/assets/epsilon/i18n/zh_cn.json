@@ -2700,6 +2700,29 @@
         "animals": "动物",
         "hostiles": "敌对生物",
         "neutrals": "中立生物"
+      },
+      "auto lunge": {
+        "_value": "自动突刺",
+        "mode": {
+          "_value": "模式",
+          "legit": "合法",
+          "blatant": "暴力"
+        },
+        "activation key": "激活按键",
+        "charge tolerance": "充能容差",
+        "swap back": "切换回原槽位",
+        "swap back delay": "切回延迟",
+        "randomize swap back delay": "随机切回延迟",
+        "swap back to slot": "切回指定槽位",
+        "swap back slot": "切回槽位",
+        "hold to lunge": "按住连刺",
+        "charge after swap": "切槽后蓄力",
+        "swap rule": {
+          "_value": "切槽规则",
+          "detect": "自动检测",
+          "kept": "保留充能",
+          "reset": "重置充能"
+        }
       }
     },
     "elements": {

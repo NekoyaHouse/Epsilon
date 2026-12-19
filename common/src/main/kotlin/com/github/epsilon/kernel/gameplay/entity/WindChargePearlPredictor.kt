@@ -3,12 +3,7 @@ package com.github.epsilon.kernel.gameplay.entity
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.EntityDimensions
 import net.minecraft.world.phys.Vec3
-import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.ceil
-import kotlin.math.hypot
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
+import kotlin.math.*
 
 /**
  * 所有时间均以服务端创建珍珠为第 0 刻。轨迹下标是已完成的物理 tick 数，
@@ -171,16 +166,21 @@ internal object WindChargePearlPredictor {
 
         override fun toString() =
             "segments=$interceptSegments launches=$launchTimes reach=$reachSphereRejects aims=$aimCandidates " +
-                "box=$windBoxRejects earlier=$earlierHitRejects world=$worldRejects clear=$worldPasses " +
-                "worldEarly=$earlyWorldHits worldMiss=$worldAimMisses worldBlocked=$worldObstructions " +
-                "worldHigh=$worldHeightRejects worldOther=$otherWorldRejects"
+                    "box=$windBoxRejects earlier=$earlierHitRejects world=$worldRejects clear=$worldPasses " +
+                    "worldEarly=$earlyWorldHits worldMiss=$worldAimMisses worldBlocked=$worldObstructions " +
+                    "worldHigh=$worldHeightRejects worldOther=$otherWorldRejects"
     }
 
     /**
      * ThrowableProjectile 先施加重力再乘 float 惯性，最后移动。入水状态和水流在位移后更新，
      * 出生时还没有执行过 Entity.baseTick。world 为空表示无遮挡的空气环境。
      */
-    fun simulatePearl(start: Vec3, initialVelocity: Vec3, maxTicks: Int, world: WindPearlWorld? = null): List<PearlState> {
+    fun simulatePearl(
+        start: Vec3,
+        initialVelocity: Vec3,
+        maxTicks: Int,
+        world: WindPearlWorld? = null
+    ): List<PearlState> {
         val states = ArrayList<PearlState>(maxTicks + 1)
         var pos = start
         var velocity = initialVelocity
@@ -283,7 +283,8 @@ internal object WindChargePearlPredictor {
             val fraction = (low + high) * 0.5
             val candidate = start.lerp(end, fraction)
             val distance = candidate.distanceTo(origin)
-            if ((increasing && distance < radius) || (!increasing && distance > radius)) low = fraction else high = fraction
+            if ((increasing && distance < radius) || (!increasing && distance > radius)) low = fraction else high =
+                fraction
         }
         return start.lerp(end, (low + high) * 0.5)
     }
@@ -373,8 +374,16 @@ internal object WindChargePearlPredictor {
                             }
                         }
 
-                        val expectObservation = knownPearl || (firstDelay < expectedSpawnTick && delay >= expectedSpawnTick)
-                        val quality = if (preflight) 1.0 else robustness(states, delay, launch.eye, velocity, tick, expectObservation)
+                        val expectObservation =
+                            knownPearl || (firstDelay < expectedSpawnTick && delay >= expectedSpawnTick)
+                        val quality = if (preflight) 1.0 else robustness(
+                            states,
+                            delay,
+                            launch.eye,
+                            velocity,
+                            tick,
+                            expectObservation
+                        )
                         diagnostics?.let { it.worldPasses++ }
                         // Moving shots favor a launch that can be executed now over a more fragile forecast.
                         val waitCost = (delay - firstDelay) * delayPenaltyPerTick

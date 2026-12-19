@@ -1,14 +1,10 @@
 package com.github.epsilon.modules.impl.combat
 
+import com.github.epsilon.Constants
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientEntityEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.PacketEvent
-import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.events.impl.RespawnEvent
-import com.github.epsilon.Constants
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.entity.WindChargePearlPredictor
 import com.github.epsilon.kernel.gameplay.entity.WindChargePearlPredictor.FlightClock
@@ -26,14 +22,10 @@ import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket
-import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket
-import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
-import net.minecraft.network.protocol.game.ServerboundUseItemPacket
-import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket
+import net.minecraft.network.protocol.game.*
 import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
 import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
 import net.minecraft.world.phys.Vec3
@@ -107,12 +99,21 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
             if (event.isCancelled || !mc.isSameThread) return@handler
             when (val packet = event.packet) {
                 is ServerboundUseItemPacket -> if (debug && flight != null) {
-                    logDebug("use_item sequence=${flight?.sequenceId} hand=${packet.hand()} yaw=${packet.yRot()} pitch=${packet.xRot()} inherited=${vec(movement.inherited)}")
+                    logDebug(
+                        "use_item sequence=${flight?.sequenceId} hand=${packet.hand()} yaw=${packet.yRot()} pitch=${packet.xRot()} inherited=${
+                            vec(
+                                movement.inherited
+                            )
+                        }"
+                    )
                 }
+
                 is ServerboundMovePlayerPacket -> {
-                    val pos = if (packet.hasPosition()) Vec3(packet.getX(0.0), packet.getY(0.0), packet.getZ(0.0)) else null
+                    val pos =
+                        if (packet.hasPosition()) Vec3(packet.getX(0.0), packet.getY(0.0), packet.getZ(0.0)) else null
                     movement.move(pos, packet.isOnGround)
                 }
+
                 is ServerboundClientTickEndPacket -> movement.endTick()
                 is ServerboundAcceptTeleportationPacket -> {
                     recordTeleportResult(packet.x(), packet.y(), packet.z())
@@ -131,7 +132,13 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
                 ?: pendingWindResults.firstOrNull(::wasRemoved)
                 ?: return@safeEventHandler
             val pearl = shot.pearl ?: return@safeEventHandler
-            logDebug("pearl_remove sequence=${shot.sequenceId} id=${pearl.id} afterWind=${shot.windPlan != null} tick=${player.tickCount} pos=${vec(pearl.position())}")
+            logDebug(
+                "pearl_remove sequence=${shot.sequenceId} id=${pearl.id} afterWind=${shot.windPlan != null} tick=${player.tickCount} pos=${
+                    vec(
+                        pearl.position()
+                    )
+                }"
+            )
         }
 
         // ClientPacketListener 在主线程先 recreateFromPacket 再 addEntity。此时还没有插值或本地物理 tick。
@@ -140,7 +147,13 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
             if (debug && windCharge?.owner === player && windCharge.level() === level) {
                 val shot = pendingWindResults.lastOrNull { it.windEntityId == null && it.windThrownAtNanos != null }
                 if (shot != null) shot.windEntityId = windCharge.id
-                logDebug("wind_spawn sequence=${shot?.sequenceId} id=${windCharge.id} tick=${player.tickCount} pos=${vec(windCharge.position())} velocity=${vec(windCharge.deltaMovement)}")
+                logDebug(
+                    "wind_spawn sequence=${shot?.sequenceId} id=${windCharge.id} tick=${player.tickCount} pos=${
+                        vec(
+                            windCharge.position()
+                        )
+                    } velocity=${vec(windCharge.deltaMovement)}"
+                )
             }
 
             val shot = flight ?: return@safeEventHandler
@@ -150,7 +163,13 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
             shot.pearl = pearl
             shot.world.trackPearl(pearl)
             shot.lastSync = pearl.position()
-            logDebug("pearl_spawn sequence=${shot.sequenceId} id=${pearl.id} tick=${player.tickCount} pos=${vec(pearl.position())} velocity=${vec(pearl.deltaMovement)} ping=${ping()}")
+            logDebug(
+                "pearl_spawn sequence=${shot.sequenceId} id=${pearl.id} tick=${player.tickCount} pos=${vec(pearl.position())} velocity=${
+                    vec(
+                        pearl.deltaMovement
+                    )
+                } ping=${ping()}"
+            )
             // 出生速度已经包含继承位移和服务端散布，只替换轨迹，保留原始计时基准。
             shot.states = WindChargePearlPredictor.simulatePearl(
                 pearl.position(), pearl.deltaMovement, maxPredictTicks, shot.world
@@ -220,10 +239,22 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
         }.minByOrNull { it.third } ?: return
         val (shot, expected, error) = matches
         if (error <= 2.0) {
-            logDebug("wind_result sequence=${shot.sequenceId} outcome=teleport_near_predicted_hit expected=${vec(expected)} actual=${vec(actual)} error=$error elapsedMs=${(System.nanoTime() - (shot.windThrownAtNanos ?: System.nanoTime())) / 1_000_000}")
+            logDebug(
+                "wind_result sequence=${shot.sequenceId} outcome=teleport_near_predicted_hit expected=${
+                    vec(
+                        expected
+                    )
+                } actual=${vec(actual)} error=$error elapsedMs=${(System.nanoTime() - (shot.windThrownAtNanos ?: System.nanoTime())) / 1_000_000}"
+            )
             pendingWindResults.remove(shot)
         } else if (debug) {
-            logDebug("wind_result_check sequence=${shot.sequenceId} outcome=unmatched_server_correction expected=${vec(expected)} actual=${vec(actual)} error=$error")
+            logDebug(
+                "wind_result_check sequence=${shot.sequenceId} outcome=unmatched_server_correction expected=${
+                    vec(
+                        expected
+                    )
+                } actual=${vec(actual)} error=$error"
+            )
         }
     }
 
@@ -283,7 +314,22 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
             logDebug("sequence_rejected sequence=$sequenceId reason=no_initial_plan ping=${ping()} pos=${vec(player.position())} search=[$search]")
             return
         }
-        logDebug("sequence_start sequence=$sequenceId tick=${player.tickCount} ping=${ping()} tickMillis=${level.tickRateManager().millisecondsPerTick()} pos=${vec(player.position())} eye=${vec(launch.eye)} view=${view.yaw},${view.pitch} pearlVelocity=${vec(launch.velocity(view.yaw, view.pitch))} projectedMovement=${vec(launch.movement)} localVelocity=${vec(player.deltaMovement)} lastKnownMovement=${vec(movement.inherited)} launchInheritance=${vec(launch.inheritedVelocity)} ground=${player.onGround()} fallFlying=${player.isFallFlying} water=${player.isInWater} plan=$initialPlan search=[$search]")
+        logDebug(
+            "sequence_start sequence=$sequenceId tick=${player.tickCount} ping=${ping()} tickMillis=${
+                level.tickRateManager().millisecondsPerTick()
+            } pos=${vec(player.position())} eye=${vec(launch.eye)} view=${view.yaw},${view.pitch} pearlVelocity=${
+                vec(
+                    launch.velocity(
+                        view.yaw,
+                        view.pitch
+                    )
+                )
+            } projectedMovement=${vec(launch.movement)} localVelocity=${vec(player.deltaMovement)} lastKnownMovement=${
+                vec(
+                    movement.inherited
+                )
+            } launchInheritance=${vec(launch.inheritedVelocity)} ground=${player.onGround()} fallFlying=${player.isFallFlying} water=${player.isInWater} plan=$initialPlan search=[$search]"
+        )
         if (useItemFrom(pearl)) {
             flight = Flight(sequenceId, world, clock, player.tickCount, states, initialPlan)
             logDebug("pearl_use_sent sequence=$sequenceId tick=${player.tickCount} pos=${vec(player.position())} view=${view.yaw},${view.pitch}")
@@ -297,7 +343,17 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
         val age = shot.clock.age(player.tickCount - shot.startTick, elapsed, ping(), shot.pollSyncedTick())
         if (debug && player.tickCount != shot.lastDebugTick) {
             shot.lastDebugTick = player.tickCount
-            logDebug("tick sequence=${shot.sequenceId} tick=${player.tickCount} age=$age elapsedMs=${"%.1f".format(elapsed)} ping=${ping()} pos=${vec(player.position())} velocity=${vec(player.deltaMovement)} inherited=${vec(movement.inherited)} pearlKnown=${shot.pearl != null} synced=${vec(shot.lastSync)}")
+            logDebug(
+                "tick sequence=${shot.sequenceId} tick=${player.tickCount} age=$age elapsedMs=${
+                    "%.1f".format(
+                        elapsed
+                    )
+                } ping=${ping()} pos=${vec(player.position())} velocity=${vec(player.deltaMovement)} inherited=${
+                    vec(
+                        movement.inherited
+                    )
+                } pearlKnown=${shot.pearl != null} synced=${vec(shot.lastSync)}"
+            )
         }
         if (shot.pearl?.isAlive == false || age + 2 > minOf(maxPredictTicks, shot.states.lastIndex)) {
             flight = null
@@ -308,7 +364,8 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
         val launch = currentLaunch()
         val search = SearchDiagnostics()
         shot.forecastPlans.keys.removeIf { it < age }
-        val freshPlan = plan(shot.states, shot.world, launch, age, shot.pearl != null, shot.clock.expectedSpawnTick, search)
+        val freshPlan =
+            plan(shot.states, shot.world, launch, age, shot.pearl != null, shot.clock.expectedSpawnTick, search)
         if (freshPlan != null && freshPlan.throwDelay > age) {
             shot.forecastPlans[freshPlan.throwDelay] = freshPlan
         }
@@ -321,13 +378,26 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
                     shot.states, age, launch.eye, cachedVelocity, cachedPlan.interceptTick
                 )
                 if (cachedReach.reached) {
-                    logDebug("forecast_plan_reuse sequence=${shot.sequenceId} age=$age plan=$cachedPlan eye=${vec(launch.eye)} velocity=${vec(cachedVelocity)}")
+                    logDebug(
+                        "forecast_plan_reuse sequence=${shot.sequenceId} age=$age plan=$cachedPlan eye=${vec(launch.eye)} velocity=${
+                            vec(
+                                cachedVelocity
+                            )
+                        }"
+                    )
                     cachedPlan
                 } else {
-                    logDebug("forecast_plan_reject sequence=${shot.sequenceId} age=$age plan=$cachedPlan reason=${cachedReach.failure} tick=${cachedReach.tick} obstruction=${vec(cachedReach.obstruction)}")
+                    logDebug(
+                        "forecast_plan_reject sequence=${shot.sequenceId} age=$age plan=$cachedPlan reason=${cachedReach.failure} tick=${cachedReach.tick} obstruction=${
+                            vec(
+                                cachedReach.obstruction
+                            )
+                        }"
+                    )
                     null
                 }
             }
+
             else -> null
         }
         if (plan == null && freshPlan != null) {
@@ -338,7 +408,17 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
         if (plan == null) {
             shot.consecutiveNoPlanTicks++
             val pendingForecasts = shot.forecastPlans.keys.filter { it > age }.sorted()
-            logDebug("no_plan sequence=${shot.sequenceId} age=$age consecutive=${shot.consecutiveNoPlanTicks} forecastPending=$pendingForecasts eye=${vec(launch.eye)} projectedMovement=${vec(launch.movement)} localVelocity=${vec(player.deltaMovement)} lastKnownMovement=${vec(movement.inherited)} search=[$search]")
+            logDebug(
+                "no_plan sequence=${shot.sequenceId} age=$age consecutive=${shot.consecutiveNoPlanTicks} forecastPending=$pendingForecasts eye=${
+                    vec(
+                        launch.eye
+                    )
+                } projectedMovement=${vec(launch.movement)} localVelocity=${vec(player.deltaMovement)} lastKnownMovement=${
+                    vec(
+                        movement.inherited
+                    )
+                } search=[$search]"
+            )
             if (pendingForecasts.isEmpty() && shot.consecutiveNoPlanTicks >= MAX_CONSECUTIVE_NO_PLAN_TICKS) {
                 logDebug("sequence_abort sequence=${shot.sequenceId} reason=no_reachable_plan age=$age consecutive=${shot.consecutiveNoPlanTicks} pearlKnown=${shot.pearl != null}")
                 flight = null
@@ -360,10 +440,26 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
         val velocity = launch.velocity(aim.yaw, aim.pitch.coerceIn(-90f, 90f))
         val reach = shot.world.inspectReach(shot.states, age, launch.eye, velocity, plan.interceptTick)
         if (!reach.reached) {
-            logDebug("preflight_reject sequence=${shot.sequenceId} age=$age plan=$plan aim=${aim.yaw},${aim.pitch} velocity=${vec(velocity)} reason=${reach.failure} tick=${reach.tick} obstruction=${vec(reach.obstruction)}")
+            logDebug(
+                "preflight_reject sequence=${shot.sequenceId} age=$age plan=$plan aim=${aim.yaw},${aim.pitch} velocity=${
+                    vec(
+                        velocity
+                    )
+                } reason=${reach.failure} tick=${reach.tick} obstruction=${vec(reach.obstruction)}"
+            )
             return
         }
-        logDebug("wind_plan sequence=${shot.sequenceId} age=$age plan=$plan eye=${vec(launch.eye)} projectedMovement=${vec(launch.movement)} localVelocity=${vec(player.deltaMovement)} lastKnownMovement=${vec(movement.inherited)} launchInheritance=${vec(launch.inheritedVelocity)} aim=${aim.yaw},${aim.pitch} velocity=${vec(velocity)} ping=${ping()} search=[$search]")
+        logDebug(
+            "wind_plan sequence=${shot.sequenceId} age=$age plan=$plan eye=${vec(launch.eye)} projectedMovement=${
+                vec(
+                    launch.movement
+                )
+            } localVelocity=${vec(player.deltaMovement)} lastKnownMovement=${vec(movement.inherited)} launchInheritance=${
+                vec(
+                    launch.inheritedVelocity
+                )
+            } aim=${aim.yaw},${aim.pitch} velocity=${vec(velocity)} ping=${ping()} search=[$search]"
+        )
         if (useItemFrom(windCharge)) {
             shot.windPlan = plan
             shot.windThrownAtNanos = System.nanoTime()
@@ -408,14 +504,18 @@ object WindPearl : Module("Wind Pearl", Category.COMBAT) {
             }
             return projected[delay - age]
         }
+
         val playerVelocity = player.deltaMovement
         val moving = maxOf(now.movement.horizontalDistance(), playerVelocity.horizontalDistance()) > 0.02 ||
-            kotlin.math.abs(playerVelocity.y) > 0.02
+                kotlin.math.abs(playerVelocity.y) > 0.02
         return WindChargePearlPredictor.findBestPlan(
             states, maxOf(1, age), ::launchAt, collisionDistance.toDouble(), knownPearl, expectedSpawnTick, world,
             preflight = age == 0,
-            delayPenaltyPerTick = (maxOf(now.movement.horizontalDistance(), playerVelocity.horizontalDistance()) * 10.0 +
-                kotlin.math.abs(playerVelocity.y) * 5.0).coerceIn(0.0, 5.0),
+            delayPenaltyPerTick = (maxOf(
+                now.movement.horizontalDistance(),
+                playerVelocity.horizontalDistance()
+            ) * 10.0 +
+                    kotlin.math.abs(playerVelocity.y) * 5.0).coerceIn(0.0, 5.0),
             preferEarliestLaunch = moving,
             robustnessPenalty = 24.0,
             diagnostics = diagnostics,

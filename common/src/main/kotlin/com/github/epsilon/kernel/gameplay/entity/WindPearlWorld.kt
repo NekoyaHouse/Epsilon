@@ -53,13 +53,19 @@ internal class WindPearlWorld(private val level: Level, private val owner: Entit
             !level.chunkSource.hasChunk(SectionPos.posToSectionCoord(to.x), SectionPos.posToSectionCoord(to.z))
         ) return from
         val result = level.clipIncludingBorder(
-            ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.positionContext(from.y))
+            ClipContext(
+                from,
+                to,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,
+                CollisionContext.positionContext(from.y)
+            )
         )
         val block = result.location.takeUnless { result.type == HitResult.Type.MISS }
         val search = box(from, wind).expandTowards(to.subtract(from)).inflate(1.0)
         val entity = ProjectileUtil.getEntityHitResult(level, owner, from, block ?: to, search, {
             it !== trackedPearl && it.canBeHitByProjectile() && !owner.isPassengerOfSameVehicle(it) &&
-                (!wind || (!it.noPhysics && it !is AbstractWindCharge && !it.`is`(EntityTypes.END_CRYSTAL)))
+                    (!wind || (!it.noPhysics && it !is AbstractWindCharge && !it.`is`(EntityTypes.END_CRYSTAL)))
         }, WindChargePearlPredictor.margin(tick).toFloat())
         return entity?.location ?: block
     }

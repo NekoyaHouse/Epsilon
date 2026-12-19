@@ -26,6 +26,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket
 import net.minecraft.tags.ItemTags
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
@@ -88,7 +89,6 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
     private val smart by boolSetting("Smart", true)
     private val height by doubleSetting("Height", 15.0, 5.0..30.0, 0.5)
     private val angle by doubleSetting("Angle", 75.0, 45.0..90.0, 1.0)
-    private val autoBoost by boolSetting("Auto Boost", true)
     private val strictSwap by boolSetting("Strict Swap", false)
 
     private val attackGroup = settingGroup("Attack")
@@ -106,7 +106,6 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
 
     private val strikePlanner = AutoMaceStrikePlanner()
     private val boostTimer = TickTimer().apply { time = 0L }
-    private val strikeTimer = TickTimer().apply { time = 0L }
     private val recentFlightTimer = TickTimer().apply { time = 0L }
 
     private var verticalDisplacement = 0.0f
@@ -119,9 +118,10 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
     private var striking = false
     private var maceAvailable = false
     private var pendingJump = false
-    private var wantsStartGliding = false
     private var lastSentOnGround = true
     private var lastGlidePacketTick = -10
+    private var lastSentJump = false
+    private var wantGlide = false
     private var target: Entity? = null
 
     override fun getInfo(): String? {
@@ -138,14 +138,13 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
             runSafe {
                 selectTarget()
                 strikePlanner.reset()
-                strikeTimer.time = 0L
                 savedChestplateInvSlot = -1
                 pendingChestSwapMenuSlot = -1
                 externalSwapBack = ExternalSwapBack.None
                 internalAttacking = false
                 striking = false
-                pendingJump = false
-                wantsStartGliding = false
+                wantGlide = false
+                pendingJump = player.onGround()
             }
         }
 
@@ -171,7 +170,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
                 }
                 striking = false
                 pendingJump = false
-                wantsStartGliding = false
+                wantGlide = false
                 strikePlanner.reset()
             }
         }
@@ -181,6 +180,10 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
             when (val packet = event.packet) {
                 is ServerboundMovePlayerPacket -> {
                     lastSentOnGround = packet.isOnGround
+                }
+
+                is ServerboundPlayerInputPacket -> {
+                    lastSentJump = packet.input.jump
                 }
 
                 is ServerboundPlayerCommandPacket -> {
@@ -204,6 +207,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
                 }
             } else {
                 trackedFallDistance = 0.0
+                boostTimer.time = 0L // 落地清冷却，保证下次起飞必放第一发烟花
             }
 
             if (player.isFallFlying) {
@@ -211,9 +215,14 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
             }
         }
 
+        safeEventHandler<PlayerTickEvent.Post> {
+            if (player.isFallFlying && !striking && pendingChestSwapMenuSlot == -1) {
+                boostWithRocket()
+            }
+        }
+
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH) {
             flushExternalSwapBack()
-            wantsStartGliding = false
             refreshMaceAvailability()
             refreshTarget()
 
@@ -221,26 +230,19 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
             if (currentTarget != null && maceAvailable) {
                 if (!isWearingElytra(player) && !striking && pendingChestSwapMenuSlot == -1) {
                     equipElytra()
-                    if (canRequestGlide()) {
-                        wantsStartGliding = true
-                    }
+                    tryStartGliding()
                 } else {
-                    boostWithRocket()
                     val heightAboveTarget = player.y - currentTarget.boundingBox.maxY
                     if (!striking) {
                         restoreChestSwap()
+                        tryStartGliding()
 
-                        if (canRequestGlide()) {
-                            wantsStartGliding = true
-                        }
-
-                        if (!player.isFallFlying && player.onGround() && !strikeTimer.tick(500L)) {
+                        if (!player.isFallFlying && player.onGround()) {
                             pendingJump = true
                         }
                     } else {
                         if (player.onGround()) {
                             striking = false
-                            strikeTimer.reset()
                             return@safeEventHandler
                         }
 
@@ -283,6 +285,9 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
                 }
             } else {
                 restoreChestSwap()
+                striking = false
+                wantGlide = false
+                pendingJump = false
             }
         }
 
@@ -304,7 +309,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
                 strikePlanner.updateNormal(
                     target = currentTarget,
                     range = attackRange,
-                    rockets = autoBoost || hasAttachedFirework(player),
+                    rockets = true,
                     budget = Double.POSITIVE_INFINITY,
                     tickDisplacement = displacement,
                     trackedFallDistance = trackedFallDistance,
@@ -317,28 +322,39 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
 
             RotationManager.setRotations(getFlightRotation(), 360.0, RotationPriority.Highest)
 
-            if (autoBoost && pendingChestSwapMenuSlot == -1) {
+            if (pendingChestSwapMenuSlot == -1) {
                 boostWithRocket()
             }
         }
 
         safeEventHandler<KeyboardInputEvent>(EventPriority.LOW) { event ->
-            if (striking && pendingChestSwapMenuSlot != -1) {
-                event.sprint = false
-            }
-            if (wantsStartGliding) {
-                wantsStartGliding = false
-                if (canRequestGlide()) {
-                    val jumpHeld = player.input.keyPresses.jump() || player.lastSentInput.jump()
-                    if (jumpHeld) {
-                        event.jump = false
-                    } else if (!lastSentOnGround && player.tickCount - lastGlidePacketTick >= 2) {
-                        event.jump = true
-                    }
+            if (striking) {
+                event.jump = false
+                wantGlide = false
+                if (pendingChestSwapMenuSlot != -1) {
+                    event.sprint = false
                 }
-            } else if (pendingJump) {
+                return@safeEventHandler
+            }
+
+            if (pendingJump) {
                 event.jump = true
                 pendingJump = false
+                return@safeEventHandler
+            }
+
+            if (wantGlide) {
+                if (!canRequestGlide()) {
+                    wantGlide = false
+                    return@safeEventHandler
+                }
+
+                if (lastSentJump || lastSentOnGround || player.tickCount - lastGlidePacketTick < 2) {
+                    event.jump = false
+                } else {
+                    event.jump = true
+                    wantGlide = false
+                }
             }
         }
 
@@ -360,7 +376,6 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
                     }
                 }
                 striking = false
-                strikeTimer.reset()
             }
         }
 
@@ -384,7 +399,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
     fun isStrikingTarget(): Boolean = target != null && striking
 
     fun isFlightControlActive(): Boolean {
-        return target != null && maceAvailable && !recentFlightTimer.tick(100L)
+        return target != null && maceAvailable && (!recentFlightTimer.tick(100L) || wantGlide)
     }
 
     context(nn: NonNullContext)
@@ -411,7 +426,8 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         striking = false
         target = null
         pendingJump = false
-        wantsStartGliding = false
+        wantGlide = false
+        lastSentJump = false
         lastSentOnGround = true
         lastGlidePacketTick = -10
         savedChestplateInvSlot = -1
@@ -421,22 +437,20 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         trackedFallDistance = 0.0
         tickDisplacement = Vec3.ZERO
         verticalDisplacement = 0.0f
-        strikeTimer.time = 0L
         recentFlightTimer.time = 0L
         strikePlanner.reset()
     }
 
-    context(nn: NonNullContext)
-    private fun performMaceAttack(currentTarget: Entity) {
+    private fun NonNullContext.performMaceAttack(currentTarget: Entity) {
         val maceSlot = findMaceSlot(includeInventory = true)
         if (!maceSlot.isFound) return
-        if (!maceSlot.hotbar && nn.player.containerMenu !== nn.player.inventoryMenu) return
+        if (!maceSlot.hotbar && player.containerMenu !== player.inventoryMenu) return
 
-        val aimPoint = AutoMaceStrikePlanner.clampToBounds(nn.player.eyePosition, currentTarget.boundingBox)
+        val aimPoint = AutoMaceStrikePlanner.clampToBounds(player.eyePosition, currentTarget.boundingBox)
         RotationManager.updateSmoothed(false)
         RotationManager.setRotations(RotationUtils.calculate(aimPoint), 360.0, RotationPriority.Highest)
 
-        val swappedHotbar = maceSlot.hotbar && nn.player.inventory.selectedSlot != maceSlot.slot
+        val swappedHotbar = maceSlot.hotbar && player.inventory.selectedSlot != maceSlot.slot
         val swappedInventory = !maceSlot.hotbar
         if (swappedHotbar) {
             InvUtils.previousSlot = -1
@@ -447,11 +461,10 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
 
         internalAttacking = true
 
-        nn.gameMode.attack(nn.player, currentTarget)
+        gameMode.attack(player, currentTarget)
         swingMode.attackSwing(InteractionHand.MAIN_HAND)
 
         striking = false
-        strikeTimer.reset()
 
         internalAttacking = false
 
@@ -460,6 +473,10 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         } else if (swappedInventory) {
             InvUtils.invSwapBack()
         }
+
+        boostTimer.time = 0L
+        restoreChestSwap()
+        tryStartGliding()
     }
 
     context(nn: NonNullContext)
@@ -480,19 +497,18 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         externalSwapBack = ExternalSwapBack.None
     }
 
-    context(nn: NonNullContext)
-    private fun boostWithRocket() {
-        if (target == null || !nn.player.isFallFlying || nn.player.onGround()) return
-        if (hasAttachedFirework(nn.player)) return
+    private fun NonNullContext.boostWithRocket() {
+        if (target == null || !player.isFallFlying || player.onGround()) return
+        if (hasAttachedFirework(player)) return
         if (!boostTimer.tick(400L)) return
 
         val rocketSlot = findSwapSlot({ it.`is`(Items.FIREWORK_ROCKET) }, includeInventory = true)
         if (!rocketSlot.isFound) return
 
-        val previousSlot = nn.player.inventory.selectedSlot
+        val previousSlot = player.inventory.selectedSlot
         if (!swapTo(rocketSlot)) return
 
-        nn.gameMode.useItem(nn.player, rocketSlot.hand)
+        gameMode.useItem(player, rocketSlot.hand)
         swingMode.interactSwing(rocketSlot.hand)
 
         boostTimer.reset()
@@ -518,13 +534,20 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         }
     }
 
-    context(nn: NonNullContext)
-    private fun restoreChestSwap() {
+    private fun NonNullContext.restoreChestSwap() {
         if (pendingChestSwapMenuSlot == -1) return
-        if (nn.player.containerMenu !== nn.player.inventoryMenu) return
+        if (player.containerMenu !== player.inventoryMenu) return
 
         swapMenuSlots(pendingChestSwapMenuSlot, CHEST_MENU_SLOT)
         pendingChestSwapMenuSlot = -1
+    }
+
+    private fun NonNullContext.tryStartGliding() {
+        if (!canRequestGlide()) {
+            wantGlide = false
+            return
+        }
+        wantGlide = true
     }
 
     context(nn: NonNullContext)
@@ -601,10 +624,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
     context(nn: NonNullContext)
     private fun matchesTargetType(candidate: Entity): Boolean {
         if (candidate is Player && players) {
-            if ((!nakeds && !hasArmor(candidate)) || !candidate.isAlive || candidate.deathTime > 0) {
-                return false
-            }
-            return true
+            return (nakeds || hasArmor(candidate)) && candidate.deathTime <= 0
         }
         return (isPassive(candidate) && animals && candidate !is Villager) ||
                 (isHostile(candidate) && hostiles && (!isNeutral(candidate) || isLookingAtPlayer(candidate))) ||
@@ -763,8 +783,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
 
     private fun getDurabilityPercent(stack: ItemStack): Float {
         if (!stack.isDamageableItem) return 100.0f
-        val remaining = (stack.maxDamage - stack.damageValue).toFloat() / stack.maxDamage.toFloat()
-        return (100 - ((1.0f - remaining) * 100.0f).toInt()).toFloat()
+        return (stack.maxDamage - stack.damageValue) * 100.0f / stack.maxDamage
     }
 
     private fun hasArmor(player: Player): Boolean {
@@ -849,23 +868,16 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
     }
 
     context(nn: NonNullContext)
-    private fun findMaceSlot(includeInventory: Boolean): SwapSlot {
-        val hotbarSlot = findHotbarSlot(::isMace)
-        if (hotbarSlot != -1) {
-            return SwapSlot(hotbarSlot, hotbar = true, hand = InteractionHand.MAIN_HAND)
-        }
-        if (includeInventory) {
-            val invSlot = findInventorySlot(::isMace, excludeHotbar = true)
-            if (invSlot != -1) {
-                return SwapSlot(invSlot, hotbar = false, hand = InteractionHand.MAIN_HAND)
-            }
-        }
-        return SwapSlot(-1, hotbar = false, hand = InteractionHand.MAIN_HAND)
-    }
+    private fun findMaceSlot(includeInventory: Boolean): SwapSlot =
+        findSwapSlot(::isMace, includeInventory, checkOffhand = false)
 
     context(nn: NonNullContext)
-    private fun findSwapSlot(predicate: (ItemStack) -> Boolean, includeInventory: Boolean): SwapSlot {
-        if (predicate(nn.player.offhandItem)) {
+    private fun findSwapSlot(
+        predicate: (ItemStack) -> Boolean,
+        includeInventory: Boolean,
+        checkOffhand: Boolean = true,
+    ): SwapSlot {
+        if (checkOffhand && predicate(nn.player.offhandItem)) {
             return SwapSlot(-2, hotbar = false, hand = InteractionHand.OFF_HAND)
         }
         val hotbarSlot = findHotbarSlot(predicate)
