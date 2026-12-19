@@ -15,6 +15,7 @@ import com.github.epsilon.modules.impl.movement.MovementFix
 import com.github.epsilon.modules.impl.movement.MovementFix.fixMovement
 import com.github.epsilon.modules.impl.render.FreeCamera
 import net.minecraft.client.player.LocalPlayer
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket
 import net.minecraft.util.Mth
 import net.minecraft.world.phys.HitResult
 import java.util.function.Function
@@ -25,7 +26,11 @@ import kotlin.random.Random
 object RotationManager : AlwaysListening {
 
     private val offset = Rotation(0f, 0f)
+    private var useItemRotation: Rotation? = null
+
+    /** 使用物品后，移动、射线检测和动画在本次位置更新前共用同一组角度。 */
     var rotations = Rotation(0f, 0f)
+        get() = useItemRotation ?: field
     var lastRotations = Rotation(0f, 0f)
     var targetRotations: Rotation? = null
     var animationRotation: Rotation? = null
@@ -50,6 +55,7 @@ object RotationManager : AlwaysListening {
     init {
         handler<RespawnEvent>(alwaysListening = true) {
             rotationRequest = null
+            useItemRotation = null
             offset.set(0f, 0f)
             rotations = Rotation(0f, 0f)
             lastRotations = Rotation(0f, 0f)
@@ -63,6 +69,28 @@ object RotationManager : AlwaysListening {
             randomAngle = 0f
             rotationHitResult = null
             calculatingHitResult = false
+        }
+
+        handler<PacketEvent.Send>(EventPriority.LOWEST, alwaysListening = true) { event ->
+            val packet = event.packet as? ServerboundUseItemPacket ?: return@handler
+            val rotation = useItemRotation
+            if (rotation == null || !active) {
+                useItemRotation = Rotation(packet.yRot, packet.xRot)
+            } else if (packet.yRot != rotation.yaw || packet.xRot != rotation.pitch) {
+                event.packet = ServerboundUseItemPacket(packet.hand, packet.sequence, rotation.yaw, rotation.pitch)
+            }
+        }
+
+        handler<AfterSendPositionEvent>(EventPriority.HIGHEST, alwaysListening = true) {
+            useItemRotation = null
+        }
+
+        handler<ClientTickEvent.Post>(EventPriority.HIGHEST, alwaysListening = true) {
+            useItemRotation = null
+        }
+
+        handler<GameLeftEvent>(alwaysListening = true) {
+            useItemRotation = null
         }
 
         handler<RaytraceEvent>(alwaysListening = true) { event ->
@@ -230,7 +258,7 @@ object RotationManager : AlwaysListening {
 
     context(nn: NonNullContext)
     private fun smooth() {
-        if (!smoothed) {
+        if (!smoothed && useItemRotation == null) {
             var targetYaw = targetRotations!!.yaw
             var targetPitch = targetRotations!!.pitch
             val raytrace = this.raytrace

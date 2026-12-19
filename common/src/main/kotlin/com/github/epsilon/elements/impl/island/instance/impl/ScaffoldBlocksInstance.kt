@@ -7,10 +7,14 @@ import com.github.epsilon.graphics.renderers.TextRenderer
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.*
+import com.github.epsilon.kernel.MinecraftWrapper.mc
+import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.render.animation.Animation
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.modules.impl.ClientSetting
+import net.minecraft.client.renderer.texture.TextureAtlasSprite
+import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.ItemStack
 import java.awt.Color
 import java.util.function.Supplier
@@ -31,7 +35,8 @@ class ScaffoldBlocksInstance(
     private val countAnim = Animation(Easing.DECELERATE, 560)
 
     private val iconRefreshTimer = TickTimer()
-    private var iconStack: ItemStack = ItemStack.EMPTY
+    private var iconSprite: TextureAtlasSprite? = null
+    private var iconTint: Color = Color.WHITE
 
     private var lastUpdateNs: Long = System.nanoTime()
     private var spinAngleDeg: Float = 0f
@@ -67,13 +72,13 @@ class ScaffoldBlocksInstance(
         lastUpdateNs = nowNs
         spinAngleDeg = (spinAngleDeg + SPIN_DEGREES_PER_SECOND * deltaSeconds) % 360f
 
-        if (iconStack.isEmpty || iconRefreshTimer.tickAndReset(350L)) {
-            iconStack = iconSupplier.get().copy()
+        if (iconSprite == null || iconRefreshTimer.tickAndReset(350L)) {
+            updateIconTexture(iconSupplier.get())
         }
     }
 
     override fun draw(scope: UiScope, width: Float, height: Float) {
-        drawBlockIcon(scope, height)
+        drawBlockTexture(scope, height)
 
         val ringRadius = (RING_SIZE - RING_STROKE) * 0.5f
         val centerX = width - PADDING_Y - RING_SIZE * 0.5f
@@ -95,8 +100,31 @@ class ScaffoldBlocksInstance(
         drawRollingCount(scope, centerX, centerY)
     }
 
-    private fun drawBlockIcon(scope: UiScope, height: Float) {
-        scope.Item(iconStack, PADDING_LEFT, (height - ICON_SIZE) * 0.5f, ICON_SIZE, fade(Color.WHITE))
+    private fun updateIconTexture(stack: ItemStack) {
+        iconSprite = null
+        iconTint = Color.WHITE
+        if (stack.isEmpty) return
+        val blockItem = stack.item as? BlockItem ?: return
+
+        val state = blockItem.block.defaultBlockState()
+        iconSprite = mc.modelManager.blockStateModelSet.getParticleMaterial(state).sprite()
+
+        val tintSource = mc.blockColors.getTintSource(state, 0) ?: return
+        runSafe {
+            val tint = tintSource.colorAsTerrainParticle(state, level, player.blockPosition())
+            iconTint = Color(tint, true)
+        }
+    }
+
+    private fun drawBlockTexture(scope: UiScope, height: Float) {
+        val sprite = iconSprite ?: return
+        val iconY = (height - ICON_SIZE) * 0.5f
+        scope.RoundedTexture(
+            sprite.atlasLocation(),
+            PADDING_LEFT, iconY, ICON_SIZE, ICON_SIZE, ICON_RADIUS,
+            sprite.u0, sprite.v0, sprite.u1, sprite.v1,
+            fade(iconTint)
+        )
     }
 
     private fun drawRollingCount(scope: UiScope, centerX: Float, centerY: Float) {
@@ -254,6 +282,7 @@ class ScaffoldBlocksInstance(
         private const val PADDING_LEFT = 8f
         private const val PADDING_Y = 6f
         private const val ICON_SIZE = 22f
+        private const val ICON_RADIUS = ICON_SIZE * 0.4f
         private const val GAP = 7f
         private const val RING_SIZE = 26f
         private const val RING_STROKE = 2.4f
