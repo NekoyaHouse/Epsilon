@@ -54,7 +54,6 @@
     "MixinGuiRenderer",
     "MixinHud",
     "MixinHumanoidArmorLayer",
-    "MixinHumanoidMobRenderer",
     "MixinInventoryScreen",
     "MixinItem",
     "MixinItemEntityRenderer",
