@@ -1,5 +1,6 @@
 package com.github.epsilon.gui.screen.accounts
 
+import androidx.compose.runtime.*
 import com.github.epsilon.accounts.Account
 import com.github.epsilon.gui.screen.accounts.AccountLayout.Companion.VISIBLE_ROWS
 import com.github.epsilon.managers.TranslationManager
@@ -14,15 +15,17 @@ internal class AccountListState {
     }
 
     private var entries = emptyList<Entry>()
+    var contentRevision by mutableLongStateOf(0L)
+        private set
     private var query = ""
     private var revision = -1L
-    var sortMode = AccountSortMode.ADDED
+    var sortMode by mutableStateOf(AccountSortMode.ADDED)
         private set
-    var visible: List<Account<*>> = emptyList()
+    var visible by mutableStateOf<List<Account<*>>>(emptyList(), referentialEqualityPolicy())
         private set
-    var selected: Account<*>? = null
+    var selected by mutableStateOf<Account<*>?>(null, referentialEqualityPolicy())
         private set
-    var scroll = 0f
+    var scroll by mutableFloatStateOf(0f)
         private set
 
     val total get() = entries.size
@@ -38,6 +41,7 @@ internal class AccountListState {
         query = filter
         revision = language
         entries = accounts.map(::Entry)
+        contentRevision++
         rebuild()
     }
 

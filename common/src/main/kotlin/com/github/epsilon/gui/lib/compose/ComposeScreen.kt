@@ -16,6 +16,7 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
     private var scene: ComposeScene? = null
     private var renderer: Renderer2D? = null
     private var target: LuminRenderSystem.LuminRenderTarget? = null
+    private var overlayTarget: LuminRenderSystem.LuminRenderTarget? = null
     private var preedit: IMEPreeditOverlay? = null
 
     @Composable
@@ -25,6 +26,10 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
 
     /** Lumin 合成完成后、提交给游戏前处理界面纹理。 */
     internal open fun finishFrame(target: LuminRenderSystem.LuminRenderTarget) {}
+
+    /** The optional overlay is a direct child drawn above native Minecraft content. */
+    internal open fun overlay(root: Node): Node? = null
+    internal open fun drawNativeContent(graphics: GuiGraphicsExtractor) {}
 
     final override fun extractRenderState(graphics: GuiGraphicsExtractor) {
         beforeUi(graphics)
@@ -43,9 +48,22 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
         buffer.resize(window.width, window.height)
         buffer.clear()
         val backend = renderer ?: Renderer2D().also { renderer = it }
-        backend.render(buffer) { host.root.draw(this, area) }
+        val popup = overlay(host.root)
+        backend.render(buffer) {
+            for (child in host.root.children) if (child !== popup) child.draw(this, area)
+        }
         finishFrame(buffer)
         graphics.blit(buffer.getIdentifier(), 0, 0, window.guiScaledWidth, window.guiScaledHeight, 0f, 1f, 1f, 0f)
+        drawNativeContent(graphics)
+        if (popup != null) {
+            val layer = overlayTarget ?: LuminRenderSystem.LuminRenderTarget.create("compose-overlay", window.width, window.height)
+                .also { overlayTarget = it }
+            layer.resize(window.width, window.height)
+            layer.clear()
+            backend.render(layer) { popup.draw(this, area) }
+            graphics.nextStratum()
+            graphics.blit(layer.getIdentifier(), 0, 0, window.guiScaledWidth, window.guiScaledHeight, 0f, 1f, 1f, 0f)
+        }
         val focus = host.focused?.let { it.entrance.map(it.bounds) }
         if (focus != null) {
             val x = LuminRenderSystem.toMinecraftGuiX(focus.x.toDouble()).toInt()
@@ -95,6 +113,8 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
         renderer = null
         target?.close()
         target = null
+        overlayTarget?.close()
+        overlayTarget = null
         preedit = null
         IMEFocusHelper.forceDeactivate()
         super.removed()
