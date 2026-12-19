@@ -23,6 +23,9 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
 
     protected open fun beforeUi(graphics: GuiGraphicsExtractor) {}
 
+    /** Lumin 合成完成后、提交给游戏前处理界面纹理。 */
+    internal open fun finishFrame(target: LuminRenderSystem.LuminRenderTarget) {}
+
     final override fun extractRenderState(graphics: GuiGraphicsExtractor) {
         beforeUi(graphics)
         val window = minecraft.window
@@ -41,6 +44,7 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
         buffer.clear()
         val backend = renderer ?: Renderer2D().also { renderer = it }
         backend.render(buffer) { host.root.draw(this, area) }
+        finishFrame(buffer)
         graphics.blit(buffer.getIdentifier(), 0, 0, window.guiScaledWidth, window.guiScaledHeight, 0f, 1f, 1f, 0f)
         val focus = host.focused?.let { it.entrance.map(it.bounds) }
         if (focus != null) {

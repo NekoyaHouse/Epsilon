@@ -3,20 +3,47 @@ package com.github.epsilon.gui.panel
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
+import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.gui.dropdown.dropdownText
+import com.github.epsilon.gui.dropdown.padSides
 import com.github.epsilon.gui.lib.compose.*
-import com.github.epsilon.modules.Category
+import com.github.epsilon.gui.theme.MD3Theme as T
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
-import java.awt.Color
+import com.mojang.blaze3d.platform.InputConstants
+import com.github.epsilon.graphics.LuminRenderSystem
+import com.github.epsilon.graphics.shaders.BlurShader
+import com.github.epsilon.Constants
+import com.github.epsilon.managers.ModuleManager
+import com.github.epsilon.modules.Category
 
 object PanelScreen : ComposeScreen("PanelGui") {
-    private var tab by mutableIntStateOf(0)
-    fun openClientSettings() = apply { tab = Category.entries.size }
+    private var focusBounds: Bounds? = null
+    private var focusBlur = 0f
+
+    internal override fun finishFrame(target: LuminRenderSystem.LuminRenderTarget) {
+        val box = focusBounds ?: return
+        val previous = LuminRenderSystem.getActiveTarget()
+        try {
+            LuminRenderSystem.setActiveTarget(target)
+            BlurShader.render(target, box.x, box.y, box.width, box.height, 0f, focusBlur, preserveAlpha = true)
+        } finally {
+            LuminRenderSystem.setActiveTarget(previous)
+        }
+    }
+
+    private var category by mutableStateOf<Category?>(Category.COMBAT)
+    private var expanded by mutableStateOf(false)
+    private var selected by mutableStateOf<Module?>(null)
+    private var clientTab by mutableIntStateOf(0)
+
+    fun openClientSettings() = apply {
+        category = null
+        clientTab = 0
+    }
 
     @Composable
     internal override fun Content(bounds: Bounds) {
-        var query by remember { mutableStateOf("") }
-        var selected by remember { mutableStateOf<Module?>(null) }
         val area = panelBounds(bounds)
         val mode = remember { ClientSetting.panelEntranceAnimation }
         val progress = if (mode == ClientSetting.PanelEntranceAnimation.None) 1f else motion(1f, 360L)
@@ -27,51 +54,35 @@ object PanelScreen : ComposeScreen("PanelGui") {
             ClientSetting.PanelEntranceAnimation.Slide -> Entrance(y = remaining * 32f, alpha = progress)
             else -> Entrance(alpha = progress)
         }
-        val bg = Surface.current
-        Element(bounds, Events(press = { at, _ -> if (at !in entrance.map(area) && ClientSetting.closeOnOutside) onClose() }),
-            { fill(it, Color(0, 0, 0, (105 * progress).toInt()), 0f) })
+        SideEffect {
+            focusBounds = if (mode == ClientSetting.PanelEntranceAnimation.Focus && remaining > 0f)
+                entrance.map(area.inset(-T.PANEL_SHADOW_BLUR)) else null
+            focusBlur = remaining * 12f
+        }
+        Element(bounds, Events(press = { at, _ -> if (at !in entrance.map(area) && ClientSetting.closeOnOutside) onClose() }))
         CompositionLocalProvider(LocalEntrance provides entrance) {
             SettingPopupHost(bounds, area) {
-                PanelContent(area, bg, query, { query = it }, selected) { selected = it }
-            }
-        }
-    }
-
-    @Composable
-    private fun PanelContent(
-        area: Bounds, bg: Color, query: String, search: (String) -> Unit, selected: Module?, select: (Module?) -> Unit,
-    ) {
-        Element(area, paint = { fill(it, bg, 10f) }) {
-            val (rail, main) = area.inset(7f).divide(1f, 5f, gap = 6f)
-            val labels = Category.entries.map { it.getName() } + listOf(
-                Tr.Gui.CLIENT_SETTINGS.getTranslatedName(), Tr.Gui.TAB_FRIEND.getTranslatedName(), Tr.Gui.TAB_CONFIG.getTranslatedName()
-            )
-            Column(rail) {
-                labels.forEachIndexed { index, title ->
-                    item(index, 27f) { Button(it, title, index == tab) { tab = index; search(""); select(null) } }
+                val blur = T.PANEL_SHADOW_BLUR
+                Element(area.inset(-blur), paint = {
+                    addShadow(area.x, area.y, area.width, area.height, T.PANEL_RADIUS.toFloat(), blur,
+                        T.withAlpha(T.SHADOW, T.PANEL_SHADOW_ALPHA))
+                    fill(area, T.SURFACE, T.PANEL_RADIUS.toFloat())
+                })
+                val reveal = expansion(expanded, 240L)
+                val current = category
+                val columns = panelColumns(area, reveal, current == null)
+                columns.forEach { slot -> Element(slot, paint = { fill(it, T.SURFACE_DIM, T.SECTION_RADIUS.toFloat()) }) }
+                Rail(columns.first(), current, reveal, { expanded = !expanded }) {
+                    category = it
+                    selected = null
                 }
-            }
-            key(tab) {
-                when (tab - Category.entries.size) {
-                    0 -> Column(main) { moduleSettings(ClientSetting) }
-                    1 -> Column(main) { friends() }
-                    2 -> Column(main) { configs() }
-                    else -> {
-                        val (list, detail) = main.divide(2f, 3f, gap = 6f)
-                        val data = filtered(Category.entries[tab], query)
-                        val current = selected?.takeIf { it in data } ?: data.firstOrNull()
-                        Column(list) {
-                            item("search") { Field(it, query, Tr.Gui.SEARCH.getTranslatedName(), change = search) }
-                            item("sort") { Button(it, Tr.Gui.MODULES.getTranslatedName()) { ClientSetting.cycleModuleSort() } }
-                            modules(data, current) { select(it) }
-                        }
-                        if (current != null) key(current) {
-                            Column(detail) {
-                                item("title") { Button(it, current.translatedName, observe { current.isEnabled }) { current.toggle() } }
-                                moduleSettings(current)
-                            }
-                        }
-                    }
+                if (current == null) ClientTabs(columns[1], clientTab) { clientTab = it }
+                else key(current) {
+                    var query by remember { mutableStateOf("") }
+                    val data = filtered(current, query)
+                    val module = selected?.takeIf { it in data } ?: data.firstOrNull()
+                    ModuleList(columns[1], current.getName(), query, { query = it }, data, module) { selected = it }
+                    key(module) { ModuleDetail(columns[2], module) }
                 }
             }
         }
@@ -84,3 +95,57 @@ internal fun panelBounds(bounds: Bounds): Bounds = ComposeLayout.box(
     (bounds.height * 0.56f).coerceIn(300f, 324f),
     Alignment.Center,
 )
+
+internal fun panelColumns(area: Bounds, reveal: Float, client: Boolean): List<Bounds> {
+    val inner = area.inset(T.OUTER_PADDING)
+    val gap = T.SECTION_GAP
+    val rail = minOf(T.RAIL_COLLAPSED_WIDTH + (T.RAIL_EXPANDED_WIDTH - T.RAIL_COLLAPSED_WIDTH) * reveal, inner.width * 0.32f)
+    val list = minOf(164f, area.width * 0.292f)
+    val rest = inner.width - gap - rail
+    return ComposeLayout.row(inner, if (client) listOf(rail, rest) else listOf(rail, list, rest - gap - list), gap)
+}
+
+@Composable
+private fun Rail(area: Bounds, category: Category?, progress: Float, toggle: () -> Unit, choose: (Category?) -> Unit) {
+    val inner = area.inset(5f)
+    val entries = Category.entries + listOf(null)
+    val (header, body) = ComposeLayout.column(inner, listOf(35f, inner.height - 35f))
+    val gaps = 4f * (entries.size - 1)
+    val height = minOf(34f, ((body.height - gaps) / entries.size).coerceAtLeast(0f))
+    val buttons = ComposeLayout.column(body, List(entries.size - 1) { height }, 4f) +
+        ComposeLayout.box(body, body.width, height, Alignment.BottomStart)
+    val target = buttons[entries.indexOf(category)]
+    val y = motion(target.y - area.y, 200L, start = target.y - area.y)
+    Element(area) {
+        val (menu, brand) = ComposeLayout.row(header, listOf(32f, inner.width - 33f), 1f)
+        val hit = ComposeLayout.box(menu, 28f, 28f, Alignment.TopCenter)
+        PanelIcon(hit, IconChars.MENU, false, toggle)
+        if (progress > 0f) Element(brand, paint = {
+            val (title, version) = ComposeLayout.column(it, listOf(14f, 10f), 1f)
+            val alpha = (255 * progress).toInt()
+            dropdownText(title, Constants.NAME, 8.3f, T.withAlpha(T.TEXT_PRIMARY, alpha))
+            dropdownText(version, Constants.VERSION, 5.5f, T.withAlpha(T.TEXT_SECONDARY, alpha))
+        })
+        if (progress > 0f) Element(ComposeLayout.box(header, inner.width * progress, 1f, Alignment.BottomCenter),
+            paint = { fill(it, T.withAlpha(T.OUTLINE, (48 * progress).toInt())) })
+        Element(target.copy(y = area.y + y), paint = { fill(it, T.SECONDARY_CONTAINER, 17f) })
+        entries.forEachIndexed { i, item ->
+            val slot = buttons[i]
+            val hover = panelHover(slot)
+            val count = if (item != null && progress > 0f) observe { ModuleManager.getModules().count { it.category == item } } else 0
+            Element(slot, pickerClick { choose(item) }, {
+                val color = if (category == item) T.ON_SECONDARY_CONTAINER else T.TEXT_SECONDARY
+                fill(it, T.stateLayer(T.TEXT_PRIMARY, hover, 18), 17f)
+                val icon = ComposeLayout.box(it, 32f, it.height, Alignment.CenterStart)
+                caption(icon, item?.icon ?: IconChars.SETTINGS, 11.9f, color, icon = true)
+                if (progress > 0f) {
+                    val label = ComposeLayout.box(it, it.width - 33f, it.height, Alignment.CenterEnd)
+                    val text = T.withAlpha(color, (progress * 255).toInt())
+                    val (name, badge) = ComposeLayout.row(label, listOf(label.width - 22f, 22f), 0f)
+                    dropdownText(if (item == null) label else name, item?.getName() ?: Tr.Gui.CLIENT_SETTINGS.getTranslatedName(), 6.6f, text)
+                    if (item != null) caption(badge, count.toString(), 6.2f, text)
+                }
+            })
+        }
+    }
+}

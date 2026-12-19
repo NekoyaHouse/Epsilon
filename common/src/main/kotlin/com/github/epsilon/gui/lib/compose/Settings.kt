@@ -10,45 +10,12 @@ import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.gui.panel.PanelColorRow
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
-import com.github.epsilon.modules.Module
+import com.github.epsilon.gui.panel.PanelField
+import com.github.epsilon.gui.panel.PanelSwitch
 import com.github.epsilon.settings.Setting
-import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.impl.*
 import com.mojang.blaze3d.platform.InputConstants
 import kotlin.math.roundToInt
-
-@Composable
-@NonRestartableComposable
-internal fun Rows.moduleSettings(module: Module) {
-    item(module to "bind") { area ->
-        val (key, mode, hidden, starred) = area.divide(3f, 2f, 2f, 1f)
-        Binding(key, observe { module.keyBind }) { module.keyBind = it }
-        val hold = observe { module.bindMode == Module.BindMode.Hold }
-        Button(mode, (if (hold) Tr.Keybind.HOLD else Tr.Keybind.TOGGLE).getTranslatedName()) {
-            module.bindMode = if (hold) Module.BindMode.Toggle else Module.BindMode.Hold
-        }
-        val invisible = observe { module.isHidden }
-        Button(hidden, (if (invisible) Tr.Module.HIDDEN else Tr.Module.VISIBLE).getTranslatedName()) {
-            module.isHidden = !invisible
-        }
-        Button(starred, "★", observe { module.isFavorite }) { module.isFavorite = !module.isFavorite }
-    }
-    val visible = observe { module.settings.filter { it.isVisible } }
-    settings(visible, module.settingGroups, null)
-}
-
-@Composable
-@NonRestartableComposable
-private fun Rows.settings(values: List<Setting<*>>, groups: List<SettingGroup>, parent: SettingGroup?) {
-    for (setting in values.filter { it.groupRef === parent }) key(setting) { setting(setting) }
-    for (group in groups) key(group) {
-        if (values.any { generateSequence(it.groupRef) { g -> g.parent }.contains(group) }) {
-            val collapsed = observe { group.isCollapsed }
-            item(group) { Button(it, (if (collapsed) "▸ " else "▾ ") + group.getDisplayName()) { group.toggleCollapsed() } }
-            if (!collapsed) settings(values, group.children, group)
-        }
-    }
-}
 
 @Composable
 @NonRestartableComposable
@@ -56,42 +23,90 @@ internal fun Rows.setting(s: Setting<*>) {
     val name = observe { s.displayName }
     val value = observe { s.value }
     item(s) { area ->
+        val line = area.padSides(MD3Theme.ROW_CONTENT_INSET)
+        val hover = motion(if (pointerPosition() in area) 1f else 0f, 120L)
         if (!observe { s.isSupported() }) {
-            RestrictedSetting(area.padSides(MD3Theme.ROW_CONTENT_INSET), s, name, 7.2f, 1f)
+            RestrictedSetting(line, s, name, 7.2f, 1f)
         } else when (s) {
-            is BoolSetting -> Button(area, name, value == true) { s.value = !s.value }
-            is ButtonSetting -> Button(area, name) { s.value.run() }
-            is StringSetting -> {
-                val (label, field) = area.divide(2f, 3f)
-                Button(label, name) { if (it == InputConstants.MOUSE_BUTTON_RIGHT) s.reset() }
-                Field(field, value as String, name) { s.value = it }
-            }
-            is KeybindSetting -> {
-                val (label, field) = area.divide(1f, 1f)
-                Button(label, name) { if (it == InputConstants.MOUSE_BUTTON_RIGHT) s.reset() }
-                Binding(field, value as Int) { s.value = it }
-            }
-            is IntSetting -> {
-                val from = s.range.first
-                val span = (s.range.last - from).coerceAtLeast(1)
-                val step = s.step.coerceAtLeast(1)
-                Slider(area, "$name   $value", ((value as Int) - from).toFloat() / span, s.isApplyWhenRelease) {
-                    s.value = from + (it * span / step).roundToInt() * step
-                }
-            }
-            is DoubleSetting -> {
-                val from = s.range.start
-                val span = (s.range.endInclusive - from).coerceAtLeast(1e-8)
-                Slider(area, "$name   ${"%.3f".format(value)}", (((value as Double) - from) / span).toFloat(), s.isApplyWhenRelease) {
-                    val raw = it * span
-                    s.value = from + if (s.step > 0) (raw / s.step).roundToInt() * s.step else raw
-                }
-            }
-            is ColorSetting -> PanelColorRow(area, name, s)
             is EnumSetting<*> -> PickerRow(area, s, name, s.getTranslatedValueUnchecked(value as Enum<*>))
             is StringListSetting, is RegistryListSetting<*> -> PickerRow(area, s, name, (value as List<*>).size.toString())
+            is ColorSetting -> PanelColorRow(area, name, s)
+            else -> {
+                val width = when (s) {
+                    is BoolSetting -> MD3Theme.SWITCH_WIDTH
+                    is KeybindSetting -> 56f
+                    is IntSetting, is DoubleSetting -> 116f
+                    is StringSetting -> 120f
+                    else -> 0f
+                }.coerceAtMost(line.width * 0.66f)
+                val (title, trailing) = ComposeLayout.row(line, listOf(line.width - width - 4f, width), 4f)
+                val control = ComposeLayout.box(trailing, width, MD3Theme.CONTROL_HEIGHT, Alignment.Center)
+                val events = when (s) {
+                    is ButtonSetting -> pickerClick { s.value.run() }
+                    is BoolSetting -> pickerClick { s.value = !s.value }
+                    else -> Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) s.reset() })
+                }
+                Element(area, events, {
+                    fill(it, MD3Theme.rowSurface(hover), MD3Theme.CARD_RADIUS.toFloat())
+                    if (s is ButtonSetting) {
+                        fill(line, MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover), 8f)
+                        dropdownText(line, name, 7.2f, MD3Theme.ON_SECONDARY_CONTAINER, Alignment.Center)
+                    } else dropdownText(title, name, 7.2f, MD3Theme.TEXT_PRIMARY)
+                }) {
+                    when (s) {
+                        is BoolSetting -> PanelSwitch(trailing, value == true) { s.value = !s.value }
+                        is KeybindSetting -> Binding(control, value as Int, 6.4f) { s.value = it }
+                        is StringSetting -> PanelField(control, value as String, name) { s.value = it }
+                        is IntSetting -> {
+                            val start = s.range.first
+                            val span = (s.range.last - start).coerceAtLeast(1)
+                            val step = s.step.coerceAtLeast(1)
+                            PanelNumber(control, value.toString(), ((value as Int) - start).toFloat() / span,
+                                s.isApplyWhenRelease, { p -> (start + (p * span / step).roundToInt() * step).coerceIn(s.range).toString() }
+                            ) { it.toIntOrNull()?.let { n -> s.value = n.coerceIn(s.range) } }
+                        }
+                        is DoubleSetting -> {
+                            val start = s.range.start
+                            val span = (s.range.endInclusive - start).coerceAtLeast(1e-8)
+                            PanelNumber(control, "%.2f".format(java.util.Locale.ROOT, value), (((value as Double) - start) / span).toFloat(),
+                                s.isApplyWhenRelease, { p ->
+                                    val raw = p * span
+                                    (start + if (s.step > 0) (raw / s.step).roundToInt() * s.step else raw).coerceIn(s.range).toString()
+                                }
+                            ) { it.toDoubleOrNull()?.takeIf { n -> n.isFinite() }?.let { n -> s.value = n.coerceIn(s.range) } }
+                        }
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun PanelNumber(area: Bounds, value: String, fraction: Float, deferred: Boolean,
+                        format: (Float) -> String, update: (String) -> Unit) {
+    val fieldWidth = minOf(40f, area.width * 0.4f)
+    val (slider, field) = ComposeLayout.row(area, listOf(area.width - fieldWidth - 4f, fieldWidth), 4f)
+    val track = ComposeLayout.box(slider, slider.width - 6f, 6f, Alignment.Center)
+    var draft by remember(value) { mutableStateOf<String?>(null) }
+    val scene = LocalScene.current
+    val hover = motion(if (pointerPosition() in slider) 1f else 0f, 120L)
+    Slider(slider, value, fraction, deferred, track, paint = { _, amount ->
+        fill(track, MD3Theme.SURFACE_CONTAINER_HIGHEST, 3f)
+        val active = track.copy(width = track.width * amount)
+        if (active.width > 0f) fill(active, MD3Theme.PRIMARY, 3f)
+        val handle = ComposeLayout.box(slider, 4f + hover, 14f, Alignment.Center)
+        fill(handle.copy(x = active.right() - handle.width / 2), MD3Theme.PRIMARY, 2f)
+    }) { update(format(it)) }
+    Field(field, draft ?: value, value, submit = {
+        draft?.let(update)
+        draft = null
+        scene.focus(null)
+    }, dismiss = { draft = null; scene.focus(null) }, paint = { box, display, cursor ->
+        fill(box, MD3Theme.filledFieldSurface(cursor != null, 0f), MD3Theme.CONTROL_RADIUS)
+        dropdownText(box.padSides(2f), if (cursor == null) value else display, 6.4f,
+            MD3Theme.filledFieldContent(cursor != null), Alignment.Center)
+    }) { draft = it }
 }
 
 @Composable
