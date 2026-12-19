@@ -68,13 +68,10 @@ public class MixinGameRenderer {
             PlayerRenderState playerState,
             GpuTextureView depthTextureView,
             CallbackInfo ci,
-            @Local PoseStack poseStack
+            @Local(name = "poseStack") PoseStack poseStack
     ) {
         if (!HandOpacityShader.INSTANCE.consumeDeferredToVanillaHand()) return;
-        if (playerState.firstPersonHandsAndItems == null) return;
 
-        // Iris 的 MixinGameRenderer 已通过 @Redirect 跳过原版 submitHandsWithItems；
-        // 当 HandOpacityShader 将光影下的手部延后到此阶段时，在此补回提交以便对 mainRenderTarget 执行透明混合。
         HandOpacityShader.INSTANCE.beginFallbackHandSubmit();
         try {
             this.firstPersonHandsAndItemsRenderer.submitHandsWithItems(

@@ -1909,6 +1909,18 @@
         "max delay": "Max Delay",
         "swing hand": "Swing Hand"
       },
+      "absorption": {
+        "_value": "Absorption",
+        "color mode": {
+          "_value": "Color Mode",
+          "custom": "Custom",
+          "sync": "Theme Sync",
+          "rgb": "RGB",
+          "sky": "Sky",
+          "lightrgb": "Light RGB"
+        },
+        "color": "Color"
+      },
       "ac spoof": "AC Spoof",
       "kill effect": {
         "_value": "Kill Effect",
@@ -1985,6 +1997,15 @@
         "blur": "Blur",
         "blur strength": "Blur Strength"
       },
+      "break indicators": {
+        "_value": "Break Indicators",
+        "start side color": "Start Side Color",
+        "start line color": "Start Line Color",
+        "end side color": "End Side Color",
+        "end line color": "End Line Color",
+        "line width": ""
+      },
+      "buff effect": "Buff Effect",
       "camera clip": {
         "_value": "Camera Clip",
         "distance": "Distance",
@@ -2026,6 +2047,13 @@
         "speed": "Speed",
         "color": "Color",
         "background color (local)": "Background Color (Local)"
+      },
+      "damage particles": {
+        "_value": "Damage Particles",
+        "heal color": "Heal Color",
+        "damage color": "Damage Color",
+        "font size": "Font Size",
+        "ticks": "Ticks"
       },
       "esp 2d": {
         "_value": "ESP 2D",

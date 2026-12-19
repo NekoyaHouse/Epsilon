@@ -1909,6 +1909,18 @@
         "max delay": "最大延迟",
         "swing hand": "挥手"
       },
+      "absorption": {
+        "_value": "伤害吸收效果",
+        "color mode": {
+          "_value": "颜色模式",
+          "custom": "自定义",
+          "sync": "主题同步",
+          "rgb": "RGB",
+          "sky": "天空色",
+          "lightrgb": "浅色 RGB"
+        },
+        "color": "颜色"
+      },
       "ac spoof": "反作弊伪装",
       "kill effect": {
         "_value": "击杀特效",
@@ -1985,6 +1997,15 @@
         "blur": "模糊",
         "blur strength": "模糊强度"
       },
+      "break indicators": {
+        "_value": "破坏指示器",
+        "start side color": "起始填充颜色",
+        "start line color": "起始线条颜色",
+        "end side color": "结束填充颜色",
+        "end line color": "结束线条颜色",
+        "line width": ""
+      },
+      "buff effect": "增益特效",
       "camera clip": {
         "_value": "相机穿透",
         "distance": "距离",
@@ -2026,6 +2047,13 @@
         "speed": "速度",
         "color": "颜色",
         "background color (local)": "背景颜色（本地）"
+      },
+      "damage particles": {
+        "_value": "伤害粒子",
+        "heal color": "治疗颜色",
+        "damage color": "伤害颜色",
+        "font size": "字体大小",
+        "ticks": "持续时间（tick）"
       },
       "esp 2d": {
         "_value": "2D 透视",

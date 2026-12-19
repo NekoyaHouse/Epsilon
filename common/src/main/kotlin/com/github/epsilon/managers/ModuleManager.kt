@@ -126,6 +126,7 @@ object ModuleManager : AlwaysListening {
         addModule(Velocity)
 
         // Render
+        addModule(Absorption)
         addModule(ACSpoof)
         addModule(KillEffect)
         addModule(AntiAlias)
@@ -134,10 +135,13 @@ object ModuleManager : AlwaysListening {
         addModule(BetterScoreboard)
         addModule(BlockESP)
         addModule(BlockHighlight)
+        addModule(BreakIndicators)
+        addModule(BuffEffect)
         addModule(CameraClip)
         addModule(Chams)
         addModule(CrystalChams)
         addModule(CustomSky)
+        addModule(DamageParticles)
         addModule(DeltaForceMelee)
         addModule(ESP2D)
         addModule(Filter)

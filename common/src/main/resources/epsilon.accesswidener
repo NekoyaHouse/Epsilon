@@ -20,6 +20,7 @@ accessible field net/minecraft/client/ResourceLoadStateTracker reloadState Lnet/
 accessible field net/minecraft/client/ResourceLoadStateTracker$ReloadState finished Z
 accessible method net/minecraft/client/gui/screens/inventory/AbstractContainerScreen getHoveredSlot ()Lnet/minecraft/client/gui/components/inventory/SlotWidget;
 accessible method net/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen getHoveredSlot ()Lnet/minecraft/client/gui/components/inventory/SlotWidget;
+accessible field net/minecraft/client/multiplayer/MultiPlayerGameMode destroyBlockPos Lnet/minecraft/core/BlockPos;
 accessible field net/minecraft/client/multiplayer/MultiPlayerGameMode destroyProgress F
 accessible field net/minecraft/client/player/LocalPlayer lastSentInput Lnet/minecraft/world/entity/player/Input;
 accessible field net/minecraft/client/player/LocalPlayer positionReminder I
