@@ -26,6 +26,7 @@ object HudElementManager : AlwaysListening {
     }
 
     fun initElements() {
+        addElement(Armor)
         addElement(Hotkey)
         addElement(Inventory)
         addElement(Island)

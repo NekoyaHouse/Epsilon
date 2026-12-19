@@ -2688,6 +2688,15 @@
       }
     },
     "elements": {
+      "armor": {
+        "_value": "护甲显示",
+        "scale": "缩放",
+        "classic": "经典布局",
+        "armor count": "护甲数量",
+        "count elytras": "统计鞘翅",
+        "durability percentage": "耐久百分比",
+        "durability bar": "耐久条"
+      },
       "player info": {
         "_value": "玩家信息",
         "players": "玩家",
