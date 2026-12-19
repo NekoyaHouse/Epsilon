@@ -327,7 +327,12 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 return@safeEventHandler
             }
 
-            if ((pauseOnEat && PlayerUtils.isEating()) || NoSlowdown.isWorking() || PearlChaser.isPausingCombat()) {
+            if ((pauseOnEat && PlayerUtils.isEating()) ||
+                NoSlowdown.isWorking() ||
+                PearlChaser.isPausingCombat() ||
+                PearlCatching.isPausingCombat() ||
+                PearlInterceptor.isPausingCombat()
+            ) {
                 clearCombatState(releaseSilent = false)
                 return@safeEventHandler
             }
@@ -505,10 +510,11 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     private fun NonNullContext.updateRotations(currentTarget: Entity) {
         val speed = rotationSpeed.toDouble()
+        val traceRange = maxOf(searchRange, aimRange)
         val targetRotations = if (currentTarget is Projectile) {
             RotationUtils.calculate(currentTarget.boundingBox.center)
         } else {
-            RotationUtils.calculate(currentTarget, !throughWalls, aimRange)
+            RotationUtils.calculate(currentTarget, !throughWalls, traceRange)
         }
         when (rotationMode) {
             RotationMode.Normal -> {
@@ -516,7 +522,10 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                     RotationManager.setRotations(
                         targetRotations,
                         speed,
-                        { rot -> RaycastUtils.raycast(rot, searchRange) is EntityHitResult },
+                        { rot ->
+                            val hit = RaycastUtils.raycast(rot, traceRange) as? EntityHitResult
+                            hit != null && hit.entity === currentTarget
+                        },
                         rotationPriority,
                     )
                 } else {

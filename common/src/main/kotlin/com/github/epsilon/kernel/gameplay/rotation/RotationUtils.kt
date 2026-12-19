@@ -9,6 +9,7 @@ import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.VoxelShape
@@ -213,47 +214,39 @@ object RotationUtils {
     context(nn: NonNullContext)
     fun calculate(entity: Entity, adaptive: Boolean, range: Double): Rotation {
         val normalRotations = calculate(entity)
+        if (!adaptive) {
+            return normalRotations
+        }
 
-        val result = RaycastUtils.raycast(normalRotations, range, 0.0f)
-
-        if (!adaptive || (result != null && result.type == HitResult.Type.ENTITY)) {
+        val result = RaycastUtils.raycast(normalRotations, range, 0.0f) as? EntityHitResult
+        if (result != null && result.entity === entity) {
             return normalRotations
         }
 
         val bb = entity.boundingBox
         val minX = bb.minX
-        val maxX = bb.maxX
         val minY = bb.minY
-        val maxY = bb.maxY
         val minZ = bb.minZ
-        val maxZ = bb.maxZ
+        val width = bb.maxX - minX
+        val height = bb.maxY - minY
+        val depth = bb.maxZ - minZ
+        val horizontalPercents = doubleArrayOf(0.5, 0.15, 0.85)
 
-        val basePos = entity.position()
-
-        var yPercent = 1.0
-        while (yPercent >= 0) {
-            var xPercent = 1.0
-            while (xPercent >= -0.5) {
-                var zPercent = 1.0
-                while (zPercent >= -0.5) {
-
-                    val offsetX = (maxX - minX) * xPercent
-                    val offsetY = (maxY - minY) * yPercent
-                    val offsetZ = (maxZ - minZ) * zPercent
-
-                    val targetPoint = basePos.add(offsetX, offsetY, offsetZ)
-
+        var yPercent = 0.9
+        while (yPercent >= 0.05) {
+            for (xPercent in horizontalPercents) {
+                for (zPercent in horizontalPercents) {
+                    val targetPoint = Vec3(
+                        minX + width * xPercent,
+                        minY + height * yPercent,
+                        minZ + depth * zPercent,
+                    )
                     val adaptiveRotations = calculate(targetPoint)
-
-                    val rayCastResult = RaycastUtils.raycast(adaptiveRotations, range, 0.0f)
-
-                    if (rayCastResult != null && rayCastResult.type == HitResult.Type.ENTITY) {
+                    val rayCastResult = RaycastUtils.raycast(adaptiveRotations, range, 0.0f) as? EntityHitResult
+                    if (rayCastResult != null && rayCastResult.entity === entity) {
                         return adaptiveRotations
                     }
-
-                    zPercent -= 0.5
                 }
-                xPercent -= 0.5
             }
             yPercent -= 0.25 + Random.nextDouble() * 0.1
         }
