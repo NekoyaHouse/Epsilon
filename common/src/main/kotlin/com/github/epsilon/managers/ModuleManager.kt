@@ -15,7 +15,6 @@ import com.github.epsilon.modules.impl.combat.*
 import com.github.epsilon.modules.impl.combat.automace.AutoMace
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.*
-import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import com.github.epsilon.modules.impl.player.*
 import com.github.epsilon.modules.impl.render.*
 import com.github.epsilon.modules.impl.render.deltaforce.DeltaForceMelee
@@ -52,9 +51,9 @@ object ModuleManager : AlwaysListening {
         addModule(AimBot)
         addModule(AutoCrystal)
         addModule(AutoHitCrystal)
-        addModule(AutoLunge)
+        addModule(SpearLunge)
         addModule(AutoMace)
-        addModule(CrystalObiAssist)
+        addModule(CrystalMacro)
         addModule(CrystalOptimizer)
         addModule(SelfTrap)
         addModule(AutoMend)
@@ -66,8 +65,9 @@ object ModuleManager : AlwaysListening {
         addModule(FeetTrap)
         addModule(KillAura)
         addModule(KeyPearl)
-        addModule(WindPearl)
         addModule(LegitTotem)
+        addModule(PearlChaser)
+        addModule(PearlIntercept)
         addModule(SafeAnchor)
         addModule(SilentAim)
         addModule(SpeedMine)
@@ -92,7 +92,6 @@ object ModuleManager : AlwaysListening {
         addModule(JumpCooldown)
         addModule(KeyFriend)
         addModule(MultiTask)
-        addModule(NoFall)
         addModule(NoRotate)
         addModule(PacketEat)
         addModule(PlayerAlarms)
@@ -103,26 +102,23 @@ object ModuleManager : AlwaysListening {
         addModule(AutoQueue)
 
         // Movement
-        addModule(ElytraFly)
-        addModule(ElytraGrimAccelerate)
         addModule(Dolphin)
         addModule(AutoSprint)
         addModule(Blink)
         addModule(Eagle)
-        addModule(AutoMap)
         addModule(Flight)
         addModule(GUIMove)
         addModule(HoleSnap)
         addModule(JumpReset)
         addModule(KeepSprint)
         addModule(MovementFix)
+        addModule(NoFall)
         addModule(NoSlowdown)
         addModule(ReverseStep)
         addModule(SafeWalk)
         addModule(Scaffold)
         addModule(Speed)
         addModule(Step)
-        addModule(Strafe)
         addModule(Stuck)
         addModule(TargetStrafe)
         addModule(Velocity)
@@ -168,7 +164,6 @@ object ModuleManager : AlwaysListening {
         addModule(SneakTweak)
         addModule(TitleReplace)
         addModule(TotemAnimation)
-        addModule(Trajectories)
         addModule(WorldTweaks)
         addModule(Xray)
         addModule(Zoom)

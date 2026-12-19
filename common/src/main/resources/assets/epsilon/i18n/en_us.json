@@ -737,8 +737,8 @@
         "min crystal delay": "Min Crystal Delay",
         "max crystal delay": "Max Crystal Delay"
       },
-      "auto lunge": {
-        "_value": "Auto Lunge",
+      "spear lunge": {
+        "_value": "Spear Lunge",
         "mode": {
           "_value": "Mode",
           "legit": "Legit",
@@ -791,8 +791,8 @@
         "hostiles": "Hostiles",
         "neutrals": "Neutrals"
       },
-      "crystal obi assist": {
-        "_value": "Crystal Obi Assist",
+      "crystal macro": {
+        "_value": "Crystal Macro",
         "trigger key": "Trigger Key",
         "switchable items": "Switchable Items",
         "advanced": "Advanced",
@@ -1083,7 +1083,7 @@
           "fov": "FOV"
         },
         "search range": "Search Range",
-        "aim range": "Aim Range",
+        "attack range": "Attack Range",
         "fov": "FOV",
         "rotate": "Rotate",
         "rotation mode": {
@@ -1873,30 +1873,10 @@
       },
       "speed": {
         "_value": "Speed",
-        "mode": {
-          "_value": "Mode",
-          "strafe": "Strafe",
-          "strafestrict": "Strafe Strict",
-          "grim": "Grim"
-        },
-        "collide speed": "Collide Speed",
+        "damage boost": "Damage Boost",
         "strict": "Strict",
-        "boat longjump": "Boat Long Jump",
-        "boat expand": "Boat Expand",
-        "boat speed": "Boat Speed",
-        "boa tjump": "Boat Jump",
-        "in water": "In Water",
-        "in block": "In Block",
-        "air stop": "Air Stop",
-        "lag time": "Lag Time",
-        "jump": "Jump",
-        "speed": "Speed",
-        "explosions boost": "Explosion Boost",
-        "velocity boost": "Velocity Boost",
-        "h-factor": "Horizontal Factor",
-        "v-factor": "Vertical Factor",
-        "cooldown": "Cooldown",
-        "slowness": "Slowness"
+        "use timer": "Use Timer",
+        "burrow detect": "Burrow Detection"
       },
       "step": {
         "_value": "Step",
@@ -2747,6 +2727,78 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
+      },
+      "pearl chaser": {
+        "_value": "Pearl Chaser",
+        "general": "General",
+        "targeting": "Targeting",
+        "solver": "Solver",
+        "ignore friends": "Ignore Friends",
+        "silent swap": "Silent Swap",
+        "swap back delay": "Swap Back Delay",
+        "rotate delay ticks": "Rotate Delay Ticks",
+        "low health pause": "Low Health Pause",
+        "using item pause": "Using Item Pause",
+        "min follow distance": "Min Follow Distance",
+        "prefer last landing pearl": "Prefer Last Landing Pearl",
+        "last landing tick margin": "Last Landing Tick Margin",
+        "switch threshold": "Switch Threshold",
+        "retarget interval": "Retarget Interval",
+        "max pending ticks": "Max Pending Ticks",
+        "repredict threshold": "Repredict Threshold",
+        "simulation steps": "Simulation Steps",
+        "max error": "Max Error",
+        "time weight": "Time Weight",
+        "inherit motion": {
+          "_value": "Inherit Motion",
+          "none": "None",
+          "horizontal": "Horizontal",
+          "full": "Full"
+        },
+        "avoid early player collision": "Avoid Early Player Collision",
+        "early collision ticks": "Early Collision Ticks",
+        "latency compensation": "Latency Compensation",
+        "tps compensation": "TPS Compensation"
+      },
+      "pearl intercept": {
+        "_value": "Pearl Intercept",
+        "general": "General",
+        "fireball": "Fireball",
+        "solver": "Solver",
+        "render": "Render",
+        "weapon": {
+          "_value": "Weapon",
+          "auto": "Auto",
+          "windcharge": "Wind Charge",
+          "fireball": "Fireball"
+        },
+        "detect range": "Detect Range",
+        "max intercept range": "Max Intercept Range",
+        "ignore self": "Ignore Self",
+        "only incoming": "Only Incoming",
+        "cooldown ticks": "Cooldown Ticks",
+        "pre aim": {
+          "_value": "Pre Aim",
+          "auto": "Auto",
+          "always": "Always",
+          "off": "Off"
+        },
+        "swap back": "Swap Back",
+        "fireball physics": {
+          "_value": "Fireball Physics",
+          "constantspeed": "Constant Speed",
+          "vanillaaccelerating": "Vanilla Accelerating"
+        },
+        "fireball speed": "Fireball Speed",
+        "fireball spawn offset": "Fireball Spawn Offset",
+        "fireball inherit velocity": "Fireball Inherit Velocity",
+        "max wait ticks": "Max Wait Ticks",
+        "ping sync": "Ping Sync",
+        "ping offset ticks": "Ping Offset Ticks",
+        "render debug": "Render Debug",
+        "pearl color": "Pearl Color",
+        "intercept color": "Intercept Color",
+        "box color": "Box Color"
       }
     },
     "elements": {

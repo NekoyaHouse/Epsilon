@@ -15,6 +15,9 @@ import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.monster.Monster
 import net.minecraft.world.entity.npc.villager.Villager
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.level.ClipContext
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.phys.Vec3
 import java.util.*
 
 object TargetManager : AlwaysListening {
@@ -41,6 +44,7 @@ object TargetManager : AlwaysListening {
         water: Boolean = false,
         others: Boolean = false,
         invisible: Boolean = true,
+        throughWalls: Boolean = false,
         allowFriends: Boolean = false,
         extraFilter: (LivingEntity) -> Boolean = { true },
     ): LivingEntity? = acquireTargets(
@@ -54,6 +58,7 @@ object TargetManager : AlwaysListening {
         water = water,
         others = others,
         invisible = invisible,
+        throughWalls = throughWalls,
         allowFriends = allowFriends,
         maxTargets = 1,
         extraFilter = extraFilter,
@@ -226,7 +231,7 @@ object TargetManager : AlwaysListening {
 
         if (fov < 360.0f && !RotationUtils.isInFov(entity, fov)) return false
 
-        if (throughWalls && nn.player.hasLineOfSight(entity)) return false
+        if (!throughWalls && !canSeeEntity(entity)) return false
 
         if (entity is Player) {
             if (!allowFriends && FriendManager.isFriend(entity)) return false
@@ -256,6 +261,28 @@ object TargetManager : AlwaysListening {
         }
 
         return extraFilter(entity)
+    }
+
+    context(nn: NonNullContext)
+    private fun canSeeEntity(entity: LivingEntity): Boolean {
+        if (nn.player.hasLineOfSight(entity)) return true
+        val eye = nn.player.eyePosition
+        val box = entity.boundingBox
+        if (box.contains(eye)) return true
+        val closest = Vec3(
+            eye.x.coerceIn(box.minX, box.maxX),
+            eye.y.coerceIn(box.minY, box.maxY),
+            eye.z.coerceIn(box.minZ, box.maxZ),
+        )
+        return canSeePoint(eye, closest) || canSeePoint(eye, box.center)
+    }
+
+    context(nn: NonNullContext)
+    private fun canSeePoint(eye: Vec3, point: Vec3): Boolean {
+        if (eye.distanceToSqr(point) > 128.0 * 128.0) return false
+        return nn.level.clip(
+            ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, nn.player)
+        ).type == HitResult.Type.MISS
     }
 
     fun isSameTeam(entity: Entity): Boolean {
