@@ -1,7 +1,7 @@
 package com.github.epsilon.elements.impl
 
 import com.github.epsilon.elements.HudModule
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.lib.TextWithShadow
 import com.github.epsilon.gui.lib.Texture
@@ -44,8 +44,8 @@ object Health : HudModule("Health", 199.0f, 140.0f, 82.0f, 20.0f) {
     )
 
     private val decimalFormat = DecimalFormat("0.#", DecimalFormatSymbols(Locale.ENGLISH))
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> =
+        Suppliers.memoize { TextMetrics() }
 
     private var healthStateInitialized = false
     private var lastHealth = 0

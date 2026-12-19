@@ -5,8 +5,6 @@ import com.mojang.renderpearl.api.pipeline.UniformType
 
 object LuminBindGroupLayouts {
 
-    val FONT_BLUR: BindGroupLayout = uniform("FontBlurUniforms")
-
     val GLITCH_DATA: BindGroupLayout = uniform("GlitchData")
 
     val SEGMENTED_SHADOW: BindGroupLayout = uniform("SegmentedShadowUniforms")

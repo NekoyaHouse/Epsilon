@@ -302,7 +302,7 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
                 val point = points[i]
                 val prev = lastPoint
                 if (prev != null) {
-                    renderer.line(prev.x, prev.y, prev.z, point.x, point.y, point.z, lineColor)
+                    renderer.line(prev.x, prev.y, prev.z, point.x, point.y, point.z, lineColor, width)
                     if (renderPositionBox) {
                         renderer.box(
                             point.x - boxHalf,

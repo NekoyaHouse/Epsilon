@@ -2,7 +2,7 @@ package com.github.epsilon.elements.impl
 
 import com.github.epsilon.Constants
 import com.github.epsilon.elements.HudModule
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.TextGlitchEffect
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
@@ -93,8 +93,8 @@ object Watermark : HudModule("Watermark", 0f, 0f, 200f, 28f) {
         0.0..1.0,
         0.05, { mode == Mode.Glitch })
 
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> =
+        Suppliers.memoize { TextMetrics() }
 
     override fun measure(deltaTracker: DeltaTracker) {
         val textRenderer = textRendererSupplier.get()

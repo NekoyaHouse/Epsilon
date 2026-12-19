@@ -3,7 +3,7 @@ package com.github.epsilon.modules.impl.render
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.LayerQueue2D
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -26,7 +26,7 @@ object BetterScoreboard : Module("Better Scoreboard", Category.RENDER) {
 
     private var pendingBounds: ScoreboardBounds? = null
 
-    private val scheduler: Supplier<Render2DScheduler> = Suppliers.memoize { Render2DScheduler() }
+    private val scheduler: Supplier<LayerQueue2D> = Suppliers.memoize { LayerQueue2D() }
 
     init {
         setDefaultEnabled(true)

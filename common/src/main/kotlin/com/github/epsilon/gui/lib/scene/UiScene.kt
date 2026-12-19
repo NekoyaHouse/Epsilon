@@ -1,6 +1,6 @@
 package com.github.epsilon.gui.lib.scene
 
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.LayerQueue2D
 import com.github.epsilon.gui.lib.UiTheme
 import com.github.epsilon.gui.lib.UiTree
 import com.github.epsilon.gui.lib.render.UiRenderBatch
@@ -10,12 +10,12 @@ import java.util.*
 /**
  * 跨帧持有组合、局部绘制记录和 GPU 几何的 GUI 渲染场景。
  *
- * 一个 scene 拥有一个 [Render2DScheduler]。Panel、Dropdown、popup 只向 scene
+ * 一个 scene 拥有一个 [LayerQueue2D]。Panel、Dropdown、popup 只向 scene
  * 提交 UI 树，最后由 scene 统一 flush，从而减少 scheduler/buffer 的创建和帧内 draw 次数。
  */
 class UiScene(theme: UiTheme) : AutoCloseable {
 
-    private var scheduler = Render2DScheduler()
+    private var scheduler = LayerQueue2D()
     private var closed = false
     private val layers = UiLayerStack()
     private val theme: UiTheme = Objects.requireNonNull(theme, "theme")
@@ -27,7 +27,7 @@ class UiScene(theme: UiTheme) : AutoCloseable {
     fun beginFrame() {
         // Screen 返回同一个实例时重新建立 GPU 所有权，不能复用已销毁的 arena。
         if (closed) {
-            scheduler = Render2DScheduler(); closed = false
+            scheduler = LayerQueue2D(); closed = false
         }
         // 丢弃未提交的上一帧记录，保留仍活跃的持久几何。
         scheduler.clear()
@@ -88,7 +88,7 @@ class UiScene(theme: UiTheme) : AutoCloseable {
         lumin.close(); scheduler.resetCache()
     }
 
-    fun scheduler(): Render2DScheduler {
+    fun scheduler(): LayerQueue2D {
         return scheduler
     }
 

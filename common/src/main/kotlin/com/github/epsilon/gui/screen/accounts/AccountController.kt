@@ -1,5 +1,6 @@
 package com.github.epsilon.gui.screen.accounts
 
+import androidx.compose.runtime.*
 import com.github.epsilon.accounts.Account
 import com.github.epsilon.accounts.AccountType
 import com.github.epsilon.accounts.MicrosoftLogin
@@ -21,17 +22,35 @@ internal sealed interface AccountDialog {
     data object Failed : AccountDialog
 }
 
-internal class AccountController(private val clearPreedit: () -> Unit) {
+internal class AccountController {
     val list = AccountListState()
     val search = UiTextField(32)
     val field = UiTextField(512)
-    var dialog: AccountDialog? = null
+    var dialog by mutableStateOf<AccountDialog?>(null)
         private set
 
     private val authenticating = AtomicReference<Account<*>?>(null)
     val busyAccount get() = authenticating.get()
 
     fun refresh() = list.refresh(AccountManager.getAccounts(), search.getText())
+
+    var sortCursor by mutableStateOf<AccountSortMode?>(null)
+        private set
+
+    fun openSortMenu() {
+        sortCursor = list.sortMode
+    }
+
+    fun moveSortCursor(delta: Int) {
+        val cursor = sortCursor ?: return
+        val modes = AccountSortMode.entries
+        sortCursor = modes[(cursor.ordinal + delta).mod(modes.size)]
+    }
+
+    fun closeSortMenu(choice: AccountSortMode? = null) {
+        sortCursor = null
+        if (choice != null && choice != list.sortMode) list.sort(choice)
+    }
 
     fun chooseProvider() = show(AccountDialog.Choose)
 
@@ -46,11 +65,10 @@ internal class AccountController(private val clearPreedit: () -> Unit) {
         search.blur()
         field.blur()
         field.clear()
-        clearPreedit()
+        closeSortMenu()
         dialog = next
         if (next is AccountDialog.Form) {
             field.setMaxLength(if (next.type == AccountType.Cracked) 16 else 512)
-            field.focus()
         }
     }
 

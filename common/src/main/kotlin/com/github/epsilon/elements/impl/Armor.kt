@@ -5,7 +5,7 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.lib.Item
 import com.github.epsilon.gui.lib.Rect
@@ -33,8 +33,8 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
     private val durabilityPercentage by boolSetting("Durability Percentage", true)
     private val durabilityBar by boolSetting("Durability Bar", false)
 
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> =
+        Suppliers.memoize { TextMetrics() }
 
     private val armorCounts = IntArray(4)
     private var countsInitialized: Boolean = false
@@ -42,13 +42,25 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
     private var frameEntries: List<ArmorEntry> = emptyList()
     private var frameLayout: Layout? = null
 
-    private val previewStacks: Array<ItemStack> by lazy {
-        arrayOf(
-            createPreviewStack(Items.NETHERITE_HELMET, 0.92f),
-            createPreviewStack(Items.NETHERITE_CHESTPLATE, 0.68f),
-            createPreviewStack(Items.NETHERITE_LEGGINGS, 0.42f),
-            createPreviewStack(Items.NETHERITE_BOOTS, 0.18f),
+    private var cachedPreviewStacks: Array<ItemStack>? = null
+
+    private fun getPreviewStacksOrNull(): Array<ItemStack>? {
+        cachedPreviewStacks?.let { return it }
+        val items = arrayOf(
+            Items.NETHERITE_HELMET,
+            Items.NETHERITE_CHESTPLATE,
+            Items.NETHERITE_LEGGINGS,
+            Items.NETHERITE_BOOTS,
         )
+        if (!items.all { it.builtInRegistryHolder().areComponentsBound() }) {
+            return null
+        }
+        return arrayOf(
+            createPreviewStack(items[0], 0.92f),
+            createPreviewStack(items[1], 0.68f),
+            createPreviewStack(items[2], 0.42f),
+            createPreviewStack(items[3], 0.18f),
+        ).also { cachedPreviewStacks = it }
     }
 
     init {
@@ -148,7 +160,7 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
     }
 
     private fun UiScope.drawClassic(
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         layout: Layout,
         entries: List<ArmorEntry>,
     ) {
@@ -185,7 +197,7 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
     }
 
     private fun UiScope.drawModern(
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         layout: Layout,
         entries: List<ArmorEntry>,
     ) {
@@ -237,7 +249,7 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
     }
 
     private fun UiScope.drawArmorCount(
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         layout: Layout,
         entry: ArmorEntry,
         itemX: Float,
@@ -271,7 +283,8 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
         }
 
         if (inEditor) {
-            return List(4) { i -> buildEntry(i, previewStacks[i], PREVIEW_COUNTS[i]) }
+            val stacks = getPreviewStacksOrNull() ?: return emptyList()
+            return List(4) { i -> buildEntry(i, stacks[i], PREVIEW_COUNTS[i]) }
         }
 
         return emptyList()

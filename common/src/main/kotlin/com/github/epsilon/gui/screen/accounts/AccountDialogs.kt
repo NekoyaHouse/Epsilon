@@ -1,14 +1,16 @@
 package com.github.epsilon.gui.screen.accounts
 
+import androidx.compose.runtime.*
 import com.github.epsilon.accounts.AccountType
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.graphics.text.IconChars
-import com.github.epsilon.gui.lib.Interaction
 import com.github.epsilon.gui.lib.UiRect
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import java.awt.Color
 
-internal fun AccountView.drawDialog(dialog: AccountDialog, controller: AccountController) {
+@Composable
+internal fun AccountView.Dialog(dialog: AccountDialog, controller: AccountController) {
     val height = when (dialog) {
         AccountDialog.Choose -> 336
         is AccountDialog.Remove -> 312
@@ -16,16 +18,17 @@ internal fun AccountView.drawDialog(dialog: AccountDialog, controller: AccountCo
     }
     val card = layout.dialog(height)
     fun box(x: Int, y: Int, w: Int, h: Int) = UiRect(card.x + x * s, card.y + y * s, w * s, h * s)
-    tree.shadow(
-        card.x, card.y + 5 * s, card.width, card.height, 19 * s, MD3Theme.POPUP_SHADOW_BLUR,
-        MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.POPUP_SHADOW_ALPHA),
-    )
+    Element(host.viewport, paint = {
+        addShadow(
+            card.x, card.y + 5 * s, card.width, card.height, 19 * s, MD3Theme.POPUP_SHADOW_BLUR,
+            MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.POPUP_SHADOW_ALPHA),
+        )
+    })
     fill(card, MD3Theme.SURFACE_CONTAINER_HIGH, 19)
     outline(card, MD3Theme.OUTLINE_SOFT, 19)
     val back = dialog !is AccountDialog.Remove && dialog != AccountDialog.Choose
     if (back) {
         button(
-            "back",
             box(12, 17, 42, 42),
             AccountButton.ICON,
             glyph = IconChars.ARROW_BACK,
@@ -39,7 +42,7 @@ internal fun AccountView.drawDialog(dialog: AccountDialog, controller: AccountCo
         is AccountDialog.Waiting, AccountDialog.Failed -> AccountType.Microsoft.label()
     }
     label(title, box(if (back) 58 else 26, 15, 282, 46), 21)
-    button("dismiss", box(358, 17, 42, 42), AccountButton.ICON, glyph = IconChars.CLOSE, action = controller::dismiss)
+    button(box(358, 17, 42, 42), AccountButton.ICON, glyph = IconChars.CLOSE, action = controller::dismiss)
 
     if (dialog == AccountDialog.Choose) {
         provider(controller, AccountType.Microsoft, box(24, 75, 368, 56), IconChars.MICROSOFT, MD3Theme.PRIMARY)
@@ -51,7 +54,7 @@ internal fun AccountView.drawDialog(dialog: AccountDialog, controller: AccountCo
 
     val y = height - 72
     button(
-        "cancel", box(24, y, if (dialog is AccountDialog.Waiting) 368 else 156, 48),
+        box(24, y, if (dialog is AccountDialog.Waiting) 368 else 156, 48),
         AccountButton.NEUTRAL, Gui.ACCOUNTS_CANCEL.getTranslatedName(), action = controller::dismiss,
     )
     val confirm = box(192, y, 200, 48)
@@ -62,7 +65,7 @@ internal fun AccountView.drawDialog(dialog: AccountDialog, controller: AccountCo
             identity(dialog.account, row, 16)
             label(Gui.ACCOUNTS_DELETE_HINT.getTranslatedName(), box(25, 160, 366, 42), 15, MD3Theme.TEXT_SECONDARY)
             button(
-                "confirm", confirm, AccountButton.DESTRUCTIVE, Gui.ACCOUNTS_DELETE_CONFIRM.getTranslatedName(),
+                confirm, AccountButton.DESTRUCTIVE, Gui.ACCOUNTS_DELETE_CONFIRM.getTranslatedName(),
                 action = controller::confirm,
             )
         }
@@ -77,7 +80,7 @@ internal fun AccountView.drawDialog(dialog: AccountDialog, controller: AccountCo
 
         AccountDialog.Failed -> {
             label(Gui.ACCOUNTS_MICROSOFT_ERROR.getTranslatedName(), box(24, 85, 368, 100), 16, MD3Theme.ERROR, true)
-            button("retry", confirm, AccountButton.PRIMARY, AccountType.Microsoft.label()) {
+            button(confirm, AccountButton.PRIMARY, AccountType.Microsoft.label()) {
                 controller.choose(AccountType.Microsoft)
             }
         }
@@ -88,8 +91,8 @@ internal fun AccountView.drawDialog(dialog: AccountDialog, controller: AccountCo
             label(hint.getTranslatedName(), box(26, 84, 364, 34), 14, MD3Theme.TEXT_SECONDARY)
             input(controller.field, box(24, 123, 368, 54), hint.getTranslatedName(), false)
             button(
-                "submit", confirm, AccountButton.PRIMARY, Gui.ACCOUNTS_ADD.getTranslatedName(),
-                enabled = controller.field.getText().isNotBlank(), action = controller::confirm,
+                confirm, AccountButton.PRIMARY, Gui.ACCOUNTS_ADD.getTranslatedName(),
+                enabled = observe { controller.field.getText().isNotBlank() }, action = controller::confirm,
             )
         }
 
@@ -97,6 +100,7 @@ internal fun AccountView.drawDialog(dialog: AccountDialog, controller: AccountCo
     }
 }
 
+@Composable
 private fun AccountView.provider(
     controller: AccountController,
     type: AccountType,
@@ -108,10 +112,5 @@ private fun AccountView.provider(
     icon(glyph, r.x + 28 * s, r.centerY(), 22, color)
     label(type.label(), r.inset(58 * s, 0f), 16)
     icon(IconChars.CHEVRON_RIGHT, r.right() - 26 * s, r.centerY(), 18, MD3Theme.TEXT_SECONDARY)
-    ui.Interaction(type, r, interactive) {
-        onClick {
-            controller.choose(type)
-            true
-        }
-    }
+    Element(r.bounds(), click { controller.choose(type) })
 }

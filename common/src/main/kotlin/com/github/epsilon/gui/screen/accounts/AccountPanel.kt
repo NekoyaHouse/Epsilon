@@ -1,15 +1,20 @@
 package com.github.epsilon.gui.screen.accounts
 
+import androidx.compose.runtime.*
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
+import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.IconChars
-import com.github.epsilon.gui.lib.Interaction
 import com.github.epsilon.gui.lib.UiRect
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import java.awt.Color
 
-internal fun AccountView.drawPanel(controller: AccountController, close: () -> Unit) {
+@Composable
+internal fun AccountView.Panel(bounds: Bounds, controller: AccountController, close: () -> Unit) {
     val p = layout.panel
-    tree.shadow(p.x, p.y + 6 * s, p.width, p.height, 24 * s, MD3Theme.PANEL_SHADOW_BLUR, MD3Theme.SHADOW)
+    Element(bounds, paint = {
+        addShadow(p.x, p.y + 6 * s, p.width, p.height, 24 * s, MD3Theme.PANEL_SHADOW_BLUR, MD3Theme.SHADOW)
+    })
     fill(p, MD3Theme.SURFACE, 24)
     outline(p, MD3Theme.OUTLINE_SOFT, 24)
     drawHeader(controller, close)
@@ -17,31 +22,36 @@ internal fun AccountView.drawPanel(controller: AccountController, close: () -> U
     drawPreview(controller)
 }
 
+@Composable
 private fun AccountView.drawHeader(controller: AccountController, close: () -> Unit) {
     val logo = layout.rect(30, 33, 50, 26)
-    tree.texture(AccountView.LOGO, logo.x, logo.y, logo.width, logo.height, 0f, 0f, 1f, 1f, Color.WHITE, true)
+    Element(logo.bounds(), paint = {
+        addTexture(Render2DTexture.IdentifierRef(AccountView.LOGO, true), logo.x, logo.y, logo.width, logo.height,
+            0f, 0f, 1f, 1f, Color.WHITE)
+    })
     label(Gui.ACCOUNTS_TITLE.getTranslatedName(), layout.rect(96, 20, 114, 52), 26)
     val count = layout.rect(216, 34, 36, 24)
     fill(count, MD3Theme.SURFACE_CONTAINER_HIGH, 8)
     label(controller.list.total.toString(), count, 14, MD3Theme.TEXT_SECONDARY, true)
     button(
-        "add", layout.rect(718, 25, 130, 42), AccountButton.TONAL,
+        layout.rect(718, 25, 130, 42), AccountButton.TONAL,
         Gui.ACCOUNTS_ADD_TITLE.getTranslatedName(), IconChars.ADD,
         enabled = controller.busyAccount == null, action = controller::chooseProvider,
     )
     fill(layout.rect(868, 35, 1, 22), MD3Theme.OUTLINE_SOFT, 0)
-    button("close", layout.rect(880, 25, 42, 42), AccountButton.ICON, glyph = IconChars.CLOSE, action = close)
+    button(layout.rect(880, 25, 42, 42), AccountButton.ICON, glyph = IconChars.CLOSE, action = close)
     fill(layout.rect(0, 91, 936, 1), MD3Theme.OUTLINE_SOFT, 0)
 }
 
+@Composable
 private fun AccountView.drawList(controller: AccountController) {
     val list = controller.list
     input(controller.search, layout.rect(32, 118, 360, 46), Gui.ACCOUNTS_SEARCH_PLACEHOLDER.getTranslatedName(), true)
-    drawSortButton(list.sortMode, list::sort)
+    drawSortButton(list.sortMode, controller.sortCursor != null, controller::openSortMenu)
     val area = layout.list
     val rows = list.visible
     if (rows.isEmpty()) {
-        val empty = controller.search.isEmpty()
+        val empty = observe { controller.search.isEmpty() }
         val message = if (empty) Gui.ACCOUNTS_EMPTY else Gui.ACCOUNTS_SEARCH_EMPTY
         label(message.getTranslatedName(), area.translate(0f, -16 * s), 20, centered = true)
         if (empty) label(
@@ -53,25 +63,16 @@ private fun AccountView.drawList(controller: AccountController) {
         )
         return
     }
-    ui.Interaction("scroll", area, interactive) {
-        onScroll { _, _, _, amount ->
-            list.scrollBy(-amount.toFloat())
-            true
-        }
-    }
     val start = list.scroll.toInt()
     val end = minOf(start + AccountLayout.VISIBLE_ROWS + 1, rows.size)
-    tree.scissor(area) {
+    Element(area.bounds(), Events(scroll = { list.scrollBy(-it) })) {
         for (i in start until end) {
             val account = rows[i]
             val bounds = layout.row(i, list.scroll)
-            val hit = bounds.intersect(area) ?: continue
             val selected = list.selected === account
-            drawAccountRow(account, bounds, controller.isCurrent(account), selected, controller.busyAccount === account)
-            ui.Interaction(account, hit, interactive) {
-                onClick {
-                    list.select(account)
-                    true
+            key(account) {
+                Element(bounds.bounds(), click { list.select(account) }) {
+                    drawAccountRow(account, bounds, controller.isCurrent(account), selected, controller.busyAccount === account)
                 }
             }
             if (i < rows.lastIndex && !selected && rows[i + 1] !== list.selected) {
@@ -90,6 +91,7 @@ private fun AccountView.drawList(controller: AccountController) {
     }
 }
 
+@Composable
 private fun AccountView.drawPreview(controller: AccountController) {
     val account = controller.list.selected
     drawPreviewBackdrop()
@@ -104,15 +106,16 @@ private fun AccountView.drawPreview(controller: AccountController) {
         else -> Gui.ACCOUNTS_LOGIN
     }
     button(
-        "login", layout.rect(580, 548, 260, 62), AccountButton.PRIMARY, caption.getTranslatedName(),
+        layout.rect(580, 548, 260, 62), AccountButton.PRIMARY, caption.getTranslatedName(),
         IconChars.LOGIN, size = 18, enabled = !busy && !current,
     ) { controller.login(account) }
     button(
-        "remove", layout.rect(852, 548, 52, 62), AccountButton.NEUTRAL,
+        layout.rect(852, 548, 52, 62), AccountButton.NEUTRAL,
         glyph = IconChars.DELETE, enabled = !busy,
     ) { controller.requestRemoval(account) }
 }
 
+@Composable
 private fun AccountView.drawPreviewBackdrop() {
     val r = layout.preview
     fill(r, MD3Theme.SURFACE_CONTAINER_LOW, 16)

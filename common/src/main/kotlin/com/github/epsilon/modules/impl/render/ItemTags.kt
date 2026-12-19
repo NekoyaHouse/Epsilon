@@ -4,8 +4,8 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.renderers.TextRenderer
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.TextMetrics
+import com.github.epsilon.graphics.render2d.LayerQueue2D
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.WorldToScreen
@@ -207,7 +207,7 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
 
     private fun buildTagLayouts(
         clusters: List<ItemCluster>,
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         screenWidth: Float,
         screenHeight: Float,
         partialTick: Float,
@@ -359,7 +359,7 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
         }
     }
 
-    private fun renderTagLayout(canvas: Render2DScheduler.Canvas, layout: TagLayout) {
+    private fun renderTagLayout(canvas: LayerQueue2D.Canvas, layout: TagLayout) {
         val plateFill = applyAlpha(fillColor, layout.alpha)
         val plateOutline = applyAlpha(outlineColor, layout.alpha)
         val textColor = applyAlpha(Color.WHITE, layout.alpha)
@@ -409,7 +409,7 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
     }
 
     private fun render2DFrames(
-        canvas: Render2DScheduler.Canvas,
+        canvas: LayerQueue2D.Canvas,
         items: List<ItemEntity>,
         partialTick: Float,
         screenWidth: Float,

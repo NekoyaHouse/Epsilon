@@ -12,6 +12,10 @@ neoforged-moddev = "2.0.150"
 buildconfig = "6.1.2"
 foojay-resolver-convention = "1.0.0"
 kotlin = "2.5.0"
+compose-runtime = "1.10.6"
+compose-ui = "1.10.3"
+androidx-collection = "1.5.0"
+androidx-annotation = "1.9.1"
 kotlinx-coroutines = "1.11.0"
 msdfgen = "0.1.1"
 mixin = "0.8.7"
@@ -23,6 +27,17 @@ iris-fabric = "1.12.5+26.4.1-fabric"
 iris-neoforge = "1.12.5+26.4.1-neoforge"
 
 [libraries]
+layout-foundation-layout = { module = "org.jetbrains.compose.foundation:foundation-layout-desktop", version.ref = "compose-ui" }
+layout-ui = { module = "org.jetbrains.compose.ui:ui-desktop", version.ref = "compose-ui" }
+layout-ui-util = { module = "org.jetbrains.compose.ui:ui-util-desktop", version.ref = "compose-ui" }
+layout-ui-unit = { module = "org.jetbrains.compose.ui:ui-unit-desktop", version.ref = "compose-ui" }
+layout-ui-geometry = { module = "org.jetbrains.compose.ui:ui-geometry-desktop", version.ref = "compose-ui" }
+layout-ui-graphics = { module = "org.jetbrains.compose.ui:ui-graphics-desktop", version.ref = "compose-ui" }
+compose-compiler-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+compose-runtime = { module = "androidx.compose.runtime:runtime-desktop", version.ref = "compose-runtime" }
+compose-annotations = { module = "androidx.compose.runtime:runtime-annotation-jvm", version.ref = "compose-runtime" }
+androidx-collection = { module = "androidx.collection:collection-jvm", version.ref = "androidx-collection" }
+androidx-annotation = { module = "androidx.annotation:annotation-jvm", version.ref = "androidx-annotation" }
 minecraft = { module = "com.mojang:minecraft", version.ref = "project-minecraft" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
@@ -38,6 +53,12 @@ sodium-fabric = { module = "maven.modrinth:sodium", version.ref = "sodium-fabric
 sodium-neoforge = { module = "maven.modrinth:sodium", version.ref = "sodium-neoforge" }
 iris-fabric = { module = "maven.modrinth:iris", version.ref = "iris-fabric" }
 iris-neoforge = { module = "maven.modrinth:iris", version.ref = "iris-neoforge" }
+
+[bundles]
+# 只使用测量和排列，渲染由 Lumin 提供，不依赖桌面窗口和 Skia 原生库。
+layout = ["layout-foundation-layout", "layout-ui", "layout-ui-util", "layout-ui-unit", "layout-ui-geometry", "layout-ui-graphics"]
+# 两个加载器只打包直接声明的库，Kotlin 和协程已由各平台单独提供。
+compose = ["compose-runtime", "compose-annotations", "androidx-collection", "androidx-annotation"]
 
 [plugins]
 fabric-loom = { id = "net.fabricmc.fabric-loom", version.ref = "fabric-loom" }

@@ -1,13 +1,16 @@
 package com.github.epsilon.gui.screen.accounts
 
+import androidx.compose.runtime.Composable
 import com.github.epsilon.accounts.Account
 import com.github.epsilon.accounts.AccountType
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.assets.resources.ResourceLocationUtils
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.Render2DTexture
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
-import com.github.epsilon.gui.lib.*
+import com.github.epsilon.gui.lib.UiRect
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.control.UiTextField
 import com.github.epsilon.gui.theme.MD3Theme
 import java.awt.Color
@@ -41,31 +44,42 @@ internal enum class AccountButton {
         }
 }
 
-internal class AccountView(
-    val tree: UiTree.Scope, val layout: AccountLayout, val text: TextRenderer,
-    val mouseX: Double, val mouseY: Double, val interactive: Boolean,
-) {
+internal fun UiRect.bounds() = Bounds(x, y, width, height)
+
+internal class AccountView(val layout: AccountLayout, val host: ComposeScene, val interactive: Boolean) {
     val s = layout.scale
-    val ui = tree.asUiScope(text)
+    private val text = TextMetrics()
 
-    fun hovered(r: UiRect) = interactive && r.contains(mouseX, mouseY)
+    fun hovered(r: UiRect) = interactive && host.pointer in r.bounds()
 
+    fun click(action: () -> Unit) = if (interactive) Events(press = { _, _ -> action() }) else null
+
+    @Composable
     fun fill(r: UiRect, color: Color, radius: Int = 10) {
-        tree.roundRect(r.x, r.y, r.width, r.height, radius * s, color)
+        Element(r.bounds(), paint = { fill(it, color, radius * s) })
     }
 
+    @Composable
     fun outline(r: UiRect, color: Color, radius: Int = 10) {
-        tree.outline(r.x, r.y, r.width, r.height, radius * s, 1.3f * s, color)
+        val stroke = 1.3f * s
+        // Canvas2D centers the stroke on the edge. Keep its outer half inside the node clip.
+        Element(r.bounds().inset(-stroke / 2), paint = {
+            addOutline(r.x, r.y, r.width, r.height, radius * s, stroke, color)
+        })
     }
 
+    @Composable
     fun label(value: String, r: UiRect, size: Int, color: Color = MD3Theme.TEXT_PRIMARY, centered: Boolean = false) {
         val font = size * s
         val width = text.getWidth(value, font)
         val actual = if (width > r.width) font * r.width / width else font
         val x = if (centered) r.centerX() - text.getWidth(value, actual) / 2 else r.x
-        tree.text(value, x, r.centerY() - text.getHeight(actual) / 2, actual, color)
+        Element(r.bounds(), paint = {
+            addText(value, x, r.centerY() - text.getHeight(actual) / 2, actual, color)
+        })
     }
 
+    @Composable
     fun icon(glyph: String, x: Float, y: Float, size: Int, color: Color = MD3Theme.TEXT_PRIMARY) {
         val font = StaticFontLoader.ICONS
         val fontSize = size * s
@@ -74,29 +88,30 @@ internal class AccountView(
         val left = x - halfWidth
         val top = y - halfHeight
         if (glyph != IconChars.MICROSOFT) {
-            tree.text(glyph, left, top, fontSize, color, font)
+            Element(Bounds(left - s, top - s, 2 * (halfWidth + s), 2 * (halfHeight + s)), paint = {
+                addText(glyph, left, top, fontSize, color, font)
+            })
             return
         }
         for ([i, tint] in MICROSOFT_COLORS.withIndex()) {
             val clipX = if (i % 2 == 0) left else x
             val clipY = if (i < 2) top else y
-            tree.scissor(clipX, clipY, halfWidth, halfHeight) {
-                it.text(glyph, left, top, fontSize, tint, font)
-            }
+            Element(Bounds(clipX, clipY, halfWidth, halfHeight), paint = {
+                addText(glyph, left, top, fontSize, tint, font)
+            })
         }
     }
 
+    @Composable
     fun button(
-        key: Any, r: UiRect, style: AccountButton, title: String? = null, glyph: String? = null,
+        r: UiRect, style: AccountButton, title: String? = null, glyph: String? = null,
         size: Int = 16, enabled: Boolean = true, action: () -> Unit,
     ) {
         val foreground = if (enabled) style.content else MD3Theme.TEXT_MUTED
         val background = if (enabled) style.container else MD3Theme.SURFACE_CONTAINER_HIGH
         if (background != null) fill(r, background)
         if (enabled && hovered(r)) fill(r, MD3Theme.withAlpha(foreground, 24))
-        ui.Interaction(key, r, interactive && enabled) {
-            onClick { action(); true }
-        }
+        if (enabled) Element(r.bounds(), click(action))
         val gap = if (glyph != null && title != null) 30 * s else 0f
         val width = if (title == null) 0f else minOf(text.getWidth(title, size * s), r.width - gap - 16 * s)
         val start = r.centerX() - (gap + width) / 2
@@ -104,31 +119,53 @@ internal class AccountView(
         if (title != null) label(title, UiRect(start + gap, r.y, width, r.height), size, foreground, true)
     }
 
+    @Composable
     fun input(control: UiTextField, r: UiRect, placeholder: String, search: Boolean) {
-        if (interactive) {
-            ui.InputRegion(
-                control, r, onPress = { _, _ -> control.focus(); true },
-                onKey = control::keyPressed, onText = control::charTyped, onBlur = control::blur, autoFocus = !search,
-            )
+        val events = if (!interactive) null else Events(
+            focusId = control,
+            press = { _, _ -> },
+            focus = { if (it) control.focus() else control.blur() },
+            key = control::keyPressed,
+            text = control::insertText,
+        )
+        val focused = observe { control.isFocused() }
+        val hover = if (hovered(r)) 1f else 0f
+        fill(r, MD3Theme.filledFieldSurface(focused, hover))
+        if (focused) {
+            Element(r.bounds().inset(-1f), paint = {
+                fill(it, MD3Theme.withAlpha(MD3Theme.PRIMARY, 48), 10 * s + 1f)
+            })
         }
-        if (search) control.leadingIcon(IconChars.SEARCH, 19 * s)
-        control.buildUi(ui, r, mouseX, mouseY, text, placeholder, (if (search) 15 else 17) * s)
+        Element(r.bounds(), events) {
+            if (search) {
+                val tint = if (focused) MD3Theme.PRIMARY else MD3Theme.TEXT_MUTED
+                icon(IconChars.SEARCH, r.x + 23 * s, r.centerY(), 19, tint)
+            }
+            val left = (if (search) 44 else 16) * s
+            Element(Bounds(r.x + left, r.y, r.width - left - 14 * s, r.height), paint = { box ->
+                val font = (if (search) 15 else 17) * s
+                val height = text.getHeight(font)
+                val y = r.centerY() - height / 2
+                val value = control.getText()
+                if (value.isEmpty() && !control.isFocused()) {
+                    addText(placeholder, box.x, y, font, MD3Theme.TEXT_MUTED)
+                } else {
+                    val caret = text.getWidth(value.take(control.safeCursor()), font)
+                    val x = box.x - (caret + 2 * s - box.width).coerceAtLeast(0f)
+                    addText(value, x, y, font, MD3Theme.TEXT_PRIMARY)
+                    if (control.isFocused()) addRect(x + caret, y, 1.5f * s, height, MD3Theme.PRIMARY)
+                }
+            })
+        }
     }
 
+    @Composable
     fun identity(account: Account<*>, r: UiRect, trailing: Int, selected: Boolean = false) {
         val head = r.height - 32 * s
-        tree.texture(
-            account.cache.getHeadTexture(),
-            r.x + 16 * s,
-            r.y + 16 * s,
-            head,
-            head,
-            0f,
-            0f,
-            1f,
-            1f,
-            Color.WHITE
-        )
+        Element(r.bounds(), paint = {
+            addTexture(Render2DTexture.LuminRef(account.cache.getHeadTexture()), r.x + 16 * s, r.y + 16 * s,
+                head, head, 0f, 0f, 1f, 1f, Color.WHITE)
+        })
         val x = r.x + head + 34 * s
         val name = UiRect(x, r.centerY() - 25 * s, r.right() - x - trailing * s, 26 * s)
         val title = if (selected) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY

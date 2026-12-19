@@ -3,7 +3,7 @@ package com.github.epsilon.elements.impl.notification.style
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.elements.impl.notification.Notification
 import com.github.epsilon.elements.impl.notification.Notifications
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.gui.lib.ClipIf
 import com.github.epsilon.gui.lib.Rect
 import com.github.epsilon.gui.lib.Text
@@ -60,7 +60,7 @@ class NVIDIANotification(private val owner: Notifications) {
     /**
      * 绘制通知栈；坐标相对元素作用域原点（水平方向贴元素左侧，垂直方向按锚点堆叠）。
      */
-    fun draw(scope: UiScope, metrics: TextRenderer, previewNotification: Notification?) {
+    fun draw(scope: UiScope, metrics: TextMetrics, previewNotification: Notification?) {
         val scale = owner.getScale()
         val textFontSize = owner.getFontScale() * 10.6f * scale
         val anchorWidth = boxWidth * scale
@@ -127,7 +127,7 @@ class NVIDIANotification(private val owner: Notifications) {
 
     private fun renderNotification(
         scope: UiScope,
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         notification: Notification,
         frame: RenderFrame,
         x: Float,
@@ -181,7 +181,7 @@ class NVIDIANotification(private val owner: Notifications) {
 
     private fun renderStage2(
         scope: UiScope,
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         notification: Notification,
         x: Float,
         y: Float,
@@ -217,7 +217,7 @@ class NVIDIANotification(private val owner: Notifications) {
 
     private fun renderText(
         scope: UiScope,
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         notification: Notification,
         x: Float,
         y: Float,
@@ -248,7 +248,7 @@ class NVIDIANotification(private val owner: Notifications) {
     }
 
     private fun getFittedTextScale(
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         notification: Notification,
         boxWidth: Float,
         scale: Float,
@@ -263,7 +263,7 @@ class NVIDIANotification(private val owner: Notifications) {
     }
 
     private fun textExceedsBox(
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         notification: Notification,
         boxWidth: Float,
         boxHeight: Float,

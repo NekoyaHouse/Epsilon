@@ -4,7 +4,7 @@ import com.github.epsilon.elements.HudModule
 import com.github.epsilon.elements.impl.island.instance.LandController
 import com.github.epsilon.elements.impl.island.instance.impl.*
 import com.github.epsilon.elements.impl.island.pattern.impl.CheckPattern
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.gui.lib.UiScope
 import com.github.epsilon.kernel.client.platform.ClientPlatform
 import com.github.epsilon.kernel.client.platform.PlatformRequirement
@@ -53,7 +53,7 @@ object Island : HudModule("Island", 0.0f, 0.0f, 220.0f, 25.0f) {
     val scanlineStrength by doubleSetting("Scanline Strength", 0.2, 0.0..1.0, 0.05, { textGlitch })
     val noiseStrength by doubleSetting("Noise Strength", 0.1, 0.0..1.0, 0.05, { textGlitch })
 
-    private val textRendererSupplier: Supplier<TextRenderer> = Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> = Suppliers.memoize { TextMetrics() }
     private val landRenderer = LandRenderer(LandController, 220.0f, 25.0f)
     private var target: LivingEntity? = null
     private var frameVisible: Boolean = false

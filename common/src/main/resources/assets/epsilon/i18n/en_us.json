@@ -238,47 +238,9 @@
     },
     "modules": {
       "elytra fly": {
-        "_value": "Elytra Fly",
         "pitch40_takeoff_complete": "Pitch40 takeoff complete",
         "pitch40_too_close_to_lower_bounds": "Player must be at least 40 blocks above the lower bounds!",
-        "pitch40_no_usable_elytra": "No usable elytra found for takeoff!",
-        "mode": {
-          "_value": "Mode",
-          "control": "Control",
-          "pitch40": "Pitch 40",
-          "ncp": "NCP"
-        },
-        "swap mode": {
-          "_value": "Swap Mode",
-          "silent": "Silent",
-          "invswitch": "Inv Switch"
-        },
-        "armored": "Armored",
-        "no eat": "No Eat",
-        "unbreaking": "Unbreaking",
-        "unbreaking delay": "Unbreaking Delay",
-        "no sprint": "No Sprint",
-        "use fireworks": "Use Fireworks",
-        "boost delay": "Boost Delay",
-        "pitch40 lower bounds": "Pitch40 Lower Bounds",
-        "pitch40 rotate speed up": "Pitch40 Rotate Speed Up",
-        "pitch40 rotate speed down": "Pitch40 Rotate Speed Down",
-        "pitch40 packet delay": "Pitch40 Packet Delay",
-        "pitch40 auto takeoff": "Pitch40 Auto Takeoff",
-        "pitch40 takeoff target height": "Pitch40 Takeoff Target Height",
-        "pitch40 auto firework": "Pitch40 Takeoff Firework",
-        "pitch40 firework cooldown": "Pitch40 Firework Cooldown",
-        "ncp instant fly": "NCP Instant Fly",
-        "ncp up pitch": "NCP Up Pitch",
-        "ncp up factor": "NCP Up Factor",
-        "ncp down factor": "NCP Down Factor",
-        "ncp speed": "NCP Speed",
-        "ncp down speed": "NCP Down Speed",
-        "ncp timer": "NCP Timer",
-        "ncp speed limit": "NCP Speed Limit",
-        "ncp max speed": "NCP Max Speed",
-        "ncp no drag": "NCP No Drag",
-        "ncp timeout": "NCP Timeout"
+        "pitch40_no_usable_elytra": "No usable elytra found for takeoff!"
       },
       "player alarms": {
         "_value": "Player Alarms",
@@ -1172,21 +1134,84 @@
         "switch delay": "Switch Delay",
         "swing hand": "Swing Hand"
       },
-      "wind pearl": {
-        "_value": "Wind Pearl",
-        "activate key": "Activate Key",
-        "max predict ticks": "Max Predict Ticks",
-        "collision distance": "Collision Distance",
-        "switch back": "Switch Back",
-        "swing hand": "Swing Hand",
-        "debug": "Debug"
-      },
       "legit totem": {
         "_value": "Legit Totem",
         "auto switch to totem": "Auto Switch To Totem",
         "hotbar totem": "Hotbar Totem",
         "hotbar slot": "Hotbar Slot",
         "tick delay": "Tick Delay"
+      },
+      "pearl chaser": {
+        "_value": "Pearl Chaser",
+        "general": "General",
+        "targeting": "Targeting",
+        "solver": "Solver",
+        "pause on low health": "Pause On Low Health",
+        "pause on eat": "Pause On Eat",
+        "ignore friends": "Ignore Friends",
+        "silent swap": "Silent Swap",
+        "swap back delay": "Swap Back Delay",
+        "rotate delay ticks": "Rotate Delay Ticks",
+        "min follow distance": "Min Follow Distance",
+        "prefer last landing pearl": "Prefer Last Landing Pearl",
+        "last landing tick margin": "Last Landing Tick Margin",
+        "switch threshold": "Switch Threshold",
+        "retarget interval": "Retarget Interval",
+        "max pending ticks": "Max Pending Ticks",
+        "repredict threshold": "Repredict Threshold",
+        "simulation steps": "Simulation Steps",
+        "max error": "Max Error",
+        "time weight": "Time Weight",
+        "inherit motion": {
+          "_value": "Inherit Motion",
+          "none": "None",
+          "horizontal": "Horizontal",
+          "full": "Full"
+        },
+        "avoid early player collision": "Avoid Early Player Collision",
+        "early collision ticks": "Early Collision Ticks",
+        "latency compensation": "Latency Compensation",
+        "tps compensation": "TPS Compensation"
+      },
+      "pearl intercept": {
+        "_value": "Pearl Intercept",
+        "general": "General",
+        "fireball": "Fireball",
+        "solver": "Solver",
+        "render": "Render",
+        "weapon": {
+          "_value": "Weapon",
+          "auto": "Auto",
+          "windcharge": "Wind Charge",
+          "fireball": "Fireball"
+        },
+        "detect range": "Detect Range",
+        "max intercept range": "Max Intercept Range",
+        "ignore self": "Ignore Self",
+        "only incoming": "Only Incoming",
+        "cooldown ticks": "Cooldown Ticks",
+        "pre aim": {
+          "_value": "Pre Aim",
+          "auto": "Auto",
+          "always": "Always",
+          "off": "Off"
+        },
+        "swap back": "Swap Back",
+        "fireball physics": {
+          "_value": "Fireball Physics",
+          "constantspeed": "Constant Speed",
+          "vanillaaccelerating": "Vanilla Accelerating"
+        },
+        "fireball speed": "Fireball Speed",
+        "fireball spawn offset": "Fireball Spawn Offset",
+        "fireball inherit velocity": "Fireball Inherit Velocity",
+        "max wait ticks": "Max Wait Ticks",
+        "ping sync": "Ping Sync",
+        "ping offset ticks": "Ping Offset Ticks",
+        "render debug": "Render Debug",
+        "pearl color": "Pearl Color",
+        "intercept color": "Intercept Color",
+        "box color": "Box Color"
       },
       "safe anchor": {
         "_value": "Safe Anchor",
@@ -1362,20 +1387,11 @@
         "max delay": "Max Delay",
         "lock target": "Lock Target",
         "lock target range": "Lock Target Range",
-        "swing mode": {
-          "_value": "Swing Mode",
+        "attack mode": {
+          "_value": "Attack Mode",
           "packet": "Packet",
-          "legit": "Legit",
           "key": "Key",
           "simulate": "Simulate"
-        },
-        "packet mode": {
-          "_value": "Packet Mode",
-          "prehandswing": "Pre Hand Swing",
-          "posthandswing": "Post Hand Swing",
-          "none": "None",
-          "spoof": "Spoof",
-          "clientonly": "Client Only"
         },
         "raytrace mode": {
           "_value": "Raytrace Mode",
@@ -1469,7 +1485,6 @@
           "_value": "Elytra Priority",
           "none": "None",
           "always": "Always",
-          "elytraplus": "Elytra Fly",
           "ignore": "Ignore"
         },
         "delay": "Delay",
@@ -1645,15 +1660,6 @@
         "activate key": "Activate Key"
       },
       "multi task": "Multi Task",
-      "no fall": {
-        "_value": "No Fall",
-        "mode": {
-          "_value": "Mode",
-          "groundspoof": "Ground Spoof",
-          "grimjump": "Grim Jump"
-        },
-        "fall distance": "Fall Distance"
-      },
       "no rotate": "No Rotate",
       "packet eat": "Packet Eat",
       "sound fx": {
@@ -1705,18 +1711,6 @@
           "xin_2b2t": "2b2t.xin"
         }
       },
-      "elytra grim acc": {
-        "_value": "Elytra Grim Acc",
-        "mode": {
-          "_value": "Mode",
-          "simulation": "Simulation",
-          "crashpackets": "Crash Packets"
-        },
-        "max accelerate velocity": "Max Accelerate Velocity",
-        "setback wait": "Setback Wait",
-        "fix old version velocity": "Fix Old Version Velocity",
-        "fix kick from lag": "Fix Kick From Lag"
-      },
       "dolphin": "Dolphin",
       "auto sprint": "Auto Sprint",
       "blink": {
@@ -1736,19 +1730,6 @@
         "pitch check": "Pitch Check",
         "blocks only": "Blocks Only",
         "sneaking only": "Sneaking Only"
-      },
-      "auto map": {
-        "_value": "Auto Map",
-        "auto launch": "Auto Launch",
-        "spiral spacing": "Spiral Spacing",
-        "points per lap": "Points Per Lap",
-        "arrival distance": "Arrival Distance",
-        "rotation speed": "Rotation Speed",
-        "takeoff height": "Takeoff Height",
-        "takeoff firework": "Takeoff Firework",
-        "save interval": "Save Interval",
-        "write record": "Write Record",
-        "reset record": "Reset Record"
       },
       "flight": {
         "_value": "Flight",
@@ -1796,6 +1777,14 @@
         }
       },
       "movement fix": "Movement Fix",
+      "no fall": {
+        "_value": "No Fall",
+        "mode": {
+          "_value": "Mode",
+          "groundspoof": "Ground Spoof"
+        },
+        "fall distance": "Fall Distance"
+      },
       "no slowdown": {
         "_value": "No Slowdown",
         "mode": {
@@ -1893,11 +1882,6 @@
         "in web pause": "In Web Pause",
         "inside block pause": "Inside Block Pause",
         "sneaking pause": "Sneaking Pause"
-      },
-      "strafe": {
-        "_value": "Strafe",
-        "air stop": "Air Stop",
-        "auto jump": "Auto Jump"
       },
       "stuck": "Stuck",
       "target strafe": {
@@ -2674,14 +2658,9 @@
         "accurate": "Accurate",
         "simulation steps": "Simulation Steps",
         "ignore first ticks": "Ignore First Ticks",
-        "shape mode": {
-          "_value": "Shape Mode",
-          "lines": "Lines",
-          "sides": "Sides",
-          "both": "Both"
-        },
         "side color": "Side Color",
         "line color": "Line Color",
+        "line width": "Line Width",
         "render position boxes": "Render Position Boxes",
         "position box size": "Position Box Size",
         "position side color": "Position Side Color",
@@ -2730,78 +2709,6 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
-      },
-      "pearl chaser": {
-        "_value": "Pearl Chaser",
-        "general": "General",
-        "targeting": "Targeting",
-        "solver": "Solver",
-        "ignore friends": "Ignore Friends",
-        "silent swap": "Silent Swap",
-        "swap back delay": "Swap Back Delay",
-        "rotate delay ticks": "Rotate Delay Ticks",
-        "low health pause": "Low Health Pause",
-        "using item pause": "Using Item Pause",
-        "min follow distance": "Min Follow Distance",
-        "prefer last landing pearl": "Prefer Last Landing Pearl",
-        "last landing tick margin": "Last Landing Tick Margin",
-        "switch threshold": "Switch Threshold",
-        "retarget interval": "Retarget Interval",
-        "max pending ticks": "Max Pending Ticks",
-        "repredict threshold": "Repredict Threshold",
-        "simulation steps": "Simulation Steps",
-        "max error": "Max Error",
-        "time weight": "Time Weight",
-        "inherit motion": {
-          "_value": "Inherit Motion",
-          "none": "None",
-          "horizontal": "Horizontal",
-          "full": "Full"
-        },
-        "avoid early player collision": "Avoid Early Player Collision",
-        "early collision ticks": "Early Collision Ticks",
-        "latency compensation": "Latency Compensation",
-        "tps compensation": "TPS Compensation"
-      },
-      "pearl intercept": {
-        "_value": "Pearl Intercept",
-        "general": "General",
-        "fireball": "Fireball",
-        "solver": "Solver",
-        "render": "Render",
-        "weapon": {
-          "_value": "Weapon",
-          "auto": "Auto",
-          "windcharge": "Wind Charge",
-          "fireball": "Fireball"
-        },
-        "detect range": "Detect Range",
-        "max intercept range": "Max Intercept Range",
-        "ignore self": "Ignore Self",
-        "only incoming": "Only Incoming",
-        "cooldown ticks": "Cooldown Ticks",
-        "pre aim": {
-          "_value": "Pre Aim",
-          "auto": "Auto",
-          "always": "Always",
-          "off": "Off"
-        },
-        "swap back": "Swap Back",
-        "fireball physics": {
-          "_value": "Fireball Physics",
-          "constantspeed": "Constant Speed",
-          "vanillaaccelerating": "Vanilla Accelerating"
-        },
-        "fireball speed": "Fireball Speed",
-        "fireball spawn offset": "Fireball Spawn Offset",
-        "fireball inherit velocity": "Fireball Inherit Velocity",
-        "max wait ticks": "Max Wait Ticks",
-        "ping sync": "Ping Sync",
-        "ping offset ticks": "Ping Offset Ticks",
-        "render debug": "Render Debug",
-        "pearl color": "Pearl Color",
-        "intercept color": "Intercept Color",
-        "box color": "Box Color"
       }
     },
     "elements": {
