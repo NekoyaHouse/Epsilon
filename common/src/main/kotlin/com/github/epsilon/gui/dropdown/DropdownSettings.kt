@@ -151,6 +151,12 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                             }
                         }
                     }
+                    background(options.height() * progress) {
+                        val radius = DropdownTheme.INPUT_RADIUS * scale
+                        val list = it.padSides(inset)
+                        fill(list, DropdownTheme.settingSurface(), radius)
+                        dropdownOutline(list, radius, 0.7f * scale, MD3Theme.withAlpha(MD3Theme.OUTLINE, 96))
+                    }
                     reveal(options, progress)
                 }
             }
@@ -163,15 +169,21 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
             val closed = observe { group.isCollapsed }
             val title = group.getDisplayName()
             val arrow = expansion(!closed, DropdownTheme.ANIM_GROUP, Easing.EASE_OUT_CUBIC)
+            val contents = if (arrow > 0f) Rows(scale, spacing, DropdownTheme.SETTING_HEIGHT) else null
+            contents?.dropdownSections(values, group.children, group, depth + 1)
+            background(18f * scale + if (contents == null) 0f else spacing + contents.height() * arrow) {
+                val radius = DropdownTheme.groupCardRadius(arrow) * scale
+                val card = it.padSides(DropdownTheme.groupNestInset(depth, it.width / scale) * scale)
+                fill(card, DropdownTheme.groupCardBackground(depth), radius)
+                dropdownOutline(card, radius, 0.8f * scale, DropdownTheme.groupCardOutline(depth))
+            }
             item(group, 18f) { area ->
                 val card = area.padSides(DropdownTheme.groupNestInset(depth, area.width / scale) * scale)
                 val hover = motion(if (pointerPosition() in card) 1f else 0f, DropdownTheme.ANIM_HOVER)
                 val parts = card.divide(6f, 1f, 1f, gap = scale)
                 Element(card, Events(press = { _, _ -> group.toggleCollapsed() }), {
                     val radius = DropdownTheme.groupCardRadius(arrow) * scale
-                    fill(it, DropdownTheme.groupCardBackground(depth), radius)
                     fill(it, DropdownTheme.groupHeaderHover(hover), radius)
-                    dropdownOutline(it, radius, 0.65f * scale, DropdownTheme.groupCardOutline(depth))
                     dropdownText(parts[0].padSides(5f * scale), title, 5.5f * scale, DropdownTheme.groupText())
                     val chip = ComposeLayout.box(parts[1], 15f * scale, 11f * scale, Alignment.Center)
                     fill(chip, MD3Theme.PRIMARY_CONTAINER)
@@ -180,11 +192,7 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                         arrow, DropdownTheme.groupChevron(hover))
                 })
             }
-            if (arrow > 0f) {
-                val contents = Rows(scale, spacing, DropdownTheme.SETTING_HEIGHT)
-                contents.dropdownSections(values, group.children, group, depth + 1)
-                reveal(contents, arrow)
-            }
+            if (contents != null) reveal(contents, arrow)
         }
     }
 }

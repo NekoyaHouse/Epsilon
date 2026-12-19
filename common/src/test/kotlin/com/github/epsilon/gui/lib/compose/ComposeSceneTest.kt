@@ -98,6 +98,20 @@ class ComposeSceneTest {
     }
 
     @Test
+    fun rowBackgroundsFollowRevealOffsetAndClipToExpansionProgress() {
+        val parent = Rows(scale = 1f, spacing = 3f)
+        parent.item("header", 10f) {}
+        val child = Rows(scale = 1f, spacing = 3f)
+        child.background(20f) {}
+        child.item("first", 40f) {}
+        parent.reveal(child, 0.5f)
+
+        assertEquals(1, parent.decorations.size)
+        assertEquals(13f, parent.decorations.single().y)
+        assertEquals(20f, parent.decorations.single().height)
+    }
+
+    @Test
     fun screenClassesLoadWithoutStartingMinecraft() {
         // 让 JVM 校验字节码，避免在测试中初始化依赖 Minecraft 的界面单例。
         val screens = listOf(
