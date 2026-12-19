@@ -3,7 +3,7 @@ package com.github.epsilon.gui.lib.compose
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.Renderer2D
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.IMEPreeditOverlay
@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component
 /** 每次打开创建一个 Compose 根。Minecraft 只负责转发设备事件与合成 Lumin 纹理。 */
 abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
     private var scene: ComposeScene? = null
-    private var scheduler: Render2DScheduler? = null
+    private var renderer: Renderer2D? = null
     private var target: LuminRenderSystem.LuminRenderTarget? = null
     private var preedit: IMEPreeditOverlay? = null
 
@@ -39,18 +39,8 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
             .also { target = it }
         buffer.resize(window.width, window.height)
         buffer.clear()
-        val renderer = scheduler ?: Render2DScheduler().also { scheduler = it }
-        val previous = LuminRenderSystem.getActiveTarget()
-        try {
-            LuminRenderSystem.setActiveTarget(buffer)
-            renderer.beginFrame()
-            host.root.draw(renderer, area)
-            renderer.flush()
-            renderer.endFrame()
-        } finally {
-            renderer.clear()
-            LuminRenderSystem.setActiveTarget(previous)
-        }
+        val backend = renderer ?: Renderer2D().also { renderer = it }
+        backend.render(buffer) { host.root.draw(this, area) }
         graphics.blit(buffer.getIdentifier(), 0, 0, window.guiScaledWidth, window.guiScaledHeight, 0f, 1f, 1f, 0f)
         val focus = host.focused?.let { it.entrance.map(it.bounds) }
         if (focus != null) {
@@ -97,8 +87,8 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
     override fun removed() {
         scene?.close()
         scene = null
-        scheduler?.close()
-        scheduler = null
+        renderer?.close()
+        renderer = null
         target?.close()
         target = null
         preedit = null

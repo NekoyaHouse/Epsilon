@@ -4,9 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
-import com.github.epsilon.graphics.schedulers.Render2DProperties
-import com.github.epsilon.graphics.schedulers.Render2DTransform
+import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.kernel.state.StateNotifications
 import com.github.epsilon.kernel.state.StateObservation
 import kotlinx.coroutines.*
@@ -18,7 +16,6 @@ import kotlin.coroutines.CoroutineContext
 internal data class Entrance(val scale: Float = 1f, val x: Float = 0f, val y: Float = 0f, val alpha: Float = 1f) {
     fun map(b: Bounds) = if (this == None) b else Bounds(b.x * scale + x, b.y * scale + y, b.width * scale, b.height * scale)
     fun local(p: Offset) = if (this == None) p else Offset((p.x - x) / scale, (p.y - y) / scale)
-    fun properties() = Render2DProperties(Render2DTransform(m00 = scale, m11 = scale, x = x, y = y), alpha = alpha)
 
     companion object {
         val None = Entrance()
@@ -37,22 +34,21 @@ internal fun pointerPosition() = LocalEntrance.current.local(LocalScene.current.
 internal class Node {
     val children = ArrayList<Node>()
     var bounds = Bounds(0f, 0f, 0f, 0f)
-    var paint: (Render2DScheduler.Canvas.(Bounds) -> Unit)? = null
+    var paint: (Canvas2D.(Bounds) -> Unit)? = null
     var input: Events? = null
     var entrance = Entrance.None
 
-    fun draw(scheduler: Render2DScheduler, parent: Bounds) {
+    fun draw(canvas: Canvas2D, parent: Bounds) {
         if (entrance.alpha <= 0f) return
         val clip = parent.intersect(entrance.map(bounds))
         if (clip.width <= 0 || clip.height <= 0) return
         paint?.let {
-            val canvas = scheduler.canvas()
             val scissor = LuminRenderSystem.toFramebufferScissor(clip.x, clip.y, clip.width, clip.height)
-            canvas.setScissor(scissor.x, scissor.y, scissor.width, scissor.height)
-            if (entrance == Entrance.None) it(canvas, bounds)
-            else scheduler.recordTransient(canvas.layer(), entrance.properties(), canvas.scissor()) { it(canvas, bounds) }
+            canvas.setState(scissor.x, scissor.y, scissor.width, scissor.height,
+                entrance.scale, entrance.x, entrance.y, entrance.alpha)
+            it(canvas, bounds)
         }
-        for (child in children) child.draw(scheduler, clip)
+        for (child in children) child.draw(canvas, clip)
     }
 
     fun hit(point: Offset, accept: (Events) -> Boolean): Node? {
@@ -87,7 +83,7 @@ internal class Events(
 internal fun Element(
     bounds: Bounds,
     events: Events? = null,
-    paint: (Render2DScheduler.Canvas.(Bounds) -> Unit)? = null,
+    paint: (Canvas2D.(Bounds) -> Unit)? = null,
     content: @Composable () -> Unit = {},
 ) {
     val entrance = LocalEntrance.current

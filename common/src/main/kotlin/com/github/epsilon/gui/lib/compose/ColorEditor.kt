@@ -2,7 +2,7 @@ package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.settings.impl.ColorSetting
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
@@ -71,7 +71,7 @@ internal fun Bounds.fractionX(at: Offset) = ((at.x - x) / width.coerceAtLeast(0.
 @Composable
 internal fun ChannelInput(
     area: Bounds, editor: ColorEditor, channel: Channel, live: Boolean,
-    draw: Render2DScheduler.Canvas.(Bounds, String, Boolean) -> Unit,
+    draw: Canvas2D.(Bounds, String, Boolean) -> Unit,
 ) {
     val host = LocalScene.current
     var buffer by remember { mutableStateOf<String?>(null) }

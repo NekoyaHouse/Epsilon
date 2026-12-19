@@ -2,7 +2,7 @@ package com.github.epsilon.gui.dropdown
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.client.KeybindUtils
@@ -12,14 +12,14 @@ internal fun Bounds.padSides(padding: Float) =
     ComposeLayout.box(this, width - padding * 2, height, Alignment.Center)
 
 /** Lumin 沿路径居中描边。把路径内收半个线宽，让外沿与填充圆角重合，避免被控件裁剪。 */
-internal fun Render2DScheduler.Canvas.dropdownOutline(area: Bounds, radius: Float, width: Float, color: Color) {
+internal fun Canvas2D.dropdownOutline(area: Bounds, radius: Float, width: Float, color: Color) {
     val half = width * 0.5f
     val path = area.inset(half)
     if (path.width <= 0f || path.height <= 0f) return
     addOutline(path.x, path.y, path.width, path.height, (radius - half).coerceAtLeast(0f), width, color)
 }
 
-internal fun Render2DScheduler.Canvas.dropdownText(
+internal fun Canvas2D.dropdownText(
     area: Bounds, text: String, size: Float, color: Color, align: Alignment = Alignment.CenterStart,
 ) {
     if (text.isEmpty() || area.width <= 0f) return

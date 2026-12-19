@@ -2,14 +2,14 @@ package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.kernel.render.animation.Easing
 import java.awt.Color
 
 internal val textMetrics by lazy { com.github.epsilon.graphics.renderers.TextRenderer.create(64 * 1024L) }
 
-internal fun Render2DScheduler.Canvas.caption(
+internal fun Canvas2D.caption(
     area: Bounds, text: String, size: Float, color: Color,
     alignment: Alignment = Alignment.Center, icon: Boolean = false, shadow: Boolean = false,
 ) {

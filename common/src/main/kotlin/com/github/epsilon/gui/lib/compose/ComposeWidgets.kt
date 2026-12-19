@@ -2,7 +2,7 @@ package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.client.KeybindUtils
@@ -13,11 +13,11 @@ internal val Accent = staticCompositionLocalOf { MD3Theme.PRIMARY }
 internal val Surface = staticCompositionLocalOf { MD3Theme.SURFACE }
 internal val Ink = staticCompositionLocalOf { MD3Theme.TEXT_PRIMARY }
 
-internal fun Render2DScheduler.Canvas.fill(area: Bounds, color: Color, radius: Float = 5f) {
+internal fun Canvas2D.fill(area: Bounds, color: Color, radius: Float = 5f) {
     addRoundRect(area.x, area.y, area.width, area.height, minOf(radius, area.height / 2, area.width / 2), color)
 }
 
-internal fun Render2DScheduler.Canvas.label(area: Bounds, value: String, color: Color, size: Float = 7f) {
+internal fun Canvas2D.label(area: Bounds, value: String, color: Color, size: Float = 7f) {
     val font = minOf(size, area.height * 0.43f)
     addText(value, area.x + minOf(5f, area.width * 0.12f), area.y + (area.height - font) / 2f, font, color)
 }
@@ -32,7 +32,7 @@ internal fun Button(area: Bounds, title: String, active: Boolean = false, click:
 @Composable
 internal fun Field(
     area: Bounds, value: String, hint: String, focusId: Any? = null,
-    paint: (Render2DScheduler.Canvas.(Bounds, String, Int?) -> Unit)? = null,
+    paint: (Canvas2D.(Bounds, String, Int?) -> Unit)? = null,
     change: (String) -> Unit,
 ) {
     val host = LocalScene.current
@@ -80,7 +80,7 @@ internal fun Field(
 @Composable
 internal fun Binding(
     area: Bounds, code: Int, size: Float = 7f, toggleMode: (() -> Unit)? = null,
-    paint: (Render2DScheduler.Canvas.(Bounds, String, Boolean) -> Unit)? = null,
+    paint: (Canvas2D.(Bounds, String, Boolean) -> Unit)? = null,
     update: (Int) -> Unit,
 ) {
     val host = LocalScene.current
@@ -118,7 +118,7 @@ internal fun Binding(
 internal fun Slider(
     area: Bounds, title: String, progress: Float, deferred: Boolean = false,
     track: Bounds = area,
-    paint: (Render2DScheduler.Canvas.(Bounds, Float) -> Unit)? = null,
+    paint: (Canvas2D.(Bounds, Float) -> Unit)? = null,
     update: (Float) -> Unit,
 ) {
     var pending by remember { mutableStateOf<Float?>(null) }

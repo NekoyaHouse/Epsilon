@@ -19,9 +19,26 @@ entrypoints. The ordered 2D canvas API below replaces the old layer-handle API.
   coverage and keeps the more accurate distance field. Shaders reconstruct coverage with the RGB median and an
   eight-texel distance range. A separate R8 atlas serves blur/glitch effects. Glyph generation stays on the CPU worker
   and atlas uploads stay on the render thread. Missing-glyph boxes use the same MSDF path. Fabric and NeoForge bundle
-  `msdfgen-java` as a platform-independent JAR. All text uses the single-sample `TTF_FONT` pipeline (`ttf_font.fsh`),
+  `msdfgen-java` as a platform-independent JAR. The standalone text renderer uses the single-sample `TTF_FONT` pipeline (`ttf_font.fsh`),
   which reconstructs pixel coverage from screen-space distance with a one-pixel edge transition. There is no font AA
   setting or supersampling branch.
+
+## Compose 2D
+
+Panel, Dropdown and HUD editor controls use `render2d.Renderer2D`. The screen owns the renderer and offscreen target.
+Clear the target on the render thread, call `renderer.render(target) { ... }`, then let Minecraft composite it.
+Close both resources when the screen closes. The HUD preview, world labels and older UI still use the scheduler below.
+
+`Canvas2D` packs the absolute transform, opacity and intersected pixel clip into each 96-byte instance.
+`DrawWriter` preserves painter order and splits at 2048 instances per page or eight distinct texture view and
+sampler pairs per batch. Shapes, images and MSDF glyphs share the `ui_instance` shaders. Both text paths use the
+same `TextLayoutCache` implementation. Atlas uploads finish before the draw pass opens.
+
+Paint callbacks run every frame. `DrawBufferManager` compares valid bytes against the last successful frame and
+uploads each changed page once. Retired pages become writable after their fence signals. The instance pool defaults
+to 64 MiB. A resource generation change invalidates reuse. `renderer.stats` reports the last successful frame's
+instances, batches, API draws, instance uploads, page reuse ratio, resident instance bytes and CPU stage timings.
+Upload totals exclude textures and uniforms. CPU timings do not measure GPU execution.
 
 ---
 

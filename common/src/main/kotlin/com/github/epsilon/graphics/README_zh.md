@@ -15,10 +15,26 @@ canvas API 替代旧 layer handle API。
 * **MSDF TTF 渲染**：STB_truetype 提供字体度量、轮廓和特效覆盖率。纯 Java 的 `msdfgen-java` 0.1.1 为直线、二次和三次曲线着色
   并生成 RGB 多通道距离场，以线性 RGBA8 图集存储。该库提供嵌套归一化与重叠轮廓两种模式；Epsilon 以 STB 覆盖率比较候选结果，
   选用更准确的距离场。着色器取 RGB 中值，并按八个图集像素的距离范围恢复覆盖率。模糊和 glitch 使用独立的 R8 覆盖率图集。字形
-  在 CPU 工作线程生成，图集在渲染线程上传，缺字占位框也使用 MSDF。两个加载器继续内嵌同一份平台无关的 Java JAR。文本使用单点
+  在 CPU 工作线程生成，图集在渲染线程上传，缺字占位框也使用 MSDF。两个加载器继续内嵌同一份平台无关的 Java JAR。独立文字渲染器使用单点
   `TTF_FONT` 管线（`ttf_font.fsh`），按屏幕空间距离重建像素覆盖率并保留一像素的边缘过渡。
 
 ---
+
+## Compose 2D
+
+Panel、Dropdown 和 HUD 编辑器控件使用 `render2d.Renderer2D`。屏幕持有渲染器及离屏目标，
+在渲染线程清屏后调用 `renderer.render(target) { ... }`，最后由 Minecraft 合成。关闭屏幕时释放两者。
+实际 HUD 预览、世界标签及旧 UI 仍由下文的调度器绘制。
+
+`Canvas2D` 将节点的绝对变换、透明度和已求交的像素裁剪范围写入 96 字节实例。
+`DrawWriter` 按绘制顺序追加，每页 2048 个实例。图形、普通图片与 MSDF 字形共用
+`ui_instance` 着色器，一批最多绑定 8 对纹理视图和采样器。页满或纹理表满时拆批。
+文字布局与旧渲染器共用 `TextLayoutCache` 的实现。图集上传在绘制 pass 前完成。
+
+每帧重新执行 paint，`DrawBufferManager` 比较上一成功帧的有效字节，复用相同页，每个变化页上传一次。
+旧页等 fence 完成后才可写，实例池的默认上限为 64 MiB。资源代次变化会使复用失效。
+`renderer.stats` 提供最近成功帧的实例数、批次、实际 draw、实例上传量、页复用率、实例池驻留量和 CPU 分段耗时。
+上传量不含图集和 uniform，CPU 耗时不代表 GPU 耗时。
 
 ## 💡警告
 
