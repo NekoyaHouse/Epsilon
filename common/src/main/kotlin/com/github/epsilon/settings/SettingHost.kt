@@ -92,8 +92,9 @@ interface SettingHost {
         name: String,
         defaultValue: Collection<Item>,
         visible: Setting.Visibility? = null,
+        filter: Predicate<Item>? = null,
     ): RegistryListSetting<Item> =
-        addSetting(RegistryListSetting(name, defaultValue, RegistryListSetting.Type.ITEM, null, visible))
+        addSetting(RegistryListSetting(name, defaultValue, RegistryListSetting.Type.ITEM, filter, visible))
 
     fun entityTypeListSetting(
         name: String,

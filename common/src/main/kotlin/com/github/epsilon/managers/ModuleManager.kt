@@ -164,6 +164,7 @@ object ModuleManager : AlwaysListening {
         addModule(SneakTweak)
         addModule(TitleReplace)
         addModule(TotemAnimation)
+        addModule(Trajectories)
         addModule(WorldTweaks)
         addModule(Xray)
         addModule(Zoom)
