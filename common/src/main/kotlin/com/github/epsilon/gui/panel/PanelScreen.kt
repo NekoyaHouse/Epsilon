@@ -31,7 +31,9 @@ object PanelScreen : ComposeScreen("PanelGui") {
         Element(bounds, Events(press = { at, _ -> if (at !in entrance.map(area) && ClientSetting.closeOnOutside) onClose() }),
             { fill(it, Color(0, 0, 0, (105 * progress).toInt()), 0f) })
         CompositionLocalProvider(LocalEntrance provides entrance) {
-            PanelContent(area, bg, query, { query = it }, selected) { selected = it }
+            ColorPopupHost(bounds, area) {
+                PanelContent(area, bg, query, { query = it }, selected) { selected = it }
+            }
         }
     }
 

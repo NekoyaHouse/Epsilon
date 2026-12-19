@@ -125,6 +125,7 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     }
                 }
             }
+            value is ColorSetting -> dropdownColor(value, name)
             value is EnumSetting<*> -> dropdownEnum(value, name)
             else -> setting(value)
         }

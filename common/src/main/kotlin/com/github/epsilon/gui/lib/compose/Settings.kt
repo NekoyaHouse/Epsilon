@@ -2,13 +2,13 @@ package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.*
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
+import com.github.epsilon.gui.panel.PanelColorRow
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.impl.*
 import com.mojang.blaze3d.platform.InputConstants
-import java.awt.Color
 import kotlin.math.roundToInt
 
 @Composable
@@ -83,11 +83,7 @@ internal fun Rows.setting(s: Setting<*>) {
                 }
             }
             is EnumSetting<*> -> Button(area, "$name   ${s.getTranslatedValueUnchecked(s.value)}", expanded) { expanded = !expanded }
-            is ColorSetting -> {
-                val (button, swatch) = area.divide(5f, 1f)
-                Button(button, name, expanded) { expanded = !expanded }
-                Element(swatch, Events(press = { _, _ -> expanded = !expanded }), { fill(it, value as Color) })
-            }
+            is ColorSetting -> PanelColorRow(area, name, s)
             else -> Button(area, "$name   ${(value as? List<*>)?.size ?: 0}", expanded) { expanded = !expanded }
         }
     }
@@ -96,19 +92,6 @@ internal fun Rows.setting(s: Setting<*>) {
         is EnumSetting<*> -> s.modes.forEach { mode ->
             if (s.isModeSupportedUnchecked(mode)) item(s to mode) { area ->
                 Button(area, s.getTranslatedValueUnchecked(mode), value == mode) { s.setMode(mode.name); expanded = false }
-            }
-        }
-        is ColorSetting -> {
-            val color = value as Color
-            val channels = intArrayOf(color.red, color.green, color.blue, color.alpha)
-            repeat(if (s.isAllowAlpha()) 4 else 3) { index ->
-                item(s to index) { area ->
-                    Slider(area, "${"RGBA"[index]}   ${channels[index]}", channels[index] / 255f, s.isApplyWhenRelease) {
-                        val next = channels.copyOf()
-                        next[index] = (it * 255).roundToInt()
-                        s.value = Color(next[0], next[1], next[2], next[3])
-                    }
-                }
             }
         }
         is StringListSetting -> {
