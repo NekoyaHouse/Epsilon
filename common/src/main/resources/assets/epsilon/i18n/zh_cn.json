@@ -238,47 +238,9 @@
     },
     "modules": {
       "elytra fly": {
-        "_value": "鞘翅飞行",
         "pitch40_takeoff_complete": "Pitch40 起飞完成",
         "pitch40_too_close_to_lower_bounds": "玩家必须至少高于下界高度 40 格！",
-        "pitch40_no_usable_elytra": "未找到可用于起飞的鞘翅！",
-        "mode": {
-          "_value": "模式",
-          "control": "控制",
-          "pitch40": "Pitch 40",
-          "ncp": "NCP"
-        },
-        "swap mode": {
-          "_value": "切换模式",
-          "silent": "静默",
-          "invswitch": "背包切换"
-        },
-        "armored": "穿甲",
-        "no eat": "禁止进食",
-        "unbreaking": "无限耐久",
-        "unbreaking delay": "无限耐久延迟",
-        "no sprint": "禁止疾跑",
-        "use fireworks": "使用烟花",
-        "boost delay": "加速延迟",
-        "pitch40 lower bounds": "Pitch40 下界高度",
-        "pitch40 rotate speed up": "Pitch40 上仰速度",
-        "pitch40 rotate speed down": "Pitch40 下压速度",
-        "pitch40 packet delay": "Pitch40 发包延迟",
-        "pitch40 auto takeoff": "Pitch40 自动起飞",
-        "pitch40 takeoff target height": "Pitch40 起飞目标高度",
-        "pitch40 auto firework": "Pitch40 起飞烟花",
-        "pitch40 firework cooldown": "Pitch40 烟花冷却",
-        "ncp instant fly": "NCP 瞬间起飞",
-        "ncp up pitch": "NCP 上升俯仰",
-        "ncp up factor": "NCP 上升系数",
-        "ncp down factor": "NCP 下降系数",
-        "ncp speed": "NCP 速度",
-        "ncp down speed": "NCP 下降速度",
-        "ncp timer": "NCP 变速",
-        "ncp speed limit": "NCP 限制速度",
-        "ncp max speed": "NCP 最大速度",
-        "ncp no drag": "NCP 无阻力",
-        "ncp timeout": "NCP 触发间隔"
+        "pitch40_no_usable_elytra": "未找到可用于起飞的鞘翅！"
       },
       "player alarms": {
         "_value": "玩家警报",
@@ -1172,21 +1134,84 @@
         "switch delay": "切换延迟",
         "swing hand": "挥手"
       },
-      "wind pearl": {
-        "_value": "风弹珍珠",
-        "activate key": "激活按键",
-        "max predict ticks": "最大预测刻数",
-        "collision distance": "碰撞距离",
-        "switch back": "切换回来",
-        "swing hand": "挥手",
-        "debug": "调试"
-      },
       "legit totem": {
         "_value": "合法图腾",
         "auto switch to totem": "自动切换至图腾",
         "hotbar totem": "快捷栏补图腾",
         "hotbar slot": "快捷栏槽位",
         "tick delay": "刻延迟"
+      },
+      "pearl chaser": {
+        "_value": "自动追珠",
+        "general": "常规",
+        "targeting": "目标选择",
+        "solver": "弹道求解",
+        "pause on low health": "低血量时暂停",
+        "pause on eat": "进食时暂停",
+        "ignore friends": "忽略好友",
+        "silent swap": "静默切换",
+        "swap back delay": "切回延迟",
+        "rotate delay ticks": "转头延迟刻",
+        "min follow distance": "最小追踪距离",
+        "prefer last landing pearl": "优先最晚落地珍珠",
+        "last landing tick margin": "最晚落地刻差",
+        "switch threshold": "切换目标阈值",
+        "retarget interval": "重选目标间隔",
+        "max pending ticks": "最大等待刻数",
+        "repredict threshold": "落点重算阈值",
+        "simulation steps": "模拟步数",
+        "max error": "最大落点误差",
+        "time weight": "飞行时间权重",
+        "inherit motion": {
+          "_value": "速度继承",
+          "none": "无",
+          "horizontal": "仅水平",
+          "full": "完整"
+        },
+        "avoid early player collision": "避开初期玩家碰撞",
+        "early collision ticks": "初期碰撞检测刻数",
+        "latency compensation": "延迟补偿",
+        "tps compensation": "TPS 补偿"
+      },
+      "pearl intercept": {
+        "_value": "珍珠拦截",
+        "general": "常规",
+        "fireball": "火焰弹",
+        "solver": "弹道求解",
+        "render": "渲染",
+        "weapon": {
+          "_value": "拦截武器",
+          "auto": "自动",
+          "windcharge": "风弹",
+          "fireball": "火焰弹"
+        },
+        "detect range": "检测范围",
+        "max intercept range": "最大拦截距离",
+        "ignore self": "忽略自己",
+        "only incoming": "仅拦截来袭珍珠",
+        "cooldown ticks": "冷却刻数",
+        "pre aim": {
+          "_value": "提前预瞄",
+          "auto": "自动",
+          "always": "始终",
+          "off": "关闭"
+        },
+        "swap back": "切换回来",
+        "fireball physics": {
+          "_value": "火焰弹物理",
+          "constantspeed": "匀速",
+          "vanillaaccelerating": "原版加速"
+        },
+        "fireball speed": "火焰弹速度",
+        "fireball spawn offset": "火焰弹生成偏移",
+        "fireball inherit velocity": "火焰弹继承速度",
+        "max wait ticks": "最大等待刻数",
+        "ping sync": "延迟同步",
+        "ping offset ticks": "延迟偏移刻",
+        "render debug": "调试渲染",
+        "pearl color": "珍珠轨迹颜色",
+        "intercept color": "拦截轨迹颜色",
+        "box color": "碰撞盒颜色"
       },
       "safe anchor": {
         "_value": "安全重生锚",
@@ -1362,20 +1387,11 @@
         "max delay": "最大攻击延迟",
         "lock target": "锁定目标",
         "lock target range": "锁定目标距离",
-        "swing mode": {
-          "_value": "挥手模式",
+        "attack mode": {
+          "_value": "攻击模式",
           "packet": "发包",
-          "legit": "合法按键",
-          "key": "原生按键",
-          "simulate": "模拟攻击"
-        },
-        "packet mode": {
-          "_value": "发包模式",
-          "prehandswing": "先挥手后攻击",
-          "posthandswing": "先攻击后挥手",
-          "none": "仅攻击不挥手",
-          "spoof": "伪造挥手",
-          "clientonly": "仅客户端挥手"
+          "key": "按键",
+          "simulate": "模拟"
         },
         "raytrace mode": {
           "_value": "目标检测模式",
@@ -1469,7 +1485,6 @@
           "_value": "鞘翅优先级",
           "none": "无",
           "always": "始终",
-          "elytraplus": "鞘翅飞行",
           "ignore": "忽略"
         },
         "delay": "延迟",
@@ -1645,15 +1660,6 @@
         "activate key": "激活按键"
       },
       "multi task": "多任务",
-      "no fall": {
-        "_value": "防摔落",
-        "mode": {
-          "_value": "模式",
-          "groundspoof": "地面欺骗",
-          "grimjump": "Grim 跳跃"
-        },
-        "fall distance": "摔落距离"
-      },
       "no rotate": "禁止旋转",
       "packet eat": "发包进食",
       "sound fx": {
@@ -1705,18 +1711,6 @@
           "xin_2b2t": "2b2t.xin"
         }
       },
-      "elytra grim acc": {
-        "_value": "鞘翅 Grim 加速",
-        "mode": {
-          "_value": "模式",
-          "simulation": "模拟位移",
-          "crashpackets": "崩溃包"
-        },
-        "max accelerate velocity": "最大加速速度",
-        "setback wait": "拉回等待刻数",
-        "fix old version velocity": "修复旧版本速度",
-        "fix kick from lag": "卡区块保护"
-      },
       "dolphin": "海豚",
       "auto sprint": "自动疾跑",
       "blink": {
@@ -1736,19 +1730,6 @@
         "pitch check": "俯仰角检查",
         "blocks only": "仅手持方块",
         "sneaking only": "仅潜行时"
-      },
-      "auto map": {
-        "_value": "自动扫图",
-        "auto launch": "自动起飞",
-        "spiral spacing": "螺旋间距",
-        "points per lap": "每圈点数",
-        "arrival distance": "到点距离",
-        "rotation speed": "转向速度",
-        "takeoff height": "起飞高度",
-        "takeoff firework": "起飞烟花",
-        "save interval": "保存间隔",
-        "write record": "写入记录",
-        "reset record": "重置记录"
       },
       "flight": {
         "_value": "飞行",
@@ -1796,6 +1777,14 @@
         }
       },
       "movement fix": "移动修复",
+      "no fall": {
+        "_value": "防摔落",
+        "mode": {
+          "_value": "模式",
+          "groundspoof": "地面欺骗"
+        },
+        "fall distance": "摔落距离"
+      },
       "no slowdown": {
         "_value": "无减速",
         "mode": {
@@ -1893,11 +1882,6 @@
         "in web pause": "蛛网中暂停",
         "inside block pause": "方块内暂停",
         "sneaking pause": "潜行时暂停"
-      },
-      "strafe": {
-        "_value": "侧移",
-        "air stop": "空中停止",
-        "auto jump": "自动跳跃"
       },
       "stuck": "卡空",
       "target strafe": {
@@ -2674,14 +2658,9 @@
         "accurate": "精确速度继承",
         "simulation steps": "模拟步数",
         "ignore first ticks": "忽略起始刻",
-        "shape mode": {
-          "_value": "渲染模式",
-          "lines": "仅线条",
-          "sides": "仅填充",
-          "both": "线条与填充"
-        },
         "side color": "填充颜色",
         "line color": "轨迹颜色",
+        "line width": "线条宽度",
         "render position boxes": "显示逐刻位置",
         "position box size": "位置方框大小",
         "position side color": "位置填充颜色",
@@ -2730,78 +2709,6 @@
         "cinematic": "电影视角",
         "hide hud": "隐藏 HUD",
         "show hands": "显示手部"
-      },
-      "pearl chaser": {
-        "_value": "自动追珠",
-        "general": "常规",
-        "targeting": "目标选择",
-        "solver": "弹道求解",
-        "ignore friends": "忽略好友",
-        "silent swap": "静默切换",
-        "swap back delay": "切回延迟",
-        "rotate delay ticks": "转头延迟刻",
-        "low health pause": "低血量暂停",
-        "using item pause": "使用物品暂停",
-        "min follow distance": "最小追踪距离",
-        "prefer last landing pearl": "优先最晚落地珍珠",
-        "last landing tick margin": "最晚落地刻差",
-        "switch threshold": "切换目标阈值",
-        "retarget interval": "重选目标间隔",
-        "max pending ticks": "最大等待刻数",
-        "repredict threshold": "落点重算阈值",
-        "simulation steps": "模拟步数",
-        "max error": "最大落点误差",
-        "time weight": "飞行时间权重",
-        "inherit motion": {
-          "_value": "速度继承",
-          "none": "无",
-          "horizontal": "仅水平",
-          "full": "完整"
-        },
-        "avoid early player collision": "避开初期玩家碰撞",
-        "early collision ticks": "初期碰撞检测刻数",
-        "latency compensation": "延迟补偿",
-        "tps compensation": "TPS 补偿"
-      },
-      "pearl intercept": {
-        "_value": "珍珠拦截",
-        "general": "常规",
-        "fireball": "火焰弹",
-        "solver": "弹道求解",
-        "render": "渲染",
-        "weapon": {
-          "_value": "拦截武器",
-          "auto": "自动",
-          "windcharge": "风弹",
-          "fireball": "火焰弹"
-        },
-        "detect range": "检测范围",
-        "max intercept range": "最大拦截距离",
-        "ignore self": "忽略自己",
-        "only incoming": "仅拦截来袭珍珠",
-        "cooldown ticks": "冷却刻数",
-        "pre aim": {
-          "_value": "提前预瞄",
-          "auto": "自动",
-          "always": "始终",
-          "off": "关闭"
-        },
-        "swap back": "切换回来",
-        "fireball physics": {
-          "_value": "火焰弹物理",
-          "constantspeed": "匀速",
-          "vanillaaccelerating": "原版加速"
-        },
-        "fireball speed": "火焰弹速度",
-        "fireball spawn offset": "火焰弹生成偏移",
-        "fireball inherit velocity": "火焰弹继承速度",
-        "max wait ticks": "最大等待刻数",
-        "ping sync": "延迟同步",
-        "ping offset ticks": "延迟偏移刻",
-        "render debug": "调试渲染",
-        "pearl color": "珍珠轨迹颜色",
-        "intercept color": "拦截轨迹颜色",
-        "box color": "碰撞盒颜色"
       }
     },
     "elements": {
