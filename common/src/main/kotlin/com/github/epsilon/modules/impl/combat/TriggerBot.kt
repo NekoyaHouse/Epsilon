@@ -93,7 +93,9 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     private val minDelay by intSetting("Min Delay", 10, 0..100, 1).group(sgGeneral)
     private val maxDelay by intSetting("Max Delay", 10, 0..100, 1).group(sgGeneral)
     private val lockTarget by boolSetting("Lock Target", false).group(sgGeneral)
-    private val lockTargetRange by doubleSetting("Lock Target Range", 6.0, 0.0..10.0, 0.1, { lockTarget }).group(sgGeneral)
+    private val lockTargetRange by doubleSetting("Lock Target Range", 6.0, 0.0..10.0, 0.1, { lockTarget }).group(
+        sgGeneral
+    )
     private val attackMode by enumSetting("Attack Mode", TriggerAttackMode.Packet).group(sgGeneral)
     private val raytraceMode by enumSetting("Raytrace Mode", RaytraceMode.CrosshairTarget).group(sgGeneral)
     private val optimizedCrit by boolSetting("Optimized Crit", false).group(sgGeneral)

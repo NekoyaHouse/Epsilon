@@ -330,8 +330,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
             if ((pauseOnEat && PlayerUtils.isEating()) ||
                 NoSlowdown.isWorking() ||
                 PearlChaser.isPausingCombat() ||
-                PearlCatching.isPausingCombat() ||
-                PearlInterceptor.isPausingCombat()
+                PearlIntercept.isPausingCombat()
             ) {
                 clearCombatState(releaseSilent = false)
                 return@safeEventHandler

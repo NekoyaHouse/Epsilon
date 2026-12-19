@@ -8,43 +8,17 @@ import net.minecraft.core.SectionPos
 import net.minecraft.core.component.DataComponents
 import net.minecraft.tags.FluidTags
 import net.minecraft.util.Mth
-import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.EntityDimensions
-import net.minecraft.world.entity.EntitySpawnReason
-import net.minecraft.world.entity.EntityType
-import net.minecraft.world.entity.EntityTypes
-import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.*
 import net.minecraft.world.entity.monster.breeze.Breeze
-import net.minecraft.world.entity.projectile.LlamaSpit
-import net.minecraft.world.entity.projectile.Projectile
-import net.minecraft.world.entity.projectile.ProjectileDeflection
-import net.minecraft.world.entity.projectile.ProjectileUtil
-import net.minecraft.world.entity.projectile.ThrowableProjectile
+import net.minecraft.world.entity.projectile.*
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow
 import net.minecraft.world.entity.projectile.arrow.Arrow
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident
 import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile
 import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge
-import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEgg
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownExperienceBottle
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownLingeringPotion
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion
-import net.minecraft.world.item.BowItem
-import net.minecraft.world.item.CrossbowItem
-import net.minecraft.world.item.EggItem
-import net.minecraft.world.item.EnderpearlItem
-import net.minecraft.world.item.ExperienceBottleItem
-import net.minecraft.world.item.FishingRodItem
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
-import net.minecraft.world.item.LingeringPotionItem
-import net.minecraft.world.item.SnowballItem
-import net.minecraft.world.item.SplashPotionItem
-import net.minecraft.world.item.TridentItem
-import net.minecraft.world.item.WindChargeItem
+import net.minecraft.world.entity.projectile.throwableitemprojectile.*
+import net.minecraft.world.item.*
 import net.minecraft.world.item.enchantment.Enchantments
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.BlockHitResult
@@ -53,7 +27,7 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import org.joml.Quaterniond
 import org.joml.Vector3d
-import java.util.IdentityHashMap
+import java.util.*
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -145,29 +119,116 @@ class ProjectileEntitySimulator {
                 if (charge <= 0.1f) {
                     if (user === mc.player) charge = 1f else return false
                 }
-                setWithRotation(user, yawDeg, pitchDeg, angleOffset, motionInheritance, tickDelta, ARROW.withPower(charge * 3f))
+                setWithRotation(
+                    user,
+                    yawDeg,
+                    pitchDeg,
+                    angleOffset,
+                    motionInheritance,
+                    tickDelta,
+                    ARROW.withPower(charge * 3f)
+                )
             }
 
             is CrossbowItem -> {
                 val charged = itemStack.get(DataComponents.CHARGED_PROJECTILES) ?: return false
                 val speed = if (charged.contains(Items.FIREWORK_ROCKET)) 1.6f else 3.15f
                 if (charged.contains(Items.FIREWORK_ROCKET)) {
-                    setWithRotation(user, yawDeg, pitchDeg, angleOffset, motionInheritance, tickDelta, FIREWORK_ROCKET.withPower(speed))
+                    setWithRotation(
+                        user,
+                        yawDeg,
+                        pitchDeg,
+                        angleOffset,
+                        motionInheritance,
+                        tickDelta,
+                        FIREWORK_ROCKET.withPower(speed)
+                    )
                     pierceLevel = 0
                 } else {
-                    setWithRotation(user, yawDeg, pitchDeg, angleOffset, motionInheritance, tickDelta, ARROW.withPower(speed))
+                    setWithRotation(
+                        user,
+                        yawDeg,
+                        pitchDeg,
+                        angleOffset,
+                        motionInheritance,
+                        tickDelta,
+                        ARROW.withPower(speed)
+                    )
                     pierceLevel = EnchantmentUtils.getEnchantmentLevel(itemStack, Enchantments.PIERCING)
                 }
             }
 
-            is WindChargeItem -> setWithRotation(user, yawDeg, pitchDeg, angleOffset, motionInheritance, tickDelta, WIND_CHARGE)
-            is TridentItem -> setWithRotation(user, yawDeg, pitchDeg, angleOffset, motionInheritance, tickDelta, TRIDENT)
-            is SnowballItem -> setWithRotation(user, yawDeg, pitchDeg, angleOffset, motionInheritance, tickDelta, SNOWBALL)
+            is WindChargeItem -> setWithRotation(
+                user,
+                yawDeg,
+                pitchDeg,
+                angleOffset,
+                motionInheritance,
+                tickDelta,
+                WIND_CHARGE
+            )
+
+            is TridentItem -> setWithRotation(
+                user,
+                yawDeg,
+                pitchDeg,
+                angleOffset,
+                motionInheritance,
+                tickDelta,
+                TRIDENT
+            )
+
+            is SnowballItem -> setWithRotation(
+                user,
+                yawDeg,
+                pitchDeg,
+                angleOffset,
+                motionInheritance,
+                tickDelta,
+                SNOWBALL
+            )
+
             is EggItem -> setWithRotation(user, yawDeg, pitchDeg, angleOffset, motionInheritance, tickDelta, EGG)
-            is EnderpearlItem -> setWithRotation(user, yawDeg, pitchDeg, angleOffset, motionInheritance, tickDelta, ENDER_PEARL)
-            is ExperienceBottleItem -> setWithRotation(user, yawDeg, pitchDeg, angleOffset, motionInheritance, tickDelta, EXPERIENCE_BOTTLE)
-            is SplashPotionItem -> setWithRotation(user, yawDeg, pitchDeg, angleOffset, motionInheritance, tickDelta, SPLASH_POTION)
-            is LingeringPotionItem -> setWithRotation(user, yawDeg, pitchDeg, angleOffset, motionInheritance, tickDelta, LINGERING_POTION)
+            is EnderpearlItem -> setWithRotation(
+                user,
+                yawDeg,
+                pitchDeg,
+                angleOffset,
+                motionInheritance,
+                tickDelta,
+                ENDER_PEARL
+            )
+
+            is ExperienceBottleItem -> setWithRotation(
+                user,
+                yawDeg,
+                pitchDeg,
+                angleOffset,
+                motionInheritance,
+                tickDelta,
+                EXPERIENCE_BOTTLE
+            )
+
+            is SplashPotionItem -> setWithRotation(
+                user,
+                yawDeg,
+                pitchDeg,
+                angleOffset,
+                motionInheritance,
+                tickDelta,
+                SPLASH_POTION
+            )
+
+            is LingeringPotionItem -> setWithRotation(
+                user,
+                yawDeg,
+                pitchDeg,
+                angleOffset,
+                motionInheritance,
+                tickDelta,
+                LINGERING_POTION
+            )
+
             is FishingRodItem -> setFishingBobberWithRotation(user, yawDeg, pitchDeg, tickDelta, FISHING_BOBBER)
             else -> return false
         }
@@ -495,7 +556,7 @@ class ProjectileEntitySimulator {
                 false,
             ).filterNot { collision ->
                 isSimulatedSelf(collision.entity) ||
-                    (age <= 1 && (collision.entity === mc.player || collision.entity === simEntity.owner))
+                        (age <= 1 && (collision.entity === mc.player || collision.entity === simEntity.owner))
             }
 
             if (entityCollisions.isEmpty()) {
@@ -583,7 +644,16 @@ class ProjectileEntitySimulator {
         private val EGG by lazy { MotionData(1.5f, 0f, 0.03, 0.99f, 0.8f, EntityTypes.EGG) }
         private val ENDER_PEARL by lazy { MotionData(1.5f, 0f, 0.03, 0.99f, 0.8f, EntityTypes.ENDER_PEARL) }
         private val SNOWBALL by lazy { MotionData(1.5f, 0f, 0.03, 0.99f, 0.8f, EntityTypes.SNOWBALL) }
-        private val EXPERIENCE_BOTTLE by lazy { MotionData(0.7f, -20f, 0.07, 0.99f, 0.8f, EntityTypes.EXPERIENCE_BOTTLE) }
+        private val EXPERIENCE_BOTTLE by lazy {
+            MotionData(
+                0.7f,
+                -20f,
+                0.07,
+                0.99f,
+                0.8f,
+                EntityTypes.EXPERIENCE_BOTTLE
+            )
+        }
         private val LINGERING_POTION by lazy { MotionData(0.5f, -20f, 0.05, 0.99f, 0.8f, EntityTypes.LINGERING_POTION) }
         private val SPLASH_POTION by lazy { MotionData(0.5f, -20f, 0.05, 0.99f, 0.8f, EntityTypes.SPLASH_POTION) }
 

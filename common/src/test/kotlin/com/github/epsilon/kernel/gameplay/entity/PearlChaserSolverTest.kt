@@ -2,7 +2,9 @@ package com.github.epsilon.kernel.gameplay.entity
 
 import com.github.epsilon.assets.i18n.EpsilonTranslateComponent
 import com.github.epsilon.assets.i18n.I18NJson
+import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.PearlChaser
+import com.github.epsilon.modules.impl.combat.PearlIntercept
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.impl.EnumSetting
 import com.google.gson.JsonParser
@@ -63,25 +65,69 @@ class PearlChaserSolverTest {
     }
 
     @Test
-    fun `pearl chaser translations exist and are non blank in en_us and zh_cn`() {
-        PearlChaser.initI18n(EpsilonTranslateComponent.create("modules", PearlChaser.name.lowercase()))
+    fun `mixed wind charge intercept solver hits thrown pearl mid-air`() {
+        val result = ProjectileIntersectionSolver.solvePreciseInterceptMixed(
+            yaw1Deg = 25.0f,
+            pitch1Deg = -35.0f,
+            type1 = ProjectileIntersectionSolver.ENDER_PEARL,
+            type2 = ProjectileIntersectionSolver.WIND_CHARGE,
+            shooterVelocity = Vec3.ZERO,
+            shooterOnGround = true,
+            delayTicks = 1.0,
+            maxTimeTicks = 80.0,
+        )
 
+        assertNotNull(result, "Expected a valid mid-air wind charge intercept solution")
+        assertTrue(result.missDist < 0.05, "Expected intercept miss < 0.05, got ${result.missDist}")
+        assertTrue(result.hitTime > 1.0 && result.hitTime <= 80.0)
+        assertTrue(abs(result.angle.pitch) <= 90f)
+    }
+
+    @Test
+    fun `pearl intercept shell segment solver finds exact sphere intersection`() {
+        val center = Vec3(0.0, 0.0, 0.0)
+        val radius = 6.0
+        val segStart = Vec3(4.0, 0.0, 0.0)
+        val segEnd = Vec3(8.0, 0.0, 0.0)
+
+        val targets = PearlIntercept.solveShellSegment(
+            a = segStart,
+            b = segEnd,
+            center = center,
+            radius = radius,
+            minS = 0.0,
+            maxS = 1.0,
+            fallbackTol = 0.16,
+        )
+
+        assertEquals(1, targets.size)
+        assertEquals(6.0, targets[0].x, 1e-6)
+        assertEquals(0.0, targets[0].y, 1e-6)
+        assertEquals(0.0, targets[0].z, 1e-6)
+    }
+
+    @Test
+    fun `pearl modules translations exist and are non blank in en_us and zh_cn`() {
+        val modules = listOf<Module>(PearlChaser, PearlIntercept)
         val expectedKeys = LinkedHashSet<String>()
-        expectedKeys.add(PearlChaser.translateComponent!!.getFullKey())
 
         fun collectGroup(group: SettingGroup) {
             group.translateComponent?.let { expectedKeys.add(it.getFullKey()) }
             group.children.forEach(::collectGroup)
         }
 
-        PearlChaser.settingGroups.forEach(::collectGroup)
-        for (setting in PearlChaser.settings) {
-            val comp = setting.translateComponent ?: continue
-            val key = comp.getFullKey()
-            expectedKeys.add(key)
-            if (setting is EnumSetting<*>) {
-                for (mode in setting.modes) {
-                    expectedKeys.add("$key.${mode.toString().lowercase()}")
+        for (module in modules) {
+            module.initI18n(EpsilonTranslateComponent.create("modules", module.name.lowercase()))
+            expectedKeys.add(module.translateComponent!!.getFullKey())
+            module.settingGroups.forEach(::collectGroup)
+            for (setting in module.settings) {
+                val comp = setting.translateComponent ?: continue
+                val key = comp.getFullKey()
+                expectedKeys.add(key)
+                if (setting is EnumSetting<*>) {
+                    for (mode in setting.modes) {
+                        expectedKeys.add("$key.${mode.toString().lowercase()}")
+                    }
                 }
             }
         }

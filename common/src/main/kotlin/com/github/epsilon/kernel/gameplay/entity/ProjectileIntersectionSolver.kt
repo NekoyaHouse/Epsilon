@@ -5,13 +5,7 @@ import net.minecraft.util.Mth
 import net.minecraft.util.RandomSource
 import net.minecraft.world.phys.Vec3
 import java.util.function.DoubleUnaryOperator
-import kotlin.math.abs
-import kotlin.math.asin
-import kotlin.math.cos
-import kotlin.math.pow
-import kotlin.math.sign
-import kotlin.math.sin
-import kotlin.math.sqrt
+import kotlin.math.*
 
 object ProjectileIntersectionSolver {
 
@@ -142,8 +136,8 @@ object ProjectileIntersectionSolver {
         } else {
             val vertical = geometricSum(ENTITY_VERTICAL_DRAG, time)
             val correction = ENTITY_VERTICAL_DRAG * ENTITY_GRAVITY /
-                (1.0 - ENTITY_VERTICAL_DRAG) *
-                (time - vertical / ENTITY_VERTICAL_DRAG)
+                    (1.0 - ENTITY_VERTICAL_DRAG) *
+                    (time - vertical / ENTITY_VERTICAL_DRAG)
             origin.y + (velocity.y - ENTITY_GRAVITY) * vertical - correction
         }
         return Vec3(
@@ -203,6 +197,62 @@ object ProjectileIntersectionSolver {
         return PreciseEntityAimResult(angle, time, target, actual.distanceTo(target))
     }
 
+    /**
+     * 连续时间定速双投掷物拦截求解：已知第一发以 `(yaw1Deg, pitch1Deg)` 发射，
+     * 延迟 [delayTicks] 后从同一起点发射第二发，求使两发在空中相遇的最早物理根与角度。
+     */
+    fun solvePreciseInterceptMixed(
+        yaw1Deg: Float,
+        pitch1Deg: Float,
+        type1: ProjectileType,
+        type2: ProjectileType,
+        shooterVelocity: Vec3,
+        shooterOnGround: Boolean,
+        delayTicks: Double,
+        maxTimeTicks: Double,
+    ): PreciseInterceptResult? {
+        val origin = Vec3.ZERO
+        val firstVelocity = launchVelocity(yaw1Deg, pitch1Deg, type1, shooterVelocity, shooterOnGround)
+        val inherited = inheritedShooterVelocity(shooterVelocity, shooterOnGround)
+        val speedError = DoubleUnaryOperator { time ->
+            val secondTime = time - delayTicks
+            val s2 = geometricSum(type2.airDrag.toDouble(), secondTime)
+            if (s2 < 1.0E-9) return@DoubleUnaryOperator Double.NaN
+
+            val target = positionAtTime(origin, firstVelocity, type1, time)
+            val g2 = gravityIntegral(type2.gravity, type2.airDrag.toDouble(), secondTime)
+            val requiredVelocity = Vec3(
+                target.x / s2,
+                (target.y + g2) / s2,
+                target.z / s2,
+            )
+            requiredVelocity.subtract(inherited).length() - type2.power
+        }
+
+        val time = findEarliestRoot(speedError, delayTicks + 1.0E-4, maxTimeTicks)
+        if (!time.isFinite()) return null
+
+        val secondTime = time - delayTicks
+        val s2 = geometricSum(type2.airDrag.toDouble(), secondTime)
+        val target = positionAtTime(origin, firstVelocity, type1, time)
+        val g2 = gravityIntegral(type2.gravity, type2.airDrag.toDouble(), secondTime)
+        val requiredVelocity = Vec3(
+            target.x / s2,
+            (target.y + g2) / s2,
+            target.z / s2,
+        ).subtract(inherited)
+        val angle = anglesFromDirection(requiredVelocity, type2)
+        if (angle == null || angle.pitch < -90f || angle.pitch > 90f) return null
+
+        val actual = positionAtTime(
+            origin,
+            launchVelocity(angle.yaw, angle.pitch, type2, shooterVelocity, shooterOnGround),
+            type2,
+            secondTime,
+        )
+        return PreciseInterceptResult(angle, time, target, target.distanceTo(actual))
+    }
+
     fun solvePreciseInterceptFromState(
         firstPositions: FirstProjectilePositions,
         secondOrigin: Vec3,
@@ -238,7 +288,8 @@ object ProjectileIntersectionSolver {
             (target.z - secondOrigin.z) / s,
         )
         val launchVel = requiredVelocity.subtract(inherited)
-        val angle = anglesFromDirection(launchVel, secondType) ?: return null
+        val angle = anglesFromDirection(launchVel, secondType)
+        if (angle == null || angle.pitch < -90f || angle.pitch > 90f) return null
         return PreciseInterceptResult(angle, flightTime, target, 0.0)
     }
 
@@ -264,7 +315,12 @@ object ProjectileIntersectionSolver {
         return Double.NaN
     }
 
-    private fun bisectRoot(function: DoubleUnaryOperator, startLow: Double, startHigh: Double, startFLow: Double): Double {
+    private fun bisectRoot(
+        function: DoubleUnaryOperator,
+        startLow: Double,
+        startHigh: Double,
+        startFLow: Double
+    ): Double {
         var low = startLow
         var high = startHigh
         var fLow = startFLow

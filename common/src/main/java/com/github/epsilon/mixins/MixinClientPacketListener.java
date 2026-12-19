@@ -3,6 +3,7 @@ package com.github.epsilon.mixins;
 import com.github.epsilon.events.impl.GameJoinedEvent;
 import com.github.epsilon.events.impl.GameLeftEvent;
 import com.github.epsilon.events.impl.RespawnEvent;
+import com.github.epsilon.kernel.gameplay.entity.ProjectileSyncTracker;
 import com.github.epsilon.kernel.jvm.NonNullContext;
 import com.github.epsilon.modules.impl.player.NoRotate;
 import com.github.epsilon.modules.impl.render.SneakTweak;
@@ -11,6 +12,7 @@ import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.CommonListenerCookie;
 import net.minecraft.network.Connection;
@@ -20,6 +22,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -29,6 +32,9 @@ import java.util.List;
 
 @Mixin(ClientPacketListener.class)
 public abstract class MixinClientPacketListener extends ClientCommonPacketListenerImpl {
+
+    @Shadow
+    private ClientLevel level;
 
     protected MixinClientPacketListener(Minecraft minecraft, Connection connection, CommonListenerCookie commonListenerCookie) {
         super(minecraft, connection, commonListenerCookie);
@@ -110,6 +116,41 @@ public abstract class MixinClientPacketListener extends ClientCommonPacketListen
         minecraft.player.setXRot(savedPitch + 0.000001f);
         minecraft.player.yHeadRot = savedYaw;
         minecraft.player.yBodyRot = savedYaw;
+    }
+
+    @Inject(method = "handleAddEntity", at = @At("TAIL"))
+    private void epsilon$onHandleAddEntityTail(ClientboundAddEntityPacket packet, CallbackInfo ci) {
+        if (this.level != null) {
+            Entity entity = this.level.getEntity(packet.getId());
+            if (entity != null) {
+                ProjectileSyncTracker.INSTANCE.onAddEntity(entity, packet);
+            }
+        }
+    }
+
+    @Inject(method = "handleSetEntityMotion", at = @At("TAIL"))
+    private void epsilon$onHandleSetEntityMotionTail(ClientboundSetEntityMotionPacket packet, CallbackInfo ci) {
+        ProjectileSyncTracker.INSTANCE.onSetEntityMotion(packet.id());
+    }
+
+    @Inject(method = "handleMoveEntity", at = @At("TAIL"))
+    private void epsilon$onHandleMoveEntityTail(ClientboundMoveEntityPacket packet, CallbackInfo ci) {
+        if (this.level != null && packet.hasPosition()) {
+            Entity entity = packet.getEntity(this.level);
+            if (entity != null) {
+                ProjectileSyncTracker.INSTANCE.onPositionPacket(entity);
+            }
+        }
+    }
+
+    @Inject(method = "handleEntityPositionSync", at = @At("TAIL"))
+    private void epsilon$onHandleEntityPositionSyncTail(ClientboundEntityPositionSyncPacket packet, CallbackInfo ci) {
+        if (this.level != null) {
+            Entity entity = this.level.getEntity(packet.id());
+            if (entity != null) {
+                ProjectileSyncTracker.INSTANCE.onPositionPacket(entity);
+            }
+        }
     }
 
 }

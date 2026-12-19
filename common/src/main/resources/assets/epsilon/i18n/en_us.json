@@ -2781,6 +2781,46 @@
         "early collision ticks": "Early Collision Ticks",
         "latency compensation": "Latency Compensation",
         "tps compensation": "TPS Compensation"
+      },
+      "pearl intercept": {
+        "_value": "Pearl Intercept",
+        "general": "General",
+        "fireball": "Fireball",
+        "solver": "Solver",
+        "render": "Render",
+        "weapon": {
+          "_value": "Weapon",
+          "auto": "Auto",
+          "windcharge": "Wind Charge",
+          "fireball": "Fireball"
+        },
+        "detect range": "Detect Range",
+        "max intercept range": "Max Intercept Range",
+        "ignore self": "Ignore Self",
+        "only incoming": "Only Incoming",
+        "cooldown ticks": "Cooldown Ticks",
+        "pre aim": {
+          "_value": "Pre Aim",
+          "auto": "Auto",
+          "always": "Always",
+          "off": "Off"
+        },
+        "swap back": "Swap Back",
+        "fireball physics": {
+          "_value": "Fireball Physics",
+          "constantspeed": "Constant Speed",
+          "vanillaaccelerating": "Vanilla Accelerating"
+        },
+        "fireball speed": "Fireball Speed",
+        "fireball spawn offset": "Fireball Spawn Offset",
+        "fireball inherit velocity": "Fireball Inherit Velocity",
+        "max wait ticks": "Max Wait Ticks",
+        "ping sync": "Ping Sync",
+        "ping offset ticks": "Ping Offset Ticks",
+        "render debug": "Render Debug",
+        "pearl color": "Pearl Color",
+        "intercept color": "Intercept Color",
+        "box color": "Box Color"
       }
     },
     "elements": {

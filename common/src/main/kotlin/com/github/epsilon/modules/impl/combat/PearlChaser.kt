@@ -31,18 +31,9 @@ import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
-import java.util.Random
+import java.util.*
 import java.util.concurrent.CompletableFuture
-import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.ceil
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.math.sqrt
+import kotlin.math.*
 
 /**
  * 自动追踪敌方抛出的末影珍珠，通过原版物理模拟与退火求解精准跟珠。
@@ -351,8 +342,8 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
             ).withRequestId(requestId)
             debugLog(
                 "aim task done request=$requestId valid=${result.valid} " +
-                    "ticks=${if (result.valid) result.ticks else -1} " +
-                    "error=${if (result.valid) result.errorSq else -1.0}",
+                        "ticks=${if (result.valid) result.ticks else -1} " +
+                        "error=${if (result.valid) result.errorSq else -1.0}",
             )
             aimFuture = CompletableFuture.completedFuture(result)
         } catch (t: Throwable) {
@@ -429,10 +420,10 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
         val scoreImprovedEnough = best.score + switchThreshold < pendingPearlScore
 
         val shouldSwitch = force ||
-            pendingPearl == null ||
-            pendingTarget == null ||
-            (changedPearl && scoreImprovedEnough) ||
-            (!changedPearl && changedLanding)
+                pendingPearl == null ||
+                pendingTarget == null ||
+                (changedPearl && scoreImprovedEnough) ||
+                (!changedPearl && changedLanding)
 
         if (!shouldSwitch) return
 
@@ -523,7 +514,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
         if (best.valid && best.pearl != null && best.prediction != null) {
             debugLog(
                 "best pearl choice id=${best.pearl.id} landing=${best.prediction.landing} " +
-                    "ticks=${best.prediction.ticks} score=${best.score} preferLast=$preferLastLandingPearl",
+                        "ticks=${best.prediction.ticks} score=${best.score} preferLast=$preferLastLandingPearl",
             )
         }
 
@@ -912,7 +903,15 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
             }
 
             if (isBetter(best, err, sim.ticks, score)) {
-                best = AimResult(yaw = cy, pitch = cp, landing = landing, errorSq = err, ticks = sim.ticks, score = score, valid = true)
+                best = AimResult(
+                    yaw = cy,
+                    pitch = cp,
+                    landing = landing,
+                    errorSq = err,
+                    ticks = sim.ticks,
+                    score = score,
+                    valid = true
+                )
             }
 
             val temperature = max(0.002, 0.35 * (1.0 - progress))
