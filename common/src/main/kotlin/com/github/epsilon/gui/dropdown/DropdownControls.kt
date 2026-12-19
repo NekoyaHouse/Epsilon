@@ -11,6 +11,14 @@ import java.awt.Color
 internal fun Bounds.padSides(padding: Float) =
     ComposeLayout.box(this, width - padding * 2, height, Alignment.Center)
 
+/** Lumin 沿路径居中描边。把路径内收半个线宽，让外沿与填充圆角重合，避免被控件裁剪。 */
+internal fun Render2DScheduler.Canvas.dropdownOutline(area: Bounds, radius: Float, width: Float, color: Color) {
+    val half = width * 0.5f
+    val path = area.inset(half)
+    if (path.width <= 0f || path.height <= 0f) return
+    addOutline(path.x, path.y, path.width, path.height, (radius - half).coerceAtLeast(0f), width, color)
+}
+
 internal fun Render2DScheduler.Canvas.dropdownText(
     area: Bounds, text: String, size: Float, color: Color, align: Alignment = Alignment.CenterStart,
 ) {
@@ -38,7 +46,7 @@ internal fun DropdownField(
         val focused = cursor != null
         val radius = DropdownTheme.INPUT_RADIUS * scale
         fill(box, DropdownTheme.inputSurface(focused), radius)
-        addOutline(box.x, box.y, box.width, box.height, radius, 0.65f * scale, DropdownTheme.inputIndicator(focused))
+        dropdownOutline(box, radius, 0.65f * scale, DropdownTheme.inputIndicator(focused))
         val line = box.padSides(5f * scale)
         val color = if (!focused && value.isBlank()) MD3Theme.TEXT_MUTED else DropdownTheme.inputText()
         val size = 6.7f * scale
@@ -77,7 +85,7 @@ internal fun DropdownBinding(
             else MD3Theme.lerp(base, MD3Theme.TEXT_PRIMARY, 0.1f * hover)
         val outline = if (listening) MD3Theme.PRIMARY else MD3Theme.withAlpha(MD3Theme.OUTLINE, 38 + (92 * hover).toInt())
         fill(box, surface, radius)
-        addOutline(box.x, box.y, box.width, box.height, radius, 0.65f * scale, outline)
+        dropdownOutline(box, radius, 0.65f * scale, outline)
         val key = if (!listening && KeybindUtils.isMouseButton(code)) "M${KeybindUtils.decodeMouseButton(code) + 1}"
             else text.uppercase()
         val font = (if (key.length >= 3) 4.9f else 5.5f) * scale

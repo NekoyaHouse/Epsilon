@@ -122,19 +122,22 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
             value is EnumSetting<*> -> {
                 var expanded by remember { mutableStateOf(false) }
                 val current = observe { value.translatedValue }
+                val supported = observe { value.isCurrentValueSupported() }
                 val progress = expansion(expanded, DropdownTheme.ANIM_EXPAND, Easing.DECELERATE)
                 item(value, 30f) { area ->
-                    val lines = ComposeLayout.column(area.padSides(inset), listOf(12f * scale, 16f * scale), 2f * scale)
+                    val (title, box) = ComposeLayout.column(area.padSides(inset), listOf(12f * scale, 16f * scale), 2f * scale)
+                    val hover = motion(if (pointerPosition() in box) 1f else 0f, DropdownTheme.ANIM_HOVER)
                     Element(area, Events(press = { _, code -> if (code == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() else expanded = !expanded }), {
-                        dropdownText(lines[0], name, font, DropdownTheme.settingLabel())
-                        val box = lines[1]
+                        dropdownText(title, name, font, if (supported) DropdownTheme.settingLabel() else MD3Theme.TEXT_MUTED)
                         val radius = DropdownTheme.INPUT_RADIUS * scale
-                        fill(box, DropdownTheme.settingSurface(), radius)
-                        addOutline(box.x, box.y, box.width, box.height, radius, 0.65f * scale, DropdownTheme.inputIndicator(false))
+                        fill(box, if (supported) MD3Theme.filledFieldSurface(expanded, hover) else MD3Theme.SURFACE_CONTAINER_HIGH, radius)
+                        dropdownOutline(box, radius, 0.7f * scale,
+                            if (supported) MD3Theme.filledFieldIndicator(expanded, hover) else MD3Theme.OUTLINE_SOFT)
                         val text = ComposeLayout.box(box.padSides(5f * scale), box.width - 18f * scale, box.height, Alignment.CenterStart)
-                        dropdownText(text, current, font, MD3Theme.TEXT_SECONDARY)
-                        addChevronTriangle(lines[1].right() - 7f * scale, lines[1].y + lines[1].height / 2,
-                            2.5f * scale, progress, MD3Theme.TEXT_MUTED)
+                        dropdownText(text, current, font, if (supported) MD3Theme.filledFieldContent(expanded) else MD3Theme.TEXT_MUTED)
+                        addChevronTriangle(box.right() - 7f * scale, box.y + box.height / 2,
+                            2.5f * scale, progress,
+                            if (supported) DropdownTheme.expandArrow(progress) else MD3Theme.TEXT_MUTED)
                     })
                 }
                 if (progress > 0f) {
@@ -168,7 +171,7 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     val radius = DropdownTheme.groupCardRadius(arrow) * scale
                     fill(it, DropdownTheme.groupCardBackground(depth), radius)
                     fill(it, DropdownTheme.groupHeaderHover(hover), radius)
-                    addOutline(it.x, it.y, it.width, it.height, radius, 0.65f * scale, DropdownTheme.groupCardOutline(depth))
+                    dropdownOutline(it, radius, 0.65f * scale, DropdownTheme.groupCardOutline(depth))
                     dropdownText(parts[0].padSides(5f * scale), title, 5.5f * scale, DropdownTheme.groupText())
                     val chip = ComposeLayout.box(parts[1], 15f * scale, 11f * scale, Alignment.Center)
                     fill(chip, MD3Theme.PRIMARY_CONTAINER)
