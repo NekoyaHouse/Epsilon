@@ -161,15 +161,16 @@ private fun ModuleRow(area: Bounds, module: Module, scale: Float, reaction: Comp
     val starBase = ComposeLayout.box(area.copy(x = area.x + 2f * scale, width = starSize), starSize, starSize, Alignment.Center)
     val starBox = starBase.copy(x = starBase.x - (1f - reveal) * 4f * scale)
     val starHover = motion(if (reveal > 0.01f && pointer in starBase) 1f else 0f, DropdownTheme.ANIM_HOVER)
+    val ink = MD3Theme.lerp(DropdownTheme.moduleTextDisabled(highlight), DropdownTheme.moduleTextEnabled(), active)
+    val titleBox = parts[1].copy(width = (parts[1].width - 2f * scale).coerceAtLeast(0f))
     Element(area, moduleRowEvents(expand) {
         module.toggle()
         reaction.show(if (module.isEnabled) "07" else "08")
     }, {
         val bg = MD3Theme.lerp(DropdownTheme.moduleDisabled(highlight), DropdownTheme.moduleEnabled(highlight), active)
         addRowBackground(it.x, it.y, it.width, it.height, bg, DropdownTheme.moduleDivider(), 0.5f * scale, scale)
-        val ink = MD3Theme.lerp(DropdownTheme.moduleTextDisabled(highlight), DropdownTheme.moduleTextEnabled(), active)
-        dropdownText(parts[1], name, DropdownTheme.MODULE_TEXT_SCALE * scale, ink)
     }) {
+        MarqueeText(titleBox, name, DropdownTheme.MODULE_TEXT_SCALE * scale, ink, scale)
         if (reveal > 0.01f) Element(starBox, Events(acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT }, press = { _, _ ->
             module.isFavorite = !favorite
         }), {
@@ -207,3 +208,41 @@ internal fun moduleRowEvents(expand: () -> Unit, toggle: () -> Unit) = Events(pr
         InputConstants.MOUSE_BUTTON_RIGHT -> expand()
     }
 })
+
+@Composable
+private fun MarqueeText(area: Bounds, text: String, size: Float, color: java.awt.Color, scale: Float) {
+    if (text.isEmpty() || area.width <= 0f) return
+    val textWidth = textMetrics.getWidth(text, size)
+    val overflow = (textWidth - area.width).coerceAtLeast(0f)
+    val hasOverflow = overflow > 0.5f * scale
+    var offset by remember(text, hasOverflow) { mutableFloatStateOf(0f) }
+    if (hasOverflow) {
+        LaunchedEffect(text, overflow, scale) {
+            val pauseNs = 800_000_000L
+            val speed = (22f * scale).coerceAtLeast(1f)
+            val scrollNs = ((overflow / speed) * 1_000_000_000L).toLong().coerceAtLeast(400_000_000L)
+            val halfCycleNs = pauseNs + scrollNs
+            val cycleNs = halfCycleNs * 2L
+            val origin = withFrameNanos { it }
+            while (true) {
+                val now = withFrameNanos { it }
+                val elapsed = (now - origin) % cycleNs
+                val t = when {
+                    elapsed < pauseNs -> 0f
+                    elapsed < halfCycleNs -> (elapsed - pauseNs).toFloat() / scrollNs
+                    elapsed < halfCycleNs + pauseNs -> 1f
+                    else -> 1f - (elapsed - halfCycleNs - pauseNs).toFloat() / scrollNs
+                }
+                val smooth = 0.5f - 0.5f * kotlin.math.cos(Math.PI * t).toFloat()
+                offset = overflow * smooth
+            }
+        }
+    }
+    Element(area, paint = {
+        if (hasOverflow) {
+            caption(it.copy(x = it.x - offset, width = textWidth + 2f), text, size, color, Alignment.CenterStart)
+        } else {
+            caption(it, text, size, color, Alignment.CenterStart)
+        }
+    })
+}
