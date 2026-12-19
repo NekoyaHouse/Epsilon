@@ -11,7 +11,6 @@ import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket
@@ -31,7 +30,6 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER) {
     private enum class ElytraPriority {
         None,
         Always,
-        ElytraPlus,
         Ignore,
     }
 
@@ -161,13 +159,10 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER) {
         if (elytra) {
             if (!LivingEntity.canGlideUsing(stack, slot)) return 0
 
-            val elytraFlyActive = elytraPriority == ElytraPriority.ElytraPlus &&
-                    ElytraFly.isEnabled &&
-                    !ElytraFly.isArmorMode
-            val preserveEquippedElytra = elytraPriority == ElytraPriority.Ignore &&
-                    player.getItemBySlot(EquipmentSlot.CHEST).`is`(Items.ELYTRA)
+            val preserveEquippedElytra =
+                elytraPriority == ElytraPriority.Ignore && player.getItemBySlot(EquipmentSlot.CHEST).`is`(Items.ELYTRA)
 
-            if (elytraFlyActive || preserveEquippedElytra || elytraPriority == ElytraPriority.Always) {
+            if (preserveEquippedElytra || elytraPriority == ElytraPriority.Always) {
                 enchantmentScore = 999
             }
         }

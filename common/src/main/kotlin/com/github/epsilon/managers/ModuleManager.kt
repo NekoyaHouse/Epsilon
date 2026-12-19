@@ -15,7 +15,6 @@ import com.github.epsilon.modules.impl.combat.*
 import com.github.epsilon.modules.impl.combat.automace.AutoMace
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.*
-import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import com.github.epsilon.modules.impl.player.*
 import com.github.epsilon.modules.impl.render.*
 import com.github.epsilon.modules.impl.render.deltaforce.DeltaForceMelee
@@ -66,7 +65,6 @@ object ModuleManager : AlwaysListening {
         addModule(FeetTrap)
         addModule(KillAura)
         addModule(KeyPearl)
-        addModule(WindPearl)
         addModule(LegitTotem)
         addModule(SafeAnchor)
         addModule(SilentAim)
@@ -103,13 +101,10 @@ object ModuleManager : AlwaysListening {
         addModule(AutoQueue)
 
         // Movement
-        addModule(ElytraFly)
-        addModule(ElytraGrimAccelerate)
         addModule(Dolphin)
         addModule(AutoSprint)
         addModule(Blink)
         addModule(Eagle)
-        addModule(AutoMap)
         addModule(Flight)
         addModule(GUIMove)
         addModule(HoleSnap)
@@ -168,7 +163,6 @@ object ModuleManager : AlwaysListening {
         addModule(SneakTweak)
         addModule(TitleReplace)
         addModule(TotemAnimation)
-        addModule(Trajectories)
         addModule(WorldTweaks)
         addModule(Xray)
         addModule(Zoom)
