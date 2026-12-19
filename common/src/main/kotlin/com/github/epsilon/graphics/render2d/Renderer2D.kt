@@ -3,7 +3,6 @@ package com.github.epsilon.graphics.render2d
 import com.github.epsilon.assets.resources.ResourceLocationUtils
 import com.github.epsilon.graphics.LuminBindGroupLayouts
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.mojang.renderpearl.api.textures.GpuTextureView
 import com.github.epsilon.graphics.text.ttf.TextLayoutCache
 import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.systems.RenderSystem
@@ -11,12 +10,13 @@ import com.mojang.blaze3d.vertex.VertexFormat
 import com.mojang.renderpearl.api.GpuFormat
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.pipeline.*
+import com.mojang.renderpearl.api.textures.GpuTextureView
 import net.minecraft.client.renderer.BindGroupLayouts
 import net.minecraft.client.renderer.Projection
 import net.minecraft.client.renderer.ProjectionMatrixBuffer
 import net.minecraft.client.renderer.RenderPassLayouts
 import org.lwjgl.system.MemoryStack
-import java.util.Optional
+import java.util.*
 
 /** One owner per screen or layer queue. All recording and submission happens on the render thread. */
 internal class Renderer2D : AutoCloseable {
@@ -71,7 +71,13 @@ private class Render2DPass : AutoCloseable {
         val layout = RenderPassLayouts.COLOR_ONLY
         val subpass = layout.subpass(0)
         // Bind a local projection so the surrounding Minecraft pass retains its own matrix.
-        projection.setupOrtho(-1000f, 1000f, LuminRenderSystem.getScaledWidth(), LuminRenderSystem.getScaledHeight(), true)
+        projection.setupOrtho(
+            -1000f,
+            1000f,
+            LuminRenderSystem.getScaledWidth(),
+            LuminRenderSystem.getScaledHeight(),
+            true
+        )
         val ortho = matrix.getBuffer(projection)
         val transform = LuminRenderSystem.writeDefaultGuiTransform()
         val indices = LuminRenderSystem.getQuadIndexBuffer(6)
@@ -111,7 +117,10 @@ private class Render2DPass : AutoCloseable {
                 if (table.size > 0) {
                     for (slot in 0 until SLOTS) pass.setUniform(names[slot], table.view(slot), table.sampler(slot))
                 }
-                pass.setVertexBuffer(1, pages[batch.page].slice(batch.first * STRIDE.toLong(), batch.count * STRIDE.toLong()))
+                pass.setVertexBuffer(
+                    1,
+                    pages[batch.page].slice(batch.first * STRIDE.toLong(), batch.count * STRIDE.toLong())
+                )
                 pass.drawIndexed(6, batch.count, 0, 0, 0)
                 stats.draws++
             }

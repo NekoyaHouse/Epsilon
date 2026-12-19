@@ -6,12 +6,12 @@ import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.gui.dropdown.dropdownOutline
 import com.github.epsilon.gui.dropdown.dropdownText
 import com.github.epsilon.gui.dropdown.padSides
-import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.panel.PanelColorRow
 import com.github.epsilon.gui.panel.PanelEnumRow
-import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.gui.panel.PanelField
 import com.github.epsilon.gui.panel.PanelSwitch
+import com.github.epsilon.gui.screen.PlatformNoticeScreen
+import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.settings.Setting
@@ -30,7 +30,13 @@ internal fun Rows.setting(s: Setting<*>) {
             RestrictedSetting(line, s, name, 7.2f, 1f)
         } else when (s) {
             is EnumSetting<*> -> PanelEnumRow(area, name, s, value as Enum<*>)
-            is StringListSetting, is RegistryListSetting<*> -> PickerRow(area, s, name, (value as List<*>).size.toString())
+            is StringListSetting, is RegistryListSetting<*> -> PickerRow(
+                area,
+                s,
+                name,
+                (value as List<*>).size.toString()
+            )
+
             is ColorSetting -> PanelColorRow(area, name, s)
             else -> {
                 val hover = motion(if (pointerPosition() in area) 1f else 0f, 120L)
@@ -50,11 +56,16 @@ internal fun Rows.setting(s: Setting<*>) {
                         s.value = next
                         SoundManager.playInUi(if (next) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
                     }
+
                     else -> Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) s.reset() })
                 }
                 Element(area, events, {
                     if (s is ButtonSetting) {
-                        fill(it, MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover), MD3Theme.CARD_RADIUS.toFloat())
+                        fill(
+                            it,
+                            MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover),
+                            MD3Theme.CARD_RADIUS.toFloat()
+                        )
                         dropdownText(line, name, 7.2f, MD3Theme.ON_SECONDARY_CONTAINER, Alignment.Center)
                     } else {
                         fill(it, MD3Theme.rowSurface(hover), MD3Theme.CARD_RADIUS.toFloat())
@@ -67,25 +78,39 @@ internal fun Rows.setting(s: Setting<*>) {
                             s.value = next
                             SoundManager.playInUi(if (next) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
                         }
+
                         is KeybindSetting -> Binding(control, value as Int, 6.4f) { s.value = it }
                         is StringSetting -> PanelField(control, value as String, name) { s.value = it }
                         is IntSetting -> {
                             val start = s.range.first
                             val span = (s.range.last - start).coerceAtLeast(1)
                             val step = s.step.coerceAtLeast(1)
-                            PanelNumber(control, value.toString(), ((value as Int) - start).toFloat() / span,
-                                s.isApplyWhenRelease, { p -> (start + (p * span / step).roundToInt() * step).coerceIn(s.range).toString() }
+                            PanelNumber(
+                                control,
+                                value.toString(),
+                                ((value as Int) - start).toFloat() / span,
+                                s.isApplyWhenRelease,
+                                { p -> (start + (p * span / step).roundToInt() * step).coerceIn(s.range).toString() }
                             ) { it.toIntOrNull()?.let { n -> s.value = n.coerceIn(s.range) } }
                         }
+
                         is DoubleSetting -> {
                             val start = s.range.start
                             val span = (s.range.endInclusive - start).coerceAtLeast(1e-8)
-                            PanelNumber(control, "%.2f".format(java.util.Locale.ROOT, value), (((value as Double) - start) / span).toFloat(),
-                                s.isApplyWhenRelease, { p ->
+                            PanelNumber(
+                                control,
+                                "%.2f".format(java.util.Locale.ROOT, value),
+                                (((value as Double) - start) / span).toFloat(),
+                                s.isApplyWhenRelease,
+                                { p ->
                                     val raw = p * span
-                                    (start + if (s.step > 0) (raw / s.step).roundToInt() * s.step else raw).coerceIn(s.range).toString()
+                                    (start + if (s.step > 0) (raw / s.step).roundToInt() * s.step else raw).coerceIn(s.range)
+                                        .toString()
                                 }
-                            ) { it.toDoubleOrNull()?.takeIf { n -> n.isFinite() }?.let { n -> s.value = n.coerceIn(s.range) } }
+                            ) {
+                                it.toDoubleOrNull()?.takeIf { n -> n.isFinite() }
+                                    ?.let { n -> s.value = n.coerceIn(s.range) }
+                            }
                         }
                     }
                 }
@@ -95,8 +120,10 @@ internal fun Rows.setting(s: Setting<*>) {
 }
 
 @Composable
-private fun PanelNumber(area: Bounds, value: String, fraction: Float, deferred: Boolean,
-                        format: (Float) -> String, update: (String) -> Unit) {
+private fun PanelNumber(
+    area: Bounds, value: String, fraction: Float, deferred: Boolean,
+    format: (Float) -> String, update: (String) -> Unit
+) {
     val fieldWidth = minOf(40f, area.width * 0.4f)
     val (slider, field) = ComposeLayout.row(area, listOf(area.width - fieldWidth - 4f, fieldWidth), 4f)
     val track = ComposeLayout.box(slider.padSides(2f), (slider.width - 4f).coerceAtLeast(1f), 6f, Alignment.Center)
@@ -117,7 +144,17 @@ private fun PanelNumber(area: Bounds, value: String, fraction: Float, deferred: 
         val inactiveStart = centerX + gap
         val inactiveWidth = (track.right() - inactiveStart).coerceAtLeast(0f)
         if (inactiveWidth > 0f) {
-            addRoundRect(inactiveStart, track.y, inactiveWidth, track.height, 0f, 3f, 3f, 0f, MD3Theme.SECONDARY_CONTAINER)
+            addRoundRect(
+                inactiveStart,
+                track.y,
+                inactiveWidth,
+                track.height,
+                0f,
+                3f,
+                3f,
+                0f,
+                MD3Theme.SECONDARY_CONTAINER
+            )
         }
         val handle = ComposeLayout.box(slider, handleWidth, 16f, Alignment.CenterStart)
         fill(handle.copy(x = centerX - handleRadius), MD3Theme.PRIMARY, handleRadius)
@@ -128,23 +165,30 @@ private fun PanelNumber(area: Bounds, value: String, fraction: Float, deferred: 
         scene.focus(null)
     }, dismiss = { draft = null; scene.focus(null) }, paint = { box, display, cursor ->
         fill(box, MD3Theme.filledFieldSurface(cursor != null, 0f), MD3Theme.CONTROL_RADIUS)
-        dropdownText(box.padSides(2f), if (cursor == null) value else display, 6.4f,
-            MD3Theme.filledFieldContent(cursor != null), Alignment.Center)
+        dropdownText(
+            box.padSides(2f), if (cursor == null) value else display, 6.4f,
+            MD3Theme.filledFieldContent(cursor != null), Alignment.Center
+        )
     }) { draft = it }
 }
 
 @Composable
 internal fun RestrictedSetting(area: Bounds, setting: Setting<*>, name: String, font: Float, scale: Float) {
     val requirement = observe { setting.unsupportedLabel }
-    val track = if (setting is BoolSetting) ComposeLayout.box(area, 22f * scale, 12f * scale, Alignment.CenterEnd) else null
-    val line = if (track == null) area else ComposeLayout.box(area, area.width - track.width - 6f * scale,
-        area.height, Alignment.CenterStart)
+    val track =
+        if (setting is BoolSetting) ComposeLayout.box(area, 22f * scale, 12f * scale, Alignment.CenterEnd) else null
+    val line = if (track == null) area else ComposeLayout.box(
+        area, area.width - track.width - 6f * scale,
+        area.height, Alignment.CenterStart
+    )
     Element(area, pickerClick { PlatformNoticeScreen.show(setting) }, {
         restrictedLabel(line, name, font, requirement, scale)
         if (track != null) {
             fill(track, MD3Theme.switchTrack(0f), track.height / 2)
-            dropdownOutline(track, track.height / 2,
-                MD3Theme.switchTrackOutlineWidth(0f) * scale, MD3Theme.switchTrackOutline(0f, 0f))
+            dropdownOutline(
+                track, track.height / 2,
+                MD3Theme.switchTrackOutlineWidth(0f) * scale, MD3Theme.switchTrackOutline(0f, 0f)
+            )
             val knob = ComposeLayout.box(track.padSides(3.5f * scale), 6f * scale, 6f * scale, Alignment.CenterStart)
             fill(knob, MD3Theme.switchKnob(0f), knob.height / 2)
         }

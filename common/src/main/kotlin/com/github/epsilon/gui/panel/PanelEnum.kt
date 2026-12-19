@@ -2,20 +2,20 @@ package com.github.epsilon.gui.panel
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.dropdown.dropdownOutline
 import com.github.epsilon.gui.dropdown.dropdownText
 import com.github.epsilon.gui.dropdown.padSides
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
-import com.github.epsilon.gui.theme.MD3Theme as T
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.settings.impl.EnumSetting
 import com.mojang.blaze3d.platform.InputConstants
 import kotlin.math.ceil
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
+import com.github.epsilon.gui.theme.MD3Theme as T
 
 private const val BUTTON_HEIGHT = 20f
 private const val BUTTON_GAP = 1f
@@ -72,7 +72,7 @@ internal fun PanelEnumRow(
     val groupWidth = buttonWidth * labels.size + BUTTON_GAP * (labels.size - 1)
     val expanded = LocalActivePicker.current === setting
     val inline = !expanded && labels.size in 2..5 && groupWidth <= minOf(216f, line.width - nameWidth - 8f) &&
-        setting.modes.all(setting::isModeSupportedUnchecked)
+            setting.modes.all(setting::isModeSupportedUnchecked)
     val width = if (inline) groupWidth else ceil(widest + 26f).coerceIn(80f, 150f).coerceAtMost(line.width * 0.56f)
     val control = ComposeLayout.box(line, width, line.height, Alignment.CenterEnd)
     val title = ComposeLayout.box(line, line.width - control.width - 6f, line.height, Alignment.CenterStart)
@@ -107,27 +107,29 @@ private fun EnumButtons(
     val slots = ComposeLayout.row(area, List(labels.size) { width }, BUTTON_GAP)
     var cursor by remember { mutableIntStateOf(-1) }
     var pressed by remember { mutableIntStateOf(-1) }
-    Element(area, Events(
-        focusId = setting,
-        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
-        focus = { cursor = if (it) 0 else -1 },
-        press = { point, _ ->
-            cursor = -1
-            pressed = slots.indexOfFirst { point in it }
-            if (pressed >= 0) choose(setting, pressed)
-        },
-        release = { pressed = -1 },
-        key = { event ->
-            val from = if (cursor < 0) selected.ordinal else cursor
-            when {
-                event.isLeft || event.isUp -> cursor = (from - 1).mod(labels.size)
-                event.isRight || event.isDown -> cursor = (from + 1).mod(labels.size)
-                event.isSelection -> if (!event.repeat()) choose(setting, from)
-                else -> return@Events false
-            }
-            true
-        },
-    )) {
+    Element(
+        area, Events(
+            focusId = setting,
+            acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+            focus = { cursor = if (it) 0 else -1 },
+            press = { point, _ ->
+                cursor = -1
+                pressed = slots.indexOfFirst { point in it }
+                if (pressed >= 0) choose(setting, pressed)
+            },
+            release = { pressed = -1 },
+            key = { event ->
+                val from = if (cursor < 0) selected.ordinal else cursor
+                when {
+                    event.isLeft || event.isUp -> cursor = (from - 1).mod(labels.size)
+                    event.isRight || event.isDown -> cursor = (from + 1).mod(labels.size)
+                    event.isSelection -> if (!event.repeat()) choose(setting, from)
+                    else -> return@Events false
+                }
+                true
+            },
+        )
+    ) {
         for ((i, slot) in slots.withIndex()) {
             val active = expansion(i == selected.ordinal, 160L)
             val press = expansion(pressed == i, 90L)
@@ -140,14 +142,19 @@ private fun EnumButtons(
                 val right = (if (i == slots.lastIndex) full else inner) * (1f - press * 0.5f)
                 val ink = if (active < 0.5f) T.TEXT_PRIMARY else T.ON_PRIMARY
                 val base = T.lerp(T.SURFACE_CONTAINER_HIGHEST, T.PRIMARY, active)
-                addRoundRect(box.x, box.y, box.width, box.height, left, right, right, left,
-                    T.lerp(base, ink, hover * 0.08f + press * 0.04f))
+                addRoundRect(
+                    box.x, box.y, box.width, box.height, left, right, right, left,
+                    T.lerp(base, ink, hover * 0.08f + press * 0.04f)
+                )
                 if (i == cursor) dropdownOutline(box.inset(1.25f), (left + right) / 2f, 1f, ink)
                 val text = labels[i]
                 val mark = CHECK_SPACE * active
-                val content = ComposeLayout.box(box, textMetrics.getWidth(text, LABEL_SIZE) + mark, box.height, Alignment.Center)
-                if (active > 0f) caption(content.copy(width = 9f * active), IconChars.CHECK,
-                    9f * active, ink, icon = true)
+                val content =
+                    ComposeLayout.box(box, textMetrics.getWidth(text, LABEL_SIZE) + mark, box.height, Alignment.Center)
+                if (active > 0f) caption(
+                    content.copy(width = 9f * active), IconChars.CHECK,
+                    9f * active, ink, icon = true
+                )
                 caption(content.copy(x = content.x + mark, width = content.width - mark), text, LABEL_SIZE, ink)
             })
         }
@@ -155,7 +162,14 @@ private fun EnumButtons(
 }
 
 @Composable
-private fun EnumField(area: Bounds, control: Bounds, setting: EnumSetting<*>, value: String, hover: Float, expanded: Boolean) {
+private fun EnumField(
+    area: Bounds,
+    control: Bounds,
+    setting: EnumSetting<*>,
+    value: String,
+    hover: Float,
+    expanded: Boolean
+) {
     val scene = LocalScene.current
     val open = LocalOpenPicker.current
     val field = ComposeLayout.box(control, control.width, BUTTON_HEIGHT, Alignment.Center)
@@ -164,26 +178,29 @@ private fun EnumField(area: Bounds, control: Bounds, setting: EnumSetting<*>, va
         SoundManager.playInUi(SoundKey.SETTINGS_OPEN)
         open(setting, field)
     }
-    Element(area, Events(
-        focusId = setting,
-        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
-        focus = { focused = it },
-        press = { _, _ -> scene.focus(null); show() },
-        key = { event ->
-            val activate = !expanded && (event.isSelection || event.isDown || event.isUp)
-            if (activate && !event.repeat()) show()
-            activate
-        },
-    ), {
-        val active = focused || expanded
-        fill(field, T.filledFieldSurface(active, hover), T.CONTROL_RADIUS)
-        dropdownOutline(field, T.CONTROL_RADIUS, if (active) 1f else 0.65f, T.filledFieldIndicator(active, hover))
-        val inner = field.padSides(6f)
-        val arrow = ComposeLayout.box(inner, 11f, inner.height, Alignment.CenterEnd)
-        dropdownText(inner.copy(width = arrow.x - inner.x - 3f), value, LABEL_SIZE, T.filledFieldContent(active))
-        caption(arrow, if (expanded) IconChars.ARROW_DROP_UP else IconChars.ARROW_DROP_DOWN,
-            11f, if (active) T.PRIMARY else T.TEXT_SECONDARY, icon = true)
-    })
+    Element(
+        area, Events(
+            focusId = setting,
+            acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+            focus = { focused = it },
+            press = { _, _ -> scene.focus(null); show() },
+            key = { event ->
+                val activate = !expanded && (event.isSelection || event.isDown || event.isUp)
+                if (activate && !event.repeat()) show()
+                activate
+            },
+        ), {
+            val active = focused || expanded
+            fill(field, T.filledFieldSurface(active, hover), T.CONTROL_RADIUS)
+            dropdownOutline(field, T.CONTROL_RADIUS, if (active) 1f else 0.65f, T.filledFieldIndicator(active, hover))
+            val inner = field.padSides(6f)
+            val arrow = ComposeLayout.box(inner, 11f, inner.height, Alignment.CenterEnd)
+            dropdownText(inner.copy(width = arrow.x - inner.x - 3f), value, LABEL_SIZE, T.filledFieldContent(active))
+            caption(
+                arrow, if (expanded) IconChars.ARROW_DROP_UP else IconChars.ARROW_DROP_DOWN,
+                11f, if (active) T.PRIMARY else T.TEXT_SECONDARY, icon = true
+            )
+        })
 }
 
 /** 仅显示能放在触发控件同一侧的完整行，多余选项通过滚动访问。 */
@@ -203,16 +220,19 @@ internal fun PanelEnumMenu(
     val selected = observe { setting.value }
     var cursor by remember { mutableIntStateOf(if (scene.focused?.input?.focusId === setting) 0 else -1) }
     val scroll = remember { mutableFloatStateOf(0f) }
-    val closeWithFocus = remember(setting) { {
-        dismiss()
-        scene.focus(scene.root.findFocus(setting))
-    } }
+    val closeWithFocus = remember(setting) {
+        {
+            dismiss()
+            scene.focus(scene.root.findFocus(setting))
+        }
+    }
     // 立即应用值，保留菜单完成勾选和退场。键盘确认后再将焦点交回触发控件。
     var finish by remember { mutableStateOf<(() -> Unit)?>(null) }
     fun confirm(index: Int, close: () -> Unit) {
         if (finish != null) return
         if (choose(setting, index)) finish = close else dismiss()
     }
+
     val cancel = remember { { if (finish == null) closeWithFocus() } }
     PopupShortcuts(cancel) { event ->
         if (finish != null) return@PopupShortcuts
@@ -226,6 +246,7 @@ internal fun PanelEnumMenu(
                 confirm(cursor, closeWithFocus)
                 return@PopupShortcuts
             }
+
             else -> return@PopupShortcuts
         }
         val top = cursor * MENU_STEP
@@ -238,10 +259,12 @@ internal fun PanelEnumMenu(
     val parent = LocalEntrance.current
     // 以触发框为缩放中心，保留 Panel 自身的入场变换，向上、向下展开时均朝原处收起。
     val shrink = parent.scale * 0.08f * (1f - visibility)
-    val transform = Entrance(parent.scale - shrink,
+    val transform = Entrance(
+        parent.scale - shrink,
         parent.x + (anchor.x + anchor.width / 2f) * shrink,
         parent.y + (anchor.y + anchor.height / 2f) * shrink,
-        parent.alpha * visibility)
+        parent.alpha * visibility
+    )
     CompositionLocalProvider(LocalEntrance provides transform) {
         PopupCard(card, opening, menu = true) {
             EnumOptions(area, setting, selected, scroll, if (confirming) -1 else cursor, confirming) {
@@ -265,7 +288,8 @@ private fun EnumOptions(
         val supported = setting.isModeSupportedUnchecked(mode)
         val hover = motion(if (!confirming && pointerPosition() in row) 1f else 0f, 100L)
         val selection = expansion(active && supported, CONFIRM_MS, Easing.EASE_OUT_CUBIC)
-        val checkScale = if (active && confirming) motion(1f, CONFIRM_MS, start = 0.5f, easing = Easing.EASE_OUT_BACK) else 1f
+        val checkScale =
+            if (active && confirming) motion(1f, CONFIRM_MS, start = 0.5f, easing = Easing.EASE_OUT_BACK) else 1f
         val label = observe { setting.getTranslatedValueByIndex(index) }
         Element(row, pickerClick { select(index) }, {
             val ink = if (selection >= 0.5f) T.ON_PRIMARY else T.TEXT_PRIMARY

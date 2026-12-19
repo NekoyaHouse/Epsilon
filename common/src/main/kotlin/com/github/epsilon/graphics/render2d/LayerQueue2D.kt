@@ -28,7 +28,9 @@ class LayerQueue2D : AutoCloseable {
     private var closed = false
     private var frame = Long.MIN_VALUE
 
-    init { RendererManager.register(this) }
+    init {
+        RendererManager.register(this)
+    }
 
     fun canvas(layer: Int = 0): Canvas = layerHandles.getOrPut(layer) { Canvas(this, layer) }
     fun textMetrics(): TextMetrics = metrics
@@ -136,7 +138,12 @@ class LayerQueue2D : AutoCloseable {
 
     private fun add(command: Render2DCommand) {
         if (capture == null) transient.add(command)
-        else capture!!.add(if (captureX == 0f && captureY == 0f && command.scissor == null) command else command.local(captureX, captureY))
+        else capture!!.add(
+            if (captureX == 0f && captureY == 0f && command.scissor == null) command else command.local(
+                captureX,
+                captureY
+            )
+        )
     }
 
     private fun Render2DCommand.local(ox: Float, oy: Float): Render2DCommand = when (this) {
@@ -167,19 +174,33 @@ class LayerQueue2D : AutoCloseable {
         )
 
         is Render2DCommand.Triangle -> copy(
-            bounds = bounds.copy(x = bounds.x - ox, y = bounds.y - oy), scissor = null, centerX = centerX - ox, centerY = centerY - oy
+            bounds = bounds.copy(x = bounds.x - ox, y = bounds.y - oy),
+            scissor = null,
+            centerX = centerX - ox,
+            centerY = centerY - oy
         )
 
         is Render2DCommand.Arc -> copy(
-            bounds = bounds.copy(x = bounds.x - ox, y = bounds.y - oy), scissor = null, centerX = centerX - ox, centerY = centerY - oy
+            bounds = bounds.copy(x = bounds.x - ox, y = bounds.y - oy),
+            scissor = null,
+            centerX = centerX - ox,
+            centerY = centerY - oy
         )
 
         is Render2DCommand.Texture -> copy(
-            bounds = bounds.copy(x = bounds.x - ox, y = bounds.y - oy), scissor = null, originX = originX - ox, originY = originY - oy
+            bounds = bounds.copy(x = bounds.x - ox, y = bounds.y - oy),
+            scissor = null,
+            originX = originX - ox,
+            originY = originY - oy
         )
 
         is Render2DCommand.Text -> copy(
-            bounds = bounds.copy(x = bounds.x - ox, y = bounds.y - oy), scissor = null, x = x - ox, y = y - oy, originX = originX - ox, originY = originY - oy
+            bounds = bounds.copy(x = bounds.x - ox, y = bounds.y - oy),
+            scissor = null,
+            x = x - ox,
+            y = y - oy,
+            originX = originX - ox,
+            originY = originY - oy
         )
 
         is Render2DCommand.GradientText -> copy(
@@ -564,7 +585,18 @@ class LayerQueue2D : AutoCloseable {
             val clampedBlur = minOf(blurRadius, MAX_FONT_BLUR_RADIUS)
             scheduler.add(
                 Render2DCommand.BlurText(
-                    layerIndex, scheduler.nextSequence(), Render2DBounds.point(x, y), currentScissor, text, x, y, fontSize, color, clampedBlur, intensity, fontLoader
+                    layerIndex,
+                    scheduler.nextSequence(),
+                    Render2DBounds.point(x, y),
+                    currentScissor,
+                    text,
+                    x,
+                    y,
+                    fontSize,
+                    color,
+                    clampedBlur,
+                    intensity,
+                    fontLoader
                 )
             )
         }
@@ -585,7 +617,17 @@ class LayerQueue2D : AutoCloseable {
             }
             scheduler.add(
                 Render2DCommand.GlitchText(
-                    layerIndex, scheduler.nextSequence(), Render2DBounds.point(x, y), currentScissor, text, x, y, fontSize, color, effect, fontLoader
+                    layerIndex,
+                    scheduler.nextSequence(),
+                    Render2DBounds.point(x, y),
+                    currentScissor,
+                    text,
+                    x,
+                    y,
+                    fontSize,
+                    color,
+                    effect,
+                    fontLoader
                 )
             )
         }

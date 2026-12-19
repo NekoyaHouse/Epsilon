@@ -4,7 +4,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.Constants
-import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.lib.compose.*
@@ -13,6 +12,7 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
 object DropdownScreen : ComposeScreen("DropdownGui") {
     @Composable
@@ -45,7 +45,11 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                         host.focus(host.root.findFocus(searchId))
                         true
                     }
-                    event.isEscape && query.isNotEmpty() -> { query = ""; true }
+
+                    event.isEscape && query.isNotEmpty() -> {
+                        query = ""; true
+                    }
+
                     else -> false
                 }
             }
@@ -84,12 +88,13 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                         rows.mainDivider("bottom")
                         rows.dropdownSettings(ClientSetting)
                     }
+
                     "friend" -> rows.dropdownFriends()
                     "config" -> rows.dropdownConfigs()
                     else -> {
                         val text = query.trim()
                         val categoryMatches = category != null &&
-                            (category.getName().contains(text, true) || category.name.contains(text, true))
+                                (category.getName().contains(text, true) || category.name.contains(text, true))
                         rows.dropdownModules(panel, filtered(category, if (categoryMatches) "" else text), reaction)
                     }
                 }
@@ -115,14 +120,18 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             val reveal = entrance.reveal(t)
             val area = slot.copy(y = slot.y - (1f - reveal) * 10f, height = slot.height * reveal)
             val events = panel.headerEvents(area, workspace, reaction) {
-                if (order.last() !== panel) { order.remove(panel); order.add(panel) }
+                if (order.last() !== panel) {
+                    order.remove(panel); order.add(panel)
+                }
             }
             CompositionLocalProvider(LocalEntrance provides entrance.transform(slot, t)) {
                 DropdownCard(area, panel, lists.getValue(panel), query, events, opening[index])
             }
         }
         CompositionLocalProvider(LocalEntrance provides overlay) {
-            DropdownField(search, query, Tr.Gui.SEARCH.getTranslatedName(), 1f, searchId) { query = it; reaction.show("12") }
+            DropdownField(search, query, Tr.Gui.SEARCH.getTranslatedName(), 1f, searchId) {
+                query = it; reaction.show("12")
+            }
         }
     }
 }
@@ -155,7 +164,9 @@ internal fun DropdownPanel.headerEvents(
 internal class CompanionState {
     var face by mutableStateOf("09")
     var revision by mutableIntStateOf(0)
-    fun show(code: String) { face = code; revision++ }
+    fun show(code: String) {
+        face = code; revision++
+    }
 }
 
 @Composable
@@ -163,29 +174,36 @@ private fun CompanionAndHints(bounds: Bounds, inner: Bounds, search: Bounds, rea
     var right = inner.right()
     if (observe { ClientSetting.showReisaInDropdown } && AssetManager.isReisaReady()) {
         val ratio = 710f / 1280f
-        val height = minOf((bounds.height * 0.60f).coerceIn(150f, 520f), bounds.width * 0.24f / ratio, bounds.height * 0.82f)
-        val portrait = ComposeLayout.box(bounds.copy(width = bounds.width - 9f), height * ratio, height, Alignment.BottomEnd)
+        val height =
+            minOf((bounds.height * 0.60f).coerceIn(150f, 520f), bounds.width * 0.24f / ratio, bounds.height * 0.82f)
+        val portrait =
+            ComposeLayout.box(bounds.copy(width = bounds.width - 9f), height * ratio, height, Alignment.BottomEnd)
         val head = ComposeLayout.box(portrait, portrait.width * 0.48f, portrait.height * 0.30f, Alignment.TopCenter)
         val face = if (pointerPosition() in head) "18" else reaction.face
         LaunchedEffect(reaction.revision) {
             if (reaction.face != "09") {
                 val end = withFrameNanos { it } + 660_000_000L
-                while (withFrameNanos { it } < end) { /* 等到表情结束。 */ }
+                while (withFrameNanos { it } < end) { /* 等到表情结束。 */
+                }
                 reaction.face = "09"
             }
         }
         Element(portrait, paint = { area ->
             (AssetManager.reisaTexture(face) ?: AssetManager.reisaTexture("09"))?.let { texture ->
-                addTexture(Render2DTexture.IdentifierRef(texture, true), area.x, area.y, area.width, area.height,
-                    0f, 0f, 1f, 1f, Color.WHITE)
+                addTexture(
+                    Render2DTexture.IdentifierRef(texture, true), area.x, area.y, area.width, area.height,
+                    0f, 0f, 1f, 1f, Color.WHITE
+                )
             }
         })
         right = portrait.x - 8f
     }
     if (observe { ClientSetting.dropdownHints } && right - search.right() >= 120f && inner.height >= 220f) {
         val hints = listOf(Tr.Gui.DROPDOWN_HINT_SEARCH, Tr.Gui.DROPDOWN_HINT_PANELS, Tr.Gui.DROPDOWN_HINT_DRAG)
-        val block = ComposeLayout.box(inner.copy(x = search.right(), width = right - search.right()),
-            inner.width, 34f, Alignment.BottomEnd)
+        val block = ComposeLayout.box(
+            inner.copy(x = search.right(), width = right - search.right()),
+            inner.width, 34f, Alignment.BottomEnd
+        )
         val lines = ComposeLayout.column(block, List(hints.size) { 8f }, 5f)
         hints.forEachIndexed { i, hint ->
             val text = hint.getTranslatedName()
@@ -196,16 +214,18 @@ private fun CompanionAndHints(bounds: Bounds, inner: Bounds, search: Bounds, rea
 
 internal val DropdownPanel.category get() = Category.entries.firstOrNull { id == "category:$it" }
 internal val DropdownPanel.isModuleList get() = id == "hud" || category != null
-internal val DropdownPanel.title get() = when (id) {
-    "main" -> Constants.NAME
-    "hud" -> "HUD"
-    "friend" -> Tr.Gui.TAB_FRIEND.getTranslatedName()
-    "config" -> Tr.Gui.TAB_CONFIG.getTranslatedName()
-    else -> requireNotNull(category).getName()
-}
-internal val DropdownPanel.icon get() = when (id) {
-    "hud" -> IconChars.WIDGETS
-    "friend" -> IconChars.PEOPLE
-    "config" -> IconChars.SETTINGS
-    else -> category?.icon
-}
+internal val DropdownPanel.title
+    get() = when (id) {
+        "main" -> Constants.NAME
+        "hud" -> "HUD"
+        "friend" -> Tr.Gui.TAB_FRIEND.getTranslatedName()
+        "config" -> Tr.Gui.TAB_CONFIG.getTranslatedName()
+        else -> requireNotNull(category).getName()
+    }
+internal val DropdownPanel.icon
+    get() = when (id) {
+        "hud" -> IconChars.WIDGETS
+        "friend" -> IconChars.PEOPLE
+        "config" -> IconChars.SETTINGS
+        else -> category?.icon
+    }

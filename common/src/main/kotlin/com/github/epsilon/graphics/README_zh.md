@@ -7,8 +7,8 @@ Lumin Graphics 是一个为现代 Minecraft 模组开发设计的轻量化、高
 ## 统一 2D 管线
 
 Compose 通过 `Canvas2D` 直接录制。HUD、世界标签、聊天、计分板和保留式 UI 通过 `LayerQueue2D` 按图层和提交顺序整理 CPU 记录。
-`flushLayer` 只消费指定层，`flush` 消费剩余记录。两条入口都由 `Renderer2D` 向当前颜色目标提交实例。
-HUD 与 GUI 各自持有缓冲页。每个场景独立管理上一笔成功提交的快照，包括 HUD 编辑器中的模块预览。
+`flushLayer` 只消费指定层，`flush` 消费剩余记录。两条入口都由 `Renderer2D` 向当前颜色目标提交实例。 HUD 与 GUI
+各自持有缓冲页。每个场景独立管理上一笔成功提交的快照，包括 HUD 编辑器中的模块预览。
 
 `DrawWriter` 每页连续写入 2048 个 128 字节实例。实例保存边界、图元参数、像素裁剪、四角颜色、仿射变换、乘色及材质细节。
 变换和矩形裁剪不拆批。图集和图片共用八个纹理与采样器槽。换页、槽位耗尽或特效 uniform 改变时开始新批次。
@@ -26,8 +26,8 @@ GPU 资源由 `RendererManager` 在退出时销毁。
 
 在 `safeEventHandler<Render2DEvent.Level> { event -> ... }` 中使用 `event.textMetrics` 测量，使用 `event.canvas` 提交。
 每次读取 `event.canvas` 都分配后续图层，保持模块和标签的提交顺序；相关图元复用同一个 canvas，需要更晚图层时再读取。 这些 API
-仅在对应事件派发期间有效。模块不得清空或关闭共享后端。 模糊、目标切换、原版或外部绘制前调用 `event.flush()`；Name
-Tags 的背景模糊保留了这一顺序屏障。 HUD 与界面 UI 继续使用各自的渲染作用域。
+仅在对应事件派发期间有效。模块不得清空或关闭共享后端。 模糊、目标切换、原版或外部绘制前调用 `event.flush()`；Name Tags
+的背景模糊保留了这一顺序屏障。 HUD 与界面 UI 继续使用各自的渲染作用域。
 
 ## Canvas 物品与方块预览
 

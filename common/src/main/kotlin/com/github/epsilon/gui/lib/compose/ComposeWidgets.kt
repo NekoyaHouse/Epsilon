@@ -42,43 +42,45 @@ internal fun Field(
     var cursor by remember { mutableIntStateOf(value.length) }
     val index = cursor.coerceIn(0, value.length)
     val color = if (focused) Accent.current else Ink.current
-    Element(area, Events(
-        focusId = focusId,
-        press = { _, _ -> cursor = value.length },
-        focus = {
-            focused = it
-            if (it) IMEFocusHelper.activate() else IMEFocusHelper.deactivate()
-            onFocusChange?.invoke(it)
-        },
-        key = { event ->
-            when (event.key()) {
-                InputConstants.KEY_ESCAPE -> dismiss?.invoke() ?: host.focus(null)
-                InputConstants.KEY_RETURN -> submit?.invoke() ?: host.focus(null)
-                InputConstants.KEY_LEFT -> if (index > 0) cursor = value.offsetByCodePoints(index, -1)
-                InputConstants.KEY_RIGHT -> if (index < value.length) cursor = value.offsetByCodePoints(index, 1)
-                InputConstants.KEY_HOME -> cursor = 0
-                InputConstants.KEY_END -> cursor = value.length
-                InputConstants.KEY_BACKSPACE -> if (index > 0) {
-                    cursor = value.offsetByCodePoints(index, -1)
-                    change(value.removeRange(cursor, index))
+    Element(
+        area, Events(
+            focusId = focusId,
+            press = { _, _ -> cursor = value.length },
+            focus = {
+                focused = it
+                if (it) IMEFocusHelper.activate() else IMEFocusHelper.deactivate()
+                onFocusChange?.invoke(it)
+            },
+            key = { event ->
+                when (event.key()) {
+                    InputConstants.KEY_ESCAPE -> dismiss?.invoke() ?: host.focus(null)
+                    InputConstants.KEY_RETURN -> submit?.invoke() ?: host.focus(null)
+                    InputConstants.KEY_LEFT -> if (index > 0) cursor = value.offsetByCodePoints(index, -1)
+                    InputConstants.KEY_RIGHT -> if (index < value.length) cursor = value.offsetByCodePoints(index, 1)
+                    InputConstants.KEY_HOME -> cursor = 0
+                    InputConstants.KEY_END -> cursor = value.length
+                    InputConstants.KEY_BACKSPACE -> if (index > 0) {
+                        cursor = value.offsetByCodePoints(index, -1)
+                        change(value.removeRange(cursor, index))
+                    }
+
+                    InputConstants.KEY_DELETE -> if (index < value.length) {
+                        change(value.removeRange(index, value.offsetByCodePoints(index, 1)))
+                    }
                 }
-                InputConstants.KEY_DELETE -> if (index < value.length) {
-                    change(value.removeRange(index, value.offsetByCodePoints(index, 1)))
-                }
+                true
+            },
+            text = {
+                change(value.take(index) + it + value.drop(index))
+                cursor = index + it.length
             }
-            true
-        },
-        text = {
-            change(value.take(index) + it + value.drop(index))
-            cursor = index + it.length
-        }
-    ), {
-        val display = if (focused) value.take(index) + "|" + value.drop(index) else value.ifBlank { hint }
-        if (paint != null) paint(it, display, if (focused) index else null) else {
-            fill(it, MD3Theme.SURFACE_DIM)
-            label(it, display, color)
-        }
-    })
+        ), {
+            val display = if (focused) value.take(index) + "|" + value.drop(index) else value.ifBlank { hint }
+            if (paint != null) paint(it, display, if (focused) index else null) else {
+                fill(it, MD3Theme.SURFACE_DIM)
+                label(it, display, color)
+            }
+        })
 }
 
 @Composable
@@ -91,31 +93,32 @@ internal fun Binding(
     var listening by remember { mutableStateOf(false) }
     val text = if (listening) "…" else KeybindUtils.format(code)
     val color = if (listening) Accent.current else Ink.current
-    Element(area, Events(
-        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || (toggleMode != null && it == InputConstants.MOUSE_BUTTON_MIDDLE) },
-        press = { _, button ->
-            if (button == InputConstants.MOUSE_BUTTON_MIDDLE && toggleMode != null) {
+    Element(
+        area, Events(
+            acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || (toggleMode != null && it == InputConstants.MOUSE_BUTTON_MIDDLE) },
+            press = { _, button ->
+                if (button == InputConstants.MOUSE_BUTTON_MIDDLE && toggleMode != null) {
+                    host.focus(null)
+                    toggleMode()
+                } else listening = true
+            },
+            focus = { listening = it },
+            preview = { update(KeybindUtils.encodeMouseButton(it)); host.focus(null); true },
+            key = {
+                when (it.key()) {
+                    InputConstants.KEY_ESCAPE -> Unit
+                    InputConstants.KEY_DELETE, InputConstants.KEY_BACKSPACE -> update(KeybindUtils.NONE)
+                    else -> update(it.key())
+                }
                 host.focus(null)
-                toggleMode()
-            } else listening = true
-        },
-        focus = { listening = it },
-        preview = { update(KeybindUtils.encodeMouseButton(it)); host.focus(null); true },
-        key = {
-            when (it.key()) {
-                InputConstants.KEY_ESCAPE -> Unit
-                InputConstants.KEY_DELETE, InputConstants.KEY_BACKSPACE -> update(KeybindUtils.NONE)
-                else -> update(it.key())
+                true
             }
-            host.focus(null)
-            true
-        }
-    ), {
-        if (paint != null) paint(it, text, listening) else {
-            fill(it, if (listening) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGHEST)
-            caption(it, text, size, color)
-        }
-    })
+        ), {
+            if (paint != null) paint(it, text, listening) else {
+                fill(it, if (listening) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGHEST)
+                caption(it, text, size, color)
+            }
+        })
 }
 
 @Composable
@@ -134,23 +137,25 @@ internal fun Slider(
     val fill = pending ?: progress.coerceIn(0f, 1f)
     val accent = Accent.current
     val text = Ink.current
-    Element(area, Events(
-        press = { point, _ -> onDragChange?.invoke(true); apply(point) },
-        drag = { point, _ -> apply(point) },
-        release = { onDragChange?.invoke(false); pending?.let(update); pending = null }
-    ), {
-        if (paint != null) paint(it, fill) else {
-            fill(it, MD3Theme.SURFACE_CONTAINER)
-            label(it, title, text)
-            addRect(it.x, it.bottom() - 2f, it.width * fill, 2f, accent)
-        }
-    })
+    Element(
+        area, Events(
+            press = { point, _ -> onDragChange?.invoke(true); apply(point) },
+            drag = { point, _ -> apply(point) },
+            release = { onDragChange?.invoke(false); pending?.let(update); pending = null }
+        ), {
+            if (paint != null) paint(it, fill) else {
+                fill(it, MD3Theme.SURFACE_CONTAINER)
+                label(it, title, text)
+                addRect(it.x, it.bottom() - 2f, it.width * fill, 2f, accent)
+            }
+        })
 }
 
 internal const val ROW_GAP = 3f
 
 internal class Rows(val scale: Float = 1f, val spacing: Float = ROW_GAP, private val itemHeight: Float = 21f) {
     internal class Item(val id: Any, val height: Float, val content: @Composable (Bounds) -> Unit)
+
     val entries = ArrayList<Item>()
     fun height(gap: Float = spacing) =
         entries.sumOf { it.height.toDouble() }.toFloat() + gap * (entries.size - 1).coerceAtLeast(0)
@@ -218,30 +223,32 @@ internal fun PlaceRows(
             val color = MD3Theme.withAlpha(MD3Theme.OUTLINE, 64)
             val track = Bounds(area.right() - scrollbarSpace, area.y, scrollbarSpace, area.height)
             val thumb = Bounds(area.right() - 2f, y, 2f, height)
-            Element(track, Events(
-                acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
-                press = { point, _ ->
-                    val localThumbTop = thumb.y - track.y
-                    val localThumbHeight = thumb.height
-                    val localY = point.y - track.y
-                    scrollbarGrab = if (localY in localThumbTop..(localThumbTop + localThumbHeight)) {
-                        localY - localThumbTop
-                    } else {
-                        localThumbHeight / 2f
-                    }
-                    val targetTop = (localY - scrollbarGrab).coerceIn(0f, track.height - localThumbHeight)
-                    scroll = (targetTop / (track.height - localThumbHeight) * limit).coerceIn(0f, limit)
-                    draggingScrollbar = true
-                },
-                drag = { point, _ ->
-                    if (draggingScrollbar) {
+            Element(
+                track, Events(
+                    acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+                    press = { point, _ ->
+                        val localThumbTop = thumb.y - track.y
+                        val localThumbHeight = thumb.height
                         val localY = point.y - track.y
-                        val targetTop = (localY - scrollbarGrab).coerceIn(0f, track.height - thumb.height)
-                        scroll = (targetTop / (track.height - thumb.height) * limit).coerceIn(0f, limit)
-                    }
-                },
-                release = { draggingScrollbar = false },
-            )) {
+                        scrollbarGrab = if (localY in localThumbTop..(localThumbTop + localThumbHeight)) {
+                            localY - localThumbTop
+                        } else {
+                            localThumbHeight / 2f
+                        }
+                        val targetTop = (localY - scrollbarGrab).coerceIn(0f, track.height - localThumbHeight)
+                        scroll = (targetTop / (track.height - localThumbHeight) * limit).coerceIn(0f, limit)
+                        draggingScrollbar = true
+                    },
+                    drag = { point, _ ->
+                        if (draggingScrollbar) {
+                            val localY = point.y - track.y
+                            val targetTop = (localY - scrollbarGrab).coerceIn(0f, track.height - thumb.height)
+                            scroll = (targetTop / (track.height - thumb.height) * limit).coerceIn(0f, limit)
+                        }
+                    },
+                    release = { draggingScrollbar = false },
+                )
+            ) {
                 Element(thumb, paint = { fill(it, color) })
             }
         }

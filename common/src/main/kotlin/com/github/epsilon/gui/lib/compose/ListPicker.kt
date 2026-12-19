@@ -2,10 +2,10 @@ package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
-import com.github.epsilon.graphics.render2d.*
+import com.github.epsilon.graphics.render2d.CanvasItemAtlas
+import com.github.epsilon.graphics.render2d.Render2DBounds
+import com.github.epsilon.graphics.render2d.Render2DCommand
 import com.github.epsilon.gui.theme.MD3Theme
-import java.awt.Color
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.gameplay.world.BlockRegistryUtils
 import com.github.epsilon.settings.impl.RegistryListSetting
@@ -16,6 +16,8 @@ import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.block.Block
+import java.awt.Color
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
 @Composable
 private fun ListHeader(area: Bounds, title: String, count: Int, registry: Boolean): Pair<Bounds, Bounds> {
@@ -81,25 +83,27 @@ private fun <T : Any> choices(setting: RegistryListSetting<T>): Map<T, Choice<T>
     val source = setting.getRegistry()?.asSequence()
         ?: enchantments?.keySet()?.asSequence()?.mapNotNull { type.fromId<T>(it.toString()) }
         ?: emptySequence()
-    return (source + setting.value.asSequence()).distinct().filter { setting.getFilter()?.test(it) != false }.map { entry ->
-        val id = type.toId(entry)
-        val icon = when (entry) {
-            is Block -> entry.asItem()
-            is Item -> entry
-            is EntityType<*> -> BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(id + "_spawn_egg"))
-                .orElseGet { BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(id)).orElse(null) }
-            else -> null
-        }?.takeIf { it.builtInRegistryHolder().areComponentsBound() }
-        val path = id.substringAfter(':')
-        val name = when (entry) {
-            is Block -> BlockRegistryUtils.displayName(entry)
-            is Item -> icon?.defaultInstance?.hoverName?.string
-            is EntityType<*> -> entry.description.string
-            is String -> enchantments?.getOptional(Identifier.tryParse(id))?.orElse(null)?.description()?.string
-            else -> if (type == RegistryListSetting.Type.SOUND_EVENT) path else null
-        } ?: path.split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercaseChar) }
-        Choice(entry, id, name, icon)
-    }.sortedBy { it.id }.associateBy { it.entry }
+    return (source + setting.value.asSequence()).distinct().filter { setting.getFilter()?.test(it) != false }
+        .map { entry ->
+            val id = type.toId(entry)
+            val icon = when (entry) {
+                is Block -> entry.asItem()
+                is Item -> entry
+                is EntityType<*> -> BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(id + "_spawn_egg"))
+                    .orElseGet { BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(id)).orElse(null) }
+
+                else -> null
+            }?.takeIf { it.builtInRegistryHolder().areComponentsBound() }
+            val path = id.substringAfter(':')
+            val name = when (entry) {
+                is Block -> BlockRegistryUtils.displayName(entry)
+                is Item -> icon?.defaultInstance?.hoverName?.string
+                is EntityType<*> -> entry.description.string
+                is String -> enchantments?.getOptional(Identifier.tryParse(id))?.orElse(null)?.description()?.string
+                else -> if (type == RegistryListSetting.Type.SOUND_EVENT) path else null
+            } ?: path.split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercaseChar) }
+            Choice(entry, id, name, icon)
+        }.sortedBy { it.id }.associateBy { it.entry }
 }
 
 @Composable
@@ -124,12 +128,22 @@ internal fun <T : Any> RegistryPicker(area: Bounds, setting: RegistryListSetting
     DisposableEffect(previews) { onDispose { previews.atlas.close() } }
     Element(body, paint = { previews.prepare() })
     ChoiceColumn(previews, available, Tr.Gui.LIST_AVAILABLE.getTranslatedName(), remaining, needle, false, setting::add)
-    ChoiceColumn(previews, chosen, Tr.Gui.LIST_SELECTED_HEADER.getTranslatedName(), selected.mapNotNull(matches::get), needle, true, setting::remove)
+    ChoiceColumn(
+        previews,
+        chosen,
+        Tr.Gui.LIST_SELECTED_HEADER.getTranslatedName(),
+        selected.mapNotNull(matches::get),
+        needle,
+        true,
+        setting::remove
+    )
 }
 
 @Composable
-private fun <T> ChoiceColumn(previews: PickerPreviews, area: Bounds, title: String, choices: List<Choice<T>>, query: String,
-                             selected: Boolean, change: (T) -> Unit) {
+private fun <T> ChoiceColumn(
+    previews: PickerPreviews, area: Bounds, title: String, choices: List<Choice<T>>, query: String,
+    selected: Boolean, change: (T) -> Unit
+) {
     val (header, body) = ComposeLayout.column(area, listOf(14f, area.height - 14f), 0f)
     Element(header, paint = { caption(it, title, 5.7f, MD3Theme.TEXT_SECONDARY, Alignment.CenterStart) })
     val rows = remember(choices, selected, change) {
@@ -137,12 +151,18 @@ private fun <T> ChoiceColumn(previews: PickerPreviews, area: Bounds, title: Stri
             for (choice in choices) item(choice.id) { row ->
                 val hover = pointerPosition() in row
                 val iconWidth = if (choice.icon == null) 0f else 18f
-                val (name, icon, action) = ComposeLayout.row(row, listOf(row.width - iconWidth - 16f, iconWidth, 16f), 0f)
+                val (name, icon, action) = ComposeLayout.row(
+                    row,
+                    listOf(row.width - iconWidth - 16f, iconWidth, 16f),
+                    0f
+                )
                 val preview = choice.icon?.let { item ->
                     val slot = ComposeLayout.box(icon, 14f, 14f, Alignment.Center)
                     val command = remember(item, slot) {
-                        Render2DCommand.Item(0, 0L, Render2DBounds.of(slot.x, slot.y, slot.width, slot.height),
-                            null, item.defaultInstance, Color.WHITE, null, 0, false, null, true)
+                        Render2DCommand.Item(
+                            0, 0L, Render2DBounds.of(slot.x, slot.y, slot.width, slot.height),
+                            null, item.defaultInstance, Color.WHITE, null, 0, false, null, true
+                        )
                     }
                     DisposableEffect(command) {
                         previews.visible.add(command)
@@ -156,7 +176,19 @@ private fun <T> ChoiceColumn(previews: PickerPreviews, area: Bounds, title: Stri
                     caption(action, if (selected) "-" else "+", 6f, MD3Theme.PRIMARY)
                     previews.images[preview]?.forEach { image ->
                         if (image is Render2DCommand.Texture) with(image) {
-                            addTexture(texture, bounds.x, bounds.y, bounds.width, bounds.height, u0, v0, u1, v1, color, image)
+                            addTexture(
+                                texture,
+                                bounds.x,
+                                bounds.y,
+                                bounds.width,
+                                bounds.height,
+                                u0,
+                                v0,
+                                u1,
+                                v1,
+                                color,
+                                image
+                            )
                         }
                     }
                 }) {

@@ -1,6 +1,7 @@
 package com.github.epsilon.gui.lib.compose
 
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.render2d.Renderer2D
@@ -8,7 +9,10 @@ import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.IMEPreeditOverlay
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.input.*
+import net.minecraft.client.input.CharacterEvent
+import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.PreeditEvent
 import net.minecraft.network.chat.Component
 
 /** 每次打开创建一个 Compose 根。Minecraft 只负责转发设备事件与合成 Lumin 纹理。 */
@@ -56,7 +60,11 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
         graphics.blit(buffer.getIdentifier(), 0, 0, window.guiScaledWidth, window.guiScaledHeight, 0f, 1f, 1f, 0f)
         drawNativeContent(graphics)
         if (popup != null) {
-            val layer = overlayTarget ?: LuminRenderSystem.LuminRenderTarget.create("compose-overlay", window.width, window.height)
+            val layer = overlayTarget ?: LuminRenderSystem.LuminRenderTarget.create(
+                "compose-overlay",
+                window.width,
+                window.height
+            )
                 .also { overlayTarget = it }
             layer.resize(window.width, window.height)
             layer.clear()
@@ -91,7 +99,9 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
     }
 
     final override fun keyPressed(event: KeyEvent): Boolean =
-        scene?.focused?.input?.key?.invoke(event) == true || scene?.shortcuts?.invoke(event) == true || super.keyPressed(event)
+        scene?.focused?.input?.key?.invoke(event) == true || scene?.shortcuts?.invoke(event) == true || super.keyPressed(
+            event
+        )
 
     final override fun charTyped(event: CharacterEvent): Boolean {
         val callback = scene?.focused?.input?.text ?: scene?.typeAhead ?: return false

@@ -9,12 +9,15 @@ import com.github.epsilon.gui.panel.PanelEnumMenu
 import com.github.epsilon.gui.panel.enumMenuHeight
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.settings.Setting
-import com.github.epsilon.settings.impl.*
+import com.github.epsilon.settings.impl.ColorSetting
+import com.github.epsilon.settings.impl.EnumSetting
+import com.github.epsilon.settings.impl.RegistryListSetting
+import com.github.epsilon.settings.impl.StringListSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.KeyEvent
-import kotlin.math.roundToInt
 
-internal val LocalOpenPicker = staticCompositionLocalOf<(Setting<*>, Bounds) -> Unit> { error("Missing setting popup host") }
+internal val LocalOpenPicker =
+    staticCompositionLocalOf<(Setting<*>, Bounds) -> Unit> { error("Missing setting popup host") }
 internal val LocalActivePicker = compositionLocalOf<Setting<*>?> { null }
 
 /** 弹窗与滚动列表同级，避免继承列表的裁剪区域和滚动事件。 */
@@ -28,7 +31,7 @@ internal fun SettingPopupHost(
     val progress = if (active != null) motion(1f, 160L) else 0f
     val card = active?.let { (setting, anchor) ->
         val bounds = popupBounds(viewport, panel, setting, anchor, progress)
-        if (setting is EnumSetting<*>) bounds.alignMenuToPixels(pixelScale) else bounds
+        if (setting is EnumSetting<*>) bounds.alignToPixels(pixelScale) else bounds
     }
     // 仅屏蔽弹窗下方的悬停，包括内边距和选项间隙。弹窗自身仍读取真实指针。
     CompositionLocalProvider(
@@ -56,23 +59,31 @@ internal fun SettingPopupHost(
     }
 }
 
-private fun Bounds.alignMenuToPixels(scale: Double): Bounds {
-    fun snap(value: Float) = ((value * scale).roundToInt() / scale).toFloat()
-    val left = snap(x)
-    val top = -snap(-y)
-    return Bounds(left, top, snap(right()) - left, -snap(-bottom()) - top)
-}
-
-private fun popupBounds(viewport: Bounds, panel: Bounds?, setting: Setting<*>, anchor: Bounds, progress: Float): Bounds {
+private fun popupBounds(
+    viewport: Bounds,
+    panel: Bounds?,
+    setting: Setting<*>,
+    anchor: Bounds,
+    progress: Float
+): Bounds {
     val frame = panel ?: viewport
     val size = when (setting) {
-        is StringListSetting -> ComposeLayout.box(frame.inset(if (panel == null) 14f else 12f),
-            300f, if (panel == null) 260f else 220f, Alignment.Center)
-        is RegistryListSetting<*> -> ComposeLayout.box(frame.inset(if (panel == null) 14f else 12f),
-            360f, if (panel == null) 300f else 246f, Alignment.Center)
+        is StringListSetting -> ComposeLayout.box(
+            frame.inset(if (panel == null) 14f else 12f),
+            300f, if (panel == null) 260f else 220f, Alignment.Center
+        )
+
+        is RegistryListSetting<*> -> ComposeLayout.box(
+            frame.inset(if (panel == null) 14f else 12f),
+            360f, if (panel == null) 300f else 246f, Alignment.Center
+        )
+
         is ColorSetting -> anchored(frame, anchor, 156f, if (setting.isAllowAlpha()) 154f else 130f)
-        is EnumSetting<*> -> return anchored(frame, anchor, maxOf(108f, anchor.width + 24f),
-            enumMenuHeight(frame, anchor, setting.modes.size))
+        is EnumSetting<*> -> return anchored(
+            frame, anchor, maxOf(108f, anchor.width + 24f),
+            enumMenuHeight(frame, anchor, setting.modes.size)
+        )
+
         else -> error("Unsupported popup setting")
     }
     return size.at(Offset(size.x, size.y - (1f - progress) * 6f), frame)
@@ -83,8 +94,10 @@ internal fun PopupCard(card: Bounds, progress: Float, menu: Boolean = false, con
     val radius = if (menu) MD3Theme.SECTION_RADIUS.toFloat() else MD3Theme.CARD_RADIUS.toFloat()
     val blur = MD3Theme.POPUP_SHADOW_BLUR
     Element(card.inset(-blur), paint = {
-        addShadow(card.x, card.y, card.width, card.height, radius, blur,
-            MD3Theme.withAlpha(MD3Theme.SHADOW, (MD3Theme.POPUP_SHADOW_ALPHA * progress).toInt()))
+        addShadow(
+            card.x, card.y, card.width, card.height, radius, blur,
+            MD3Theme.withAlpha(MD3Theme.SHADOW, (MD3Theme.POPUP_SHADOW_ALPHA * progress).toInt())
+        )
         val surface = if (menu) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_LOW
         fill(card, MD3Theme.withAlpha(surface, 255), radius)
         if (menu) dropdownOutline(card, radius, 0.5f, MD3Theme.OUTLINE_SOFT)

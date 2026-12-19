@@ -52,7 +52,9 @@ internal class ColorEditor(private val setting: ColorSetting) {
         setting.value = next
     }
 
-    fun cancel() { pending = null }
+    fun cancel() {
+        pending = null
+    }
 
     fun dragEvents(onDrag: (Boolean) -> Unit = {}, update: (Offset) -> Unit) = Events(
         acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
@@ -81,6 +83,7 @@ internal fun ChannelInput(
         cursor = index
         if (live) next.toIntOrNull()?.let { editor.preview(channel.replace(editor.color, it)) }
     }
+
     fun finish(save: Boolean) {
         val text = buffer ?: return
         buffer = null
@@ -89,37 +92,47 @@ internal fun ChannelInput(
             editor.commit()
         } else editor.cancel()
     }
+
     val actual = observe { channel.read(editor.color) }.toString()
     val display = buffer?.let { it.take(cursor) + "|" + it.drop(cursor) } ?: actual
-    Element(area, Events(
-        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
-        focus = { focused ->
-            if (focused) {
-                buffer = channel.read(editor.color).toString()
-                cursor = buffer!!.length
-            } else finish(live)
-        },
-        press = { _, _ -> cursor = buffer?.length ?: 0 },
-        key = { event ->
-            val text = buffer.orEmpty()
-            when (event.key()) {
-                InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_ESCAPE -> {
-                    finish(event.key() != InputConstants.KEY_ESCAPE)
-                    host.focus(null)
+    Element(
+        area, Events(
+            acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+            focus = { focused ->
+                if (focused) {
+                    buffer = channel.read(editor.color).toString()
+                    cursor = buffer!!.length
+                } else finish(live)
+            },
+            press = { _, _ -> cursor = buffer?.length ?: 0 },
+            key = { event ->
+                val text = buffer.orEmpty()
+                when (event.key()) {
+                    InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_ESCAPE -> {
+                        finish(event.key() != InputConstants.KEY_ESCAPE)
+                        host.focus(null)
+                    }
+
+                    InputConstants.KEY_LEFT -> cursor = (cursor - 1).coerceAtLeast(0)
+                    InputConstants.KEY_RIGHT -> cursor = (cursor + 1).coerceAtMost(text.length)
+                    InputConstants.KEY_HOME -> cursor = 0
+                    InputConstants.KEY_END -> cursor = text.length
+                    InputConstants.KEY_BACKSPACE -> if (cursor > 0) edit(
+                        text.removeRange(cursor - 1, cursor),
+                        cursor - 1
+                    )
+
+                    InputConstants.KEY_DELETE -> if (cursor < text.length) edit(
+                        text.removeRange(cursor, cursor + 1),
+                        cursor
+                    )
                 }
-                InputConstants.KEY_LEFT -> cursor = (cursor - 1).coerceAtLeast(0)
-                InputConstants.KEY_RIGHT -> cursor = (cursor + 1).coerceAtMost(text.length)
-                InputConstants.KEY_HOME -> cursor = 0
-                InputConstants.KEY_END -> cursor = text.length
-                InputConstants.KEY_BACKSPACE -> if (cursor > 0) edit(text.removeRange(cursor - 1, cursor), cursor - 1)
-                InputConstants.KEY_DELETE -> if (cursor < text.length) edit(text.removeRange(cursor, cursor + 1), cursor)
-            }
-            true
-        },
-        text = { input ->
-            val text = buffer.orEmpty()
-            val digits = input.filter { it in '0'..'9' }.take(3 - text.length)
-            if (digits.isNotEmpty()) edit(text.take(cursor) + digits + text.drop(cursor), cursor + digits.length)
-        },
-    ), { draw(it, display, buffer != null) })
+                true
+            },
+            text = { input ->
+                val text = buffer.orEmpty()
+                val digits = input.filter { it in '0'..'9' }.take(3 - text.length)
+                if (digits.isNotEmpty()) edit(text.take(cursor) + digits + text.drop(cursor), cursor + digits.length)
+            },
+        ), { draw(it, display, buffer != null) })
 }

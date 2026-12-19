@@ -6,13 +6,13 @@ import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.gui.dropdown.*
-import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.gui.lib.compose.*
-import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.lib.scene.UiLayer
 import com.github.epsilon.gui.lib.scene.UiScene
 import com.github.epsilon.gui.lib.state.prepareLuminDataSources
 import com.github.epsilon.gui.theme.EpsilonUiTheme
+import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.HudElementManager
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.modules.impl.ClientSetting
@@ -46,7 +46,8 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
         graphics.pose().pushMatrix()
         try {
             graphics.pose().scale(scale, scale)
-            HudElementManager.getElements().filter { it.isEnabled }.forEach { it.renderOverlay(graphics, minecraft.deltaTracker) }
+            HudElementManager.getElements().filter { it.isEnabled }
+                .forEach { it.renderOverlay(graphics, minecraft.deltaTracker) }
         } finally {
             graphics.pose().popMatrix()
         }
@@ -88,7 +89,12 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
         if (progress > 0f) rows.dropdownModules(panel, elements, reaction)
         val workspace = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))
         val limit = minOf(bounds.height * 0.72f, 350f)
-        val slot = ComposeLayout.box(workspace, DropdownTheme.PANEL_WIDTH, rows.dropdownHeight(panel, limit, progress), Alignment.TopStart)
+        val slot = ComposeLayout.box(
+            workspace,
+            DropdownTheme.PANEL_WIDTH,
+            rows.dropdownHeight(panel, limit, progress),
+            Alignment.TopStart
+        )
         val placed = panel.position?.let { slot.at(it, workspace) } ?: slot
         val area = placed.copy(y = placed.y - (1f - intro) * 10f, height = placed.height * intro)
         DisposableEffect(scene) {
@@ -113,25 +119,28 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                 val hover = scene.pointer in frame && scene.pointer !in area
                 val color = if (selected) accent else MD3Theme.withAlpha(MD3Theme.OUTLINE, if (hover) 220 else 140)
                 val anchor = observe {
-                    Offset(HudLayoutHelper.getAnchorPointX(element.horizontalAnchor, rect.x, rect.width),
-                        HudLayoutHelper.getAnchorPointY(element.verticalAnchor, rect.y, rect.height))
+                    Offset(
+                        HudLayoutHelper.getAnchorPointX(element.horizontalAnchor, rect.x, rect.width),
+                        HudLayoutHelper.getAnchorPointY(element.verticalAnchor, rect.y, rect.height)
+                    )
                 }
-                Element(frame, Events(
-                    acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
-                    press = { p, _ ->
-                        selectedElement = element
-                        grab = p - Offset(rect.x, rect.y)
-                    },
-                    drag = { p, _ -> moveElementTo(element, p.x - grab.x, p.y - grab.y, true) },
-                    release = { currentSnap = SnapInfo.none() }
-                ), {
-                    if (selected || hover) fill(it, MD3Theme.withAlpha(color, if (selected) 28 else 16), 3f)
-                    addOutline(it.x, it.y, it.width, it.height, 3f, 1f, color)
-                    if (selected || hover) {
-                        val dot = 2f
-                        fill(Bounds(anchor.x - dot, anchor.y - dot, 2 * dot, 2 * dot), color, dot)
-                    }
-                })
+                Element(
+                    frame, Events(
+                        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+                        press = { p, _ ->
+                            selectedElement = element
+                            grab = p - Offset(rect.x, rect.y)
+                        },
+                        drag = { p, _ -> moveElementTo(element, p.x - grab.x, p.y - grab.y, true) },
+                        release = { currentSnap = SnapInfo.none() }
+                    ), {
+                        if (selected || hover) fill(it, MD3Theme.withAlpha(color, if (selected) 28 else 16), 3f)
+                        addOutline(it.x, it.y, it.width, it.height, 3f, 1f, color)
+                        if (selected || hover) {
+                            val dot = 2f
+                            fill(Bounds(anchor.x - dot, anchor.y - dot, 2 * dot, 2 * dot), color, dot)
+                        }
+                    })
                 if (selected || hover) {
                     val name = observe { element.translatedName }
                     val size = 6.5f

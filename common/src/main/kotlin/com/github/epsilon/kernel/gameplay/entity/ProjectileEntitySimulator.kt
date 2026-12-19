@@ -22,11 +22,7 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.*
 import net.minecraft.world.item.*
 import net.minecraft.world.item.enchantment.Enchantments
 import net.minecraft.world.level.ClipContext
-import net.minecraft.world.phys.AABB
-import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.EntityHitResult
-import net.minecraft.world.phys.HitResult
-import net.minecraft.world.phys.Vec3
+import net.minecraft.world.phys.*
 import org.joml.Quaterniond
 import org.joml.Vector3d
 import java.util.*
@@ -710,10 +706,10 @@ class ProjectileEntitySimulator {
         val owner = simulationOwner ?: simEntity.owner
         val filter: (Entity) -> Boolean = { entity ->
             !isSimulatedSelf(entity) &&
-                !entity.isSpectator &&
-                entity.isAlive &&
-                entity.isPickable &&
-                (leftOwner || !isOwnerEntity(owner, entity))
+                    !entity.isSpectator &&
+                    entity.isAlive &&
+                    entity.isPickable &&
+                    (leftOwner || !isOwnerEntity(owner, entity))
         }
 
         if (simEntity is AbstractArrow) {

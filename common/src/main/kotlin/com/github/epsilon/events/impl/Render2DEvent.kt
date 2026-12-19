@@ -3,8 +3,8 @@ package com.github.epsilon.events.impl
 import com.github.epsilon.events.api.EventBus
 import com.github.epsilon.events.api.IEvent
 import com.github.epsilon.events.api.IPosting
-import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.render2d.LayerQueue2D
+import com.github.epsilon.graphics.render2d.TextMetrics
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
 open class Render2DEvent protected constructor(val guiGraphics: GuiGraphicsExtractor) {

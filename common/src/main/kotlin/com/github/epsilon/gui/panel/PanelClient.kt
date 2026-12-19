@@ -2,16 +2,16 @@ package com.github.epsilon.gui.panel
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.dropdown.dropdownText
 import com.github.epsilon.gui.dropdown.padSides
 import com.github.epsilon.gui.lib.compose.*
-import com.github.epsilon.gui.theme.MD3Theme as T
-import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.managers.ConfigManager
 import com.github.epsilon.managers.FriendManager
+import com.github.epsilon.modules.impl.ClientSetting
 import java.awt.Desktop
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
+import com.github.epsilon.gui.theme.MD3Theme as T
 
 @Composable
 internal fun ClientTabs(area: Bounds, selected: Int, select: (Int) -> Unit) {
@@ -73,9 +73,19 @@ private fun ClientRow(area: Bounds, name: String, active: Boolean, click: () -> 
     val hover = panelHover(area)
     Element(area, pickerClick(click), {
         fill(it, if (active) T.SECONDARY_CONTAINER else T.rowSurface(hover), T.CARD_RADIUS.toFloat())
-        dropdownText(ComposeLayout.box(it.padSides(8f), it.width - 44f, it.height, Alignment.CenterStart), name, 7.2f, T.TEXT_PRIMARY)
+        dropdownText(
+            ComposeLayout.box(it.padSides(8f), it.width - 44f, it.height, Alignment.CenterStart),
+            name,
+            7.2f,
+            T.TEXT_PRIMARY
+        )
     }) {
-        if (!active) PanelIcon(ComposeLayout.box(area.padSides(5f), 22f, 22f, Alignment.CenterEnd), IconChars.DELETE, false, remove)
+        if (!active) PanelIcon(
+            ComposeLayout.box(area.padSides(5f), 22f, 22f, Alignment.CenterEnd),
+            IconChars.DELETE,
+            false,
+            remove
+        )
     }
 }
 
@@ -99,10 +109,14 @@ private fun Configs(area: Bounds) {
     val actions = listOf<Pair<String, () -> Unit>>(
         Tr.Gui.CONFIG_ACTION_SAVE_AS.getTranslatedName() to { ConfigManager.saveAsConfig(name) },
         Tr.Gui.CONFIG_ACTION_RELOAD.getTranslatedName() to { ConfigManager.reloadOrThrow() },
-        Tr.Gui.CONFIG_ACTION_EXPORT.getTranslatedName() to { status = ConfigManager.exportActiveConfigToZip(name).toString() },
+        Tr.Gui.CONFIG_ACTION_EXPORT.getTranslatedName() to {
+            status = ConfigManager.exportActiveConfigToZip(name).toString()
+        },
         Tr.Gui.CONFIG_ACTION_IMPORT.getTranslatedName() to { ConfigManager.importConfigFromZip(name) },
         Tr.Gui.CONFIG_ACTION_NEW.getTranslatedName() to { ConfigManager.newDefaultConfig(name) },
-        Tr.Gui.CONFIG_ACTION_OPEN_FOLDER.getTranslatedName() to { Desktop.getDesktop().open(ConfigManager.configsDir.toFile()) }
+        Tr.Gui.CONFIG_ACTION_OPEN_FOLDER.getTranslatedName() to {
+            Desktop.getDesktop().open(ConfigManager.configsDir.toFile())
+        }
     )
     val slots = first.divide(1f, 1f, 1f, 1f, gap = 6f) + second.divide(1f, 1f, gap = 6f)
     actions.forEachIndexed { index, (title, action) ->
@@ -114,7 +128,9 @@ private fun Configs(area: Bounds) {
     }
     Column(list) {
         for (config in names) item(config, 36f) { row ->
-            ClientRow(row, config, config == active, { change { ConfigManager.switchConfig(config) } }) { deleting = config }
+            ClientRow(row, config, config == active, { change { ConfigManager.switchConfig(config) } }) {
+                deleting = config
+            }
         }
     }
     val pending = deleting
@@ -126,12 +142,19 @@ private fun Configs(area: Bounds) {
         }) {
             val (message, buttons) = ComposeLayout.column(card.inset(10f), listOf(42f, 26f), 6f)
             Element(message, paint = {
-                val title = if (pending == null) status else Tr.Gui.CONFIG_DELETE_CONFIRM_TITLE.getTranslatedName() + " · " + pending
+                val title =
+                    if (pending == null) status else Tr.Gui.CONFIG_DELETE_CONFIRM_TITLE.getTranslatedName() + " · " + pending
                 dropdownText(it, title, 7f, T.TEXT_PRIMARY, Alignment.Center)
             })
             val (cancel, confirm) = buttons.divide(1f, 1f)
-            if (pending != null) Button(cancel, Tr.Gui.CONFIG_DELETE_CONFIRM_CANCEL.getTranslatedName()) { deleting = null }
-            Button(confirm, (if (pending == null) Tr.Gui.CONFIG_ERROR_OK else Tr.Gui.CONFIG_DELETE_CONFIRM_CONFIRM).getTranslatedName(), true) {
+            if (pending != null) Button(cancel, Tr.Gui.CONFIG_DELETE_CONFIRM_CANCEL.getTranslatedName()) {
+                deleting = null
+            }
+            Button(
+                confirm,
+                (if (pending == null) Tr.Gui.CONFIG_ERROR_OK else Tr.Gui.CONFIG_DELETE_CONFIRM_CONFIRM).getTranslatedName(),
+                true
+            ) {
                 deleting = null
                 status = ""
                 if (pending != null) change { ConfigManager.deleteConfig(pending) }

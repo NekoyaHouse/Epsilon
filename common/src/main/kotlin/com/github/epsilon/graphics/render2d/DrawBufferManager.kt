@@ -31,6 +31,7 @@ internal class DrawBufferManager(
     private val device: () -> GpuDevice = RenderSystem::getDevice,
 ) : AutoCloseable {
     private class Pending(val fence: GpuFence, val pages: List<GpuBuffer>)
+
     private val pending = ArrayDeque<Pending>()
     private val free = ArrayDeque<GpuBuffer>()
     private var live = ArrayList<GpuBuffer>()
@@ -60,8 +61,10 @@ internal class DrawBufferManager(
         if (free.isEmpty() && resident + PAGE_BYTES > budget) collect()
         if (free.isNotEmpty()) return free.removeLast()
         check(resident + PAGE_BYTES <= budget) { "Lumin 2D instance buffer budget exceeded ($budget bytes)" }
-        val buffer = device().createBuffer({ "Lumin 2D instances" },
-            GpuBuffer.USAGE_VERTEX or GpuBuffer.USAGE_COPY_DST, PAGE_BYTES.toLong())
+        val buffer = device().createBuffer(
+            { "Lumin 2D instances" },
+            GpuBuffer.USAGE_VERTEX or GpuBuffer.USAGE_COPY_DST, PAGE_BYTES.toLong()
+        )
         resident += PAGE_BYTES
         return buffer
     }

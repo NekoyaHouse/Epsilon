@@ -1,20 +1,19 @@
 package com.github.epsilon.gui.panel
 
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
-import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
-import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.dropdown.dropdownText
 import com.github.epsilon.gui.dropdown.padSides
 import com.github.epsilon.gui.lib.compose.*
-import com.github.epsilon.gui.theme.MD3Theme as T
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.ClientSetting
-import com.mojang.blaze3d.platform.InputConstants
 import com.github.epsilon.settings.SettingLayoutPlanner
 import com.github.epsilon.settings.SettingLayoutPlanner.Section
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
+import com.github.epsilon.gui.theme.MD3Theme as T
 
 @Composable
 internal fun PanelSettings(area: Bounds, module: Module) {
@@ -58,7 +57,13 @@ private fun Rows.section(section: Section, depth: Int) {
                 val chip = ComposeLayout.box(count, 22f, 14f, Alignment.Center)
                 fill(chip, T.SECONDARY_CONTAINER, 7f)
                 caption(chip, section.totalSettingCount().toString(), 5.8f, T.ON_SECONDARY_CONTAINER)
-                addChevronTriangle(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2, 3f, progress, T.TEXT_SECONDARY)
+                addChevronTriangle(
+                    arrow.x + arrow.width / 2,
+                    arrow.y + arrow.height / 2,
+                    3f,
+                    progress,
+                    T.TEXT_SECONDARY
+                )
             })
             if (content.height > 0f) Element(content) {
                 val body = content.copy(height = children.height() + 8f).inset(4f)

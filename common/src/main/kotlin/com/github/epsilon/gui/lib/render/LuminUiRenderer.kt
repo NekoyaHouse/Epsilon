@@ -1,7 +1,7 @@
 package com.github.epsilon.gui.lib.render
 
-import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.render2d.LayerQueue2D
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.UiTheme
 import com.github.epsilon.gui.lib.UiTree

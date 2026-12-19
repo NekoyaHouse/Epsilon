@@ -6,7 +6,6 @@ import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.utils.RegistryListUi
-import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
@@ -17,8 +16,9 @@ import com.github.epsilon.settings.impl.*
 import com.mojang.blaze3d.platform.InputConstants
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
-import java.util.Locale
+import java.util.*
 import kotlin.math.roundToInt
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
 @Composable
 @NonRestartableComposable
@@ -46,7 +46,12 @@ internal fun Rows.dropdownSettings(values: List<Setting<*>>, groups: List<Settin
 
 @Composable
 @NonRestartableComposable
-private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<SettingGroup>, parent: SettingGroup?, depth: Int) {
+private fun Rows.dropdownSections(
+    values: List<Setting<*>>,
+    groups: List<SettingGroup>,
+    parent: SettingGroup?,
+    depth: Int
+) {
     for (value in values.filter { it.groupRef === parent }) key(value) {
         val name = observe { value.displayName }
         val inset = DropdownTheme.SETTING_PADDING_X * scale
@@ -55,9 +60,11 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
             !observe { value.isSupported() } -> item(value) { area ->
                 RestrictedSetting(area.padSides(inset), value, name, font, scale)
             }
+
             value is ButtonSetting -> item(value, DropdownTheme.SETTING_HEIGHT + 2f) { area ->
                 val padded = area.padSides(inset)
-                val button = ComposeLayout.box(padded, padded.width, DropdownTheme.BUTTON_HEIGHT * scale, Alignment.Center)
+                val button =
+                    ComposeLayout.box(padded, padded.width, DropdownTheme.BUTTON_HEIGHT * scale, Alignment.Center)
                 val hover = motion(if (pointerPosition() in button) 1f else 0f, DropdownTheme.ANIM_HOVER)
                 Element(button, Events(press = { _, btn ->
                     if (btn == InputConstants.MOUSE_BUTTON_LEFT) value.value.run()
@@ -66,6 +73,7 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     dropdownText(it.padSides(4f * scale), name, font, DropdownTheme.buttonText(), Alignment.Center)
                 })
             }
+
             value is IntSetting -> {
                 val current = observe { value.value }
                 val from = value.range.first
@@ -91,6 +99,7 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     applyUnbounded = { value.setUnboundedValue(it) },
                 )
             }
+
             value is DoubleSetting -> {
                 val current = observe { value.value }
                 val from = value.range.start
@@ -119,28 +128,41 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     applyUnbounded = { value.setUnboundedValue(it) },
                 )
             }
+
             value is StringSetting -> {
                 val current = observe { value.value }
                 item(value, 30f) {
-                    val (title, field) = ComposeLayout.column(it.padSides(inset), listOf(12f * scale, 16f * scale), 2f * scale)
-                    Element(title, Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() }), {
-                        dropdownText(it, name, font, DropdownTheme.settingLabel())
-                    })
+                    val (title, field) = ComposeLayout.column(
+                        it.padSides(inset),
+                        listOf(12f * scale, 16f * scale),
+                        2f * scale
+                    )
+                    Element(
+                        title,
+                        Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() }),
+                        {
+                            dropdownText(it, name, font, DropdownTheme.settingLabel())
+                        })
                     DropdownField(field, current, name, scale) { value.value = it }
                 }
             }
+
             value is KeybindSetting -> {
                 val code = observe { value.value }
                 item(value) { area ->
                     val line = area.padSides(inset)
                     val width = DropdownTheme.KEYBIND_WIDTH * scale
                     val (title, key) = ComposeLayout.row(line, listOf(line.width - width, width), 0f)
-                    Element(title, Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() }), {
-                        dropdownText(it, name, font, DropdownTheme.settingLabel())
-                    })
+                    Element(
+                        title,
+                        Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() }),
+                        {
+                            dropdownText(it, name, font, DropdownTheme.settingLabel())
+                        })
                     DropdownBinding(key, code, scale) { value.value = it }
                 }
             }
+
             value is BoolSetting -> {
                 val checked = observe { value.value }
                 item(value, 16f) { area ->
@@ -148,9 +170,12 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     val progress = motion(target, DropdownTheme.ANIM_TOGGLE, start = target)
                     val track = ComposeLayout.box(area.padSides(inset), 22f * scale, 12f * scale, Alignment.CenterEnd)
                     val bounce = motion(target, 450L, start = target, easing = Easing.EASE_OUT_ELASTIC)
-                    val hover = motion(if (pointerPosition() in track.inset(-2f * scale)) 1f else 0f, DropdownTheme.ANIM_HOVER)
-                    val label = ComposeLayout.box(area.padSides(inset), area.width - inset * 2 - track.width - 3f * scale,
-                        area.height, Alignment.CenterStart)
+                    val hover =
+                        motion(if (pointerPosition() in track.inset(-2f * scale)) 1f else 0f, DropdownTheme.ANIM_HOVER)
+                    val label = ComposeLayout.box(
+                        area.padSides(inset), area.width - inset * 2 - track.width - 3f * scale,
+                        area.height, Alignment.CenterStart
+                    )
                     Element(area, Events(press = { _, button ->
                         if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
                             value.reset()
@@ -163,8 +188,10 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                         fill(track, MD3Theme.switchTrack(progress), track.height / 2)
                         val outline = MD3Theme.switchTrackOutlineWidth(progress) * scale
                         if (outline > 0.01f) {
-                            addOutline(track.x, track.y, track.width, track.height, track.height / 2, outline,
-                                MD3Theme.switchTrackOutline(progress, hover))
+                            addOutline(
+                                track.x, track.y, track.width, track.height, track.height / 2, outline,
+                                MD3Theme.switchTrackOutline(progress, hover)
+                            )
                         }
                         val size = (6f + 3f * progress) * scale
                         val width = size + 3.5f * scale * 4f * progress * (1f - progress)
@@ -172,7 +199,8 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                         val start = ComposeLayout.box(inside, width, size, Alignment.CenterStart)
                         val knob = start.copy(x = start.x + (inside.width - start.width) * bounce)
                         if (hover > 0.02f) {
-                            val halo = ComposeLayout.box(knob.inset(-8f * scale), 16f * scale, 16f * scale, Alignment.Center)
+                            val halo =
+                                ComposeLayout.box(knob.inset(-8f * scale), 16f * scale, 16f * scale, Alignment.Center)
                             fill(halo, MD3Theme.stateLayer(MD3Theme.TEXT_PRIMARY, hover, 18), halo.height / 2)
                         }
                         fill(knob, MD3Theme.switchKnob(progress), size / 2)
@@ -181,13 +209,18 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     }
                 }
             }
+
             value is ColorSetting -> dropdownColor(value, name)
             value is EnumSetting<*> -> dropdownEnum(value, name)
             value is StringListSetting || value is RegistryListSetting<*> -> {
                 val titleHeight = DropdownTheme.SETTING_HEIGHT - 1f
                 item(value, titleHeight + 14f) { bounds ->
                     val open = LocalOpenPicker.current
-                    val (title, field) = ComposeLayout.column(bounds.padSides(inset), listOf(titleHeight * scale, 14f * scale), 0f)
+                    val (title, field) = ComposeLayout.column(
+                        bounds.padSides(inset),
+                        listOf(titleHeight * scale, 14f * scale),
+                        0f
+                    )
                     val count = observe { (value.value as List<*>).size }
                     val hover = motion(if (pointerPosition() in field) 1f else 0f, DropdownTheme.ANIM_HOVER)
                     Element(title, paint = { dropdownText(it, name, font, DropdownTheme.settingLabel()) })
@@ -196,17 +229,30 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                         open(value, field)
                     }, {
                         val suffix = if (value is RegistryListSetting<*>) RegistryListUi.labelText(value.registryType)
-                            else Tr.Gui.LIST_ENTRIES.getTranslatedName()
+                        else Tr.Gui.LIST_ENTRIES.getTranslatedName()
                         val radius = DropdownTheme.INPUT_RADIUS * scale
-                        fill(it, MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover * 0.6f), radius)
-                        addOutline(it.x, it.y, it.width, it.height, radius, 0.7f * scale,
-                            MD3Theme.lerp(MD3Theme.withAlpha(MD3Theme.OUTLINE, 90), MD3Theme.PRIMARY, hover))
+                        fill(
+                            it,
+                            MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover * 0.6f),
+                            radius
+                        )
+                        addOutline(
+                            it.x, it.y, it.width, it.height, radius, 0.7f * scale,
+                            MD3Theme.lerp(MD3Theme.withAlpha(MD3Theme.OUTLINE, 90), MD3Theme.PRIMARY, hover)
+                        )
                         val line = it.padSides(6f * scale)
-                        caption(line, count.toString() + suffix, 5.3f * scale, MD3Theme.ON_SECONDARY_CONTAINER, Alignment.CenterStart)
+                        caption(
+                            line,
+                            count.toString() + suffix,
+                            5.3f * scale,
+                            MD3Theme.ON_SECONDARY_CONTAINER,
+                            Alignment.CenterStart
+                        )
                         caption(line, "+", 5.7f * scale, MD3Theme.ON_SECONDARY_CONTAINER, Alignment.CenterEnd)
                     })
                 }
             }
+
             else -> setting(value)
         }
     }
@@ -237,17 +283,37 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                         SoundManager.playInUi(if (group.isCollapsed) SoundKey.SETTINGS_CLOSE else SoundKey.SETTINGS_OPEN)
                     }), {
                         fill(it, DropdownTheme.groupHeaderHover(hover), radius)
-                        dropdownText(parts[0].padSides(5f * scale), title, DropdownTheme.GROUP_HEADER_TEXT_SCALE * scale, DropdownTheme.groupText())
-                        val chip = ComposeLayout.box(parts[1], 15f * scale, DropdownTheme.GROUP_COUNT_CHIP_HEIGHT * scale, Alignment.Center)
+                        dropdownText(
+                            parts[0].padSides(5f * scale),
+                            title,
+                            DropdownTheme.GROUP_HEADER_TEXT_SCALE * scale,
+                            DropdownTheme.groupText()
+                        )
+                        val chip = ComposeLayout.box(
+                            parts[1],
+                            15f * scale,
+                            DropdownTheme.GROUP_COUNT_CHIP_HEIGHT * scale,
+                            Alignment.Center
+                        )
                         fill(chip, DropdownTheme.groupCountChip(), chip.height / 2)
-                        caption(chip, count.toString(), DropdownTheme.GROUP_COUNT_TEXT_SCALE * scale, DropdownTheme.groupCountText())
-                        addChevronTriangle(parts[2].x + parts[2].width / 2, it.y + it.height / 2, 2f * scale,
-                            arrow, DropdownTheme.groupChevron(hover))
+                        caption(
+                            chip,
+                            count.toString(),
+                            DropdownTheme.GROUP_COUNT_TEXT_SCALE * scale,
+                            DropdownTheme.groupCountText()
+                        )
+                        addChevronTriangle(
+                            parts[2].x + parts[2].width / 2, it.y + it.height / 2, 2f * scale,
+                            arrow, DropdownTheme.groupChevron(hover)
+                        )
                     })
                     if (contents != null) {
-                        val body = ComposeLayout.box(card, card.width, card.height - headerHeight, Alignment.BottomStart)
-                        val inner = ComposeLayout.box(body.padSides(padding), body.width,
-                            body.height - 2 * (padding + spacing), Alignment.Center)
+                        val body =
+                            ComposeLayout.box(card, card.width, card.height - headerHeight, Alignment.BottomStart)
+                        val inner = ComposeLayout.box(
+                            body.padSides(padding), body.width,
+                            body.height - 2 * (padding + spacing), Alignment.Center
+                        )
                         if (inner.height > 0f) Element(inner) {
                             val slots = ComposeLayout.column(inner, contents.entries.map { it.height }, spacing)
                             for ((index, child) in contents.entries.withIndex()) {
@@ -286,8 +352,19 @@ private fun Rows.dropdownEnum(value: EnumSetting<*>, name: String) {
         val hover = motion(if (open || pointerPosition() in box) 1f else 0f, DropdownTheme.ANIM_HOVER)
         val radius = DropdownTheme.INPUT_RADIUS * scale
         Element(title, paint = {
-            if (supported) dropdownText(it, name, DropdownTheme.SETTING_TEXT_SCALE * scale, DropdownTheme.settingLabel())
-            else restrictedLabel(it, name, DropdownTheme.SETTING_TEXT_SCALE * scale, Tr.PlatformOnly.BADGE.getTranslatedName(), scale)
+            if (supported) dropdownText(
+                it,
+                name,
+                DropdownTheme.SETTING_TEXT_SCALE * scale,
+                DropdownTheme.settingLabel()
+            )
+            else restrictedLabel(
+                it,
+                name,
+                DropdownTheme.SETTING_TEXT_SCALE * scale,
+                Tr.PlatformOnly.BADGE.getTranslatedName(),
+                scale
+            )
         })
         Element(box, Events(press = { _, code ->
             if (code == InputConstants.MOUSE_BUTTON_RIGHT) {
@@ -299,14 +376,27 @@ private fun Rows.dropdownEnum(value: EnumSetting<*>, name: String) {
                 }
             }
         }), {
-            fill(it, if (supported) MD3Theme.filledFieldSurface(open, hover) else MD3Theme.SURFACE_CONTAINER_HIGH, radius)
-            dropdownOutline(it, radius, 0.7f * scale,
-                if (supported) MD3Theme.filledFieldIndicator(open, hover) else MD3Theme.OUTLINE_SOFT)
+            fill(
+                it,
+                if (supported) MD3Theme.filledFieldSurface(open, hover) else MD3Theme.SURFACE_CONTAINER_HIGH,
+                radius
+            )
+            dropdownOutline(
+                it, radius, 0.7f * scale,
+                if (supported) MD3Theme.filledFieldIndicator(open, hover) else MD3Theme.OUTLINE_SOFT
+            )
             val line = it.padSides(FIELD_TEXT_PADDING * scale)
             val (text, arrow) = ComposeLayout.row(line, listOf(line.width - 8f * scale, 8f * scale), 0f)
-            dropdownText(text, current, 6.4f * scale, if (supported) MD3Theme.filledFieldContent(open) else MD3Theme.TEXT_MUTED)
-            addChevronTriangle(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2, 3f * scale, progress,
-                if (supported) DropdownTheme.expandArrow(progress) else MD3Theme.TEXT_MUTED)
+            dropdownText(
+                text,
+                current,
+                6.4f * scale,
+                if (supported) MD3Theme.filledFieldContent(open) else MD3Theme.TEXT_MUTED
+            )
+            addChevronTriangle(
+                arrow.x + arrow.width / 2, arrow.y + arrow.height / 2, 3f * scale, progress,
+                if (supported) DropdownTheme.expandArrow(progress) else MD3Theme.TEXT_MUTED
+            )
         })
         if (progress > 0f && modes.isNotEmpty()) {
             val list = ComposeLayout.box(column, column.width, listHeight * scale * progress, Alignment.BottomStart)
@@ -314,9 +404,11 @@ private fun Rows.dropdownEnum(value: EnumSetting<*>, name: String) {
                 fill(it, DropdownTheme.settingSurface(), radius)
                 dropdownOutline(it, radius, 0.7f * scale, DropdownTheme.inputIndicator(false))
             }) {
-                val inner = ComposeLayout.box(list, list.width, list.height - 2 * LIST_PADDING * scale, Alignment.Center)
+                val inner =
+                    ComposeLayout.box(list, list.width, list.height - 2 * LIST_PADDING * scale, Alignment.Center)
                 if (inner.height > 0f) Element(inner) {
-                    val slots = ComposeLayout.column(inner, List(modes.size) { OPTION_HEIGHT * scale }, OPTION_GAP * scale)
+                    val slots =
+                        ComposeLayout.column(inner, List(modes.size) { OPTION_HEIGHT * scale }, OPTION_GAP * scale)
                     for (index in modes.indices) {
                         val slot = slots[index]
                         if (slot.y >= inner.bottom()) break
@@ -336,9 +428,19 @@ private fun Rows.dropdownEnum(value: EnumSetting<*>, name: String) {
                             if (hovered) fill(it.padSides(1.5f * scale), MD3Theme.rowSurface(1f), radius - scale)
                             val line = it.padSides(FIELD_TEXT_PADDING * scale)
                             val text = value.getTranslatedValueUnchecked(mode)
-                            if (available) dropdownText(line, text, 5.8f * scale,
-                                if (hovered) MD3Theme.TEXT_PRIMARY else DropdownTheme.settingLabelMuted())
-                            else restrictedLabel(line, text, 5.8f * scale, Tr.PlatformOnly.BADGE.getTranslatedName(), scale, 5.1f, 11f)
+                            if (available) dropdownText(
+                                line, text, 5.8f * scale,
+                                if (hovered) MD3Theme.TEXT_PRIMARY else DropdownTheme.settingLabelMuted()
+                            )
+                            else restrictedLabel(
+                                line,
+                                text,
+                                5.8f * scale,
+                                Tr.PlatformOnly.BADGE.getTranslatedName(),
+                                scale,
+                                5.1f,
+                                11f
+                            )
                         })
                     }
                 }
@@ -395,7 +497,12 @@ private fun <T : Number> Rows.dropdownNumberSlider(
     item(setting, DropdownTheme.SETTING_HEIGHT + 15f) { area ->
         val padded = area.padSides(DropdownTheme.SETTING_PADDING_X * scale)
         val titleArea = Bounds(padded.x, area.y + 1f * scale, padded.width, (DropdownTheme.SETTING_HEIGHT - 1f) * scale)
-        val track = Bounds(padded.x, area.y + DropdownTheme.SETTING_HEIGHT * scale, padded.width, DropdownTheme.SLIDER_HEIGHT * scale)
+        val track = Bounds(
+            padded.x,
+            area.y + DropdownTheme.SETTING_HEIGHT * scale,
+            padded.width,
+            DropdownTheme.SLIDER_HEIGHT * scale
+        )
         val editor = Bounds(padded.x, track.y - 5f * scale, padded.width, DropdownTheme.INPUT_HEIGHT * scale)
         val labelsY = track.bottom() + 3f * scale
         val labelsArea = Bounds(padded.x, labelsY, padded.width, (area.bottom() - labelsY).coerceAtLeast(0f))
@@ -403,7 +510,13 @@ private fun <T : Number> Rows.dropdownNumberSlider(
 
         if (editing) {
             Element(titleArea, paint = {
-                dropdownText(it, name, DropdownTheme.SETTING_TEXT_SCALE * scale, DropdownTheme.settingLabel(), Alignment.TopStart)
+                dropdownText(
+                    it,
+                    name,
+                    DropdownTheme.SETTING_TEXT_SCALE * scale,
+                    DropdownTheme.settingLabel(),
+                    Alignment.TopStart
+                )
             })
             Field(
                 area = editor,
@@ -438,7 +551,13 @@ private fun <T : Number> Rows.dropdownNumberSlider(
                     val color = DropdownTheme.inputText()
                     if (cursor != null) {
                         val caret = textMetrics.getWidth(display.take(cursor + 1), size)
-                        caption(line.copy(x = line.x - (caret - line.width).coerceAtLeast(0f)), display, size, color, Alignment.CenterStart)
+                        caption(
+                            line.copy(x = line.x - (caret - line.width).coerceAtLeast(0f)),
+                            display,
+                            size,
+                            color,
+                            Alignment.CenterStart
+                        )
                     } else {
                         dropdownText(line, display, size, color)
                     }
@@ -456,7 +575,13 @@ private fun <T : Number> Rows.dropdownNumberSlider(
         } else {
             val clamped = progress.coerceIn(0f, 1f)
             Slider(area, name, clamped, deferred, track = track, paint = { _, amount ->
-                dropdownText(titleArea, name, DropdownTheme.SETTING_TEXT_SCALE * scale, DropdownTheme.settingLabel(), Alignment.TopStart)
+                dropdownText(
+                    titleArea,
+                    name,
+                    DropdownTheme.SETTING_TEXT_SCALE * scale,
+                    DropdownTheme.settingLabel(),
+                    Alignment.TopStart
+                )
                 fill(track, DropdownTheme.sliderTrack(), DropdownTheme.SLIDER_RADIUS * scale)
                 val activeW = track.width * amount
                 if (activeW > 0.5f * scale) {
@@ -473,15 +598,17 @@ private fun <T : Number> Rows.dropdownNumberSlider(
                 caption(labelsArea, currentText, valueScale, DropdownTheme.settingLabel(), Alignment.TopCenter)
                 caption(labelsArea, maxText, valueScale, DropdownTheme.settingLabelMuted(), Alignment.TopEnd)
             }, update = applyPreview)
-            Element(editor, Events(
-                acceptsPress = { it == InputConstants.MOUSE_BUTTON_RIGHT },
-                press = { _, _ ->
-                    draft = formatPlain(current)
-                    pendingInput = null
-                    cancelled = false
-                    editing = true
-                },
-            ))
+            Element(
+                editor, Events(
+                    acceptsPress = { it == InputConstants.MOUSE_BUTTON_RIGHT },
+                    press = { _, _ ->
+                        draft = formatPlain(current)
+                        pendingInput = null
+                        cancelled = false
+                        editing = true
+                    },
+                )
+            )
         }
     }
 }

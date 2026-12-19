@@ -2,12 +2,12 @@ package com.github.epsilon.gui.dropdown
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.managers.ConfigManager
 import com.github.epsilon.managers.FriendManager
 import java.awt.Desktop
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
 private fun Bounds.withAction(scale: Float): List<Bounds> {
     val action = 19f * scale
@@ -65,10 +65,14 @@ internal fun Rows.dropdownConfigs() {
     val actions = listOf<Pair<String, () -> Unit>>(
         Tr.Gui.CONFIG_ACTION_SAVE_AS.getTranslatedName() to { ConfigManager.saveAsConfig(name) },
         Tr.Gui.CONFIG_ACTION_RELOAD.getTranslatedName() to { ConfigManager.reloadOrThrow() },
-        Tr.Gui.CONFIG_ACTION_EXPORT.getTranslatedName() to { status = ConfigManager.exportActiveConfigToZip(name).toString() },
+        Tr.Gui.CONFIG_ACTION_EXPORT.getTranslatedName() to {
+            status = ConfigManager.exportActiveConfigToZip(name).toString()
+        },
         Tr.Gui.CONFIG_ACTION_IMPORT.getTranslatedName() to { ConfigManager.importConfigFromZip(name) },
         Tr.Gui.CONFIG_ACTION_NEW.getTranslatedName() to { ConfigManager.newDefaultConfig(name) },
-        Tr.Gui.CONFIG_ACTION_OPEN_FOLDER.getTranslatedName() to { Desktop.getDesktop().open(ConfigManager.configsDir.toFile()) }
+        Tr.Gui.CONFIG_ACTION_OPEN_FOLDER.getTranslatedName() to {
+            Desktop.getDesktop().open(ConfigManager.configsDir.toFile())
+        }
     )
     actions.chunked(2).forEachIndexed { i, pair ->
         item(i, 17f) { area ->

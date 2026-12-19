@@ -1,11 +1,15 @@
 package com.github.epsilon.gui.screen.accounts
 
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.compose.Bounds
+import com.github.epsilon.gui.lib.compose.Element
+import com.github.epsilon.gui.lib.compose.Events
+import com.github.epsilon.gui.lib.compose.observe
 import com.github.epsilon.gui.theme.MD3Theme
 import java.awt.Color
 
@@ -26,8 +30,10 @@ internal fun AccountView.Panel(bounds: Bounds, controller: AccountController, cl
 private fun AccountView.drawHeader(controller: AccountController, close: () -> Unit) {
     val logo = layout.rect(30, 33, 50, 26)
     Element(logo.bounds(), paint = {
-        addTexture(Render2DTexture.IdentifierRef(AccountView.LOGO, true), logo.x, logo.y, logo.width, logo.height,
-            0f, 0f, 1f, 1f, Color.WHITE)
+        addTexture(
+            Render2DTexture.IdentifierRef(AccountView.LOGO, true), logo.x, logo.y, logo.width, logo.height,
+            0f, 0f, 1f, 1f, Color.WHITE
+        )
     })
     label(Gui.ACCOUNTS_TITLE.getTranslatedName(), layout.rect(96, 20, 114, 52), 26)
     val count = layout.rect(216, 34, 36, 24)
@@ -72,7 +78,13 @@ private fun AccountView.drawList(controller: AccountController) {
             val selected = list.selected === account
             key(account) {
                 Element(bounds.bounds(), click { list.select(account) }) {
-                    drawAccountRow(account, bounds, controller.isCurrent(account), selected, controller.busyAccount === account)
+                    drawAccountRow(
+                        account,
+                        bounds,
+                        controller.isCurrent(account),
+                        selected,
+                        controller.busyAccount === account
+                    )
                 }
             }
             if (i < rows.lastIndex && !selected && rows[i + 1] !== list.selected) {

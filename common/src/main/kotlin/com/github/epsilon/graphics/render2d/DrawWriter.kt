@@ -54,7 +54,7 @@ internal class DrawBatch {
     var count = 0
 
     fun matches(other: DrawBatch) = page == other.page && first == other.first &&
-        effect == other.effect && count == other.count && textures.matches(other.textures)
+            effect == other.effect && count == other.count && textures.matches(other.textures)
 }
 
 internal class DrawPlan {
@@ -104,7 +104,13 @@ internal class DrawWriter : AutoCloseable {
 
     // The material tail contains the primitive kind, texture slot, style parameter and padding.
     // Reserve first, then append the instance fields in Canvas2D. Use absolute writes for the tail.
-    fun reserve(kind: Float, style: Float, view: GpuTextureView?, sampler: GpuSampler?, effect: BatchEffect? = null): ByteBuffer {
+    fun reserve(
+        kind: Float,
+        style: Float,
+        view: GpuTextureView?,
+        sampler: GpuSampler?,
+        effect: BatchEffect? = null
+    ): ByteBuffer {
         if (pageCount == 0 || !pages[pageCount - 1].hasRemaining()) {
             if (pageCount == pages.size) pages.add(MemoryUtil.memAlloc(PAGE_BYTES))
             pages[pageCount++].clear()

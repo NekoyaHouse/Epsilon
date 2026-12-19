@@ -1,11 +1,10 @@
 package com.github.epsilon.gui.screen.accounts
 
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import com.github.epsilon.accounts.Account
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 
 @Composable

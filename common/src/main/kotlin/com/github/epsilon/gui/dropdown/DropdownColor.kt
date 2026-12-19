@@ -30,18 +30,30 @@ internal fun Rows.dropdownColor(setting: ColorSetting, name: String) {
         val label = ComposeLayout.box(header, header.width - size - 4f * scale, header.height, Alignment.CenterStart)
         val color = observe { editor.color }
         Element(area) {
-            Element(label, paint = { dropdownText(it, name, DropdownTheme.SETTING_TEXT_SCALE * scale, DropdownTheme.settingLabel()) })
-            Element(preview.inset(-2f * scale), Events(
-                acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || it == InputConstants.MOUSE_BUTTON_RIGHT },
-                press = { _, _ -> opened = !opened },
-            ), { fill(preview, color, 2f * scale) })
+            Element(
+                label,
+                paint = {
+                    dropdownText(
+                        it,
+                        name,
+                        DropdownTheme.SETTING_TEXT_SCALE * scale,
+                        DropdownTheme.settingLabel()
+                    )
+                })
+            Element(
+                preview.inset(-2f * scale), Events(
+                    acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || it == InputConstants.MOUSE_BUTTON_RIGHT },
+                    press = { _, _ -> opened = !opened },
+                ), { fill(preview, color, 2f * scale) })
             if (progress > 0.01f) {
                 val body = ComposeLayout.box(column, column.width, column.height - header.height, Alignment.BottomStart)
                 val slots = ComposeLayout.column(body, parts.map { it * scale * progress })
                 val active = opened && progress >= 0.5f
                 Palette(area, slots[1], slots[3], editor, color, scale, active)
-                val rows = ComposeLayout.column(slots.last(), List(count) { CHANNEL_HEIGHT * scale * progress },
-                    CHANNEL_GAP * scale * progress)
+                val rows = ComposeLayout.column(
+                    slots.last(), List(count) { CHANNEL_HEIGHT * scale * progress },
+                    CHANNEL_GAP * scale * progress
+                )
                 for ((index, channel) in editor.channels.withIndex()) {
                     DropdownChannel(rows[index], channel, editor, color, scale, progress, active)
                 }
@@ -66,7 +78,17 @@ private fun Palette(
         for (i in 0 until spectrum.lastIndex) {
             val x = hue.x + hue.width * i / spectrum.lastIndex
             val right = hue.x + hue.width * (i + 1) / spectrum.lastIndex
-            addRectGradient(x, hue.y, right - x, hue.height, spectrum[i], spectrum[i], spectrum[i + 1], spectrum[i + 1], false)
+            addRectGradient(
+                x,
+                hue.y,
+                right - x,
+                hue.height,
+                spectrum[i],
+                spectrum[i],
+                spectrum[i + 1],
+                spectrum[i + 1],
+                false
+            )
         }
         val marker = Bounds(hue.x + h * hue.width - 1.5f * scale, hue.y - scale, 3f * scale, hue.height + 2f * scale)
         fill(marker.inset(-scale), Color(0, 0, 0, 145), 0f)
@@ -98,7 +120,13 @@ private fun DropdownChannel(
     val size = 4.7f * scale
     Element(row, paint = {
         val ink = DropdownTheme.settingLabel()
-        caption(label, channel.name, size, MD3Theme.withAlpha(ink, (ink.alpha * progress).toInt()), Alignment.CenterStart)
+        caption(
+            label,
+            channel.name,
+            size,
+            MD3Theme.withAlpha(ink, (ink.alpha * progress).toInt()),
+            Alignment.CenterStart
+        )
         val base = Channel.A.replace(color, 255)
         val start = channel.replace(base, 0)
         val end = channel.replace(base, 255)
@@ -110,7 +138,10 @@ private fun DropdownChannel(
         fill(center.inset(-2.75f * scale), DropdownTheme.sliderKnob(), 2.75f * scale)
     }) {
         if (active) {
-            Element(ComposeLayout.box(slider, slider.width, 10f * scale, Alignment.Center), editor.trackEvents(channel, track))
+            Element(
+                ComposeLayout.box(slider, slider.width, 10f * scale, Alignment.Center),
+                editor.trackEvents(channel, track)
+            )
             ChannelInput(box, editor, channel, live = true) { bounds, text, focused ->
                 val radius = DropdownTheme.INPUT_RADIUS * scale
                 fill(bounds, DropdownTheme.inputSurface(focused), radius)

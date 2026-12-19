@@ -28,16 +28,17 @@ internal fun PanelColorRow(area: Bounds, name: String, setting: ColorSetting) {
     val line = ComposeLayout.box(area, area.width - MD3Theme.ROW_TRAILING_INSET, area.height, Alignment.CenterStart)
     val swatch = ComposeLayout.box(line, 12f, 12f, Alignment.CenterEnd)
     val color = observe { setting.value }
-    Element(area, Events(
-        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
-        press = { _, _ -> open(setting, swatch) },
-    ), {
-        fill(it, MD3Theme.rowSurface(hover))
-        label(it, name, MD3Theme.TEXT_PRIMARY, 7.2f)
-        fill(swatch, MD3Theme.SURFACE_CONTAINER_HIGHEST)
-        fill(swatch, color)
-        fill(swatch, MD3Theme.withAlpha(MD3Theme.OUTLINE_SOFT, 58))
-    })
+    Element(
+        area, Events(
+            acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+            press = { _, _ -> open(setting, swatch) },
+        ), {
+            fill(it, MD3Theme.rowSurface(hover))
+            label(it, name, MD3Theme.TEXT_PRIMARY, 7.2f)
+            fill(swatch, MD3Theme.SURFACE_CONTAINER_HIGHEST)
+            fill(swatch, color)
+            fill(swatch, MD3Theme.withAlpha(MD3Theme.OUTLINE_SOFT, 58))
+        })
 }
 
 @Composable
@@ -52,10 +53,12 @@ private fun ColorPreview(area: Bounds, channels: List<Channel>, color: Color) {
         fill(swatch, if (light) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGHEST, 8f)
         if (Channel.A in channels) {
             val grid = swatch.inset(2f)
-            repeat(5) { y -> repeat(5) { x ->
-                val cell = if ((x + y) % 2 == 0) MD3Theme.SURFACE_CONTAINER_HIGH else MD3Theme.SURFACE_CONTAINER
-                addRect(grid.x + x * 4f, grid.y + y * 4f, 4f, 4f, cell)
-            } }
+            repeat(5) { y ->
+                repeat(5) { x ->
+                    val cell = if ((x + y) % 2 == 0) MD3Theme.SURFACE_CONTAINER_HIGH else MD3Theme.SURFACE_CONTAINER
+                    addRect(grid.x + x * 4f, grid.y + y * 4f, 4f, 4f, cell)
+                }
+            }
         }
         fill(swatch, color, 8f)
         fill(swatch, MD3Theme.withAlpha(MD3Theme.OUTLINE_SOFT, 72), 8f)
@@ -90,17 +93,27 @@ private fun PanelChannel(row: Bounds, editor: ColorEditor, channel: Channel, val
         if (value > 0) fill(track.copy(width = x - track.x), accent)
         fill(Bounds(x - 2f, row.y + 4f, 4f, 12f), MD3Theme.ON_PRIMARY_CONTAINER, 2f)
     }) {
-        Element(ComposeLayout.box(slider, slider.width, 14f, Alignment.Center),
+        Element(
+            ComposeLayout.box(slider, slider.width, 14f, Alignment.Center),
             editor.trackEvents(channel, track) { dragging = it })
         ChannelInput(box, editor, channel, live = false) { bounds, text, focused ->
             val base = if (MD3Theme.isLightTheme()) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH
-            fill(bounds, if (focused) MD3Theme.INVERSE_SURFACE else MD3Theme.lerp(base, MD3Theme.SURFACE_CONTAINER_HIGHEST, 0.85f), 6f)
+            fill(
+                bounds,
+                if (focused) MD3Theme.INVERSE_SURFACE else MD3Theme.lerp(
+                    base,
+                    MD3Theme.SURFACE_CONTAINER_HIGHEST,
+                    0.85f
+                ),
+                6f
+            )
             caption(bounds, text, 5.5f, if (focused) MD3Theme.INVERSE_ON_SURFACE else MD3Theme.TEXT_PRIMARY)
         }
     }
     if (indicator > 0.01f) {
         Element(Bounds(x - 16f, row.y - 18f - (1f - indicator) * 4f, 32f, 16f), paint = {
-            val bubble = ComposeLayout.box(it, textMetrics.getWidth(value.toString(), 5.7f) + 12f, 16f, Alignment.Center)
+            val bubble =
+                ComposeLayout.box(it, textMetrics.getWidth(value.toString(), 5.7f) + 12f, 16f, Alignment.Center)
             val alpha = (255 * indicator).toInt()
             fill(bubble, MD3Theme.withAlpha(MD3Theme.INVERSE_SURFACE, alpha), 8f)
             caption(bubble, value.toString(), 5.7f, MD3Theme.withAlpha(MD3Theme.INVERSE_ON_SURFACE, alpha))

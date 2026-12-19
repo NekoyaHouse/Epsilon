@@ -2,22 +2,20 @@ package com.github.epsilon.gui.panel
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
-import com.github.epsilon.graphics.text.IconChars
-import com.github.epsilon.gui.dropdown.dropdownText
-import com.github.epsilon.gui.dropdown.padSides
-import com.github.epsilon.gui.lib.compose.*
-import com.github.epsilon.gui.theme.MD3Theme as T
-import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.ClientSetting
-import com.mojang.blaze3d.platform.InputConstants
+import com.github.epsilon.Constants
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.shaders.BlurShader
-import com.github.epsilon.Constants
+import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.gui.dropdown.dropdownText
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Category
+import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.ClientSetting
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
+import com.github.epsilon.gui.theme.MD3Theme as T
 
 object PanelScreen : ComposeScreen("PanelGui") {
     private var focusBounds: Bounds? = null
@@ -53,6 +51,7 @@ object PanelScreen : ComposeScreen("PanelGui") {
         val entrance = when (mode) {
             ClientSetting.PanelEntranceAnimation.Focus ->
                 Entrance.centered(area, 1f - remaining * 0.08f, remaining * 14f, progress)
+
             ClientSetting.PanelEntranceAnimation.Slide -> Entrance(y = remaining * 32f, alpha = progress)
             else -> Entrance(alpha = progress)
         }
@@ -61,19 +60,29 @@ object PanelScreen : ComposeScreen("PanelGui") {
                 entrance.map(area.inset(-T.PANEL_SHADOW_BLUR)) else null
             focusBlur = remaining * 12f
         }
-        Element(bounds, Events(press = { at, _ -> if (at !in entrance.map(area) && ClientSetting.closeOnOutside) onClose() }))
+        Element(
+            bounds,
+            Events(press = { at, _ -> if (at !in entrance.map(area) && ClientSetting.closeOnOutside) onClose() })
+        )
         CompositionLocalProvider(LocalEntrance provides entrance) {
-            SettingPopupHost(bounds, area, LuminRenderSystem.getGuiScale()) {
+            val pixelScale = LuminRenderSystem.getGuiScale()
+            SettingPopupHost(bounds, area, pixelScale) {
                 val blur = T.PANEL_SHADOW_BLUR
                 Element(area.inset(-blur), paint = {
-                    addShadow(area.x, area.y, area.width, area.height, T.PANEL_RADIUS.toFloat(), blur,
-                        T.withAlpha(T.SHADOW, T.PANEL_SHADOW_ALPHA))
+                    addShadow(
+                        area.x, area.y, area.width, area.height, T.PANEL_RADIUS.toFloat(), blur,
+                        T.withAlpha(T.SHADOW, T.PANEL_SHADOW_ALPHA)
+                    )
                     fill(area, T.SURFACE, T.PANEL_RADIUS.toFloat())
                 })
                 val reveal = expansion(expanded, 240L)
                 val current = category
                 val columns = panelColumns(area, reveal, current == null)
-                columns.forEach { slot -> Element(slot, paint = { fill(it, T.SURFACE_DIM, T.SECTION_RADIUS.toFloat()) }) }
+                columns.forEach { slot ->
+                    Element(
+                        slot,
+                        paint = { fill(it, T.SURFACE_DIM, T.SECTION_RADIUS.toFloat()) })
+                }
                 Rail(columns.first(), current, reveal, {
                     expanded = !expanded
                     SoundManager.playInUi(if (expanded) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
@@ -87,7 +96,7 @@ object PanelScreen : ComposeScreen("PanelGui") {
                     val data = filtered(current, query)
                     val module = selected?.takeIf { it in data } ?: data.firstOrNull()
                     ModuleList(columns[1], current.getName(), query, { query = it }, data, module) { selected = it }
-                    key(module) { ModuleDetail(columns[2], module) }
+                    key(module) { ModuleDetail(columns[2], module, pixelScale) }
                 }
             }
         }
@@ -104,7 +113,8 @@ internal fun panelBounds(bounds: Bounds): Bounds = ComposeLayout.box(
 internal fun panelColumns(area: Bounds, reveal: Float, client: Boolean): List<Bounds> {
     val inner = area.inset(T.OUTER_PADDING)
     val gap = T.SECTION_GAP
-    val rail = minOf(T.RAIL_COLLAPSED_WIDTH + (T.RAIL_EXPANDED_WIDTH - T.RAIL_COLLAPSED_WIDTH) * reveal, inner.width * 0.32f)
+    val rail =
+        minOf(T.RAIL_COLLAPSED_WIDTH + (T.RAIL_EXPANDED_WIDTH - T.RAIL_COLLAPSED_WIDTH) * reveal, inner.width * 0.32f)
     val list = minOf(164f, area.width * 0.292f)
     val rest = inner.width - gap - rail
     return ComposeLayout.row(inner, if (client) listOf(rail, rest) else listOf(rail, list, rest - gap - list), gap)
@@ -118,7 +128,7 @@ private fun Rail(area: Bounds, category: Category?, progress: Float, toggle: () 
     val gaps = 4f * (entries.size - 1)
     val height = minOf(34f, ((body.height - gaps) / entries.size).coerceAtLeast(0f))
     val buttons = ComposeLayout.column(body, List(entries.size - 1) { height }, 4f) +
-        ComposeLayout.box(body, body.width, height, Alignment.BottomStart)
+            ComposeLayout.box(body, body.width, height, Alignment.BottomStart)
     val target = buttons[entries.indexOf(category)]
     val y = motion(target.y - area.y, 200L, start = target.y - area.y)
     val itemRadius = T.CARD_RADIUS.toFloat()
@@ -132,13 +142,16 @@ private fun Rail(area: Bounds, category: Category?, progress: Float, toggle: () 
             dropdownText(title, Constants.NAME, 8.3f, T.withAlpha(T.TEXT_PRIMARY, alpha))
             dropdownText(version, Constants.VERSION, 5.5f, T.withAlpha(T.TEXT_SECONDARY, alpha))
         })
-        if (progress > 0f) Element(ComposeLayout.box(header, inner.width * progress, 1f, Alignment.BottomCenter),
+        if (progress > 0f) Element(
+            ComposeLayout.box(header, inner.width * progress, 1f, Alignment.BottomCenter),
             paint = { fill(it, T.withAlpha(T.OUTLINE, (48 * progress).toInt())) })
         Element(target.copy(y = area.y + y), paint = { fill(it, T.SECONDARY_CONTAINER, itemRadius) })
         entries.forEachIndexed { i, item ->
             val slot = buttons[i]
             val hover = panelHover(slot)
-            val count = if (item != null && progress > 0f) observe { ModuleManager.getModules().count { it.category == item } } else 0
+            val count = if (item != null && progress > 0f) observe {
+                ModuleManager.getModules().count { it.category == item }
+            } else 0
             Element(slot, pickerClick { choose(item) }, {
                 val color = if (category == item) T.ON_SECONDARY_CONTAINER else T.TEXT_SECONDARY
                 fill(it, T.stateLayer(T.TEXT_PRIMARY, hover, 18), itemRadius)
@@ -148,7 +161,12 @@ private fun Rail(area: Bounds, category: Category?, progress: Float, toggle: () 
                     val label = ComposeLayout.box(it, it.width - 33f, it.height, Alignment.CenterEnd)
                     val text = T.withAlpha(color, (progress * 255).toInt())
                     val (name, badge) = ComposeLayout.row(label, listOf(label.width - 22f, 22f), 0f)
-                    dropdownText(if (item == null) label else name, item?.getName() ?: Tr.Gui.CLIENT_SETTINGS.getTranslatedName(), 6.6f, text)
+                    dropdownText(
+                        if (item == null) label else name,
+                        item?.getName() ?: Tr.Gui.CLIENT_SETTINGS.getTranslatedName(),
+                        6.6f,
+                        text
+                    )
                     if (item != null) caption(badge, count.toString(), 6.2f, text)
                 }
             })

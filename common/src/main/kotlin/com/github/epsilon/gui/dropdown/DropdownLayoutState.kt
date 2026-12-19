@@ -1,8 +1,10 @@
 package com.github.epsilon.gui.dropdown
 
-import com.github.epsilon.Constants
-import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import com.github.epsilon.Constants
 import com.github.epsilon.managers.ConfigManager
 import com.github.epsilon.modules.Module
 import com.google.gson.*

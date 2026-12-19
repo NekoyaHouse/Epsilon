@@ -8,8 +8,10 @@ import com.github.epsilon.modules.impl.ClientSetting
 
 @Composable
 internal fun filtered(category: Category?, query: String): List<Module> = observe {
-    ModuleManager.getModules().filter { it.category == category &&
-            (it.name.contains(query, true) || it.translatedName.contains(query, true)) }
+    ModuleManager.getModules().filter {
+        it.category == category &&
+                (it.name.contains(query, true) || it.translatedName.contains(query, true))
+    }
         .sortedWith(ClientSetting.moduleSort.comparator())
 }
 

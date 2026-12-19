@@ -163,8 +163,10 @@ internal class AccountView(val layout: AccountLayout, val host: ComposeScene, va
     fun identity(account: Account<*>, r: UiRect, trailing: Int, selected: Boolean = false) {
         val head = r.height - 32 * s
         Element(r.bounds(), paint = {
-            addTexture(Render2DTexture.LuminRef(account.cache.getHeadTexture()), r.x + 16 * s, r.y + 16 * s,
-                head, head, 0f, 0f, 1f, 1f, Color.WHITE)
+            addTexture(
+                Render2DTexture.LuminRef(account.cache.getHeadTexture()), r.x + 16 * s, r.y + 16 * s,
+                head, head, 0f, 0f, 1f, 1f, Color.WHITE
+            )
         })
         val x = r.x + head + 34 * s
         val name = UiRect(x, r.centerY() - 25 * s, r.right() - x - trailing * s, 26 * s)

@@ -2,9 +2,9 @@ package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.gui.dropdown.DropdownTheme
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -63,7 +63,8 @@ internal object ComposeLayout : MeasureScope {
         for (i in cells.indices) {
             if (positions[i] != null) continue
             val cell = cells[i]
-            val center = Offset(cell.x + cell.width / 2, cell.y + minOf(cell.height, DropdownTheme.PANEL_HEADER_HEIGHT) / 2)
+            val center =
+                Offset(cell.x + cell.width / 2, cell.y + minOf(cell.height, DropdownTheme.PANEL_HEADER_HEIGHT) / 2)
             if (pinned.none { center in placed[it] }) continue
             val free = pinned.asSequence().map { index ->
                 val slot = cells[index]
@@ -81,38 +82,82 @@ internal object ComposeLayout : MeasureScope {
 
     fun box(parent: Bounds, width: Float, height: Float, alignment: Alignment): Bounds {
         val available = IntSize(parent.width.px(), parent.height.px())
-        val constraints = Constraints.fitPrioritizingWidth(minWidth = 0, minHeight = 0, maxWidth = available.width, maxHeight = available.height)
+        val constraints = Constraints.fitPrioritizingWidth(
+            minWidth = 0,
+            minHeight = 0,
+            maxWidth = available.width,
+            maxHeight = available.height
+        )
         val size = constraints.constrain(IntSize(width.px(), height.px()))
         val offset = alignment.align(size, available, layoutDirection)
-        return Bounds(parent.x + offset.x.dpValue(), parent.y + offset.y.dpValue(), size.width.dpValue(), size.height.dpValue())
+        return Bounds(
+            parent.x + offset.x.dpValue(),
+            parent.y + offset.y.dpValue(),
+            size.width.dpValue(),
+            size.height.dpValue()
+        )
     }
 
-    fun row(parent: Bounds, widths: List<Float>, gap: Float, alignment: Alignment.Horizontal = Alignment.Start): List<Bounds> {
+    fun row(
+        parent: Bounds,
+        widths: List<Float>,
+        gap: Float,
+        alignment: Alignment.Horizontal = Alignment.Start
+    ): List<Bounds> {
         val sizes = IntArray(widths.size) { widths[it].px() }
         val offsets = IntArray(sizes.size)
         with(Arrangement.spacedBy(gap.dp, alignment)) {
             arrange(parent.width.px(), sizes, layoutDirection, offsets)
         }
-        return sizes.indices.map { Bounds(parent.x + offsets[it].dpValue(), parent.y, sizes[it].dpValue(), parent.height) }
+        return sizes.indices.map {
+            Bounds(
+                parent.x + offsets[it].dpValue(),
+                parent.y,
+                sizes[it].dpValue(),
+                parent.height
+            )
+        }
     }
 
-    fun column(parent: Bounds, heights: List<Float>, gap: Float = 0f, alignment: Alignment.Vertical = Alignment.Top): List<Bounds> {
+    fun column(
+        parent: Bounds,
+        heights: List<Float>,
+        gap: Float = 0f,
+        alignment: Alignment.Vertical = Alignment.Top
+    ): List<Bounds> {
         val sizes = IntArray(heights.size) { heights[it].px() }
         val offsets = IntArray(sizes.size)
         // 滚动内容可以超过视口，裁剪由 Viewport 负责。
         val total = maxOf(parent.height.px(), sizes.sum() + gap.px() * (sizes.size - 1))
         with(Arrangement.spacedBy(gap.dp, alignment)) { arrange(total, sizes, offsets) }
-        return sizes.indices.map { Bounds(parent.x, parent.y + offsets[it].dpValue(), parent.width, sizes[it].dpValue()) }
+        return sizes.indices.map {
+            Bounds(
+                parent.x,
+                parent.y + offsets[it].dpValue(),
+                parent.width,
+                sizes[it].dpValue()
+            )
+        }
     }
 }
 
 internal data class Bounds(val x: Float, val y: Float, val width: Float, val height: Float) {
     fun right() = x + width
     fun bottom() = y + height
+
+    /** 与帧缓冲裁剪对齐四条边，纵轴从底部取整，避免半像素处的描边被截断。 */
+    fun alignToPixels(scale: Double): Bounds {
+        fun snap(value: Float) = ((value * scale).roundToInt() / scale).toFloat()
+        val left = snap(x)
+        val top = -snap(-y)
+        return Bounds(left, top, snap(right()) - left, -snap(-bottom()) - top)
+    }
+
     fun at(position: Offset, parent: Bounds) = copy(
         x = position.x.coerceIn(parent.x, maxOf(parent.x, parent.right() - width)),
         y = position.y.coerceIn(parent.y, maxOf(parent.y, parent.bottom() - height)),
     )
+
     operator fun contains(p: Offset) = p.x >= x && p.x < right() && p.y >= y && p.y < bottom()
     fun inset(p: Float) = Bounds(x + p, y + p, (width - p * 2).coerceAtLeast(0f), (height - p * 2).coerceAtLeast(0f))
     fun intersect(other: Bounds): Bounds {

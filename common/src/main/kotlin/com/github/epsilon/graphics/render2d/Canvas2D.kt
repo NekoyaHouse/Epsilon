@@ -75,7 +75,8 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         val dy = kotlin.math.abs(m10) * rx + kotlin.math.abs(m11) * ry
         if ((mx + dx) * pixelScale <= left || (mx - dx) * pixelScale >= right ||
             framebufferHeight - (my - dy) * pixelScale <= bottom ||
-            framebufferHeight - (my + dy) * pixelScale >= top) return
+            framebufferHeight - (my + dy) * pixelScale >= top
+        ) return
 
         val page = writer.reserve(kind, style, view, sampler, effect)
         page.putFloat(x).putFloat(y).putFloat(x2).putFloat(y2)
@@ -112,8 +113,10 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
     fun addRectGradient(
         x: Float, y: Float, width: Float, height: Float,
         topLeft: Color, bottomLeft: Color, bottomRight: Color, topRight: Color, antialias: Boolean = true,
-    ) = emit(if (antialias) SHAPE else FLAT, x, y, x + width, y + height,
-        0f, 0f, 0f, 0f, topLeft, bottomLeft, bottomRight, topRight, -1f)
+    ) = emit(
+        if (antialias) SHAPE else FLAT, x, y, x + width, y + height,
+        0f, 0f, 0f, 0f, topLeft, bottomLeft, bottomRight, topRight, -1f
+    )
 
     fun addRoundRect(x: Float, y: Float, width: Float, height: Float, radius: Float, color: Color) =
         addRoundRect(x, y, width, height, radius, radius, radius, radius, color)
@@ -130,17 +133,23 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         x: Float, y: Float, width: Float, height: Float, topLeftRadius: Float, topRightRadius: Float,
         bottomRightRadius: Float, bottomLeftRadius: Float, topLeft: Color, bottomLeft: Color,
         bottomRight: Color, topRight: Color,
-    ) = emit(SHAPE, x, y, x + width, y + height, topLeftRadius, topRightRadius, bottomRightRadius,
-        bottomLeftRadius, topLeft, bottomLeft, bottomRight, topRight, -1f)
+    ) = emit(
+        SHAPE, x, y, x + width, y + height, topLeftRadius, topRightRadius, bottomRightRadius,
+        bottomLeftRadius, topLeft, bottomLeft, bottomRight, topRight, -1f
+    )
 
     fun addOutline(x: Float, y: Float, width: Float, height: Float, radius: Float, outlineWidth: Float, color: Color) {
-        if (outlineWidth > 0f) emit(SHAPE, x, y, x + width, y + height, radius, radius, radius, radius,
-            color, style = outlineWidth, pad = outlineWidth * 0.5f + 1f)
+        if (outlineWidth > 0f) emit(
+            SHAPE, x, y, x + width, y + height, radius, radius, radius, radius,
+            color, style = outlineWidth, pad = outlineWidth * 0.5f + 1f
+        )
     }
 
     fun addShadow(x: Float, y: Float, width: Float, height: Float, radius: Float, blurRadius: Float, color: Color) {
-        if (blurRadius > 0f) emit(SHADOW, x, y, x + width, y + height, radius, radius, radius, radius,
-            color, style = blurRadius, pad = blurRadius)
+        if (blurRadius > 0f) emit(
+            SHADOW, x, y, x + width, y + height, radius, radius, radius, radius,
+            color, style = blurRadius, pad = blurRadius
+        )
     }
 
     fun addChevronTriangle(centerX: Float, centerY: Float, size: Float, progress: Float, color: Color) {
@@ -154,8 +163,10 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         emit(CHEVRON, x, y, maxOf(bx, cx), maxOf(by, cy), bx, by, cx, cy, color)
     }
 
-    fun addText(text: String, x: Float, y: Float, fontSize: Float, color: Color,
-                fontLoader: TtfFontLoader? = null, end: Color = color, blur: Float = 0f, glitch: BatchEffect.Glitch? = null) {
+    fun addText(
+        text: String, x: Float, y: Float, fontSize: Float, color: Color,
+        fontLoader: TtfFontLoader? = null, end: Color = color, blur: Float = 0f, glitch: BatchEffect.Glitch? = null
+    ) {
         if (text.isEmpty() || !fontSize.isFinite() || fontSize <= 0f || (color.alpha == 0 && end.alpha == 0)) return
         val font = fontLoader ?: StaticFontLoader.defaultFont()
         font.prepareChars(text)
@@ -169,12 +180,26 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
             val data = run.data
             for (i in 0 until run.glyphCount) {
                 val p = i * LAYOUT_FLOATS_PER_GLYPH
-                emit(kind, x + data[p] * fontSize, y + data[p + 1] * fontSize,
-                    x + data[p + 2] * fontSize, y + data[p + 3] * fontSize,
-                    data[p + 4], data[p + 5], data[p + 6], data[p + 7], color,
-                    style = blur, pad = pad, view = atlas.textureView, sampler = atlas.sampler, e = pad, effect = glitch,
+                emit(
+                    kind,
+                    x + data[p] * fontSize,
+                    y + data[p + 1] * fontSize,
+                    x + data[p + 2] * fontSize,
+                    y + data[p + 3] * fontSize,
+                    data[p + 4],
+                    data[p + 5],
+                    data[p + 6],
+                    data[p + 7],
+                    color,
+                    style = blur,
+                    pad = pad,
+                    view = atlas.textureView,
+                    sampler = atlas.sampler,
+                    e = pad,
+                    effect = glitch,
                     leftArgb = if (gradient) gradientColor(data[p + 8], width, color, end) else color.rgb,
-                    rightArgb = if (gradient) gradientColor(data[p + 9], width, color, end) else color.rgb)
+                    rightArgb = if (gradient) gradientColor(data[p + 9], width, color, end) else color.rgb
+                )
             }
         }
     }
@@ -193,24 +218,29 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
                 val handle = mc.textureManager.getTexture(texture.identifier ?: return)
                 view = handle.textureView()
                 sampler = if (texture.linearFilter) RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
-                    else handle.sampler()
+                else handle.sampler()
             }
+
             is Render2DTexture.LuminRef -> {
                 val handle = texture.texture ?: return
                 view = handle.textureView
                 sampler = handle.sampler
             }
         }
-        emit(IMAGE, x, y, x + width, y + height, u0, v0, u1, v1, color,
+        emit(
+            IMAGE, x, y, x + width, y + height, u0, v0, u1, v1, color,
             style = if (image?.premultipliedAlpha == true) 1f else 0f, view = view, sampler = sampler,
             e = image?.radiusTopLeft ?: 0f, f = image?.radiusTopRight ?: 0f,
-            g = image?.radiusBottomRight ?: 0f, h = image?.radiusBottomLeft ?: 0f)
+            g = image?.radiusBottomRight ?: 0f, h = image?.radiusBottomLeft ?: 0f
+        )
     }
 
     internal fun replay(command: Render2DCommand, properties: Render2DProperties, clip: Render2DScissor?) {
         val m = properties.transform
-        setState(clip?.x ?: 0, clip?.y ?: 0, clip?.width ?: framebufferWidth, clip?.height ?: framebufferHeight,
-            m.m00, m.x, m.y, properties.alpha)
+        setState(
+            clip?.x ?: 0, clip?.y ?: 0, clip?.width ?: framebufferWidth, clip?.height ?: framebufferHeight,
+            m.m00, m.x, m.y, properties.alpha
+        )
         m01 = m.m01
         m10 = m.m10
         m11 = m.m11
@@ -224,44 +254,62 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
             is Render2DCommand.Rect -> with(command) {
                 addRectGradient(x0, y0, box.width, box.height, topLeft, bottomLeft, bottomRight, topRight, antialias)
             }
+
             is Render2DCommand.RoundRect -> with(command) {
-                addRoundRectGradient(x0, y0, box.width, box.height, radiusTopLeft, radiusTopRight,
-                    radiusBottomRight, radiusBottomLeft, topLeft, bottomLeft, bottomRight, topRight)
+                addRoundRectGradient(
+                    x0, y0, box.width, box.height, radiusTopLeft, radiusTopRight,
+                    radiusBottomRight, radiusBottomLeft, topLeft, bottomLeft, bottomRight, topRight
+                )
             }
+
             is Render2DCommand.RoundRectOutline -> with(command) {
-                if (outlineWidth > 0f) emit(SHAPE, x0, y0, x1, y1, radiusTopLeft, radiusTopRight,
-                    radiusBottomRight, radiusBottomLeft, color, style = outlineWidth, pad = outlineWidth * 0.5f)
+                if (outlineWidth > 0f) emit(
+                    SHAPE, x0, y0, x1, y1, radiusTopLeft, radiusTopRight,
+                    radiusBottomRight, radiusBottomLeft, color, style = outlineWidth, pad = outlineWidth * 0.5f
+                )
             }
+
             is Render2DCommand.Triangle -> with(command) { addChevronTriangle(centerX, centerY, size, progress, color) }
             is Render2DCommand.Shadow -> with(command) {
-                if (blurRadius > 0f) emit(SHADOW, x0, y0, x1, y1, radiusTopLeft, radiusTopRight,
-                    radiusBottomRight, radiusBottomLeft, color, style = blurRadius, pad = blurRadius)
+                if (blurRadius > 0f) emit(
+                    SHADOW, x0, y0, x1, y1, radiusTopLeft, radiusTopRight,
+                    radiusBottomRight, radiusBottomLeft, color, style = blurRadius, pad = blurRadius
+                )
             }
+
             is Render2DCommand.SegmentedShadow -> segmented(command)
             is Render2DCommand.Arc -> with(command) {
                 if (radius <= 0f || strokeWidth <= 0f || sweepDegrees == 0f) return
                 val start = startDegrees + minOf(0f, sweepDegrees)
-                emit(ARC, x0, y0, x1, y1, radians(start), radians(minOf(360f, kotlin.math.abs(sweepDegrees))),
+                emit(
+                    ARC, x0, y0, x1, y1, radians(start), radians(minOf(360f, kotlin.math.abs(sweepDegrees))),
                     if (roundCap) 1f else 0f, radians(gradientRotationDegrees), startColor, middleColor, endColor,
-                    e = centerX, f = centerY, g = radius, h = strokeWidth * 0.5f)
+                    e = centerX, f = centerY, g = radius, h = strokeWidth * 0.5f
+                )
             }
+
             is Render2DCommand.Texture -> with(command) {
                 rotate(m, originX, originY, rotationDegrees)
                 addTexture(texture, x0, y0, box.width, box.height, u0, v0, u1, v1, color, command)
             }
+
             is Render2DCommand.Text -> with(command) {
                 rotate(m, originX, originY, rotationDegrees)
                 addText(text, x, y, fontSize, color, fontLoader)
             }
+
             is Render2DCommand.GradientText -> with(command) {
                 addText(text, x, y, fontSize, startColor, fontLoader, endColor)
             }
+
             is Render2DCommand.BlurText -> with(command) {
                 for (i in 0 until intensity) addText(text, x, y, fontSize, color, fontLoader, blur = blurRadius)
             }
+
             is Render2DCommand.GlitchText -> with(command) {
                 addText(text, x, y, fontSize, color, fontLoader, glitch = BatchEffect.Glitch(effect))
             }
+
             is Render2DCommand.Item -> error("Expand items before recording")
         }
     }
@@ -297,11 +345,15 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
             y2 = maxOf(y2, segmentRects[j + 1] + maxOf(0f, segmentRects[j + 3]))
         }
         if (x2 > x && y2 > y && x.isFinite() && y.isFinite()) {
-            emit(SEGMENTS, x, y, x2, y2, 0f, 0f, 0f, 0f, color, style = blurRadius, pad = blurRadius,
-                effect = BatchEffect.Segments(shadow, count))
+            emit(
+                SEGMENTS, x, y, x2, y2, 0f, 0f, 0f, 0f, color, style = blurRadius, pad = blurRadius,
+                effect = BatchEffect.Segments(shadow, count)
+            )
         } else {
-            emit(SHADOW, bounds.x, bounds.y, bounds.right(), bounds.bottom(), radiusTopLeft, radiusTopRight,
-                radiusBottomRight, radiusBottomLeft, color, style = blurRadius, pad = blurRadius)
+            emit(
+                SHADOW, bounds.x, bounds.y, bounds.right(), bounds.bottom(), radiusTopLeft, radiusTopRight,
+                radiusBottomRight, radiusBottomLeft, color, style = blurRadius, pad = blurRadius
+            )
         }
     }
 
