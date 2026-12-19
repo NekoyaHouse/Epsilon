@@ -1083,7 +1083,7 @@
           "fov": "视野角度"
         },
         "search range": "搜索范围",
-        "aim range": "瞄准范围",
+        "attack range": "攻击范围",
         "fov": "视野角度",
         "rotate": "转头",
         "rotation mode": {
@@ -1872,31 +1872,11 @@
         "line width": "线条宽度"
       },
       "speed": {
-        "_value": "速度",
-        "mode": {
-          "_value": "模式",
-          "strafe": "侧移",
-          "strafestrict": "严格侧移",
-          "grim": "Grim"
-        },
-        "collide speed": "碰撞加速",
-        "strict": "严格",
-        "boat longjump": "船只远跳",
-        "boat expand": "船只碰撞扩展",
-        "boat speed": "船只速度",
-        "boa tjump": "船只跳跃",
-        "in water": "水中启用",
-        "in block": "方块内启用",
-        "air stop": "空中停止",
-        "lag time": "回弹等待时间",
-        "jump": "自动跳跃",
-        "speed": "速度",
-        "explosions boost": "爆炸加速",
-        "velocity boost": "击退加速",
-        "h-factor": "水平系数",
-        "v-factor": "垂直系数",
-        "cooldown": "加速冷却时间",
-        "slowness": "应用缓慢效果"
+        "_value": "移动加速",
+        "damage boost": "受伤加速",
+        "strict": "严格模式",
+        "use timer": "使用计时器",
+        "burrow detect": "脚部卡位检测"
       },
       "step": {
         "_value": "跨步",
@@ -2753,11 +2733,9 @@
         "general": "常规",
         "targeting": "目标选择",
         "solver": "弹道求解",
-        "debug": "调试信息",
         "ignore friends": "忽略好友",
         "silent swap": "静默切换",
         "swap back delay": "切回延迟",
-        "no rotation": "禁用转头",
         "rotate delay ticks": "转头延迟刻",
         "low health pause": "低血量暂停",
         "using item pause": "使用物品暂停",

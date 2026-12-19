@@ -119,7 +119,6 @@ object ModuleManager : AlwaysListening {
         addModule(Scaffold)
         addModule(Speed)
         addModule(Step)
-        addModule(Strafe)
         addModule(Stuck)
         addModule(TargetStrafe)
         addModule(Velocity)

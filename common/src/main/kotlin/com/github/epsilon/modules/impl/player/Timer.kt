@@ -99,7 +99,7 @@ object Timer : Module("Timer", Category.MOVEMENT) {
                     if (!lagging) releaseAll()
 
                     val killAuraTarget = KillAura.target
-                    if (KillAura.isEnabled && killAuraTarget != null && player.distanceTo(killAuraTarget) <= KillAura.aimRange.toFloat()) {
+                    if (KillAura.isEnabled && killAuraTarget != null && player.distanceTo(killAuraTarget) <= KillAura.attackRange.toFloat()) {
                         stopBalance()
                         return@safeEventHandler
                     }

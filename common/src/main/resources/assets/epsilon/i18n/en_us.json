@@ -1083,7 +1083,7 @@
           "fov": "FOV"
         },
         "search range": "Search Range",
-        "aim range": "Aim Range",
+        "attack range": "Attack Range",
         "fov": "FOV",
         "rotate": "Rotate",
         "rotation mode": {
@@ -1873,30 +1873,10 @@
       },
       "speed": {
         "_value": "Speed",
-        "mode": {
-          "_value": "Mode",
-          "strafe": "Strafe",
-          "strafestrict": "Strafe Strict",
-          "grim": "Grim"
-        },
-        "collide speed": "Collide Speed",
+        "damage boost": "Damage Boost",
         "strict": "Strict",
-        "boat longjump": "Boat Long Jump",
-        "boat expand": "Boat Expand",
-        "boat speed": "Boat Speed",
-        "boa tjump": "Boat Jump",
-        "in water": "In Water",
-        "in block": "In Block",
-        "air stop": "Air Stop",
-        "lag time": "Lag Time",
-        "jump": "Jump",
-        "speed": "Speed",
-        "explosions boost": "Explosion Boost",
-        "velocity boost": "Velocity Boost",
-        "h-factor": "Horizontal Factor",
-        "v-factor": "Vertical Factor",
-        "cooldown": "Cooldown",
-        "slowness": "Slowness"
+        "use timer": "Use Timer",
+        "burrow detect": "Burrow Detection"
       },
       "step": {
         "_value": "Step",
@@ -2753,11 +2733,9 @@
         "general": "General",
         "targeting": "Targeting",
         "solver": "Solver",
-        "debug": "Debug",
         "ignore friends": "Ignore Friends",
         "silent swap": "Silent Swap",
         "swap back delay": "Swap Back Delay",
-        "no rotation": "No Rotation",
         "rotate delay ticks": "Rotate Delay Ticks",
         "low health pause": "Low Health Pause",
         "using item pause": "Using Item Pause",

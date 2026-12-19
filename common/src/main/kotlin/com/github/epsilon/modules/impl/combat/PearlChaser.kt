@@ -7,7 +7,6 @@ import com.github.epsilon.events.impl.ClientEntityEvent
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.RespawnEvent
-import com.github.epsilon.kernel.client.ChatUtils
 import com.github.epsilon.kernel.gameplay.entity.ProjectileEntitySimulator
 import com.github.epsilon.kernel.gameplay.entity.ProjectileIntersectionSolver
 import com.github.epsilon.kernel.gameplay.player.DamageUtils
@@ -41,14 +40,12 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
     private val sgSolver = settingGroup("Solver")
 
     // General
-    private val debug by boolSetting("Debug", false).group(sgGeneral)
+    private val pauseOnLowHealth by boolSetting("Pause On Low Health", true).group(sgGeneral)
+    private val pauseOnEat by boolSetting("Pause On Eat", true).group(sgGeneral)
     private val ignoreFriends by boolSetting("Ignore Friends", true).group(sgGeneral)
     private val silentSwap by boolSetting("Silent Swap", true).group(sgGeneral)
     private val swapBackDelay by intSetting("Swap Back Delay", 2, 0..20, 1, { silentSwap }).group(sgGeneral)
-    private val noRotation by boolSetting("No Rotation", false).group(sgGeneral)
-    private val rotateDelayTicks by intSetting("Rotate Delay Ticks", 2, 0..5, 1, { !noRotation }).group(sgGeneral)
-    private val pauseOnLowHealth by boolSetting("Low Health Pause", true).group(sgGeneral)
-    private val pauseWhileUsingItem by boolSetting("Using Item Pause", true).group(sgGeneral)
+    private val rotateDelayTicks by intSetting("Rotate Delay Ticks", 2, 0..5, 1).group(sgGeneral)
 
     // Targeting
     private val minFollowDistance by doubleSetting("Min Follow Distance", 3.0, 0.0..8.0, 0.1).group(sgTargeting)
@@ -114,14 +111,10 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
     private var pendingPearlScore = Double.MAX_VALUE
     private var launchOriginOffset: Vec3 = Vec3.ZERO
 
-    // 在 tick 线程复用模拟器实例，保持虚拟替身缓存有效
     private val simulator by lazy { ProjectileEntitySimulator() }
 
     override fun getInfo(): String? = pendingOwner?.name?.string
 
-    /**
-     * 指示当前是否已锁定跟珠目标并准备投掷，供 KillAura 等战斗模块临时避让。
-     */
     fun isWorking(): Boolean = isEnabled && pending && pendingAim != null
 
     init {
@@ -142,7 +135,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
             if (shouldIgnoreOwner(owner)) return@safeEventHandler
 
             trackedPearls.computeIfAbsent(owner.id) { ArrayList() }.add(pearl)
-            debugLog("spawn pearl owner=${owner.name.string} pearl=${pearl.id}")
 
             if (!pending) {
                 pending = true
@@ -199,7 +191,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
 
             pendingTicks++
             if (pendingTicks > maxPendingTicks) {
-                debugLog("pending timeout")
                 resetPending()
                 return@safeEventHandler
             }
@@ -215,7 +206,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                 val adaptiveMaxError = maxError + min(10.0, dist * 0.06)
 
                 if (result.errorSq > adaptiveMaxError * adaptiveMaxError) {
-                    debugLog("aim rejected error=${result.errorSq}")
                     resetPending()
                     return@safeEventHandler
                 }
@@ -223,13 +213,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                 pendingAim = result
                 targetYaw = result.yaw
                 targetPitch = result.pitch
-                debugLog("aim locked yaw=$targetYaw pitch=$targetPitch")
-
-                if (noRotation) {
-                    debugLog("no-rotation enabled, cancel accurate chase")
-                    resetPending()
-                    return@safeEventHandler
-                }
 
                 applyRotation()
                 throwDelay = rotateDelayTicks
@@ -246,7 +229,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
             targetPitch = aim.pitch
             applyRotation()
 
-            if (!noRotation && throwDelay > 0) {
+            if (throwDelay > 0) {
                 throwDelay--
                 return@safeEventHandler
             }
@@ -272,10 +255,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
         launchOriginOffset = Vec3.ZERO
     }
 
-    private fun debugLog(msg: String) {
-        if (debug) ChatUtils.sendMessage("[PearlChaser] $msg")
-    }
-
     context(nn: NonNullContext)
     private fun shouldIgnoreOwner(owner: Player): Boolean {
         return owner === nn.player || (ignoreFriends && FriendManager.isFriend(owner))
@@ -283,7 +262,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
 
     context(nn: NonNullContext)
     private fun applyRotation() {
-        if (noRotation || !pending || pendingAim == null) return
+        if (!pending || pendingAim == null) return
         RotationManager.setRotations(
             Rotation(targetYaw, targetPitch.coerceIn(-90f, 90f)),
             360.0,
@@ -300,8 +279,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
         val captureOnGround = nn.player.onGround()
         val capturePearlStack = findPearlStack()
 
-        debugLog("calculate aim on tick thread target=$target")
-
         // 碰撞查询直接读取 ClientLevel 区块状态，在 tick 线程上以固定预算同步求解可避免并发读区块陈旧状态
         try {
             val result = solvePearlAim(
@@ -311,14 +288,8 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                 captureOnGround,
                 capturePearlStack,
             )
-            debugLog(
-                "aim calculation done valid=${result.valid} " +
-                        "ticks=${if (result.valid) result.ticks else -1} " +
-                        "error=${if (result.valid) result.errorSq else -1.0}",
-            )
             pendingAimResult = result
         } catch (t: Throwable) {
-            debugLog("aim calculation failed: ${t.javaClass.simpleName} ${t.message}")
             pendingAimResult = AimResult.INVALID
         }
     }
@@ -401,8 +372,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
         pendingTarget = bestLanding
         pendingPearlScore = best.score
 
-        debugLog("best pearl=${bestPearl.id} score=${best.score} landing=$bestLanding")
-
         pendingAim = null
         throwDelay = 0
         pendingTicks = 0
@@ -429,13 +398,11 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
             if (!prediction.valid || landing == null) continue
 
             if (prediction.hitSelf) {
-                debugLog("skip pearl because it hits self pearl=${pearl.id}")
                 continue
             }
 
             val selfDistSq = nn.player.position().distanceToSqr(landing)
             if (selfDistSq < minFollowDistance * minFollowDistance) {
-                debugLog("skip pearl because landing too close dist=${sqrt(selfDistSq)}")
                 continue
             }
 
@@ -459,7 +426,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                     continue
                 }
 
-                // 明显比当前最佳目标更晚落地时优先追这颗
                 if (prediction.ticks > bestLandingTicks + margin) {
                     best = PearlChoice(pearl, prediction, score, true)
                     bestScore = score
@@ -467,7 +433,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                     continue
                 }
 
-                // 落地时间相近时按常规评分择优
                 if (abs(prediction.ticks - bestLandingTicks) <= margin && score < bestScore) {
                     best = PearlChoice(pearl, prediction, score, true)
                     bestScore = score
@@ -478,13 +443,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                 bestLandingTicks = prediction.ticks
                 best = PearlChoice(pearl, prediction, score, true)
             }
-        }
-
-        if (best.valid && best.pearl != null && best.prediction != null) {
-            debugLog(
-                "best pearl choice id=${best.pearl.id} landing=${best.prediction.landing} " +
-                        "ticks=${best.prediction.ticks} score=${best.score} preferLast=$preferLastLandingPearl",
-            )
         }
 
         return best
@@ -500,14 +458,12 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
         if (!prediction.valid || landing == null) return false
 
         if (prediction.hitSelf) {
-            debugLog("pending pearl hits self, cancel")
             resetPending()
             return false
         }
 
         val selfDist = nn.player.position().distanceTo(landing)
         if (selfDist < minFollowDistance) {
-            debugLog("pending landing too close, cancel dist=$selfDist")
             resetPending()
             return false
         }
@@ -516,8 +472,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
         if (target != null) {
             val changedSq = target.distanceToSqr(landing)
             if (changedSq > repredictThreshold * repredictThreshold) {
-                debugLog("pending landing changed, retarget old=$target new=$landing")
-
                 pendingTarget = landing
                 pendingAim = null
                 throwDelay = 0
@@ -542,15 +496,12 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
             val pearlDamage = DamageUtils.enderPearlDamage(nn.player)
             val effectiveHealth = nn.player.health + nn.player.absorptionAmount
             if (pearlDamage >= effectiveHealth) {
-                debugLog("skip throw: pearlDamage=$pearlDamage effectiveHealth=$effectiveHealth")
                 return false
             }
         }
 
-        if (pauseWhileUsingItem && (nn.player.isUsingItem || NoSlowdown.isWorking())) return false
+        if (pauseOnEat && (PlayerUtils.isEating() || NoSlowdown.isWorking())) return false
         if (nn.player.cooldowns.isOnCooldown(Items.ENDER_PEARL.defaultInstance)) return false
-
-        debugLog("throw pearl slot=$pearlSlot")
 
         val currentSlot = nn.player.inventory.selectedSlot
         oldSlot = if (silentSwap) currentSlot else -1
@@ -622,7 +573,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                     if (hit is EntityHitResult && hit.entity === nn.player) {
                         val prediction = PearlPrediction(pearl, hit.location, i + 1, valid = true, hitSelf = true)
                         pearlPredictionCache[pearl.id] = PearlPredictionCache(pos, vel, age, prediction)
-                        debugLog("enemy pearl hits self pearl=${pearl.id}")
                         return prediction
                     }
                 }
@@ -658,7 +608,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
             val tps = max(1.0, nn.level.tickRateManager().tickrate().toDouble())
             leadTicks = min(4.0, pingMs * 0.0005 * tps) * tpsCompensation
         }
-        val rotationTicks = if (noRotation) 0 else rotateDelayTicks
+        val rotationTicks = rotateDelayTicks
         leadTicks += rotationTicks
 
         launchOriginOffset = playerVel.scale(leadTicks)
@@ -971,7 +921,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
 
     context(nn: NonNullContext)
     private fun eyeY(): Double {
-        val delayTicks = if (noRotation) 0 else rotateDelayTicks
+        val delayTicks = rotateDelayTicks
         val yVel = if (nn.player.onGround()) 0.0 else nn.player.deltaMovement.y
         return nn.player.eyePosition.y + yVel * delayTicks
     }
