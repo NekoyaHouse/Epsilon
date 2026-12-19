@@ -73,6 +73,7 @@ object RotationManager : AlwaysListening {
 
         handler<PacketEvent.Send>(EventPriority.LOWEST, alwaysListening = true) { event ->
             val packet = event.packet as? ServerboundUseItemPacket ?: return@handler
+            if (event.isCancelled) return@handler
             val rotation = useItemRotation
             if (rotation == null || !active) {
                 useItemRotation = Rotation(packet.yRot, packet.xRot)

@@ -131,6 +131,15 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
     private var lastGlidePacketTick = -10
     private var target: Entity? = null
 
+    override fun getInfo(): String? {
+        val currentTarget = target
+        if (currentTarget is Player) {
+            val distance = runSafe { getEntityDistance(currentTarget) } ?: return null
+            return "%s, %.1f".format(currentTarget.name.string, distance)
+        }
+        return null
+    }
+
     init {
         onEnable {
             runSafe {
@@ -228,10 +237,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
                         targetRenderer.addTargetMarker(currentTarget)
                     }
 
-                    if (autoBoost && pendingChestSwapMenuSlot == -1) {
                         boostWithRocket()
-                    }
-
                     val heightAboveTarget = player.y - currentTarget.boundingBox.maxY
                     if (!striking) {
                         restoreChestSwap()
@@ -321,22 +327,10 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
                 strikePlanner.reset()
             }
 
+            // 使用烟花会固定本次位置更新的角度，先提交本 tick 的飞行方向。
             RotationManager.setRotations(getFlightRotation(), 360.0, RotationPriority.Highest)
-        }
-
-        safeEventHandler<FallFlyingEvent>(EventPriority.LOW) { event ->
-            if (isFlightControlActive()) {
-                val rotation = getFlightRotation()
-                event.yaw = rotation.yaw
-                event.pitch = rotation.pitch.coerceIn(-90.0f, 90.0f)
-            }
-        }
-
-        safeEventHandler<FireworkRotationEvent>(EventPriority.LOW) { event ->
-            if (isFlightControlActive()) {
-                val rotation = getFlightRotation()
-                event.yaw = rotation.yaw
-                event.pitch = rotation.pitch.coerceIn(-90.0f, 90.0f)
+            if (autoBoost && pendingChestSwapMenuSlot == -1) {
+                boostWithRocket()
             }
         }
 
@@ -399,29 +393,10 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         }
     }
 
-    override fun getInfo(): String? {
-        val currentTarget = target
-        if (currentTarget is Player) {
-            val distance = runSafe { getEntityDistance(currentTarget) } ?: return null
-            return "%s, %.1f".format(currentTarget.name.string, distance)
-        }
-        return null
-    }
-
     fun isStrikingTarget(): Boolean = target != null && striking
 
     fun isFlightControlActive(): Boolean {
-        return target != null && !recentFlightTimer.tick(100L) && maceAvailable
-    }
-
-    context(nn: NonNullContext)
-    fun shouldSuppressGrimBoost(): Boolean {
-        val currentTarget = target ?: return false
-        if (!isEnabled || !maceAvailable || currentTarget.distanceTo(nn.player) > 10.0f) {
-            return false
-        }
-        val movingTarget = if (currentTarget.isPassenger) currentTarget.vehicle ?: currentTarget else currentTarget
-        return getHorizontalSpeedKmh(movingTarget) <= 60.0
+        return target != null && maceAvailable && (mc.player?.isFallFlying == true || !recentFlightTimer.tick(100L))
     }
 
     context(nn: NonNullContext)
@@ -487,6 +462,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
 
         nn.gameMode.attack(nn.player, currentTarget)
         swingMode.attackSwing(InteractionHand.MAIN_HAND)
+
         striking = false
         strikeTimer.reset()
 
@@ -527,13 +503,13 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
 
         val previousSlot = nn.player.inventory.selectedSlot
         if (!swapTo(rocketSlot)) return
-        try {
-            nn.gameMode.useItem(nn.player, rocketSlot.hand)
-            swingMode.interactSwing(rocketSlot.hand)
-            boostTimer.reset()
-        } finally {
-            swapBack(previousSlot, rocketSlot)
-        }
+
+        nn.gameMode.useItem(nn.player, rocketSlot.hand)
+        swingMode.interactSwing(rocketSlot.hand)
+
+        boostTimer.reset()
+
+        swapBack(previousSlot, rocketSlot)
     }
 
     context(nn: NonNullContext)
@@ -811,11 +787,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
     }
 
     private fun isPassive(entity: Entity): Boolean {
-        return entity is AbstractFish ||
-                entity is AgeableMob ||
-                entity is Squid ||
-                entity is Dolphin ||
-                entity is Villager
+        return entity is AbstractFish || entity is AgeableMob
     }
 
     private fun isNeutral(entity: Entity): Boolean {
@@ -827,7 +799,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         if (entity is Wolf) return entity.isAngry
         if (entity is NeutralMob) return entity.isAngry
         if (entity !is AbstractPiglin) {
-            return entity is PolarBear || entity is Enemy
+            return entity is Enemy
         }
         if (entity is PiglinBrute) return true
         if (entity.isBaby) return false
