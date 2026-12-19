@@ -148,6 +148,10 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
             }
         }
 
+        safeEventHandler<PlayerTickEvent.Post> {
+            getActiveMode().onPlayerTickPost()
+        }
+
         safeEventHandler<TravelEvent> {
             getActiveMode().onTravel(it)
         }
@@ -207,6 +211,12 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
     val isArmorMode: Boolean
         get() = isEnabled && armored &&
                 (mode == ElytraFlightModes.Control || mode == ElytraFlightModes.NCP)
+
+    /**
+     * 当前是否处于停空滞留的冻结状态（不发送带位置的移动包）。
+     */
+    val isHoverFrozen: Boolean
+        get() = isEnabled && getActiveMode().isHoverFrozen()
 
     fun capturePitch40ControlState(): Pitch40ControlState {
         return Pitch40ControlState(

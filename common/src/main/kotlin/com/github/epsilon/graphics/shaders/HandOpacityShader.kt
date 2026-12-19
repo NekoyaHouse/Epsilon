@@ -23,9 +23,37 @@ object HandOpacityShader {
     private val UNIFORMS_SIZE = Std140SizeCalculator().putVec4().get()
     private var background: LuminRenderTarget? = null
     private var pipeline: RenderPipeline? = null
+    private var deferredToVanillaHand = false
+    private var renderingFallbackHand = false
+
+    fun isActive(): Boolean = HandView.isEnabled && HandView.opacity < 100
+
+    fun markDeferredToVanillaHand() {
+        deferredToVanillaHand = true
+    }
+
+    fun consumeDeferredToVanillaHand(): Boolean {
+        val deferred = deferredToVanillaHand
+        deferredToVanillaHand = false
+        return deferred
+    }
+
+    fun clearDeferredToVanillaHand() {
+        deferredToVanillaHand = false
+    }
+
+    fun beginFallbackHandSubmit() {
+        renderingFallbackHand = true
+    }
+
+    fun endFallbackHandSubmit() {
+        renderingFallbackHand = false
+    }
+
+    fun isRenderingFallbackHand(): Boolean = renderingFallbackHand
 
     fun captureBackground(target: RenderTarget) {
-        if (!HandView.isEnabled || HandView.opacity == 100) return
+        if (!isActive()) return
 
         val input = background ?: LuminRenderTarget.create("hand-opacity", target.width, target.height)
             .also { background = it }
@@ -37,7 +65,7 @@ object HandOpacityShader {
     }
 
     fun render(target: RenderTarget) {
-        if (!HandView.isEnabled || HandView.opacity == 100) return
+        if (!isActive()) return
         val input = background ?: return
 
         val program = pipeline ?: RenderPipeline.builder(LuminRenderPipelines.POST_PROCESSING_SNIPPET)

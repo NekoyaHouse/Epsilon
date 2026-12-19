@@ -16,11 +16,14 @@ import com.mojang.blaze3d.framegraph.FramePass;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.resource.ResourceHandle;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.PostChain;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
 import org.joml.Matrix4fc;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -53,6 +56,30 @@ public class MixinLevelRenderer {
 
         if (Shaders.INSTANCE.isEnabled()) {
             ShaderManager.INSTANCE.processChestOutlineTarget(modelViewMatrix);
+        } else {
+            ShaderManager.INSTANCE.resetChestOutlines();
+        }
+    }
+
+    @WrapOperation(
+            method = "submitFeatures",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/LevelRenderer;submitBlockEntities(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/client/renderer/SubmitNodeCollector;)V"
+            )
+    )
+    private void scopeMainBlockEntitySubmit(
+            LevelRenderer instance,
+            PoseStack poseStack,
+            LevelRenderState levelRenderState,
+            SubmitNodeCollector submitNodeCollector,
+            Operation<Void> original
+    ) {
+        ShaderManager.INSTANCE.beginChestOutlineCollection();
+        try {
+            original.call(instance, poseStack, levelRenderState, submitNodeCollector);
+        } finally {
+            ShaderManager.INSTANCE.endChestOutlineCollection();
         }
     }
 

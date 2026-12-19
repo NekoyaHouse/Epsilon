@@ -14,6 +14,7 @@ import com.github.epsilon.gui.lib.scene.UiScene
 import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.client.ClientLifecycle
+import com.github.epsilon.modules.impl.render.Zoom
 
 object HudElementManager : AlwaysListening {
 
@@ -25,6 +26,8 @@ object HudElementManager : AlwaysListening {
     }
 
     fun initElements() {
+        addElement(Armor)
+        addElement(Health)
         addElement(Hotkey)
         addElement(Inventory)
         addElement(Island)
@@ -50,7 +53,7 @@ object HudElementManager : AlwaysListening {
 
     private fun onRender2D(event: Render2DEvent.HUD) {
         if (ClientLifecycle.isLoading() || mc.level == null ||
-            mc.gui.screen() is HudEditorScreen
+            mc.gui.screen() is HudEditorScreen || Zoom.shouldHideHud()
         ) return
 
         scene.beginFrame()

@@ -17,7 +17,7 @@ compose-ui = "1.10.3"
 androidx-collection = "1.5.0"
 androidx-annotation = "1.9.1"
 kotlinx-coroutines = "1.11.0"
-msdfgen = "0.1.0"
+msdfgen = "0.1.1"
 mixin = "0.8.7"
 mixinextras = "0.5.5"
 asm = "9.11.1"
@@ -43,7 +43,7 @@ kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", v
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
-msdfgen = { module = "io.github.slmpc:msdfgen-java", version.ref = "msdfgen" }
+msdfgen = { module = "com.github.slmpc:msdfgen-java", version.ref = "msdfgen" }
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "project-fabric-loader" }
 fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "project-fabric-api" }
 mixin = { module = "org.spongepowered:mixin", version.ref = "mixin" }

@@ -31,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import static com.github.epsilon.kernel.MinecraftWrapper.mc;
 
-@Mixin(FirstPersonHandsAndItemsRenderer.class)
+@Mixin(value = FirstPersonHandsAndItemsRenderer.class, priority = 1100)
 public abstract class MixinItemInHandRenderer {
 
     @Unique

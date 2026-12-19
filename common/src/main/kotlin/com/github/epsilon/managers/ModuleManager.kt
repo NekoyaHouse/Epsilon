@@ -11,8 +11,8 @@ import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
-import com.github.epsilon.modules.impl.GuiSetting
 import com.github.epsilon.modules.impl.combat.*
+import com.github.epsilon.modules.impl.combat.automace.AutoMace
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.*
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
@@ -47,12 +47,13 @@ object ModuleManager : AlwaysListening {
 
     fun initModules() {
         addModule(ClientSetting)
-        addModule(GuiSetting)
 
         // Combat
         addModule(AimBot)
         addModule(AutoCrystal)
         addModule(AutoHitCrystal)
+        addModule(AutoLunge)
+        addModule(AutoMace)
         addModule(CrystalObiAssist)
         addModule(CrystalOptimizer)
         addModule(SelfTrap)
@@ -65,6 +66,7 @@ object ModuleManager : AlwaysListening {
         addModule(FeetTrap)
         addModule(KillAura)
         addModule(KeyPearl)
+        addModule(WindPearl)
         addModule(LegitTotem)
         addModule(SafeAnchor)
         addModule(SilentAim)
@@ -126,6 +128,7 @@ object ModuleManager : AlwaysListening {
         addModule(Velocity)
 
         // Render
+        addModule(Absorption)
         addModule(ACSpoof)
         addModule(KillEffect)
         addModule(AntiAlias)
@@ -134,10 +137,13 @@ object ModuleManager : AlwaysListening {
         addModule(BetterScoreboard)
         addModule(BlockESP)
         addModule(BlockHighlight)
+        addModule(BreakIndicators)
+        addModule(BuffEffect)
         addModule(CameraClip)
         addModule(Chams)
         addModule(CrystalChams)
         addModule(CustomSky)
+        addModule(DamageParticles)
         addModule(DeltaForceMelee)
         addModule(ESP2D)
         addModule(Filter)
@@ -146,10 +152,10 @@ object ModuleManager : AlwaysListening {
         addModule(GameAnimation)
         addModule(HandView)
         addModule(Hat)
-        addModule(Health)
         addModule(HitParticles)
         addModule(HoleESP)
         addModule(ItemPhysics)
+        addModule(ItemTags)
         addModule(JumpCircle)
         addModule(LogoutSpots)
         addModule(MotionBlur)
@@ -165,6 +171,7 @@ object ModuleManager : AlwaysListening {
         addModule(Trajectories)
         addModule(WorldTweaks)
         addModule(Xray)
+        addModule(Zoom)
     }
 
     private fun addModule(module: Module) {

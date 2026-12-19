@@ -8,9 +8,6 @@ import com.github.epsilon.gui.dropdown.moduleRowEvents
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.panel.PanelScreen
 import com.github.epsilon.gui.panel.panelBounds
-import com.github.epsilon.gui.troll.TrollGuiScreen
-import com.github.epsilon.gui.troll.FloatingWindow
-import com.github.epsilon.gui.troll.categorySlots
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
@@ -107,39 +104,12 @@ class ComposeSceneTest {
             HudEditorScreen::class.java,
             DropdownScreen::class.java,
             PanelScreen::class.java,
-            TrollGuiScreen::class.java,
         )
         for (screen in screens) {
             assertTrue(ComposeScreen::class.java.isAssignableFrom(screen))
         }
         // 顶层设置函数只在展开模块后加载。
         Class.forName("${javaClass.packageName}.SettingsKt", false, javaClass.classLoader)
-    }
-
-    @Test
-    fun smallClientKeepsVisibleContentBelowEveryHeader() {
-        val viewport = Bounds(0f, 0f, 341.6f, 192f)
-        val cards = ComposeLayout.windows(viewport.inset(10f).copy(height = 151f), List(7) { 240f }, List(7) { null })
-        assertTrue(cards.all { it.height > 28f && it.width >= 130f })
-        val windows = categorySlots(viewport, List(5) { 124f }, 20f)
-        assertTrue(windows.all { it.height > 40f })
-        assertTrue(windows.zipWithNext().all { (a, b) -> a.right() <= b.x || a.bottom() <= b.y })
-    }
-
-    @Test
-    fun trollResizesFromCornerAndKeepsTheOppositeEdgeFixed() {
-        val screen = Bounds(0f, 0f, 800f, 640f)
-        val slots = categorySlots(screen, listOf(124f, 140f, 160f), 20f)
-        assertEquals(127f, slots[1].x)
-        assertEquals(600f, slots[1].height)
-        val state = FloatingWindow()
-        val original = slots[1]
-        state.resize(original, screen, Offset(128f, 1f), Offset(500f, 300f))
-        val resized = state.resolve(original, screen)
-        assertEquals(original.right(), resized.right())
-        assertEquals(original.bottom(), resized.bottom())
-        assertEquals(80f, resized.width)
-        assertEquals(300f - 1f, resized.y)
     }
 
     @Test

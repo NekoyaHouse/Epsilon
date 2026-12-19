@@ -11,7 +11,6 @@ import com.github.epsilon.gui.panel.PanelScreen
 import com.github.epsilon.gui.screen.ConfirmDialogScreen
 import com.github.epsilon.gui.screen.MainMenuScreen
 import com.github.epsilon.gui.theme.MD3Theme
-import com.github.epsilon.gui.troll.TrollGuiScreen
 import com.github.epsilon.kernel.client.platform.PlatformRequirement
 import com.github.epsilon.kernel.gameplay.inventory.CommonKit
 import com.github.epsilon.managers.AssetManager
@@ -20,7 +19,6 @@ import com.github.epsilon.managers.TranslationManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.applyWhenRelease
-import com.github.epsilon.settings.globalSetting
 import com.github.epsilon.settings.group
 import com.mojang.blaze3d.Blaze3D
 import com.mojang.blaze3d.platform.IconSet
@@ -43,7 +41,6 @@ object ClientSetting : Module("Client Setting", null) {
     enum class GuiMode {
         Dropdown,
         Panel,
-        TrollHack,
     }
 
     enum class DropdownEntranceAnimation {
@@ -51,6 +48,12 @@ object ClientSetting : Module("Client Setting", null) {
         Slide,
         Classic,
         None,
+    }
+
+    enum class DropdownGridMode {
+        Off,
+        Drag,
+        Always,
     }
 
     enum class PanelEntranceAnimation {
@@ -108,7 +111,6 @@ object ClientSetting : Module("Client Setting", null) {
         Vanilla,
         Minecraft_1_8_9,
         Epsilon,
-        Sakura,
         Endfield,
     }
 
@@ -116,7 +118,6 @@ object ClientSetting : Module("Client Setting", null) {
         Vanilla,
         Minecraft_1_8_9,
         Epsilon,
-        Sakura,
         Endfield,
     }
 
@@ -212,6 +213,28 @@ object ClientSetting : Module("Client Setting", null) {
         "Dropdown Hints",
         true,
         { guiMode == GuiMode.Dropdown }
+    ).group(sgGeneral)
+
+    val dropdownSnap by boolSetting(
+        "Dropdown Snap",
+        true,
+        { guiMode == GuiMode.Dropdown }
+    ).group(sgGeneral)
+
+    val dropdownGrid by enumSetting(
+        "Dropdown Grid",
+        DropdownGridMode.Drag,
+        { guiMode == GuiMode.Dropdown }
+    ).group(sgGeneral)
+
+    val dropdownGridSize by intSetting(
+        "Dropdown Grid Size", 10, 4..40, 2,
+        { guiMode == GuiMode.Dropdown && (dropdownSnap || dropdownGrid != DropdownGridMode.Off) }
+    ).group(sgGeneral)
+
+    val dropdownSnapDistance by intSetting(
+        "Dropdown Snap Distance", 6, 2..16, 1,
+        { guiMode == GuiMode.Dropdown && dropdownSnap }
     ).group(sgGeneral)
 
     val dropdownHeightPercent by intSetting(
@@ -338,10 +361,6 @@ object ClientSetting : Module("Client Setting", null) {
         { useMainMenu && mainMenuStyle == MainMenuStyle.Classic }
     ).group(sgAppearance)
 
-    val showWelcomeScreen by boolSetting("Show Welcome Screen", true)
-        .globalSetting()
-        .group(sgAppearance)
-
     // 宇泽玲纱
     val showReisaInDropdown by boolSetting("Show Reisa In Dropdown", true).group(sgReisa)
 
@@ -455,7 +474,6 @@ object ClientSetting : Module("Client Setting", null) {
         return when (guiMode) {
             GuiMode.Dropdown -> DropdownScreen
             GuiMode.Panel -> PanelScreen
-            GuiMode.TrollHack -> TrollGuiScreen
         }
     }
 

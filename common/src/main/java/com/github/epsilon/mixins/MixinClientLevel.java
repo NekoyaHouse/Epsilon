@@ -29,9 +29,10 @@ public abstract class MixinClientLevel {
         if (entity != null) new ClientEntityEvent.Added(entity).post();
     }
 
-    @Inject(method = "removeEntity", at = @At("TAIL"))
+    @Inject(method = "removeEntity", at = @At("HEAD"))
     private void onEntityRemoved(int id, Entity.RemovalReason reason, CallbackInfo ci) {
-        if (getEntity(id) != null) new ClientEntityEvent.Removed(getEntity(id)).post();
+        Entity entity = getEntity(id);
+        if (entity != null) new ClientEntityEvent.Removed(entity).post();
     }
 
     @Redirect(method = "tickNonPassenger", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;tick()V"))

@@ -20,6 +20,7 @@ class KnifeData private constructor(
     val mechanism: MechanismConfig?,
     val grip: GripConfig,
     val gripAdjustments: GripAdjustments,
+    val materialEffects: Map<String, MaterialEffectConfig>,
     val props: List<KnifeProp>,
 ) {
     val id: String
@@ -35,8 +36,21 @@ class KnifeData private constructor(
         return if (hands.containsKey("idle")) "idle" else hands.keys.first()
     }
 
+    fun materialEffect(material: String): MaterialEffectConfig =
+        materialEffects[material] ?: MaterialEffectConfig.DEFAULT
+
     fun resolveTexture(material: String): Path? {
-        for (fileName in listOf("$material.png", "${material}_blade.png", "blade.png")) {
+        val builtin = texturesDir.resolve("shaderpack/.builtin/$material.png")
+        if (Files.isRegularFile(builtin)) return builtin
+
+        val bound = materialEffects[material]?.baseTextureName
+        val candidates = buildList {
+            if (!bound.isNullOrBlank()) add("$bound.png")
+            add("$material.png")
+            add("${material}_blade.png")
+            add("blade.png")
+        }
+        for (fileName in candidates) {
             val candidate = texturesDir.resolve(fileName)
             if (Files.isRegularFile(candidate)) return candidate
         }
@@ -99,6 +113,9 @@ class KnifeData private constructor(
             val gripAdjustments = KnifeConfigParser.parseGripAdjustments(
                 KnifeConfigParser.readJsonObject(weaponRoot.resolve("first_person_grip.json")),
             )
+            val materialEffects = KnifeConfigParser.parseMaterialEffects(
+                KnifeConfigParser.readJsonObject(weaponRoot.resolve("effects.json")),
+            )
             val props = loadProps(weaponRoot)
 
             return KnifeData(
@@ -117,6 +134,7 @@ class KnifeData private constructor(
                 mechanism = mechanism,
                 grip = grip,
                 gripAdjustments = gripAdjustments,
+                materialEffects = materialEffects,
                 props = props,
             )
         }

@@ -5,7 +5,6 @@ import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.panel.PanelScreen
-import com.github.epsilon.gui.troll.TrollGuiScreen
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
@@ -70,7 +69,6 @@ object AutoArmor : Module("Auto Armor", Category.PLAYER) {
                 screen !is ChatScreen &&
                 screen !is PanelScreen &&
                 screen !is DropdownScreen &&
-                screen !is TrollGuiScreen &&
                 screen !is HudEditorScreen
             ) {
                 return@safeEventHandler

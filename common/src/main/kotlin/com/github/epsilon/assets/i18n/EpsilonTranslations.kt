@@ -101,6 +101,7 @@ object EpsilonTranslations {
         Gui.DROPDOWN_HINT_SEARCH,
         Gui.DROPDOWN_HINT_PANELS,
         Gui.DROPDOWN_HINT_DRAG,
+        Gui.DROPDOWN_HINT_SNAP,
         Gui.NO_SETTINGS,
         Gui.INSPECTOR,
         Gui.INSPECTOR_SELECT,
@@ -117,17 +118,6 @@ object EpsilonTranslations {
         Gui.LIST_ALL,
         Gui.LIST_AVAILABLE,
         Gui.LIST_SELECTED_HEADER,
-        TrollGui.CLIENT,
-        TrollGui.KEYBIND,
-        TrollGui.LISTENING,
-        TrollGui.COLOR_PICKER,
-        TrollGui.RED,
-        TrollGui.GREEN,
-        TrollGui.BLUE,
-        TrollGui.ALPHA,
-        TrollGui.OKAY,
-        TrollGui.CANCEL,
-        TrollGui.APPLY,
         Resources.VIDEO,
         Resources.LIGHT_TRAILS,
         Resources.REISA,
@@ -326,6 +316,7 @@ object EpsilonTranslations {
         val DROPDOWN_HINT_SEARCH: TranslateComponent = create("gui", "dropdown.hint.search")
         val DROPDOWN_HINT_PANELS: TranslateComponent = create("gui", "dropdown.hint.panels")
         val DROPDOWN_HINT_DRAG: TranslateComponent = create("gui", "dropdown.hint.drag")
+        val DROPDOWN_HINT_SNAP: TranslateComponent = create("gui", "dropdown.hint.snap")
         val INSPECTOR: TranslateComponent = create("gui", "inspector")
         val INSPECTOR_SELECT: TranslateComponent = create("gui", "inspector.select")
         val LIST_ENTRIES: TranslateComponent = create("gui", "list.entries")
@@ -341,20 +332,6 @@ object EpsilonTranslations {
         val LIST_ALL: TranslateComponent = create("gui", "list.all")
         val LIST_AVAILABLE: TranslateComponent = create("gui", "list.available")
         val LIST_SELECTED_HEADER: TranslateComponent = create("gui", "list.selected_header")
-    }
-
-    object TrollGui {
-        val CLIENT: TranslateComponent = create("gui", "troll.client")
-        val KEYBIND: TranslateComponent = create("gui", "troll.keybind")
-        val LISTENING: TranslateComponent = create("gui", "troll.listening")
-        val COLOR_PICKER: TranslateComponent = create("gui", "troll.color_picker")
-        val RED: TranslateComponent = create("gui", "troll.red")
-        val GREEN: TranslateComponent = create("gui", "troll.green")
-        val BLUE: TranslateComponent = create("gui", "troll.blue")
-        val ALPHA: TranslateComponent = create("gui", "troll.alpha")
-        val OKAY: TranslateComponent = create("gui", "troll.okay")
-        val CANCEL: TranslateComponent = create("gui", "troll.cancel")
-        val APPLY: TranslateComponent = create("gui", "troll.apply")
     }
 
     object Resources {

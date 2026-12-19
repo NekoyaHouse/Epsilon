@@ -1071,6 +1071,7 @@ object IconChars {
     const val ENT = "\ue0aa"
     const val ENTERPRISE = "\ue70e"
     const val ENTERPRISE_OFF = "\ueb4d"
+    const val EPSILON = "\uf8fb"
     const val EQUAL = "\uf77b"
     const val EQUALIZER = "\ue01d"
     const val ERROR = "\uf8b6"

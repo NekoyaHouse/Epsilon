@@ -1,9 +1,7 @@
 package com.github.epsilon.mixins;
 
-import com.github.epsilon.modules.impl.render.CameraClip;
-import com.github.epsilon.modules.impl.render.FreeCamera;
-import com.github.epsilon.modules.impl.render.NoRender;
-import com.github.epsilon.modules.impl.render.SneakTweak;
+import com.github.epsilon.modules.impl.render.*;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -159,6 +157,11 @@ public class MixinCamera {
         if (effect == MobEffects.BLINDNESS && NoRender.INSTANCE.noBlindness()) return false;
         if (effect == MobEffects.DARKNESS && NoRender.INSTANCE.noDarkness()) return false;
         return original.call(entity, effect);
+    }
+
+    @ModifyReturnValue(method = "calculateFov", at = @At("RETURN"))
+    private float epsilon$modifyFov(float original) {
+        return Zoom.INSTANCE.modifyFov(original);
     }
 
 }

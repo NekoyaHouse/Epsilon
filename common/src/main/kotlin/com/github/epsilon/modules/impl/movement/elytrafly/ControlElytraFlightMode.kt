@@ -36,6 +36,8 @@ class ControlElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
     private var eatClimbed = false
     private var climbTicks = 0
     private val timer = TickTimer(TimeUnit.Ticks)
+    private var hoverFrozen = false
+    private var hoverResumeVelocity: Vec3? = null
 
     override fun onEnable() {
         hasFirstFirework = false
@@ -45,6 +47,8 @@ class ControlElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
         eatCompleted = false
         eatClimbed = false
         climbTicks = 0
+        hoverFrozen = false
+        hoverResumeVelocity = null
     }
 
     override fun onDisable() {
@@ -54,6 +58,7 @@ class ControlElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
         eatClimbed = false
         climbTicks = 0
         releaseEatGlide()
+        restoreHoverVelocity()
     }
 
     // 控制模式有意跳过基类的自动修复：进食滑翔期间的槽位由本模式自行管理。
@@ -71,16 +76,72 @@ class ControlElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
         releaseUseKeyAfterEating()
     }
 
+    override fun onPlayerTickPost() {
+        runSafe {
+            // 玩家本体 tick 结束时、烟花实体 tick 之前：deltaMovement 正好是 Grim 记录的
+            // 未助推预测速度，也是下一 tick 烟花候选列表里必然存在的那个起始速度。
+            if (player.isFallFlying && !hoverFrozen) {
+                hoverResumeVelocity = player.deltaMovement
+            }
+        }
+    }
+
     override fun onTravel(event: TravelEvent) {
         runSafe {
+            if (!elytraFly.isEnabled) {
+                if (hoverFrozen) restoreHoverVelocity()
+                return@runSafe
+            }
+
             val avoidCeilingLift = shouldAvoidCeilingLift()
 
             if (avoidCeilingLift && player.deltaMovement.y > 0.0) {
                 player.deltaMovement = player.deltaMovement.multiply(1.0, 0.0, 1.0)
             }
 
-            if (!avoidCeilingLift && !hasMoveInput() && (!elytraFly.useFireworks || hasFirstFirework)) {
+            if (isHoverActive(avoidCeilingLift)) {
+                if (!hoverFrozen) {
+                    hoverFrozen = true
+                    if (hoverResumeVelocity == null) {
+                        hoverResumeVelocity = player.deltaMovement
+                    }
+                }
                 player.deltaMovement = Vec3(0.0, 0.02, 0.0)
+            } else if (hoverFrozen) {
+                restoreHoverVelocity()
+            }
+        }
+    }
+
+    override fun isHoverFrozen(): Boolean {
+        return hoverFrozen
+    }
+
+    private fun isHoverConditionMet(): Boolean = runSafeOrFalse {
+        if (!elytraFly.isEnabled) return@runSafeOrFalse false
+        if (shouldAvoidCeilingLift()) return@runSafeOrFalse false
+        if (hasMoveInput()) return@runSafeOrFalse false
+        !elytraFly.useFireworks || hasFirstFirework
+    }
+
+    private fun isHoverActive(avoidCeilingLift: Boolean): Boolean = runSafeOrFalse {
+        !avoidCeilingLift && player.isFallFlying && isHoverConditionMet()
+    }
+
+    private fun isHoverRotationForced(): Boolean = runSafeOrFalse {
+        if (!isHoverConditionMet()) return@runSafeOrFalse false
+        player.isFallFlying || (elytraFly.armored && !player.onGround())
+    }
+
+    private fun restoreHoverVelocity() {
+        val wasFrozen = hoverFrozen
+        hoverFrozen = false
+        val resume = hoverResumeVelocity
+        hoverResumeVelocity = null
+        if (!wasFrozen || resume == null) return
+        runSafe {
+            if (player.isFallFlying) {
+                player.deltaMovement = resume
             }
         }
     }
@@ -99,14 +160,22 @@ class ControlElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
         }
     }
 
+
     override fun onFallFlying(event: FallFlyingEvent) {
-        event.yaw = calcYaw()
-        event.pitch = calcPitch()
+        val rotation = managedRotation()
+        event.yaw = rotation.yaw
+        event.pitch = rotation.pitch
     }
 
     override fun onFireworkUpdate(event: FireworkRotationEvent) {
-        event.yaw = calcYaw()
-        event.pitch = calcPitch()
+        val rotation = managedRotation()
+        event.yaw = rotation.yaw
+        event.pitch = rotation.pitch
+    }
+
+    private fun managedRotation(): Rotation = runSafeOrElse(Rotation(0.0f, 0.0f)) {
+        val rotation = RotationManager.getRotation()
+        Rotation(rotation.yaw, rotation.pitch.coerceIn(-90.0f, 90.0f))
     }
 
     private fun updateControl() {
@@ -199,13 +268,15 @@ class ControlElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
 
     private fun redirectRotation() {
         runSafe {
+            val yaw = calcYaw()
+            val pitch = if (isHoverRotationForced()) HOVER_PITCH else calcPitch()
             if (ElytraDebug.enabled) {
                 ElytraDebug.log(
                     ElytraDebug.SLOT_ROTATION, "rotation.request",
-                    "yaw=" + ElytraDebug.fmt(calcYaw().toDouble()) + " pitch=" + ElytraDebug.fmt(calcPitch().toDouble())
+                    "yaw=" + ElytraDebug.fmt(yaw.toDouble()) + " pitch=" + ElytraDebug.fmt(pitch.toDouble())
                 )
             }
-            RotationManager.setRotations(Rotation(calcYaw(), calcPitch()), 360.0, RotationPriority.Highest)
+            RotationManager.setRotations(Rotation(yaw, pitch), 360.0, RotationPriority.Highest)
         }
     }
 
@@ -444,6 +515,11 @@ class ControlElytraFlightMode(elytraFly: ElytraFly) : ElytraFlightMode(elytraFly
         private const val EAT_CLIMB_TICK = 20
         private const val EAT_CLIMB_TICKS = 5
         private const val EAT_CLIMB_PITCH = -45f
+
+        /**
+         * 停空滞留时的水平视线俯仰：配合 deltaMovement = (0, 0.02, 0) 得到零位移。
+         */
+        private const val HOVER_PITCH = 0.0f
 
         /**
          * 动量不足的总速度阈值（格/tick），含垂直分量。

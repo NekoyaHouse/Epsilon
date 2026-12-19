@@ -74,11 +74,11 @@ repositories {
     exclusiveContent {
         forRepository {
             maven {
-                name = "Chen Meng"
-                url = uri("https://slmpc.github.io/maven-repository/")
+                name = "JitPack"
+                url = uri("https://jitpack.io")
             }
         }
-        filter { includeModule("io.github.slmpc", "msdfgen-java") }
+        filter { includeModule("com.github.slmpc", "msdfgen-java") }
     }
     mavenCentral()
     google {

@@ -26,21 +26,21 @@ import net.minecraft.world.item.ItemStack
 import java.awt.Color
 import java.util.function.Supplier
 
-object Island : HudModule("Island", 0.0f, 0.0f, 154.0f, 24.0f) {
+object Island : HudModule("Island", 0.0f, 0.0f, 220.0f, 25.0f) {
     private val targetHud by boolSetting("Target", true)
     private val scaffoldBlocks by boolSetting("Scaffold Blocks", true)
     private val timerBalance by boolSetting("Timer Balance", true)
     private val tabList by boolSetting("Tab List", true)
     private val music by boolSetting("Music", true).platformOnly(PlatformRequirement.WINDOWS_X64)
-    val backgroundColor by colorSetting("Background Color", Color(15, 15, 15, 50))
+    val backgroundColor by colorSetting("Background Color", Color(16, 15, 20, 175))
     val drawShadow by boolSetting("Drop Shadow", true)
     val backgroundBlur by boolSetting("Background Blur", true)
-    val blurStrength by intSetting("Blur Strength", 5, 1..20, 1, { backgroundBlur })
-    val shadowBlur by doubleSetting("Shadow Blur", 10.0, 2.0..32.0, 1.0, { drawShadow })
-    val shadowColor by colorSetting("Shadow Color", Color(255, 255, 255, 110), true, { drawShadow })
+    val blurStrength by intSetting("Blur Strength", 8, 1..20, 1, { backgroundBlur })
+    val shadowBlur by doubleSetting("Shadow Blur", 14.0, 2.0..32.0, 1.0, { drawShadow })
+    val shadowColor by colorSetting("Shadow Color", Color(0, 0, 0, 150), true, { drawShadow })
     val outline by boolSetting("Outline", false)
-    val outlineWidth by doubleSetting("Outline Width", 1.0, 0.1..3.0, 0.1, { outline })
-    val outlineColor by colorSetting("Outline Color", Color(0, 0, 0, 125))
+    val outlineWidth by doubleSetting("Outline Width", 0.75, 0.1..3.0, 0.1, { outline })
+    val outlineColor by colorSetting("Outline Color", Color(255, 255, 255, 32))
     val textGlitch by boolSetting("Text Glitch", false)
     val glitchColor by colorSetting("Glitch Color", Color.WHITE, false, { textGlitch })
     val chromaticX by doubleSetting("Chromatic X", 0.8, 0.0..6.0, 0.1, { textGlitch })
@@ -54,7 +54,7 @@ object Island : HudModule("Island", 0.0f, 0.0f, 154.0f, 24.0f) {
     val noiseStrength by doubleSetting("Noise Strength", 0.1, 0.0..1.0, 0.05, { textGlitch })
 
     private val textRendererSupplier: Supplier<TextRenderer> = Suppliers.memoize { TextRenderer.create() }
-    private val landRenderer = LandRenderer(LandController, 48.0f, 48.0f)
+    private val landRenderer = LandRenderer(LandController, 220.0f, 25.0f)
     private var target: LivingEntity? = null
     private var frameVisible: Boolean = false
 

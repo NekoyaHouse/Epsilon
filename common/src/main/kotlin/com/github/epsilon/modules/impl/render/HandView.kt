@@ -91,8 +91,7 @@ object HandView : Module("Hand View", Category.RENDER) {
     fun isBlocking(): Boolean {
         val player = mc.player ?: return false
         val usingMainHand = player.isUsingItem && player.usedItemHand == InteractionHand.MAIN_HAND
-        return (KillAura.isEnabled && KillAura.target != null) ||
-                (isBlockableWeapon(player.mainHandItem) && (mc.options.keyUse.isDown || usingMainHand))
+        return (KillAura.isEnabled && KillAura.target != null && KillAura.autoBlock) || (isBlockableWeapon(player.mainHandItem) && (mc.options.keyUse.isDown || usingMainHand))
     }
 
     fun shouldApplyBlockingAnimation(hand: InteractionHand, itemStack: ItemStack): Boolean =

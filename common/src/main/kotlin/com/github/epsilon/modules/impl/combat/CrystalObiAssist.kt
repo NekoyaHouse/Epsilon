@@ -12,7 +12,6 @@ import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.KeyMapping
 import net.minecraft.core.BlockPos
-import net.minecraft.tags.ItemTags
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -24,13 +23,36 @@ import net.minecraft.world.phys.HitResult
 object CrystalObiAssist : Module("Crystal Obi Assist", Category.COMBAT) {
 
     private val triggerKey by keybindSetting("Trigger Key", KeybindUtils.NONE)
+    private val switchableItems by itemListSetting(
+        "Switchable Items",
+        listOf(
+            Items.WOODEN_SWORD,
+            Items.STONE_SWORD,
+            Items.COPPER_SWORD,
+            Items.GOLDEN_SWORD,
+            Items.IRON_SWORD,
+            Items.DIAMOND_SWORD,
+            Items.NETHERITE_SWORD,
+            Items.TOTEM_OF_UNDYING,
+            Items.END_CRYSTAL,
+            Items.OBSIDIAN,
+        ),
+    )
     private val advanced by boolSetting("Advanced", true)
     private val crystalBoxKeepMs by intSetting("Crystal Box Keep MS", 200, 0..2000, 10, { advanced })
 
+    private enum class Stage {
+        IDLE,
+        START,
+        PLACE_CRYSTAL,
+    }
+
     private var cachedCrystalBox: AABB? = null
     private val cachedCrystalTimer = TickTimer()
-    private var keyPressed = false
-    private var pendingTrigger = false
+    private var stage = Stage.IDLE
+    private var crystalWaitTicks = 0
+
+    private const val MAX_CRYSTAL_WAIT_TICKS = 5
 
     init {
         onEnable {
@@ -41,12 +63,16 @@ object CrystalObiAssist : Module("Crystal Obi Assist", Category.COMBAT) {
             resetState()
         }
 
+        handler<GameLeftEvent> {
+            resetState()
+        }
+
         handler<KeyPressEvent> { event ->
-            updateTriggerKey(event.getKey(), event.action)
+            handleTriggerKey(event.getKey(), event.action)
         }
 
         handler<MousePressEvent> { event ->
-            updateTriggerKey(KeybindUtils.encodeMouseButton(event.button), event.action)
+            handleTriggerKey(KeybindUtils.encodeMouseButton(event.button), event.action)
         }
 
         safeEventHandler<AttackEntityEvent> { event ->
@@ -59,63 +85,97 @@ object CrystalObiAssist : Module("Crystal Obi Assist", Category.COMBAT) {
 
         safeEventHandler<ClientTickEvent.Pre> {
             if (mc.gui.screen() != null || !mc.isWindowActive) {
-                keyPressed = false
-                pendingTrigger = false
+                resetMacro()
                 return@safeEventHandler
             }
 
-            if (!pendingTrigger && !keyPressed) return@safeEventHandler
-            pendingTrigger = false
+            when (stage) {
+                Stage.IDLE -> return@safeEventHandler
 
-            val hit = mc.hitResult
-            if (hit !is BlockHitResult || hit.type != HitResult.Type.BLOCK) return@safeEventHandler
+                Stage.START -> {
+                    val hit = hitResult
+                    if (hit !is BlockHitResult || hit.type != HitResult.Type.BLOCK) {
+                        resetMacro()
+                        return@safeEventHandler
+                    }
 
-            val crystal = InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL)
-            val obsidian = InvUtils.findInHotbarNoOffhand(Items.OBSIDIAN)
-            if (!crystal.found() || !obsidian.found()) return@safeEventHandler
-            if (!isSwitchable(player.mainHandItem)) return@safeEventHandler
+                    val crystal = InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL)
+                    val obsidian = InvUtils.findInHotbarNoOffhand(Items.OBSIDIAN)
+                    if (!crystal.found() || !obsidian.found() || !isSwitchable(player.mainHandItem)) {
+                        resetMacro()
+                        return@safeEventHandler
+                    }
 
-            val box = cachedCrystalBox
-            if (advanced && box != null && !cachedCrystalTimer.tick(crystalBoxKeepMs) && isLookingAtCachedCrystalBox(box)) {
-                return@safeEventHandler
+                    val box = cachedCrystalBox
+                    if (advanced && box != null && !cachedCrystalTimer.tick(crystalBoxKeepMs) && isLookingAtCachedCrystalBox(
+                            box
+                        )
+                    ) {
+                        resetMacro()
+                        return@safeEventHandler
+                    }
+
+                    val pos = hit.blockPos
+                    if (!isAbleToCrystal(pos)) {
+                        InvUtils.swap(obsidian.slot, false)
+                        KeyMapping.click(mc.options.keyUse.key)
+                        stage = Stage.PLACE_CRYSTAL
+                        crystalWaitTicks = 0
+                    } else {
+                        InvUtils.swap(crystal.slot, false)
+                        KeyMapping.click(mc.options.keyUse.key)
+                        resetMacro()
+                    }
+                }
+
+                Stage.PLACE_CRYSTAL -> {
+                    val hit = hitResult
+                    if (hit is BlockHitResult && hit.type == HitResult.Type.BLOCK && isAbleToCrystal(hit.blockPos)) {
+                        val crystal = InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL)
+                        if (crystal.found()) {
+                            InvUtils.swap(crystal.slot, false)
+                            KeyMapping.click(mc.options.keyUse.key)
+                        }
+                        resetMacro()
+                        return@safeEventHandler
+                    }
+
+                    if (++crystalWaitTicks >= MAX_CRYSTAL_WAIT_TICKS) {
+                        resetMacro()
+                    }
+                }
             }
-
-            val pos = hit.blockPos
-            if (!isAbleToCrystal(pos)) {
-                InvUtils.swap(obsidian.slot, false)
-            } else {
-                InvUtils.swap(crystal.slot, false)
-            }
-            KeyMapping.click(mc.options.keyUse.key)
         }
 
         safeEventHandler<UseItemOnEvent> { event ->
-            if (!InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL).found() ||
-                !InvUtils.findInHotbarNoOffhand(Items.OBSIDIAN).found()
-            ) return@safeEventHandler
-
-            // 触发键按住且指向黑曜石/基岩时阻止主手黑曜石的右键放置，避免重复叠放黑曜石。
-            if (keyPressed && isAbleToCrystal(event.hitResult.blockPos) && player.mainHandItem.`is`(Items.OBSIDIAN)
+            if (!InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL)
+                    .found() || !InvUtils.findInHotbarNoOffhand(Items.OBSIDIAN).found()
             ) {
+                return@safeEventHandler
+            }
+
+            if (stage != Stage.IDLE && isAbleToCrystal(event.hitResult.blockPos) && player.mainHandItem.`is`(Items.OBSIDIAN)) {
                 event.cancel()
             }
         }
     }
 
-    private fun updateTriggerKey(key: Int, action: Int) {
+    private fun handleTriggerKey(key: Int, action: Int) {
         if (triggerKey == KeybindUtils.NONE || key != triggerKey) return
-        if (action == InputConstants.PRESS && mc.gui.screen() == null) {
-            keyPressed = true
-            pendingTrigger = true
-        } else if (action == InputConstants.RELEASE) {
-            keyPressed = false
+        if (action == InputConstants.PRESS && mc.gui.screen() == null && stage == Stage.IDLE) {
+            stage = Stage.START
+            crystalWaitTicks = 0
         }
+    }
+
+    private fun resetMacro() {
+        stage = Stage.IDLE
+        crystalWaitTicks = 0
     }
 
     private fun resetState() {
         cachedCrystalBox = null
-        keyPressed = false
-        pendingTrigger = false
+        resetMacro()
     }
 
     private fun NonNullContext.isLookingAtCachedCrystalBox(box: AABB): Boolean {
@@ -136,11 +196,6 @@ object CrystalObiAssist : Module("Crystal Obi Assist", Category.COMBAT) {
         return state.`is`(Blocks.OBSIDIAN) || state.`is`(Blocks.BEDROCK)
     }
 
-    private fun isSwitchable(stack: ItemStack): Boolean =
-        stack.isEmpty ||
-                stack.`is`(ItemTags.SWORDS) ||
-                stack.`is`(Items.TOTEM_OF_UNDYING) ||
-                stack.`is`(Items.END_CRYSTAL) ||
-                stack.`is`(Items.OBSIDIAN)
+    private fun isSwitchable(stack: ItemStack): Boolean = stack.isEmpty || stack.item in switchableItems
 
 }

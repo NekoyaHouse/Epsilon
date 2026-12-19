@@ -13,13 +13,15 @@ entrypoints. The ordered 2D canvas API below replaces the old layer-handle API.
 
 * **SDF Rounded Rectangles**: Smooth, anti-aliased corners calculated via fragment shaders. Supports dynamic radii
   without modifying vertex data.
-* **MSDF TTF rendering**: STB_truetype supplies glyph metrics, outlines and effect coverage. The pure Java msdfgen port
-  colors linear/quadratic/cubic edges and generates RGB distance fields in a linear RGBA8 atlas; shaders reconstruct
-  coverage with the RGB median and an eight-texel distance range. A separate R8 atlas serves blur/glitch effects. Glyph
-  generation stays on the CPU worker and atlas uploads stay on the render thread. Missing-glyph boxes use the same MSDF
-  path. Fabric and NeoForge bundle `msdfgen-java` as a platform-independent JAR. All text uses the single-sample
-  `TTF_FONT` pipeline (`ttf_font.fsh`), which reconstructs pixel coverage from screen-space distance with a one-pixel
-  edge transition. There is no font AA setting or supersampling branch.
+* **MSDF TTF rendering**: STB_truetype supplies glyph metrics, outlines and effect coverage. The pure Java
+  `msdfgen-java` 0.1.1 generator colors linear/quadratic/cubic edges and generates RGB distance fields in a linear RGBA8
+  atlas. It exposes both nesting-normalized and overlapping-contour modes; Epsilon checks candidates against STB
+  coverage and keeps the more accurate distance field. Shaders reconstruct coverage with the RGB median and an
+  eight-texel distance range. A separate R8 atlas serves blur/glitch effects. Glyph generation stays on the CPU worker
+  and atlas uploads stay on the render thread. Missing-glyph boxes use the same MSDF path. Fabric and NeoForge bundle
+  `msdfgen-java` as a platform-independent JAR. All text uses the single-sample `TTF_FONT` pipeline (`ttf_font.fsh`),
+  which reconstructs pixel coverage from screen-space distance with a one-pixel edge transition. There is no font AA
+  setting or supersampling branch.
 
 ---
 
@@ -182,13 +184,6 @@ enable it only when closures obey local-coordinate contracts. The default remain
 position-dependent callbacks. Use deferred `Transform` for scrolling; the legacy `Viewport(scroll = ...)` argument still
 shifts coordinates during composition and can trigger rebuilding. Dropdown category rows use the deferred transform
 path. Other legacy layout and animated widgets recompose when their geometry inputs change.
-
-Troll GUI submits its post-processing passes with `UiRenderBatch.LuminUIScene`. Windows and setting rows draw in
-`UiScope` receivers positioned relative to their parent. Pointer parameters retain screen coordinates, including the
-sentinel used to suppress hover on covered windows; hover queries translate local rectangles to screen coordinates
-without rounding pointer positions. Window drag/resize models and popup anchors also use screen coordinates. Stable
-window/row keys preserve composition identity. Deferred `Transform` and `Clip` apply the opening translation and reveal
-to drawing and input together, while the existing per-window blur and layer order remain intact.
 
 Panel section backgrounds use separate scenes with stable keys and their own layout bounds. Sidebar expansion changes
 these bounds while the outer panel stays the same size, so each section updates throughout the animation. Switching to
