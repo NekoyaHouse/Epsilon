@@ -37,8 +37,15 @@ object ProjectileSyncManager : AlwaysListening {
             }
             entries.put(projectile.id, Entry(projectile.position(), projectile.deltaMovement))
         }
-        handler<GameLeftEvent>(alwaysListening = true) { clear() }
-        handler<RespawnEvent>(alwaysListening = true) { clear() }
+
+        handler<GameLeftEvent>(alwaysListening = true) {
+            clear()
+        }
+
+        handler<RespawnEvent>(alwaysListening = true) {
+            clear()
+        }
+
         handler<ClientEntityEvent.Removed>(alwaysListening = true) { event ->
             if (event.entity is ThrowableProjectile) {
                 onRemoveEntity(event.entity.id)
@@ -54,9 +61,6 @@ object ProjectileSyncManager : AlwaysListening {
         entries.get(entityId)?.seenVelocityPacket = true
     }
 
-    /**
-     * 在原版客户端处理完 `ClientboundMoveEntityPacket` 或 `ClientboundEntityPositionSyncPacket` 后调用。
-     */
     fun onPositionPacket(entity: Entity) {
         if (entity !is ThrowableProjectile) return
         val entry = entries.get(entity.id) ?: return
@@ -99,4 +103,5 @@ object ProjectileSyncManager : AlwaysListening {
         }
         return entity.tickCount
     }
+
 }

@@ -122,7 +122,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
     /**
      * 指示当前是否已锁定跟珠目标并准备投掷，供 KillAura 等战斗模块临时避让。
      */
-    fun isPausingCombat(): Boolean = isEnabled && pending && pendingAim != null
+    fun isWorking(): Boolean = isEnabled && pending && pendingAim != null
 
     init {
         onDisable { clearAllState() }

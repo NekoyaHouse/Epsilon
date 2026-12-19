@@ -171,10 +171,7 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
         }
     }
 
-    /**
-     * 指示当前是否正在瞄准或拦截敌方珍珠，供 KillAura 临时避让。
-     */
-    fun isPausingCombat(): Boolean =
+    fun isWorking(): Boolean =
         isEnabled && (System.currentTimeMillis() < combatPauseUntilMs || activePlan != null || preAimedPlan != null)
 
     init {
@@ -240,7 +237,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
             updateDebug(plan)
 
             if (plan.delayTicks > 1) {
-                // 等待珍珠进入精确整数 tick 球壳交点，暂不转头和切槽
                 return@safeEventHandler
             }
 
@@ -248,7 +244,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
 
             val ws = plan.weaponSlot
             if (plan.delayTicks == 1) {
-                // 在非投掷 tick 提前 1 tick 提交预瞄与预切槽
                 preAimedPlan = plan
                 preAimCommitTick = player.tickCount
                 if (ws.hand == InteractionHand.MAIN_HAND && ws.slot in 0..8) {
@@ -262,7 +257,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
                 return@safeEventHandler
             }
 
-            // delay == 0：在发位置包之前按 切槽 -> useItem -> 挥手 顺序执行
             val restoreSlot = if (preSwappedOldSlot != -1) preSwappedOldSlot else player.inventory.selectedSlot
             if (ws.hand == InteractionHand.MAIN_HAND && ws.slot in 0..8) {
                 if (player.inventory.selectedSlot != ws.slot) {
@@ -369,8 +363,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
         combatPauseUntilMs = System.currentTimeMillis() + 150L
     }
 
-    // ─── Core Solver ────────────────────────────────────────────────────────
-
     context(nn: NonNullContext)
     private fun solveBestIntercept(
         availableWeapons: List<WeaponSlot>,
@@ -454,8 +446,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
         val verticalCenterOffset = if (isFireball) FIREBALL_Y_CENTER else WIND_Y_CENTER
         val halfW = if (isFireball) FIREBALL_HALF_W else WIND_HALF_W
 
-        // 服务端 EntityTickList FIFO 顺序：已有珍珠先 tick，扫掠 [tIntercept-1, tIntercept]
-        // 与处于 (tIntercept - 1) 末位置的我方风弹/火焰弹相交 -> flightTicks = (tIntercept - 1) - delay >= 0
         for (tIntercept in 1 until pearlStates.size) {
             val prev = pearlStates[tIntercept - 1]
             val cur = pearlStates[tIntercept]
@@ -489,7 +479,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
                     Vec3.ZERO
                 }
 
-                // 贴脸零飞行 tick 拦截
                 if (flightTicks == 0 && spawnOffset <= 1e-6) {
                     val projBox = if (isFireball) fireballBoxAt(origin) else windChargeBoxAt(origin)
                     val inflatedBox = projBox.inflate(pearlMargin)
@@ -603,7 +592,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
 
                     val projBox = if (isFireball) fireballBoxAt(projArrivePos) else windChargeBoxAt(projArrivePos)
                     val inflatedBox = projBox.inflate(pearlMargin)
-                    // 原版 ProjectileUtil.getEntityHitResult 的 AABB.clip 在起点位于盒内时返回 empty
                     if (inflatedBox.contains(rayStart)) continue
 
                     val directHit = projBox.clip(rayStart, rayEnd)
@@ -665,9 +653,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
             delay * 0.42 -
             tIntercept * 0.06
 
-    /**
-     * 精确 3×3 牛顿-拉夫逊求解器：`F(yaw, pitch, s) = projCenter(yaw, pitch) - (rayStart + s * seg) = 0`。
-     */
     context(nn: NonNullContext)
     private fun refineInterceptAngles(
         isFireball: Boolean,
@@ -777,8 +762,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
         )
     }
 
-    // ─── Physics Helpers ────────────────────────────────────────────────────
-
     private fun projectileRadiusAtTick(isFireball: Boolean, flightTicks: Int, spawnOffset: Double): Double {
         if (!isFireball) return WIND_SPEED * flightTicks
         val spd = fireballSpeed
@@ -862,10 +845,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
         return trail
     }
 
-    /**
-     * 精确 MC 26.4.1 `ThrowableProjectile.tick()` 推进：
-     * 重力 `-0.03` → 阻力 `0.99`/`0.8` → 方块裁剪 → 移动 → `age++`。
-     */
     context(nn: NonNullContext)
     private fun advancePearlExact(
         startPos: Vec3,
@@ -922,9 +901,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
         return toSelf.lengthSqr() > 1e-4 && v0.dot(toSelf) > 0.0
     }
 
-    /**
-     * 预测本地玩家未来 `0..maxTicks` 的位置、有效位移、着地状态与眼高。
-     */
     context(nn: NonNullContext)
     private fun buildSelfTimeline(maxTicks: Int): SelfTimeline {
         val count = maxTicks + 1
@@ -1018,8 +994,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
         }
         return out
     }
-
-    // ─── Helpers ────────────────────────────────────────────────────────────
 
     private fun isLegacyProtocol(): Boolean =
         ViaFabricPlusHooks.currentVersion < ViaFabricPlusHooks.SupportVersion(21, 0)
@@ -1165,4 +1139,5 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
         debugInterceptBox = plan.projArriveBox
         debugUntilMs = System.currentTimeMillis() + 1400L
     }
+
 }
