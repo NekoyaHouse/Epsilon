@@ -47,8 +47,16 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
             !observe { value.isSupported() } -> item(value) { area ->
                 RestrictedSetting(area.padSides(inset), value, name, font, scale)
             }
-            value is ButtonSetting -> item(value, 18f) {
-                DropdownButton(it, name, scale, align = Alignment.CenterStart, size = DropdownTheme.SETTING_TEXT_SCALE) { value.value.run() }
+            value is ButtonSetting -> item(value, DropdownTheme.SETTING_HEIGHT + 2f) { area ->
+                val padded = area.padSides(inset)
+                val button = ComposeLayout.box(padded, padded.width, DropdownTheme.BUTTON_HEIGHT * scale, Alignment.Center)
+                val hover = motion(if (pointerPosition() in button) 1f else 0f, DropdownTheme.ANIM_HOVER)
+                Element(button, Events(press = { _, btn ->
+                    if (btn == InputConstants.MOUSE_BUTTON_LEFT) value.value.run()
+                }), {
+                    fill(it, DropdownTheme.buttonSurface(hover), DropdownTheme.BUTTON_RADIUS * scale)
+                    dropdownText(it.padSides(4f * scale), name, font, DropdownTheme.buttonText(), Alignment.Center)
+                })
             }
             value is IntSetting -> {
                 val current = observe { value.value }
