@@ -154,6 +154,7 @@ object ModuleManager : AlwaysListening {
         addModule(HitParticles)
         addModule(HoleESP)
         addModule(ItemPhysics)
+        addModule(ItemTags)
         addModule(JumpCircle)
         addModule(LogoutSpots)
         addModule(MotionBlur)
