@@ -1,4 +1,4 @@
-package com.github.epsilon.kernel.gameplay.entity
+package com.github.epsilon.managers
 
 import com.github.epsilon.events.api.AlwaysListening
 import com.github.epsilon.events.api.handler
@@ -6,19 +6,11 @@ import com.github.epsilon.events.impl.ClientEntityEvent
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.RespawnEvent
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.projectile.ThrowableProjectile
 import net.minecraft.world.phys.Vec3
 
-/**
- * 追踪 `ThrowableProjectile`（末影珍珠、雪球、鸡蛋等）的服务端→客户端生成与位置同步相位。
- *
- * 在原版 MC 26.x 中，服务端 `ServerLevel.tick()` 先执行 `ChunkMap.tick()`（发送 `MoveEntity(delta=0)`）
- * 再执行 `entityTickList.forEach()`。当延迟的零位移包到达客户端时，原版会重置实体位置但不恢复初速度；
- * 此追踪器自动修复被延迟零位移包污染的速度，并记录服务端相位超前量（`+0` 或 `+1` tick）。
- */
-object ProjectileSyncTracker : AlwaysListening {
+object ProjectileSyncManager : AlwaysListening {
 
     private const val ZERO_POS_EPS_SQ = 1.0E-6
     private const val MAX_DELAYED_ZERO_TICKS = 3
@@ -38,6 +30,13 @@ object ProjectileSyncTracker : AlwaysListening {
     }
 
     init {
+        handler<ClientEntityEvent.Added>(alwaysListening = true) { event ->
+            val projectile = event.entity as? ThrowableProjectile ?: return@handler
+            if (entries.size >= MAX_ENTRIES) {
+                entries.clear()
+            }
+            entries.put(projectile.id, Entry(projectile.position(), projectile.deltaMovement))
+        }
         handler<GameLeftEvent>(alwaysListening = true) { clear() }
         handler<RespawnEvent>(alwaysListening = true) { clear() }
         handler<ClientEntityEvent.Removed>(alwaysListening = true) { event ->
@@ -49,16 +48,6 @@ object ProjectileSyncTracker : AlwaysListening {
 
     fun clear() {
         entries.clear()
-    }
-
-    fun onAddEntity(entity: Entity, packet: ClientboundAddEntityPacket) {
-        if (entity !is ThrowableProjectile) return
-        if (entries.size >= MAX_ENTRIES) {
-            entries.clear()
-        }
-        val spawnPos = Vec3(packet.x, packet.y, packet.z)
-        val spawnVel = packet.movement
-        entries.put(packet.id, Entry(spawnPos, spawnVel))
     }
 
     fun onSetEntityMotion(entityId: Int) {

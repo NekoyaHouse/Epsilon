@@ -3,8 +3,8 @@ package com.github.epsilon.mixins;
 import com.github.epsilon.events.impl.GameJoinedEvent;
 import com.github.epsilon.events.impl.GameLeftEvent;
 import com.github.epsilon.events.impl.RespawnEvent;
-import com.github.epsilon.kernel.gameplay.entity.ProjectileSyncTracker;
 import com.github.epsilon.kernel.jvm.NonNullContext;
+import com.github.epsilon.managers.ProjectileSyncManager;
 import com.github.epsilon.modules.impl.player.NoRotate;
 import com.github.epsilon.modules.impl.render.SneakTweak;
 import com.llamalad7.mixinextras.sugar.Share;
@@ -118,19 +118,9 @@ public abstract class MixinClientPacketListener extends ClientCommonPacketListen
         minecraft.player.yBodyRot = savedYaw;
     }
 
-    @Inject(method = "handleAddEntity", at = @At("TAIL"))
-    private void epsilon$onHandleAddEntityTail(ClientboundAddEntityPacket packet, CallbackInfo ci) {
-        if (this.level != null) {
-            Entity entity = this.level.getEntity(packet.getId());
-            if (entity != null) {
-                ProjectileSyncTracker.INSTANCE.onAddEntity(entity, packet);
-            }
-        }
-    }
-
     @Inject(method = "handleSetEntityMotion", at = @At("TAIL"))
     private void epsilon$onHandleSetEntityMotionTail(ClientboundSetEntityMotionPacket packet, CallbackInfo ci) {
-        ProjectileSyncTracker.INSTANCE.onSetEntityMotion(packet.id());
+        ProjectileSyncManager.INSTANCE.onSetEntityMotion(packet.id());
     }
 
     @Inject(method = "handleMoveEntity", at = @At("TAIL"))
@@ -138,7 +128,7 @@ public abstract class MixinClientPacketListener extends ClientCommonPacketListen
         if (this.level != null && packet.hasPosition()) {
             Entity entity = packet.getEntity(this.level);
             if (entity != null) {
-                ProjectileSyncTracker.INSTANCE.onPositionPacket(entity);
+                ProjectileSyncManager.INSTANCE.onPositionPacket(entity);
             }
         }
     }
@@ -148,7 +138,7 @@ public abstract class MixinClientPacketListener extends ClientCommonPacketListen
         if (this.level != null) {
             Entity entity = this.level.getEntity(packet.id());
             if (entity != null) {
-                ProjectileSyncTracker.INSTANCE.onPositionPacket(entity);
+                ProjectileSyncManager.INSTANCE.onPositionPacket(entity);
             }
         }
     }

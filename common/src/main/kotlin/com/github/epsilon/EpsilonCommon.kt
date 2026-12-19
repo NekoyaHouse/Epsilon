@@ -20,6 +20,7 @@ object EpsilonCommon {
         TargetManager.hashCode()
         HealthManager.hashCode()
         CombatManager.hashCode()
+        ProjectileSyncManager.hashCode()
         SkinManager.hashCode()
 
         // 恢复配置，随后按配置选定语言

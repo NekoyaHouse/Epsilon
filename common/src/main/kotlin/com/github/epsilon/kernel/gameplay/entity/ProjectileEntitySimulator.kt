@@ -555,8 +555,7 @@ class ProjectileEntitySimulator {
                 false,
                 false,
             ).filterNot { collision ->
-                isSimulatedSelf(collision.entity) ||
-                        (age <= 1 && (collision.entity === mc.player || collision.entity === simEntity.owner))
+                age <= 1 && (collision.entity === mc.player || collision.entity === simEntity.owner)
             }
 
             if (entityCollisions.isEmpty()) {
@@ -589,7 +588,6 @@ class ProjectileEntitySimulator {
             )
 
             if (entityCollision == null ||
-                isSimulatedSelf(entityCollision.entity) ||
                 (age <= 1 && (entityCollision.entity === mc.player || entityCollision.entity === simEntity.owner))
             ) {
                 return SimulationStep(hitOrDeflect(simEntity, blockCollision), blockCollision)

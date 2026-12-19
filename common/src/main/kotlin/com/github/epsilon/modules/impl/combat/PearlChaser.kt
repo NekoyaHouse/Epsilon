@@ -32,12 +32,8 @@ import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import java.util.*
-import java.util.concurrent.CompletableFuture
 import kotlin.math.*
 
-/**
- * 自动追踪敌方抛出的末影珍珠，通过原版物理模拟与退火求解精准跟珠。
- */
 object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
 
     private val sgGeneral = settingGroup("General")
@@ -113,9 +109,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
     private val pearlPredictionCache = HashMap<Int, PearlPredictionCache>()
     private val unownedPearls = ArrayList<ThrownEnderpearl>()
 
-    private var aimFuture: CompletableFuture<AimResult>? = null
-    private var aimRequestId = 0L
-    private var activeRequestId = 0L
+    private var pendingAimResult: AimResult? = null
 
     private var pendingPearlScore = Double.MAX_VALUE
     private var launchOriginOffset: Vec3 = Vec3.ZERO
@@ -161,7 +155,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                 return@safeEventHandler
             }
 
-            if (pendingOwner != null && pendingOwner!!.id == owner.id) {
+            if (pendingOwner?.id == owner.id) {
                 refreshBestPearlForOwner(owner, false)
             }
         }
@@ -190,7 +184,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                     retargetTimer = max(1, retargetInterval)
                 }
 
-                if (pendingPearl != null && pendingPearl!!.isRemoved) {
+                if (pendingPearl?.isRemoved == true) {
                     refreshBestPearlForOwner(owner, true)
                 }
 
@@ -210,22 +204,9 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                 return@safeEventHandler
             }
 
-            val future = aimFuture
-            if (future != null && future.isDone && pendingAim == null) {
-                val result = try {
-                    if (future.isCompletedExceptionally || future.isCancelled) {
-                        debugLog("aim future completed exceptionally")
-                        resetPending()
-                        return@safeEventHandler
-                    }
-                    future.getNow(AimResult.INVALID)
-                } catch (t: Throwable) {
-                    debugLog("aim future get failed: ${t.javaClass.simpleName} ${t.message}")
-                    resetPending()
-                    return@safeEventHandler
-                }
-
-                if (!result.valid || result.requestId != activeRequestId) {
+            val result = pendingAimResult
+            if (result != null && pendingAim == null) {
+                if (!result.valid) {
                     resetPending()
                     return@safeEventHandler
                 }
@@ -288,11 +269,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
         trackedPearls.clear()
         pearlPredictionCache.clear()
         unownedPearls.clear()
-        aimFuture = null
-        aimRequestId = 0L
-        activeRequestId = 0L
-        pendingPearlScore = Double.MAX_VALUE
-        retargetTimer = 0
         launchOriginOffset = Vec3.ZERO
     }
 
@@ -302,8 +278,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
 
     context(nn: NonNullContext)
     private fun shouldIgnoreOwner(owner: Player): Boolean {
-        if (owner === nn.player) return true
-        return ignoreFriends && FriendManager.isFriend(owner)
+        return owner === nn.player || (ignoreFriends && FriendManager.isFriend(owner))
     }
 
     context(nn: NonNullContext)
@@ -317,19 +292,15 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
     }
 
     context(nn: NonNullContext)
-    private fun startAimTask() {
+    private fun calculateAim() {
         val target = pendingTarget ?: return
 
-        aimRequestId++
-        activeRequestId = aimRequestId
-
-        val requestId = activeRequestId
         val captureEyePos = nn.player.eyePosition
         val captureVelocity = nn.player.deltaMovement
         val captureOnGround = nn.player.onGround()
         val capturePearlStack = findPearlStack()
 
-        debugLog("start aim task on tick thread request=$requestId target=$target")
+        debugLog("calculate aim on tick thread target=$target")
 
         // 碰撞查询直接读取 ClientLevel 区块状态，在 tick 线程上以固定预算同步求解可避免并发读区块陈旧状态
         try {
@@ -339,16 +310,16 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                 captureVelocity,
                 captureOnGround,
                 capturePearlStack,
-            ).withRequestId(requestId)
+            )
             debugLog(
-                "aim task done request=$requestId valid=${result.valid} " +
+                "aim calculation done valid=${result.valid} " +
                         "ticks=${if (result.valid) result.ticks else -1} " +
                         "error=${if (result.valid) result.errorSq else -1.0}",
             )
-            aimFuture = CompletableFuture.completedFuture(result)
+            pendingAimResult = result
         } catch (t: Throwable) {
-            debugLog("aim task failed: ${t.javaClass.simpleName} ${t.message}")
-            aimFuture = CompletableFuture.completedFuture(AimResult.INVALID)
+            debugLog("aim calculation failed: ${t.javaClass.simpleName} ${t.message}")
+            pendingAimResult = AimResult.INVALID
         }
     }
 
@@ -357,9 +328,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
 
         trackedPearls.values.forEach { list ->
             list.removeIf { it.isRemoved }
-            for (pearl in list) {
-                if (!pearl.isRemoved) alive.add(pearl.id)
-            }
+            for (pearl in list) alive.add(pearl.id)
         }
 
         trackedPearls.entries.removeIf { it.value.isEmpty() }
@@ -403,7 +372,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
         throwDelay = 0
         pendingTicks = 0
         retargetTimer = 0
-        aimFuture = null
+        pendingAimResult = null
         pendingPearlScore = Double.MAX_VALUE
     }
 
@@ -438,7 +407,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
         throwDelay = 0
         pendingTicks = 0
 
-        startAimTask()
+        calculateAim()
     }
 
     context(nn: NonNullContext)
@@ -554,7 +523,7 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                 throwDelay = 0
                 pendingTicks = 0
 
-                startAimTask()
+                calculateAim()
                 return false
             }
         }
@@ -1120,7 +1089,6 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
     }
 
     private data class AimResult(
-        val requestId: Long = -1L,
         val yaw: Float,
         val pitch: Float,
         val landing: Vec3?,
@@ -1129,11 +1097,8 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
         val score: Double,
         val valid: Boolean,
     ) {
-        fun withRequestId(id: Long): AimResult = copy(requestId = id)
-
         companion object {
             val INVALID = AimResult(
-                requestId = -1L,
                 yaw = 0f,
                 pitch = 0f,
                 landing = null,

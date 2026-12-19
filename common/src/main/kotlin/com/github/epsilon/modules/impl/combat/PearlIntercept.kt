@@ -7,7 +7,6 @@ import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.events.impl.RespawnEvent
-import com.github.epsilon.kernel.gameplay.entity.ProjectileSyncTracker
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
@@ -15,6 +14,7 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.hooks.ViaFabricPlusHooks
 import com.github.epsilon.managers.FriendManager
+import com.github.epsilon.managers.ProjectileSyncManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
@@ -36,13 +36,6 @@ import net.minecraft.world.phys.Vec3
 import java.awt.Color
 import kotlin.math.*
 
-/**
- * 空中末影珍珠拦截模块：预测敌方末影珍珠轨迹，自动使用风弹或可投掷火焰弹在空中精确击落珍珠。
- *
- * 结合原版 `ThrowableProjectile.tick()` 物理（移动前重力 `-0.03` 与阻力 `0.99`/`0.8`）、
- * [ProjectileSyncTracker] 服务端相位同步以及 3×3 牛顿-拉夫逊球壳-线段求解器，
- * 在精确的服务端整数 tick 处让风弹或火焰弹碰撞箱与珍珠扫掠线段相交。
- */
 object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
 
     enum class WeaponMode {
@@ -405,9 +398,9 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
             val liveVel = e.deltaMovement
             if (liveVel.lengthSqr() < 1.0E-5) continue
 
-            val phaseAdvance = ProjectileSyncTracker.serverPhaseAdvance(e)
+            val phaseAdvance = ProjectileSyncManager.serverPhaseAdvance(e)
             val totalAdvance = (rttAdvance + phaseAdvance).coerceIn(0, 12)
-            val startServerAge = ProjectileSyncTracker.serverAge(e)
+            val startServerAge = ProjectileSyncManager.serverAge(e)
 
             val leadPrefix = if (totalAdvance > 0) ArrayList<Vec3>(totalAdvance) else emptyList()
             val syncedStart = advancePearlExact(
@@ -487,8 +480,6 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
 
             for (delay in minDelay..delayHi) {
                 val flightTicks = arriveTick - delay
-                if (flightTicks < 0) continue
-
                 val origin = self.eyePosAt(delay)
                 val shooterMove = self.knownMoveAt(delay)
                 val shooterOnGround = self.onGroundAt(delay)

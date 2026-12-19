@@ -166,7 +166,67 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         }
 
         handler<ClientTickEvent.Pre>(EventPriority.LOW) {
-            onTickPre()
+            if (player !== mc.player || level !== mc.level) {
+                cancel(false)
+                player = mc.player
+                level = mc.level
+                probeTicks = 0
+                consecutiveProbeFails = 0
+                pendingPress = false
+            }
+
+            val binding = activationKey
+            if (selectedBinding != binding) {
+                cancel(true)
+                selectedBinding = binding
+                conflictCheck = 0
+                pendingPress = false
+            }
+
+            if (--conflictCheck <= 0) {
+                conflictCheck = 20
+                checkBinding(binding)
+            }
+
+            val currentPlayer = player
+            if (probeTicks > 0 && currentPlayer != null) {
+                observeLunge(currentPlayer)
+            }
+
+            val playable = canAct()
+            val pressed = pendingPress && playable
+            pendingPress = false
+
+            if (!playable) {
+                cancel(true)
+                status = "Paused"
+                return@handler
+            }
+
+            if (cancelReleasedHold()) return@handler
+
+            // 先完成延迟切回，保证连按或按住连刺可在同一 tick 发起下一次突刺。
+            if (stage == Stage.SWAPPED) {
+                if (--restoreTicksLeft <= 0) {
+                    cancel(true)
+                    status = "Ready"
+                } else {
+                    return@handler
+                }
+            }
+
+            if (stage == Stage.IDLE && (pressed || (holdToLunge && isActivationDown()))) {
+                startPress(pressed)
+            }
+
+            when (stage) {
+                Stage.WAITING -> prepareJab()
+                Stage.CHARGING -> prepareChargedJab()
+                Stage.SWAPPED -> {}
+                Stage.IDLE -> {
+                    if (!isBindingSet(binding)) status = "Set an Activation Key"
+                }
+            }
         }
     }
 
@@ -204,70 +264,6 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
     private fun isActivationDown(): Boolean {
         val binding = activationKey
         return isBindingSet(binding) && KeybindUtils.isPressed(binding)
-    }
-
-    private fun onTickPre() {
-        if (player !== mc.player || level !== mc.level) {
-            cancel(false)
-            player = mc.player
-            level = mc.level
-            probeTicks = 0
-            consecutiveProbeFails = 0
-            pendingPress = false
-        }
-
-        val binding = activationKey
-        if (selectedBinding != binding) {
-            cancel(true)
-            selectedBinding = binding
-            conflictCheck = 0
-            pendingPress = false
-        }
-
-        if (--conflictCheck <= 0) {
-            conflictCheck = 20
-            checkBinding(binding)
-        }
-
-        val currentPlayer = player
-        if (probeTicks > 0 && currentPlayer != null) {
-            observeLunge(currentPlayer)
-        }
-
-        val playable = canAct()
-        val pressed = pendingPress && playable
-        pendingPress = false
-
-        if (!playable) {
-            cancel(true)
-            status = "Paused"
-            return
-        }
-
-        if (cancelReleasedHold()) return
-
-        // 先完成延迟切回，保证连按或按住连刺可在同一 tick 发起下一次突刺。
-        if (stage == Stage.SWAPPED) {
-            if (--restoreTicksLeft <= 0) {
-                cancel(true)
-                status = "Ready"
-            } else {
-                return
-            }
-        }
-
-        if (stage == Stage.IDLE && (pressed || (holdToLunge && isActivationDown()))) {
-            startPress(pressed)
-        }
-
-        when (stage) {
-            Stage.WAITING -> prepareJab()
-            Stage.CHARGING -> prepareChargedJab()
-            Stage.SWAPPED -> {}
-            Stage.IDLE -> {
-                if (!isBindingSet(binding)) status = "Set an Activation Key"
-            }
-        }
     }
 
     private fun executeReadyAction() {
