@@ -8,6 +8,8 @@ import com.github.epsilon.gui.dropdown.dropdownText
 import com.github.epsilon.gui.dropdown.padSides
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme as T
+import com.github.epsilon.managers.sound.SoundKey
+import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.InputConstants
@@ -44,7 +46,10 @@ private fun Rows.section(section: Section, depth: Int) {
             fill(it, T.withAlpha(T.OUTLINE, 45 + depth.coerceAtMost(3) * 10), T.CARD_RADIUS.toFloat())
             fill(it.inset(1f), T.lerp(T.SURFACE_CONTAINER_LOW, T.SURFACE_CONTAINER, progress), T.CARD_RADIUS - 1f)
         }) {
-            Element(header, pickerClick { section.toggleCollapsed() }, {
+            Element(header, pickerClick {
+                section.toggleCollapsed()
+                SoundManager.playInUi(if (section.isCollapsed()) SoundKey.SETTINGS_CLOSE else SoundKey.SETTINGS_OPEN)
+            }, {
                 fill(it, T.stateLayer(T.TEXT_PRIMARY, hover, 15), T.CARD_RADIUS.toFloat())
                 val line = it.padSides(8f)
                 val (title, count, arrow) = ComposeLayout.row(line, listOf(line.width - 44f, 22f, 14f), 4f)

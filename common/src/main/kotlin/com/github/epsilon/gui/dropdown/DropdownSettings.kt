@@ -8,6 +8,8 @@ import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.utils.RegistryListUi
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.kernel.render.animation.Easing
+import com.github.epsilon.managers.sound.SoundKey
+import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingGroup
@@ -149,7 +151,15 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     val hover = motion(if (pointerPosition() in track.inset(-2f * scale)) 1f else 0f, DropdownTheme.ANIM_HOVER)
                     val label = ComposeLayout.box(area.padSides(inset), area.width - inset * 2 - track.width - 3f * scale,
                         area.height, Alignment.CenterStart)
-                    Element(area, Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() else value.value = !checked }), {
+                    Element(area, Events(press = { _, button ->
+                        if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
+                            value.reset()
+                        } else {
+                            val next = !checked
+                            value.value = next
+                            SoundManager.playInUi(if (next) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+                        }
+                    }), {
                         fill(track, MD3Theme.switchTrack(progress), track.height / 2)
                         val outline = MD3Theme.switchTrackOutlineWidth(progress) * scale
                         if (outline > 0.01f) {
@@ -181,7 +191,10 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     val count = observe { (value.value as List<*>).size }
                     val hover = motion(if (pointerPosition() in field) 1f else 0f, DropdownTheme.ANIM_HOVER)
                     Element(title, paint = { dropdownText(it, name, font, DropdownTheme.settingLabel()) })
-                    Element(field, pickerClick { open(value, field) }, {
+                    Element(field, pickerClick {
+                        SoundManager.playInUi(SoundKey.SETTINGS_OPEN)
+                        open(value, field)
+                    }, {
                         val suffix = if (value is RegistryListSetting<*>) RegistryListUi.labelText(value.registryType)
                             else Tr.Gui.LIST_ENTRIES.getTranslatedName()
                         val radius = DropdownTheme.INPUT_RADIUS * scale
@@ -219,7 +232,10 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
                     val header = ComposeLayout.box(card, card.width, headerHeight, Alignment.TopStart)
                     val hover = motion(if (pointerPosition() in header) 1f else 0f, DropdownTheme.ANIM_HOVER)
                     val parts = header.divide(6f, 1f, 1f, gap = scale)
-                    Element(header, Events(press = { _, _ -> group.toggleCollapsed() }), {
+                    Element(header, Events(press = { _, _ ->
+                        group.toggleCollapsed()
+                        SoundManager.playInUi(if (group.isCollapsed) SoundKey.SETTINGS_CLOSE else SoundKey.SETTINGS_OPEN)
+                    }), {
                         fill(it, DropdownTheme.groupHeaderHover(hover), radius)
                         dropdownText(parts[0].padSides(5f * scale), title, DropdownTheme.GROUP_HEADER_TEXT_SCALE * scale, DropdownTheme.groupText())
                         val chip = ComposeLayout.box(parts[1], 15f * scale, DropdownTheme.GROUP_COUNT_CHIP_HEIGHT * scale, Alignment.Center)
@@ -274,7 +290,14 @@ private fun Rows.dropdownEnum(value: EnumSetting<*>, name: String) {
             else restrictedLabel(it, name, DropdownTheme.SETTING_TEXT_SCALE * scale, Tr.PlatformOnly.BADGE.getTranslatedName(), scale)
         })
         Element(box, Events(press = { _, code ->
-            if (code == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() else expanded = !open && modes.isNotEmpty()
+            if (code == InputConstants.MOUSE_BUTTON_RIGHT) {
+                value.reset()
+            } else {
+                expanded = !open && modes.isNotEmpty()
+                if (modes.isNotEmpty()) {
+                    SoundManager.playInUi(if (expanded) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+                }
+            }
         }), {
             fill(it, if (supported) MD3Theme.filledFieldSurface(open, hover) else MD3Theme.SURFACE_CONTAINER_HIGH, radius)
             dropdownOutline(it, radius, 0.7f * scale,
@@ -304,7 +327,11 @@ private fun Rows.dropdownEnum(value: EnumSetting<*>, name: String) {
                             if (value.isModeSupportedUnchecked(mode)) {
                                 value.setMode(mode.name)
                                 expanded = false
-                            } else PlatformNoticeScreen.showOption(value, mode)
+                                SoundManager.playInUi(SoundKey.SETTINGS_CLOSE)
+                            } else {
+                                SoundManager.playInUi(SoundKey.SETTINGS_CLOSE)
+                                PlatformNoticeScreen.showOption(value, mode)
+                            }
                         }), {
                             if (hovered) fill(it.padSides(1.5f * scale), MD3Theme.rowSurface(1f), radius - scale)
                             val line = it.padSides(FIELD_TEXT_PADDING * scale)

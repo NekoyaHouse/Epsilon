@@ -13,6 +13,8 @@ import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.InputConstants
 import com.github.epsilon.gui.dropdown.dropdownOutline
 import com.github.epsilon.kernel.client.KeybindUtils
+import com.github.epsilon.managers.sound.SoundKey
+import com.github.epsilon.managers.sound.SoundManager
 
 @Composable
 internal fun panelHover(area: Bounds) = motion(if (pointerPosition() in area) 1f else 0f, 120L)
@@ -111,7 +113,13 @@ internal fun ModuleList(area: Bounds, title: String, query: String, search: (Str
         val line = slot.padSides(5f)
         val (info, toggle) = ComposeLayout.row(line, listOf(line.width - 34f, 30f), 4f)
         Element(slot, Events(press = { _, code ->
-            if (code == InputConstants.MOUSE_BUTTON_MIDDLE) module.isFavorite = !favorite else select(module)
+            if (code == InputConstants.MOUSE_BUTTON_MIDDLE) {
+                module.isFavorite = !favorite
+                SoundManager.playInUi(if (module.isFavorite) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+            } else {
+                SoundManager.playInUi(SoundKey.SETTINGS_OPEN)
+                select(module)
+            }
         }), {
             fill(it, T.rowSurface(hover), T.CARD_RADIUS.toFloat())
             fill(it, T.stateLayer(T.PRIMARY, active, 42), T.CARD_RADIUS.toFloat())
@@ -126,13 +134,19 @@ internal fun ModuleList(area: Bounds, title: String, query: String, search: (Str
         }) {
             if (reveal > 0.01f) {
                 val star = ComposeLayout.box(info, 16f, 16f, Alignment.CenterStart)
-                Element(star, pickerClick { module.isFavorite = !favorite }, {
+                Element(star, pickerClick {
+                    module.isFavorite = !favorite
+                    SoundManager.playInUi(if (module.isFavorite) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+                }, {
                     if (favorite) fill(it, T.TERTIARY_CONTAINER)
                     caption(it, IconChars.STAR, 8f, T.withAlpha(if (favorite) T.TERTIARY else T.TEXT_MUTED,
                         (255 * reveal).toInt()), icon = true)
                 })
             }
-            PanelSwitch(toggle, enabled) { module.toggle() }
+            PanelSwitch(toggle, enabled) {
+                module.toggle()
+                SoundManager.playInUi(if (module.isEnabled) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+            }
         }
     }
     PlaceRows(body, rows, scrollKey = query, scrollStep = 24f, scrollDuration = 150L)
@@ -147,6 +161,7 @@ internal fun ModuleDetail(area: Bounds, module: Module?) {
     if (module == null) return
     PanelIcon(ComposeLayout.box(star, 20f, 20f, Alignment.Center), IconChars.STAR, observe { module.isFavorite }) {
         module.isFavorite = !module.isFavorite
+        SoundManager.playInUi(if (module.isFavorite) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
     }
     Element(header, paint = { fill(it, T.SURFACE_CONTAINER, T.CARD_RADIUS.toFloat()) }) {
         val line = ComposeLayout.box(header.padSides(8f), header.width, 18f, Alignment.Center)

@@ -15,6 +15,8 @@ import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.Constants
 import com.github.epsilon.managers.ModuleManager
+import com.github.epsilon.managers.sound.SoundKey
+import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Category
 
 object PanelScreen : ComposeScreen("PanelGui") {
@@ -72,7 +74,10 @@ object PanelScreen : ComposeScreen("PanelGui") {
                 val current = category
                 val columns = panelColumns(area, reveal, current == null)
                 columns.forEach { slot -> Element(slot, paint = { fill(it, T.SURFACE_DIM, T.SECTION_RADIUS.toFloat()) }) }
-                Rail(columns.first(), current, reveal, { expanded = !expanded }) {
+                Rail(columns.first(), current, reveal, {
+                    expanded = !expanded
+                    SoundManager.playInUi(if (expanded) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+                }) {
                     category = it
                     selected = null
                 }

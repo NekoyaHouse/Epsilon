@@ -12,6 +12,8 @@ import com.github.epsilon.gui.panel.PanelColorRow
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.gui.panel.PanelField
 import com.github.epsilon.gui.panel.PanelSwitch
+import com.github.epsilon.managers.sound.SoundKey
+import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.*
 import com.mojang.blaze3d.platform.InputConstants
@@ -43,7 +45,11 @@ internal fun Rows.setting(s: Setting<*>) {
                 val control = ComposeLayout.box(trailing, width, MD3Theme.CONTROL_HEIGHT, Alignment.Center)
                 val events = when (s) {
                     is ButtonSetting -> pickerClick { s.value.run() }
-                    is BoolSetting -> pickerClick { s.value = !s.value }
+                    is BoolSetting -> pickerClick {
+                        val next = !s.value
+                        s.value = next
+                        SoundManager.playInUi(if (next) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+                    }
                     else -> Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) s.reset() })
                 }
                 Element(area, events, {
@@ -54,7 +60,11 @@ internal fun Rows.setting(s: Setting<*>) {
                     } else dropdownText(title, name, 7.2f, MD3Theme.TEXT_PRIMARY)
                 }) {
                     when (s) {
-                        is BoolSetting -> PanelSwitch(trailing, value == true) { s.value = !s.value }
+                        is BoolSetting -> PanelSwitch(trailing, value == true) {
+                            val next = !s.value
+                            s.value = next
+                            SoundManager.playInUi(if (next) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+                        }
                         is KeybindSetting -> Binding(control, value as Int, 6.4f) { s.value = it }
                         is StringSetting -> PanelField(control, value as String, name) { s.value = it }
                         is IntSetting -> {
