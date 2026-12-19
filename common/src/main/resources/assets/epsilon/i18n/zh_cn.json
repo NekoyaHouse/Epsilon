@@ -173,19 +173,6 @@
         "available": "可用",
         "selected_header": "已选"
       },
-      "troll": {
-        "client": "客户端",
-        "keybind": "按键绑定",
-        "listening": "请按下按键…",
-        "color_picker": "颜色选择器",
-        "red": "红色",
-        "green": "绿色",
-        "blue": "蓝色",
-        "alpha": "透明度",
-        "okay": "确定",
-        "cancel": "取消",
-        "apply": "应用"
-      },
       "resource": {
         "video": "主菜单视频",
         "light_trails": "主菜单背景光效",
@@ -548,8 +535,7 @@
         "gui mode": {
           "_value": "GUI 模式",
           "dropdown": "瀑布式",
-          "panel": "单窗口式",
-          "trollhack": "TrollHack"
+          "panel": "单窗口式"
         },
         "module sort": {
           "_value": "模块排序",
@@ -678,20 +664,6 @@
         "chat prefix color end": "聊天前缀结束颜色",
         "chat prefix gradient speed": "聊天前缀渐变速度",
         "get common kit": "领取常用套装"
-      },
-      "gui setting": {
-        "_value": "界面设置",
-        "background": "背景遮罩",
-        "background blur": "背景模糊",
-        "blur strength": "模糊强度",
-        "window outline": "窗口边框",
-        "title bar": "标题栏",
-        "x margin": "横向边距",
-        "y margin": "纵向边距",
-        "primary color": "主色",
-        "background color": "背景颜色",
-        "text color": "文字颜色",
-        "hover alpha": "悬停不透明度"
       },
       "aim bot": {
         "_value": "瞄准辅助",

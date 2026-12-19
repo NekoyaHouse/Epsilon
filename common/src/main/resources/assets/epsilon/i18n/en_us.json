@@ -173,19 +173,6 @@
         "available": "Available",
         "selected_header": "Selected"
       },
-      "troll": {
-        "client": "Client",
-        "keybind": "Keybind",
-        "listening": "Press a key...",
-        "color_picker": "Color Picker",
-        "red": "Red",
-        "green": "Green",
-        "blue": "Blue",
-        "alpha": "Alpha",
-        "okay": "Okay",
-        "cancel": "Cancel",
-        "apply": "Apply"
-      },
       "resource": {
         "video": "Main Menu Video",
         "light_trails": "Main Menu Light Trails",
@@ -548,8 +535,7 @@
         "gui mode": {
           "_value": "Gui Mode",
           "dropdown": "Drop Down",
-          "panel": "Panel",
-          "trollhack": "TrollHack"
+          "panel": "Panel"
         },
         "module sort": {
           "_value": "Module Sort",
@@ -678,20 +664,6 @@
         "chat prefix color end": "Chat Prefix Color End",
         "chat prefix gradient speed": "Chat Prefix Gradient Speed",
         "get common kit": "Get Common Kit"
-      },
-      "gui setting": {
-        "_value": "Gui Setting",
-        "background": "Background",
-        "background blur": "Background Blur",
-        "blur strength": "Blur Strength",
-        "window outline": "Window Outline",
-        "title bar": "Title Bar",
-        "x margin": "X Margin",
-        "y margin": "Y Margin",
-        "primary color": "Primary Color",
-        "background color": "Background Color",
-        "text color": "Text Color",
-        "hover alpha": "Hover Alpha"
       },
       "aim bot": {
         "_value": "Aim Bot",

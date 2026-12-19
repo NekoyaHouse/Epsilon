@@ -11,7 +11,6 @@ import com.github.epsilon.gui.panel.PanelScreen
 import com.github.epsilon.gui.screen.ConfirmDialogScreen
 import com.github.epsilon.gui.screen.MainMenuScreen
 import com.github.epsilon.gui.theme.MD3Theme
-import com.github.epsilon.gui.troll.TrollGuiScreen
 import com.github.epsilon.kernel.client.platform.PlatformRequirement
 import com.github.epsilon.kernel.gameplay.inventory.CommonKit
 import com.github.epsilon.managers.AssetManager
@@ -42,7 +41,6 @@ object ClientSetting : Module("Client Setting", null) {
     enum class GuiMode {
         Dropdown,
         Panel,
-        TrollHack,
     }
 
     enum class DropdownEntranceAnimation {
@@ -476,7 +474,6 @@ object ClientSetting : Module("Client Setting", null) {
         return when (guiMode) {
             GuiMode.Dropdown -> DropdownScreen
             GuiMode.Panel -> PanelScreen
-            GuiMode.TrollHack -> TrollGuiScreen
         }
     }
 

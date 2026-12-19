@@ -11,7 +11,6 @@ import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
-import com.github.epsilon.modules.impl.GuiSetting
 import com.github.epsilon.modules.impl.combat.*
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.*
@@ -47,7 +46,6 @@ object ModuleManager : AlwaysListening {
 
     fun initModules() {
         addModule(ClientSetting)
-        addModule(GuiSetting)
 
         // Combat
         addModule(AimBot)
