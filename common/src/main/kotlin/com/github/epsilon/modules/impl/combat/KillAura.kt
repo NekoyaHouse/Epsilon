@@ -683,7 +683,11 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     private fun NonNullContext.isHoldingSword(): Boolean = player.mainHandItem.`is`(ItemTags.SWORDS)
 
-    private fun NonNullContext.isWithinAttackRange(entity: Entity): Boolean = RotationUtils.getEyeDistanceToEntity(entity) <= attackRange
+    private fun NonNullContext.isWithinAttackRange(entity: Entity): Boolean {
+        val rotation = RotationManager.getRotation()
+        val direction = Entity.calculateViewVector(rotation.pitch, rotation.yaw)
+        return RaycastUtils.hitsBox(player.eyePosition, direction, entity.boundingBox, attackRange)
+    }
 
     private fun isEsp(mode: ESPMode): Boolean = esp && espMode == mode
 
