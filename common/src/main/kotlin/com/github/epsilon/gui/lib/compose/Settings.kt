@@ -1,6 +1,12 @@
 package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import com.github.epsilon.graphics.render2d.Canvas2D
+import com.github.epsilon.gui.dropdown.dropdownOutline
+import com.github.epsilon.gui.dropdown.dropdownText
+import com.github.epsilon.gui.dropdown.padSides
+import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.gui.panel.PanelColorRow
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
@@ -50,8 +56,8 @@ internal fun Rows.setting(s: Setting<*>) {
     val name = observe { s.displayName }
     val value = observe { s.value }
     item(s) { area ->
-        if (!s.isSupported()) {
-            Button(area, "$name · ${s.unsupportedLabel}") { PlatformNoticeScreen.show(s) }
+        if (!observe { s.isSupported() }) {
+            RestrictedSetting(area.padSides(MD3Theme.ROW_CONTENT_INSET), s, name, 7.2f, 1f)
         } else when (s) {
             is BoolSetting -> Button(area, name, value == true) { s.value = !s.value }
             is ButtonSetting -> Button(area, name) { s.value.run() }
@@ -86,4 +92,36 @@ internal fun Rows.setting(s: Setting<*>) {
             is StringListSetting, is RegistryListSetting<*> -> PickerRow(area, s, name, (value as List<*>).size.toString())
         }
     }
+}
+
+@Composable
+internal fun RestrictedSetting(area: Bounds, setting: Setting<*>, name: String, font: Float, scale: Float) {
+    val requirement = observe { setting.unsupportedLabel }
+    val track = if (setting is BoolSetting) ComposeLayout.box(area, 22f * scale, 12f * scale, Alignment.CenterEnd) else null
+    val line = if (track == null) area else ComposeLayout.box(area, area.width - track.width - 6f * scale,
+        area.height, Alignment.CenterStart)
+    Element(area, pickerClick { PlatformNoticeScreen.show(setting) }, {
+        restrictedLabel(line, name, font, requirement, scale)
+        if (track != null) {
+            fill(track, MD3Theme.switchTrack(0f), track.height / 2)
+            dropdownOutline(track, track.height / 2,
+                MD3Theme.switchTrackOutlineWidth(0f) * scale, MD3Theme.switchTrackOutline(0f, 0f))
+            val knob = ComposeLayout.box(track.padSides(3.5f * scale), 6f * scale, 6f * scale, Alignment.CenterStart)
+            fill(knob, MD3Theme.switchKnob(0f), knob.height / 2)
+        }
+    })
+}
+
+internal fun Canvas2D.restrictedLabel(
+    area: Bounds, name: String, font: Float, requirement: String, scale: Float,
+    badgeFont: Float = 5.3f, badgeHeight: Float = 12f,
+) {
+    val size = badgeFont * scale
+    val width = minOf(textMetrics.getWidth(requirement, size) + 16f * scale, area.width * 0.65f)
+    val gap = 3f * scale
+    val (title, trailing) = ComposeLayout.row(area, listOf(area.width - width - gap, width), gap)
+    val chip = ComposeLayout.box(trailing, width, badgeHeight * scale, Alignment.Center)
+    dropdownText(title, name, font, MD3Theme.TEXT_MUTED)
+    fill(chip, MD3Theme.withAlpha(MD3Theme.TERTIARY_CONTAINER, 255), chip.height / 2)
+    dropdownText(chip.padSides(2f * scale), requirement, size, MD3Theme.ON_TERTIARY_CONTAINER, Alignment.Center)
 }

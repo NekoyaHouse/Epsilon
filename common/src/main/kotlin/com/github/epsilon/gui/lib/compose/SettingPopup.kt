@@ -3,6 +3,8 @@ package com.github.epsilon.gui.lib.compose
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
+import com.github.epsilon.gui.dropdown.padSides
 import com.github.epsilon.gui.panel.PanelColorPicker
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.gui.theme.MD3Theme
@@ -111,13 +113,10 @@ private fun EnumPicker(area: Bounds, setting: EnumSetting<*>, dismiss: () -> Uni
         }, {
             if (active) fill(it, MD3Theme.SECONDARY_CONTAINER)
             else if (hovered) fill(it, MD3Theme.SURFACE_CONTAINER_HIGH)
-            val color = when {
-                !supported -> MD3Theme.TEXT_MUTED
-                active -> MD3Theme.ON_SECONDARY_CONTAINER
-                else -> MD3Theme.TEXT_PRIMARY
-            }
             val prefix = if (active) "✓  " else ""
-            label(it, prefix + setting.getTranslatedValueUnchecked(mode), color, 6.5f)
+            val title = prefix + setting.getTranslatedValueUnchecked(mode)
+            if (supported) label(it, title, if (active) MD3Theme.ON_SECONDARY_CONTAINER else MD3Theme.TEXT_PRIMARY, 6.5f)
+            else restrictedLabel(it.padSides(5f), title, 6.5f, Tr.PlatformOnly.BADGE.getTranslatedName(), 1f)
         })
     }
     PlaceRows(area, rows, scrollbarSpace = 6f, scrollStep = 24f)

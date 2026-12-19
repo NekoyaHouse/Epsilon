@@ -3,6 +3,7 @@ package com.github.epsilon.gui.dropdown
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.utils.RegistryListUi
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
@@ -43,7 +44,9 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
         val inset = DropdownTheme.SETTING_PADDING_X * scale
         val font = DropdownTheme.SETTING_TEXT_SCALE * scale
         when {
-            !value.isSupported() -> setting(value)
+            !observe { value.isSupported() } -> item(value) { area ->
+                RestrictedSetting(area.padSides(inset), value, name, font, scale)
+            }
             value is ButtonSetting -> item(value, 18f) {
                 DropdownButton(it, name, scale, align = Alignment.CenterStart, size = DropdownTheme.SETTING_TEXT_SCALE) { value.value.run() }
             }
@@ -214,7 +217,7 @@ private fun Rows.dropdownEnum(value: EnumSetting<*>, name: String) {
     var expanded by remember { mutableStateOf(false) }
     val current = observe { value.translatedValue }
     val supported = observe { value.isCurrentValueSupported() }
-    val modes = observe { value.modes.filter { it !== value.value && value.isModeSupportedUnchecked(it) } }
+    val modes = observe { value.modes.filter { it !== value.value } }
     val open = expanded && modes.isNotEmpty()
     val progress = expansion(open, DropdownTheme.ANIM_EXPAND, Easing.DECELERATE)
     val labelHeight = DropdownTheme.SETTING_HEIGHT - 1f
@@ -226,7 +229,8 @@ private fun Rows.dropdownEnum(value: EnumSetting<*>, name: String) {
         val hover = motion(if (open || pointerPosition() in box) 1f else 0f, DropdownTheme.ANIM_HOVER)
         val radius = DropdownTheme.INPUT_RADIUS * scale
         Element(title, paint = {
-            dropdownText(it, name, DropdownTheme.SETTING_TEXT_SCALE * scale, if (supported) DropdownTheme.settingLabel() else MD3Theme.TEXT_MUTED)
+            if (supported) dropdownText(it, name, DropdownTheme.SETTING_TEXT_SCALE * scale, DropdownTheme.settingLabel())
+            else restrictedLabel(it, name, DropdownTheme.SETTING_TEXT_SCALE * scale, Tr.PlatformOnly.BADGE.getTranslatedName(), scale)
         })
         Element(box, Events(press = { _, code ->
             if (code == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() else expanded = !open && modes.isNotEmpty()
@@ -253,14 +257,20 @@ private fun Rows.dropdownEnum(value: EnumSetting<*>, name: String) {
                         val slot = slots[index]
                         if (slot.y >= inner.bottom()) break
                         val mode = modes[index]
-                        val hovered = pointerPosition() in slot
+                        val available = value.isModeSupportedUnchecked(mode)
+                        val hovered = available && pointerPosition() in slot
                         Element(slot, Events(press = { _, _ ->
-                            value.setMode(mode.name)
-                            expanded = false
+                            if (value.isModeSupportedUnchecked(mode)) {
+                                value.setMode(mode.name)
+                                expanded = false
+                            } else PlatformNoticeScreen.showOption(value, mode)
                         }), {
                             if (hovered) fill(it.padSides(1.5f * scale), MD3Theme.rowSurface(1f), radius - scale)
-                            dropdownText(it.padSides(FIELD_TEXT_PADDING * scale), value.getTranslatedValueUnchecked(mode),
-                                5.8f * scale, if (hovered) MD3Theme.TEXT_PRIMARY else DropdownTheme.settingLabelMuted())
+                            val line = it.padSides(FIELD_TEXT_PADDING * scale)
+                            val text = value.getTranslatedValueUnchecked(mode)
+                            if (available) dropdownText(line, text, 5.8f * scale,
+                                if (hovered) MD3Theme.TEXT_PRIMARY else DropdownTheme.settingLabelMuted())
+                            else restrictedLabel(line, text, 5.8f * scale, Tr.PlatformOnly.BADGE.getTranslatedName(), scale, 5.1f, 11f)
                         })
                     }
                 }
