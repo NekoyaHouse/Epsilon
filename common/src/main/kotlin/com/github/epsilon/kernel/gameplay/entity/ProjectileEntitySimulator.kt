@@ -2,6 +2,7 @@ package com.github.epsilon.kernel.gameplay.entity
 
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
+import com.github.epsilon.managers.RotationManager
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
 import net.minecraft.core.SectionPos
@@ -131,7 +132,8 @@ class ProjectileEntitySimulator {
             }
 
             is CrossbowItem -> {
-                val charged = itemStack.get(DataComponents.CHARGED_PROJECTILES) ?: return false
+                val charged = itemStack.get(DataComponents.CHARGED_PROJECTILES)
+                if (charged == null || charged.isEmpty) return false
                 val speed = if (charged.contains(Items.FIREWORK_ROCKET)) 1.6f else 3.15f
                 if (charged.contains(Items.FIREWORK_ROCKET)) {
                     setWithRotation(
@@ -306,6 +308,108 @@ class ProjectileEntitySimulator {
         val standIn = acquireStandIn(data.entity)
         standIn?.setOwner(user)
         setSimulationData(standIn, data)
+    }
+
+    /**
+     * 按实体当前视角（本地玩家在 RotationManager 托管时优先使用托管角度）初始化手持投掷物模拟。
+     */
+    fun set(
+        user: Entity,
+        itemStack: ItemStack,
+        angleOffset: Double,
+        accurate: Boolean,
+        tickDelta: Float,
+    ): Boolean {
+        val item = itemStack.item
+        when (item) {
+            is BowItem -> {
+                if (user !is LivingEntity) return false
+                var charge = BowItem.getPowerForTime(user.ticksUsingItem)
+                if (charge <= 0.1f) {
+                    if (user === mc.player) charge = 1f else return false
+                }
+                set(user, angleOffset, accurate, tickDelta, ARROW.withPower(charge * 3f))
+            }
+
+            is CrossbowItem -> {
+                val charged = itemStack.get(DataComponents.CHARGED_PROJECTILES)
+                if (charged == null || charged.isEmpty) return false
+                val speed = if (charged.contains(Items.FIREWORK_ROCKET)) 1.6f else 3.15f
+                if (charged.contains(Items.FIREWORK_ROCKET)) {
+                    set(user, angleOffset, accurate, tickDelta, FIREWORK_ROCKET.withPower(speed))
+                    pierceLevel = 0
+                } else {
+                    set(user, angleOffset, accurate, tickDelta, ARROW.withPower(speed))
+                    pierceLevel = EnchantmentUtils.getEnchantmentLevel(itemStack, Enchantments.PIERCING)
+                }
+            }
+
+            is WindChargeItem -> set(user, angleOffset, accurate, tickDelta, WIND_CHARGE)
+            is TridentItem -> set(user, angleOffset, accurate, tickDelta, TRIDENT)
+            is SnowballItem -> set(user, angleOffset, accurate, tickDelta, SNOWBALL)
+            is EggItem -> set(user, angleOffset, accurate, tickDelta, EGG)
+            is EnderpearlItem -> set(user, angleOffset, accurate, tickDelta, ENDER_PEARL)
+            is ExperienceBottleItem -> set(user, angleOffset, accurate, tickDelta, EXPERIENCE_BOTTLE)
+            is SplashPotionItem -> set(user, angleOffset, accurate, tickDelta, SPLASH_POTION)
+            is LingeringPotionItem -> set(user, angleOffset, accurate, tickDelta, LINGERING_POTION)
+            is FishingRodItem -> setFishingBobber(user, tickDelta, FISHING_BOBBER)
+            else -> return false
+        }
+        return true
+    }
+
+    fun set(
+        user: Entity,
+        angleOffset: Double,
+        accurate: Boolean,
+        tickDelta: Float,
+        data: MotionData,
+    ) {
+        setLerpedEntityPos(user, tickDelta)
+        pos.add(0.0, user.getEyeHeight(user.pose) - 0.1, 0.0)
+
+        val useManaged = user === mc.player && RotationManager.isActive()
+        val yaw = if (useManaged) RotationManager.rotations.yaw.toDouble() else user.getViewYRot(tickDelta).toDouble()
+        val pitch =
+            if (useManaged) RotationManager.rotations.pitch.toDouble() else user.getViewXRot(tickDelta).toDouble()
+
+        val x: Double
+        val y: Double
+        val z: Double
+
+        if (angleOffset == 0.0) {
+            x = -sin(yaw * DEG_TO_RAD) * cos(pitch * DEG_TO_RAD)
+            y = -sin((pitch + data.roll) * DEG_TO_RAD)
+            z = cos(yaw * DEG_TO_RAD) * cos(pitch * DEG_TO_RAD)
+        } else {
+            val upVec = if (useManaged) upVecFromYawPitch(yaw.toFloat(), pitch.toFloat()) else user.getUpVector(1.0f)
+            val viewVec =
+                if (useManaged) rotationVecFromYawPitch(yaw.toFloat(), pitch.toFloat()) else user.getViewVector(1.0f)
+            val quaternion = Quaterniond().setAngleAxis(angleOffset, upVec.x, upVec.y, upVec.z)
+            val rotated = Vector3d(viewVec.x, viewVec.y, viewVec.z).rotate(quaternion)
+            x = rotated.x
+            y = rotated.y
+            z = rotated.z
+        }
+
+        velocity.set(x, y, z).normalize().mul(data.power.toDouble())
+        if (accurate) {
+            val vel = user.deltaMovement
+            velocity.add(vel.x, if (user.onGround()) 0.0 else vel.y, vel.z)
+        }
+
+        simulationSource = null
+        canMutateSimulatingEntity = true
+        val standIn = acquireStandIn(data.entity)
+        standIn?.setOwner(user)
+        setSimulationData(standIn, data)
+    }
+
+    fun setFishingBobber(user: Entity, tickDelta: Float, data: MotionData) {
+        val useManaged = user === mc.player && RotationManager.isActive()
+        val yaw = if (useManaged) RotationManager.rotations.yaw else user.getViewYRot(tickDelta)
+        val pitch = if (useManaged) RotationManager.rotations.pitch else user.getViewXRot(tickDelta)
+        setFishingBobberWithRotation(user, yaw, pitch, tickDelta, data)
     }
 
     /**
@@ -674,5 +778,8 @@ class ProjectileEntitySimulator {
                 cos(yaw) * cos(pitch),
             )
         }
+
+        private fun upVecFromYawPitch(yawDeg: Float, pitchDeg: Float): Vec3 =
+            rotationVecFromYawPitch(yawDeg, pitchDeg - 90.0f)
     }
 }
