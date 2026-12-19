@@ -1,8 +1,10 @@
 package com.github.epsilon.gui.dropdown
 
 import com.github.epsilon.Constants
-import com.github.epsilon.gui.dropdown.component.DropdownPanel
+import androidx.compose.runtime.*
+import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.managers.ConfigManager
+import com.github.epsilon.modules.Module
 import com.google.gson.*
 import java.io.IOException
 import java.nio.charset.StandardCharsets
@@ -10,8 +12,25 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 
-object DropdownLayoutState {
+internal class DropdownPanel(val id: String) {
+    // 未拖动的面板由 Compose 按当前视口排列，拖动后才记录首选位置。
+    var position by mutableStateOf<Offset?>(null)
+    var expandedModules by mutableStateOf(emptySet<Module>())
+        private set
 
+    fun toggleModule(module: Module): Boolean {
+        val open = module !in expandedModules
+        expandedModules = if (open) expandedModules + module else expandedModules - module
+        return open
+    }
+
+    var isOpened by mutableStateOf(true)
+    var isVisible by mutableStateOf(true)
+}
+
+internal object DropdownLayoutState {
+
+    private const val LAYOUT_VERSION = 2
     private const val FILE_NAME = "dropdown-layout.json"
 
     private val GSON: Gson = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
@@ -29,12 +48,13 @@ object DropdownLayoutState {
                 val element: JsonElement = panelStates.get(panel.id) ?: continue
                 if (!element.isJsonObject) continue
                 val obj = element.asJsonObject
-                val x = readFloat(obj, "x", panel.x)
-                val y = readFloat(obj, "y", panel.y)
-                panel.setPosition(x, y)
-                if ("main" != panel.id) {
-                    panel.isVisible = readBoolean(obj, "visible", panel.isVisible)
+                // v1 的绝对坐标对应旧面板宽度。仅恢复开关，首次按新视口重新排列。
+                if (root.get("version")?.asInt == LAYOUT_VERSION) {
+                    val x = readFloat(obj, "x", Float.NaN)
+                    val y = readFloat(obj, "y", Float.NaN)
+                    if (x.isFinite() && y.isFinite()) panel.position = Offset(x, y)
                 }
+                panel.isVisible = readBoolean(obj, "visible", panel.isVisible)
                 panel.isOpened = readBoolean(obj, "opened", panel.isOpened)
             }
         } catch (e: Exception) {
@@ -44,12 +64,14 @@ object DropdownLayoutState {
 
     fun save(panels: List<DropdownPanel>) {
         val root = JsonObject()
-        root.addProperty("version", 1)
+        root.addProperty("version", LAYOUT_VERSION)
         val panelStates = JsonObject()
         for (panel in panels) {
             val obj = JsonObject()
-            obj.addProperty("x", panel.x)
-            obj.addProperty("y", panel.y)
+            panel.position?.let {
+                obj.addProperty("x", it.x)
+                obj.addProperty("y", it.y)
+            }
             obj.addProperty("opened", panel.isOpened)
             obj.addProperty("visible", panel.isVisible)
             panelStates.add(panel.id, obj)

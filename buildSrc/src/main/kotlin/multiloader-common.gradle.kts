@@ -5,6 +5,8 @@ plugins {
     `maven-publish`
     // 三个子项目统一启用 Kotlin；common/src/main/kotlin 是共享 Kotlin 源码目录。
     id("org.jetbrains.kotlin.jvm")
+    // 两个平台都会重新编译 common 的 @Composable 源码。
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val baseVersion = providers.gradleProperty("version")
@@ -79,6 +81,9 @@ repositories {
         filter { includeModule("com.github.slmpc", "msdfgen-java") }
     }
     mavenCentral()
+    google {
+        content { includeGroupAndSubgroups("androidx") }
+    }
     exclusiveContent {
         forRepository {
             maven {

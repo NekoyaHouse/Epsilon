@@ -1,13 +1,13 @@
 package com.github.epsilon.gui.lib.render
 
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.schedulers.Render2DProperties
-import com.github.epsilon.graphics.schedulers.Render2DScissor
-import com.github.epsilon.graphics.schedulers.Render2DTransform
+import com.github.epsilon.graphics.render2d.Render2DProperties
+import com.github.epsilon.graphics.render2d.Render2DScissor
+import com.github.epsilon.graphics.render2d.Render2DTransform
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.UiTree
 
-/** 只递归持久引用；连续的自身绘制记录作为独立片段编译，子节点变化不重录父片段。 */
+/** 只递归持久引用；连续的自身绘制记录保存为 CPU 片段，子节点变化不重录父片段。 */
 internal object UiRetainedRenderer {
     fun render(
         nodes: List<UiTree.UiNode>, batch: UiRenderBatch, layer: Int,
@@ -28,7 +28,7 @@ internal object UiRetainedRenderer {
                         for (i in from until end) LuminUiRenderer.renderPrimitive(nodes[i], batch, layer)
                     }
                 } else {
-                    // 即时树同样允许属性节点，临时几何不进入跨帧缓存。
+                    // 即时树同样允许属性节点，临时记录在提交后释放。
                     batch.scheduler().recordTransient(layer, properties, clip) {
                         for (i in from until end) LuminUiRenderer.renderPrimitive(nodes[i], batch, layer)
                     }
@@ -50,8 +50,8 @@ internal object UiRetainedRenderer {
                     val render = try {
                         node.composition.prepare()
                     } finally {
-                        batch.scheduler().stats.compositionNanos += System.nanoTime() - startTime
-                        batch.scheduler().stats.compositionVisits++
+                        batch.scheduler().compositionNanos += System.nanoTime() - startTime
+                        batch.scheduler().compositionVisits++
                     }
                     val delta = Render2DProperties(
                         transform = Render2DTransform.translation(

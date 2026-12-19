@@ -1,14 +1,14 @@
 package com.github.epsilon.gui.lib.render
 
-import com.github.epsilon.graphics.renderers.TextRenderer
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.TextMetrics
+import com.github.epsilon.graphics.render2d.LayerQueue2D
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.UiTheme
 import com.github.epsilon.gui.lib.UiTree
 import java.awt.Color
 
 /**
- * 将 [UiTree] 编译为 [Render2DScheduler] 命令。
+ * 将 [UiTree] 编译为 [LayerQueue2D] 命令。
  */
 object LuminUiRenderer {
 
@@ -454,8 +454,8 @@ object LuminUiRenderer {
     }
 
     private data class RenderTarget(
-        val layer: Render2DScheduler.Canvas,
-        val textMetrics: TextRenderer,
+        val layer: LayerQueue2D.Canvas,
+        val textMetrics: TextMetrics,
         val theme: UiTheme,
     )
 }

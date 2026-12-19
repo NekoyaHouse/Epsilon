@@ -1,8 +1,8 @@
 package com.github.epsilon.gui.lib.render
 
-import com.github.epsilon.graphics.schedulers.Render2DProperties
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
-import com.github.epsilon.graphics.schedulers.Render2DScissor
+import com.github.epsilon.graphics.render2d.Render2DProperties
+import com.github.epsilon.graphics.render2d.LayerQueue2D
+import com.github.epsilon.graphics.render2d.Render2DScissor
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.UiTheme
 import com.github.epsilon.gui.lib.UiTree
@@ -16,7 +16,7 @@ import java.util.*
  * 上层只提交 [UiTree]，本类负责把树写入共享的 layer/scheduler 管线，并维护局部视图触碰过的 layer。
  */
 class UiRenderBatch private constructor(
-    private val scheduler: Render2DScheduler,
+    private val scheduler: LayerQueue2D,
     private val ownsScheduler: Boolean,
     private val baseLayer: Int,
     private val theme: UiTheme,
@@ -26,9 +26,9 @@ class UiRenderBatch private constructor(
 
     private val touchedLayers: MutableSet<Int> = HashSet()
 
-    constructor(theme: UiTheme) : this(Render2DScheduler(), true, 0, theme, null)
+    constructor(theme: UiTheme) : this(LayerQueue2D(), true, 0, theme, null)
 
-    constructor(scheduler: Render2DScheduler, baseLayer: Int, theme: UiTheme, sceneRoot: LuminSceneRoot? = null) :
+    constructor(scheduler: LayerQueue2D, baseLayer: Int, theme: UiTheme, sceneRoot: LuminSceneRoot? = null) :
             this(scheduler, false, baseLayer, theme, sceneRoot)
 
     init {
@@ -53,7 +53,7 @@ class UiRenderBatch private constructor(
         return sceneRoot?.nextEntry(bounds, key)
     }
 
-    fun scheduler(): Render2DScheduler {
+    fun scheduler(): LayerQueue2D {
         return scheduler
     }
 
@@ -74,11 +74,11 @@ class UiRenderBatch private constructor(
      *
      * 该入口只用于底层编译器和少量需要设置 scissor 的容器，业务 UI 应优先提交 [UiTree]。
      */
-    fun canvas(relativeLayer: Int): Render2DScheduler.Canvas {
+    fun canvas(relativeLayer: Int): LayerQueue2D.Canvas {
         return absoluteLayer(baseLayer + relativeLayer)
     }
 
-    internal fun absoluteLayer(layer: Int): Render2DScheduler.Canvas {
+    internal fun absoluteLayer(layer: Int): LayerQueue2D.Canvas {
         touchedLayers.add(layer)
         return scheduler.canvas(layer)
     }

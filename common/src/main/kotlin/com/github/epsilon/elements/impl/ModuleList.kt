@@ -2,7 +2,7 @@ package com.github.epsilon.elements.impl
 
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
@@ -153,8 +153,8 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     private var lastSortedModules: MutableList<Module> = ArrayList()
     private var lastKnownModuleCount: Int = -1
 
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> =
+        Suppliers.memoize { TextMetrics() }
 
     /** 本帧布局结果：measure 阶段生成，drawUi 阶段只读。 */
     private var frameSimple = false
@@ -206,7 +206,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         }
     }
 
-    private fun measureSimple(textRenderer: TextRenderer) {
+    private fun measureSimple(textRenderer: TextMetrics) {
         val scaleRatio = maxOf(0.1f, fontSize.toFloat() / 16.0f)
         val textFontSize = scaleRatio * BASE_FONT_SIZE
         val entries = collectRenderEntries(textRenderer, textFontSize, showSuffix)
@@ -223,7 +223,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         frameRightSide = x + width * 0.5f > LuminRenderSystem.getScaledWidth() * 0.5f
     }
 
-    private fun measureNormal(textRenderer: TextRenderer) {
+    private fun measureNormal(textRenderer: TextMetrics) {
         val scaleRatio = maxOf(0.1f, fontSize.toFloat() / 16.0f)
         val textFontSize = scaleRatio * BASE_FONT_SIZE
         val textHeight = textRenderer.getHeight(textFontSize, font())
@@ -433,7 +433,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     }
 
     private fun collectRenderEntries(
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         textFontSize: Float,
         showSuffix: Boolean
     ): List<RenderEntry> {

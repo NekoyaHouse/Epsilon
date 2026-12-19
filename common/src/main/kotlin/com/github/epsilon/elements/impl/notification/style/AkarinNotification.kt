@@ -4,7 +4,7 @@ import com.github.epsilon.elements.HudModule
 import com.github.epsilon.elements.impl.ModuleList
 import com.github.epsilon.elements.impl.notification.Notification
 import com.github.epsilon.elements.impl.notification.Notifications
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.render.animation.Easing
@@ -46,7 +46,7 @@ class AkarinNotification(private val owner: Notifications) {
         return (CARD_HEIGHT * count + ENTRY_GAP * (count - 1)) * scale
     }
 
-    fun width(metrics: TextRenderer, entries: List<Notification>, scale: Float, fontScale: Float): Float {
+    fun width(metrics: TextMetrics, entries: List<Notification>, scale: Float, fontScale: Float): Float {
         var maxWidth = MIN_WIDTH * scale
         val titleScale = titleScale(scale, fontScale)
         val statusScale = statusScale(scale, fontScale)
@@ -74,7 +74,7 @@ class AkarinNotification(private val owner: Notifications) {
      */
     fun draw(
         scope: UiScope,
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         entries: List<Notification>,
         scale: Float,
         fontScale: Float,
@@ -109,7 +109,7 @@ class AkarinNotification(private val owner: Notifications) {
 
     private fun renderToast(
         scope: UiScope,
-        metrics: TextRenderer,
+        metrics: TextMetrics,
         notification: Notification,
         x: Float,
         y: Float,

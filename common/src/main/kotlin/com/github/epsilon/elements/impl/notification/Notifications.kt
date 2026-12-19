@@ -5,7 +5,7 @@ import com.github.epsilon.elements.HudModule
 import com.github.epsilon.elements.impl.notification.style.AkarinNotification
 import com.github.epsilon.elements.impl.notification.style.NVIDIANotification
 import com.github.epsilon.elements.impl.notification.style.QuantumNotification
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.lib.UiScope
 import com.github.epsilon.managers.NotificationManager
@@ -29,8 +29,8 @@ object Notifications : HudModule("Notifications", 3.2f, 3.2f, 120.0f, 30.0f) {
     private val quantum = QuantumNotification(this)
     private val akarin = AkarinNotification(this)
 
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> =
+        Suppliers.memoize { TextMetrics() }
 
     /** 本帧布局结果：measure 阶段生成，drawUi 阶段只读。 */
     private var frameVisible: Boolean = false

@@ -40,6 +40,7 @@ val extractedSodiumNeoForgeModJar = files(
 ).builtBy(extractSodiumNeoForgeModJar)
 
 dependencies {
+    libs.bundles.layout.get().map { it.copy().apply { isTransitive = false } }.forEach { implementation(jarJar(it)!!) }
     implementation(jarJar(libs.msdfgen.get())!!)
     compileOnly(libs.sodium.neoforge)
     sodiumNeoForgeOuterJar(libs.sodium.neoforge)
@@ -52,6 +53,7 @@ dependencies {
     runtimeOnly(jarJar("org.bytedeco:javacpp:1.5.10:macosx-arm64")!!)
     runtimeOnly("org.bytedeco:ffmpeg:6.1.1-1.5.10:windows-x86_64")
     runtimeOnly("org.bytedeco:ffmpeg:6.1.1-1.5.10:macosx-arm64")
+    libs.bundles.compose.get().forEach { implementation(jarJar(it)!!) }
     kotlinRuntimeLibraries.forEach { implementation(jarJar(it)!!) }
 }
 

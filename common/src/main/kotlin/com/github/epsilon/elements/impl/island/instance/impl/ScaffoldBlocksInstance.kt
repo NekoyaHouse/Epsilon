@@ -3,7 +3,7 @@ package com.github.epsilon.elements.impl.island.instance.impl
 import com.github.epsilon.elements.impl.island.IslandPalette
 import com.github.epsilon.elements.impl.island.instance.LandInstance
 import com.github.epsilon.elements.impl.island.pattern.impl.CheckPattern
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.*
@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
 class ScaffoldBlocksInstance(
     private val countSupplier: Supplier<Int>,
     private val iconSupplier: Supplier<ItemStack>,
-    private val textRendererSupplier: Supplier<TextRenderer>,
+    private val textRendererSupplier: Supplier<TextMetrics>,
     pattern: CheckPattern,
 ) : LandInstance(pattern, 4) {
 
@@ -180,7 +180,7 @@ class ScaffoldBlocksInstance(
 
     private fun drawDigitRoll(
         scope: UiScope,
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         font: TtfFontLoader,
         centerX: Float,
         baseY: Float,
@@ -264,7 +264,7 @@ class ScaffoldBlocksInstance(
         scope.Text(text, centerX - width * 0.5f, y, TEXT_SCALE, color, font)
     }
 
-    private fun charWidth(textRenderer: TextRenderer, font: TtfFontLoader, c: Char): Float {
+    private fun charWidth(textRenderer: TextMetrics, font: TtfFontLoader, c: Char): Float {
         if (c == ' ') return 0f
         return textRenderer.getWidth(c.toString(), TEXT_SCALE, font)
     }

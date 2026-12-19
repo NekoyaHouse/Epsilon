@@ -5,6 +5,7 @@ import java.awt.Color
 
 object DropdownTheme {
 
+    const val MAIN_PANEL_WIDTH = 160f
     const val PANEL_WIDTH = 130.0f
     const val PANEL_HEADER_HEIGHT = 28.0f
     const val PANEL_RADIUS = 10.0f
@@ -240,45 +241,6 @@ object DropdownTheme {
 
     fun groupDivider(): Color {
         return MD3Theme.withAlpha(MD3Theme.OUTLINE, 48)
-    }
-
-    fun gridLine(alphaScale: Float): Color {
-        val base = if (MD3Theme.isLightTheme()) 32 else 22
-        return MD3Theme.withAlpha(MD3Theme.OUTLINE, (base * alphaScale.coerceIn(0.0f, 1.0f)).toInt())
-    }
-
-    fun gridMajorLine(alphaScale: Float): Color {
-        val base = if (MD3Theme.isLightTheme()) 56 else 42
-        return MD3Theme.withAlpha(MD3Theme.OUTLINE, (base * alphaScale.coerceIn(0.0f, 1.0f)).toInt())
-    }
-
-    fun snapGuide(): Color {
-        return MD3Theme.withAlpha(MD3Theme.PRIMARY, 196)
-    }
-
-    fun snapGuideSubtle(): Color {
-        return MD3Theme.withAlpha(MD3Theme.PRIMARY, 72)
-    }
-
-    fun snapGapGuide(): Color {
-        return MD3Theme.withAlpha(MD3Theme.TERTIARY, 210)
-    }
-
-    fun snapGridHighlight(): Color {
-        return MD3Theme.withAlpha(MD3Theme.PRIMARY, 110)
-    }
-
-    fun snapCoordSurface(): Color {
-        return MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_HIGHEST, 232)
-    }
-
-    fun snapCoordOutline(snapped: Boolean): Color {
-        return if (snapped) MD3Theme.withAlpha(MD3Theme.PRIMARY, 180)
-        else MD3Theme.withAlpha(MD3Theme.OUTLINE, 110)
-    }
-
-    fun snapCoordText(): Color {
-        return MD3Theme.TEXT_PRIMARY
     }
 
 }

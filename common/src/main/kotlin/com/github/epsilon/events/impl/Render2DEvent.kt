@@ -3,19 +3,19 @@ package com.github.epsilon.events.impl
 import com.github.epsilon.events.api.EventBus
 import com.github.epsilon.events.api.IEvent
 import com.github.epsilon.events.api.IPosting
-import com.github.epsilon.graphics.renderers.TextRenderer
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.TextMetrics
+import com.github.epsilon.graphics.render2d.LayerQueue2D
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
 open class Render2DEvent protected constructor(val guiGraphics: GuiGraphicsExtractor) {
 
     class Level(guiGraphics: GuiGraphicsExtractor) : Render2DEvent(guiGraphics), IEvent, IPosting by Companion {
         /** 每次读取分配后续图层；相关图元应复用返回的 canvas，仅在当前事件派发期间使用。 */
-        val canvas: Render2DScheduler.Canvas
+        val canvas: LayerQueue2D.Canvas
             get() = backend().canvas(nextLayer++)
 
         /** 共享字体度量；文字通过 canvas 提交。 */
-        val textMetrics: TextRenderer
+        val textMetrics: TextMetrics
             get() = backend().textMetrics()
 
         /** 模糊、目标切换、原版或独立 renderer 绘制前提交已排队命令。 */
@@ -28,16 +28,16 @@ open class Render2DEvent protected constructor(val guiGraphics: GuiGraphicsExtra
             check(activeEvent === this) { "Render2DEvent.Level requires its active event dispatch" }
         }
 
-        private fun backend(): Render2DScheduler {
+        private fun backend(): LayerQueue2D {
             checkActive()
-            return scheduler ?: Render2DScheduler().also {
+            return scheduler ?: LayerQueue2D().also {
                 scheduler = it
                 it.beginFrame()
             }
         }
 
         companion object : EventBus() {
-            private var scheduler: Render2DScheduler? = null
+            private var scheduler: LayerQueue2D? = null
             private var activeEvent: Level? = null
             private var nextLayer = 0
 

@@ -3,7 +3,7 @@ package com.github.epsilon.elements.impl.island
 import com.github.epsilon.Constants
 import com.github.epsilon.elements.impl.island.instance.LandController
 import com.github.epsilon.elements.impl.island.instance.LandInstance
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
@@ -45,7 +45,7 @@ class LandRenderer(
 
     private var current: LandInstance? = null
 
-    private lateinit var textRenderer: TextRenderer
+    private lateinit var textRenderer: TextMetrics
 
     init {
         radiusAnim.startValue = WATERMARK_RADIUS
@@ -61,7 +61,7 @@ class LandRenderer(
      *
      * @param textRenderer 文本渲染器
      */
-    fun setTextRenderer(textRenderer: TextRenderer) {
+    fun setTextRenderer(textRenderer: TextMetrics) {
         this.textRenderer = textRenderer
     }
 

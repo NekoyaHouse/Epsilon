@@ -2,7 +2,7 @@ package com.github.epsilon.elements.impl
 
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.LuminTexture
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.lib.*
@@ -78,8 +78,8 @@ object TargetHUD : HudModule("Target HUD", 0f, 0f, 180f, 80f) {
     private var frameAnimationScale: Float = 0.0f
     private var frameMaxHealth: Float = 1.0f
 
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> =
+        Suppliers.memoize { TextMetrics() }
 
     override fun measure(deltaTracker: DeltaTracker) {
         frameTarget = null

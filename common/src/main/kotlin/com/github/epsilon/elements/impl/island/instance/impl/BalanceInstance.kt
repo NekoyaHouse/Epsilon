@@ -3,7 +3,7 @@ package com.github.epsilon.elements.impl.island.instance.impl
 import com.github.epsilon.elements.impl.island.IslandPalette
 import com.github.epsilon.elements.impl.island.instance.LandInstance
 import com.github.epsilon.elements.impl.island.pattern.LCPattern
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
@@ -19,7 +19,7 @@ import java.util.function.Supplier
 class BalanceInstance(
     private val balanceSupplier: Supplier<Long>,
     private val maxBalanceSupplier: Supplier<Long>,
-    private val textRendererSupplier: Supplier<TextRenderer>,
+    private val textRendererSupplier: Supplier<TextMetrics>,
     pattern: LCPattern,
 ) : LandInstance(pattern, 2) {
 

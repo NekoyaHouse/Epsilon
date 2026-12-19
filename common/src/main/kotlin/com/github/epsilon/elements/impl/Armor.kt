@@ -5,7 +5,7 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.graphics.renderers.TextRenderer
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.lib.Item
 import com.github.epsilon.gui.lib.Rect
@@ -33,8 +33,8 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
     private val durabilityPercentage by boolSetting("Durability Percentage", true)
     private val durabilityBar by boolSetting("Durability Bar", false)
 
-    private val textRendererSupplier: Supplier<TextRenderer> =
-        Suppliers.memoize { TextRenderer.create() }
+    private val textRendererSupplier: Supplier<TextMetrics> =
+        Suppliers.memoize { TextMetrics() }
 
     private val armorCounts = IntArray(4)
     private var countsInitialized: Boolean = false
@@ -148,7 +148,7 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
     }
 
     private fun UiScope.drawClassic(
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         layout: Layout,
         entries: List<ArmorEntry>,
     ) {
@@ -185,7 +185,7 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
     }
 
     private fun UiScope.drawModern(
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         layout: Layout,
         entries: List<ArmorEntry>,
     ) {
@@ -237,7 +237,7 @@ object Armor : HudModule("Armor", 0f, 0f, 120f, 80f) {
     }
 
     private fun UiScope.drawArmorCount(
-        textRenderer: TextRenderer,
+        textRenderer: TextMetrics,
         layout: Layout,
         entry: ArmorEntry,
         itemX: Float,

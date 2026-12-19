@@ -3,8 +3,8 @@ package com.github.epsilon.modules.impl.render
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
-import com.github.epsilon.graphics.renderers.TextRenderer
-import com.github.epsilon.graphics.schedulers.Render2DScheduler
+import com.github.epsilon.graphics.render2d.TextMetrics
+import com.github.epsilon.graphics.render2d.LayerQueue2D
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
@@ -100,7 +100,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
     }
 
     context(nn: NonNullContext)
-    private fun collectTags(metrics: TextRenderer): MutableList<TagLayout> {
+    private fun collectTags(metrics: TextMetrics): MutableList<TagLayout> {
         val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
         val screenWidth = LuminRenderSystem.getScaledWidth()
         val screenHeight = LuminRenderSystem.getScaledHeight()
@@ -149,7 +149,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
 
     context(nn: NonNullContext)
     private fun createLayout(
-        metrics: TextRenderer, player: Player, centerX: Float, anchorY: Float, renderScale: Float,
+        metrics: TextMetrics, player: Player, centerX: Float, anchorY: Float, renderScale: Float,
     ): TagLayout {
         val paddingX = 5.0f * renderScale
         val paddingY = 3.0f * renderScale
@@ -247,7 +247,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         )
     }
 
-    private fun renderTag(layer: Render2DScheduler.Canvas, tag: TagLayout) {
+    private fun renderTag(layer: LayerQueue2D.Canvas, tag: TagLayout) {
         val segmentRects = segmentRects(tag.segments)
         val segmentRadii = segmentRadii(tag.segments)
 
@@ -289,7 +289,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         }
     }
 
-    private fun renderSegmentContent(layer: Render2DScheduler.Canvas, segment: SegmentLayout, renderScale: Float) {
+    private fun renderSegmentContent(layer: LayerQueue2D.Canvas, segment: SegmentLayout, renderScale: Float) {
         val content = segment.content
         var cursorX = segment.x + segment.paddingX
         val textFontSize = renderScale * 10.6f
