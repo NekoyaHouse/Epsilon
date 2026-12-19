@@ -2158,7 +2158,6 @@
         "second color": "Second Color",
         "only third person": "Only Third Person"
       },
-      "health": "Health",
       "hit particles": {
         "_value": "Hit Particles",
         "mode": {
@@ -2703,6 +2702,18 @@
         "count elytras": "Count Elytras",
         "durability percentage": "Durability Percentage",
         "durability bar": "Durability Bar"
+      },
+      "health": {
+        "_value": "Health",
+        "scale": "Scale",
+        "show text": "Show Text",
+        "show hearts": "Show Hearts",
+        "yellow heart alignment": {
+          "_value": "Yellow Heart Alignment",
+          "left": "Left",
+          "center": "Center",
+          "right": "Right"
+        }
       },
       "player info": {
         "_value": "Player Info",

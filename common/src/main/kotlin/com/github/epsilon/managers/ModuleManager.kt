@@ -150,7 +150,6 @@ object ModuleManager : AlwaysListening {
         addModule(GameAnimation)
         addModule(HandView)
         addModule(Hat)
-        addModule(Health)
         addModule(HitParticles)
         addModule(HoleESP)
         addModule(ItemPhysics)

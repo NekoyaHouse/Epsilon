@@ -2158,7 +2158,6 @@
         "second color": "第二颜色",
         "only third person": "仅第三人称"
       },
-      "health": "血量显示",
       "hit particles": {
         "_value": "受击粒子",
         "mode": {
@@ -2703,6 +2702,18 @@
         "count elytras": "统计鞘翅",
         "durability percentage": "耐久百分比",
         "durability bar": "耐久条"
+      },
+      "health": {
+        "_value": "血量显示",
+        "scale": "缩放",
+        "show text": "显示文字",
+        "show hearts": "显示心形",
+        "yellow heart alignment": {
+          "_value": "黄心对齐方式",
+          "left": "靠左",
+          "center": "靠中",
+          "right": "靠右"
+        }
       },
       "player info": {
         "_value": "玩家信息",
