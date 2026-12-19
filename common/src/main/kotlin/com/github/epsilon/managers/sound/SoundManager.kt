@@ -1,6 +1,7 @@
 package com.github.epsilon.managers.sound
 
 import com.github.epsilon.kernel.MinecraftWrapper.mc
+import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.client.sounds.SoundEngine
@@ -13,6 +14,9 @@ object SoundManager {
     private const val UI_DEBOUNCE_MS = 40L
 
     fun playInUi(key: SoundKey) {
+        // Compose 场景也可以在没有游戏客户端的环境运行，此时不能初始化 MinecraftWrapper
+        val client: Minecraft? = Minecraft.getInstance()
+        if (client == null) return
         playSound(key, 1.2f)
     }
 

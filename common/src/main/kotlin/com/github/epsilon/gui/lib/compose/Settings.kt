@@ -7,8 +7,8 @@ import com.github.epsilon.gui.dropdown.dropdownOutline
 import com.github.epsilon.gui.dropdown.dropdownText
 import com.github.epsilon.gui.dropdown.padSides
 import com.github.epsilon.gui.theme.MD3Theme
-import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.gui.panel.PanelColorRow
+import com.github.epsilon.gui.panel.PanelEnumRow
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.gui.panel.PanelField
 import com.github.epsilon.gui.panel.PanelSwitch
@@ -26,14 +26,14 @@ internal fun Rows.setting(s: Setting<*>) {
     val value = observe { s.value }
     item(s) { area ->
         val line = area.padSides(MD3Theme.ROW_CONTENT_INSET)
-        val hover = motion(if (pointerPosition() in area) 1f else 0f, 120L)
         if (!observe { s.isSupported() }) {
             RestrictedSetting(line, s, name, 7.2f, 1f)
         } else when (s) {
-            is EnumSetting<*> -> PickerRow(area, s, name, s.getTranslatedValueUnchecked(value as Enum<*>))
+            is EnumSetting<*> -> PanelEnumRow(area, name, s, value as Enum<*>)
             is StringListSetting, is RegistryListSetting<*> -> PickerRow(area, s, name, (value as List<*>).size.toString())
             is ColorSetting -> PanelColorRow(area, name, s)
             else -> {
+                val hover = motion(if (pointerPosition() in area) 1f else 0f, 120L)
                 val width = when (s) {
                     is BoolSetting -> MD3Theme.SWITCH_WIDTH
                     is KeybindSetting -> 56f
@@ -158,7 +158,7 @@ internal fun Canvas2D.restrictedLabel(
     val size = badgeFont * scale
     val width = minOf(textMetrics.getWidth(requirement, size) + 16f * scale, area.width * 0.65f)
     val gap = 3f * scale
-    val (title, trailing) = ComposeLayout.row(area, listOf(area.width - width - gap, width), gap)
+    val [title, trailing] = ComposeLayout.row(area, listOf(area.width - width - gap, width), gap)
     val chip = ComposeLayout.box(trailing, width, badgeHeight * scale, Alignment.Center)
     dropdownText(title, name, font, MD3Theme.TEXT_MUTED)
     fill(chip, MD3Theme.withAlpha(MD3Theme.TERTIARY_CONTAINER, 255), chip.height / 2)

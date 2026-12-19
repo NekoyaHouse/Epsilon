@@ -18,6 +18,7 @@ import com.github.epsilon.settings.SettingLayoutPlanner.Section
 
 @Composable
 internal fun PanelSettings(area: Bounds, module: Module) {
+    PanelEnumNavigation()
     val sections = observe { SettingLayoutPlanner.plan(module.name, module.settings.filter { it.isVisible }) }
     val rows = Rows(itemHeight = 28f)
     for (section in sections) key(section.key()) { rows.section(section, 0) }

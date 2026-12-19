@@ -185,13 +185,15 @@ internal inline fun Column(area: Bounds, gap: Float = ROW_GAP, rows: @Composable
     PlaceRows(area, builder, gap)
 }
 
+/** 键盘导航可以通过 [scrollState] 与滚轮和滚动条共用同一滚动偏移。 */
 @Composable
 internal fun PlaceRows(
     area: Bounds, rows: Rows, gap: Float = rows.spacing, scrollbarSpace: Float = 5f, scrollKey: Any? = null,
     scrollDuration: Long = 0L, scrollStep: Float = 26f,
+    scrollState: MutableFloatState = remember(scrollKey) { mutableFloatStateOf(0f) },
 ) {
     val items = rows.entries
-    var scroll by remember(scrollKey) { mutableFloatStateOf(0f) }
+    var scroll by scrollState
     var draggingScrollbar by remember(scrollKey) { mutableStateOf(false) }
     var scrollbarGrab by remember(scrollKey) { mutableFloatStateOf(0f) }
     val total = rows.height(gap)

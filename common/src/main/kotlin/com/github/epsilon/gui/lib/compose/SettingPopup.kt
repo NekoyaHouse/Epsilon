@@ -3,39 +3,28 @@ package com.github.epsilon.gui.lib.compose
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
-import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
-import com.github.epsilon.gui.dropdown.padSides
+import com.github.epsilon.gui.dropdown.dropdownOutline
 import com.github.epsilon.gui.panel.PanelColorPicker
-import com.github.epsilon.gui.screen.PlatformNoticeScreen
+import com.github.epsilon.gui.panel.PanelEnumMenu
+import com.github.epsilon.gui.panel.enumMenuHeight
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.*
 import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.input.KeyEvent
 
 internal val LocalOpenPicker = staticCompositionLocalOf<(Setting<*>, Bounds) -> Unit> { error("Missing setting popup host") }
+internal val LocalActivePicker = compositionLocalOf<Setting<*>?> { null }
 
 /** 弹窗与滚动列表同级，避免继承列表的裁剪区域和滚动事件。 */
 @Composable
 internal fun SettingPopupHost(viewport: Bounds, panel: Bounds? = null, content: @Composable () -> Unit) {
     var popup by remember { mutableStateOf<Pair<Setting<*>, Bounds>?>(null) }
-    val scene = LocalScene.current
     val open = remember { { setting: Setting<*>, anchor: Bounds -> popup = setting to anchor } }
-    CompositionLocalProvider(LocalOpenPicker provides open) { content() }
+    CompositionLocalProvider(LocalOpenPicker provides open, LocalActivePicker provides popup?.first) { content() }
     val (setting, anchor) = popup ?: return
     val dismiss = remember { { popup = null } }
-    DisposableEffect(scene) {
-        val previous = scene.shortcuts
-        val typing = scene.typeAhead
-        scene.typeAhead = {}
-        scene.shortcuts = {
-            if (it.key() == InputConstants.KEY_ESCAPE) dismiss()
-            true
-        }
-        onDispose {
-            scene.shortcuts = previous
-            scene.typeAhead = typing
-        }
-    }
+    if (setting !is EnumSetting<*>) PopupShortcuts(dismiss)
     CompositionLocalProvider(LocalEntrance provides Entrance.None) {
         Element(viewport, Events(press = { _, _ -> dismiss() }, scroll = {}))
     }
@@ -47,23 +36,54 @@ internal fun SettingPopupHost(viewport: Bounds, panel: Bounds? = null, content: 
         is RegistryListSetting<*> -> ComposeLayout.box(frame.inset(if (panel == null) 14f else 12f),
             360f, if (panel == null) 300f else 246f, Alignment.Center)
         is ColorSetting -> anchored(frame, anchor, 156f, if (setting.isAllowAlpha()) 154f else 130f)
-        is EnumSetting<*> -> anchored(frame, anchor, maxOf(108f, anchor.width + 24f), minOf(5, setting.modes.size) * 24f + 12f)
+        is EnumSetting<*> -> anchored(frame, anchor, maxOf(108f, anchor.width + 24f),
+            enumMenuHeight(frame, anchor, setting.modes.size))
         else -> error("Unsupported popup setting")
     }
+    if (setting is EnumSetting<*>) {
+        PanelEnumMenu(size, anchor, setting, progress, dismiss)
+        return
+    }
     val card = size.at(Offset(size.x, size.y - (1f - progress) * 6f), frame)
-    val radius = MD3Theme.CARD_RADIUS.toFloat()
+    PopupCard(card, progress) {
+        when (setting) {
+            is ColorSetting -> PanelColorPicker(card, setting)
+            is StringListSetting -> StringPicker(card.inset(8f), setting, dismiss)
+            is RegistryListSetting<*> -> RegistryPicker(card.inset(8f), setting, dismiss)
+        }
+    }
+}
+
+@Composable
+internal fun PopupCard(card: Bounds, progress: Float, menu: Boolean = false, content: @Composable () -> Unit) {
+    val radius = if (menu) MD3Theme.SECTION_RADIUS.toFloat() else MD3Theme.CARD_RADIUS.toFloat()
     val blur = MD3Theme.POPUP_SHADOW_BLUR
     Element(card.inset(-blur), paint = {
         addShadow(card.x, card.y, card.width, card.height, radius, blur,
             MD3Theme.withAlpha(MD3Theme.SHADOW, (MD3Theme.POPUP_SHADOW_ALPHA * progress).toInt()))
-        fill(card, MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_LOW, 255), radius)
+        val surface = if (menu) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_LOW
+        fill(card, MD3Theme.withAlpha(surface, 255), radius)
+        if (menu) dropdownOutline(card, radius, 0.5f, MD3Theme.OUTLINE_SOFT)
     })
-    Element(card, Events(press = { _, _ -> })) {
-        when (setting) {
-            is ColorSetting -> PanelColorPicker(card, setting)
-            is EnumSetting<*> -> EnumPicker(card.inset(6f), setting, dismiss)
-            is StringListSetting -> StringPicker(card.inset(8f), setting, dismiss)
-            is RegistryListSetting<*> -> RegistryPicker(card.inset(8f), setting, dismiss)
+    Element(card, Events(press = { _, _ -> }), content = content)
+}
+
+/** 弹窗独占快捷键和字符输入，关闭时还原宿主的处理器。 */
+@Composable
+internal fun PopupShortcuts(dismiss: () -> Unit, onKey: (KeyEvent) -> Unit = {}) {
+    val scene = LocalScene.current
+    val handle by rememberUpdatedState(onKey)
+    DisposableEffect(scene, dismiss) {
+        val previous = scene.shortcuts
+        val typing = scene.typeAhead
+        scene.typeAhead = {}
+        scene.shortcuts = {
+            if (it.isEscape) dismiss() else handle(it)
+            true
+        }
+        onDispose {
+            scene.shortcuts = previous
+            scene.typeAhead = typing
         }
     }
 }
@@ -96,28 +116,4 @@ internal fun PickerRow(area: Bounds, setting: Setting<*>, name: String, value: S
             caption(it, value, 6f, MD3Theme.ON_SECONDARY_CONTAINER)
         })
     }
-}
-
-@Composable
-private fun EnumPicker(area: Bounds, setting: EnumSetting<*>, dismiss: () -> Unit) {
-    val selected = observe { setting.value }
-    val rows = Rows(spacing = 0f, itemHeight = 24f)
-    for (mode in setting.modes) rows.item(mode) { row ->
-        val active = mode == selected
-        val supported = setting.isModeSupportedUnchecked(mode)
-        val hovered = pointerPosition() in row
-        val slot = ComposeLayout.box(row, row.width, 22f, Alignment.Center)
-        Element(slot, pickerClick {
-            dismiss()
-            if (supported) setting.setMode(mode.name) else PlatformNoticeScreen.showOption(setting, mode)
-        }, {
-            if (active) fill(it, MD3Theme.SECONDARY_CONTAINER)
-            else if (hovered) fill(it, MD3Theme.SURFACE_CONTAINER_HIGH)
-            val prefix = if (active) "✓  " else ""
-            val title = prefix + setting.getTranslatedValueUnchecked(mode)
-            if (supported) label(it, title, if (active) MD3Theme.ON_SECONDARY_CONTAINER else MD3Theme.TEXT_PRIMARY, 6.5f)
-            else restrictedLabel(it.padSides(5f), title, 6.5f, Tr.PlatformOnly.BADGE.getTranslatedName(), 1f)
-        })
-    }
-    PlaceRows(area, rows, scrollbarSpace = 6f, scrollStep = 24f)
 }
