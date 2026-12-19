@@ -737,9 +737,64 @@
         "min crystal delay": "最小水晶延迟",
         "max crystal delay": "最大水晶延迟"
       },
+      "auto lunge": {
+        "_value": "自动突刺",
+        "mode": {
+          "_value": "模式",
+          "legit": "合法",
+          "blatant": "暴力"
+        },
+        "activation key": "激活按键",
+        "charge tolerance": "充能容差",
+        "swap back": "切换回原槽位",
+        "swap back delay": "切回延迟",
+        "randomize swap back delay": "随机切回延迟",
+        "swap back to slot": "切回指定槽位",
+        "swap back slot": "切回槽位",
+        "hold to lunge": "按住连刺",
+        "charge after swap": "切槽后蓄力",
+        "swap rule": {
+          "_value": "切槽规则",
+          "detect": "自动检测",
+          "kept": "保留充能",
+          "reset": "重置充能"
+        }
+      },
+      "automace": {
+        "_value": "自动重锤",
+        "attack": "攻击",
+        "targets": "目标",
+        "sorting": {
+          "_value": "排序方式",
+          "distance": "距离",
+          "crosshair": "准星",
+          "health": "生命值"
+        },
+        "range": "搜索范围",
+        "smart": "智能俯冲",
+        "height": "爬升高度",
+        "angle": "爬升仰角",
+        "strict swap": "严格切甲",
+        "auto attack": "自动攻击",
+        "attack range": "攻击范围",
+        "wall range": "穿墙范围",
+        "swing mode": {
+          "_value": "挥手模式",
+          "both": "双向",
+          "packet": "仅发包",
+          "client": "仅客户端",
+          "none": "无"
+        },
+        "players": "玩家",
+        "nakeds": "无甲玩家",
+        "animals": "动物",
+        "hostiles": "敌对生物",
+        "neutrals": "中立生物"
+      },
       "crystal obi assist": {
         "_value": "黑曜石水晶宏",
         "trigger key": "触发按键",
+        "switchable items": "可切换物品",
         "advanced": "防误触保护",
         "crystal box keep ms": "水晶碰撞箱保留 (ms)"
       },
@@ -1034,7 +1089,7 @@
         "rotation mode": {
           "_value": "转头模式",
           "normal": "普通",
-          "instant": ""
+          "instant": "瞬间"
         },
         "rotation speed": "旋转速度",
         "rotation priority": {
@@ -1117,6 +1172,15 @@
         "switch delay": "切换延迟",
         "swing hand": "挥手"
       },
+      "wind pearl": {
+        "_value": "风弹珍珠",
+        "activate key": "激活按键",
+        "max predict ticks": "最大预测刻数",
+        "collision distance": "碰撞距离",
+        "switch back": "切换回来",
+        "swing hand": "挥手",
+        "debug": "调试"
+      },
       "legit totem": {
         "_value": "合法图腾",
         "auto switch to totem": "自动切换至图腾",
@@ -1143,15 +1207,6 @@
         "side color": "填充颜色",
         "line color": "线条颜色",
         "line width": "线条宽度"
-      },
-      "wind pearl": {
-        "_value": "风弹珍珠",
-        "activate key": "激活按键",
-        "max predict ticks": "最大预测刻数",
-        "collision distance": "碰撞距离",
-        "switch back": "切换回来",
-        "swing hand": "挥手",
-        "debug": "调试"
       },
       "silent aim": {
         "_value": "静默瞄准",
@@ -1985,7 +2040,7 @@
         "start line color": "起始线条颜色",
         "end side color": "结束填充颜色",
         "end line color": "结束线条颜色",
-        "line width": ""
+        "line width": "线条宽度"
       },
       "buff effect": "增益特效",
       "camera clip": {
@@ -2223,6 +2278,32 @@
         "vertical range": "垂直范围"
       },
       "item physics": "物品物理",
+      "item tags": {
+        "_value": "物品标签",
+        "highlight": {
+          "_value": "高亮",
+          "box": "方框",
+          "outline": "轮廓",
+          "frame": "边框",
+          "off": "关闭"
+        },
+        "merge": "合并",
+        "one plate": "单底板",
+        "shulkers": "潜影盒预览",
+        "fill": "填充",
+        "outline": "描边",
+        "background blur": "背景模糊",
+        "blur strength": "模糊强度",
+        "highlight color": "高亮颜色",
+        "line width": "线条宽度",
+        "filter": {
+          "_value": "过滤",
+          "none": "无",
+          "whitelist": "白名单",
+          "blacklist": "黑名单"
+        },
+        "items": "物品"
+      },
       "jump circle": {
         "_value": "跳跃圆环",
         "mode": {
@@ -2666,87 +2747,9 @@
         "cinematic": "电影视角",
         "hide hud": "隐藏 HUD",
         "show hands": "显示手部"
-      },
-      "automace": {
-        "_value": "自动重锤",
-        "attack": "攻击",
-        "targets": "目标",
-        "sorting": {
-          "_value": "排序方式",
-          "distance": "距离",
-          "crosshair": "准星",
-          "health": "生命值"
-        },
-        "range": "搜索范围",
-        "smart": "智能俯冲",
-        "height": "爬升高度",
-        "angle": "爬升仰角",
-        "auto boost": "自动烟花加速",
-        "strict swap": "严格切甲",
-        "render": "渲染",
-        "color": "颜色",
-        "auto attack": "自动攻击",
-        "attack range": "攻击范围",
-        "wall range": "穿墙范围",
-        "swing mode": {
-          "_value": "挥手模式",
-          "both": "双向",
-          "packet": "仅发包",
-          "client": "仅客户端",
-          "none": "无"
-        },
-        "players": "玩家",
-        "nakeds": "无甲玩家",
-        "animals": "动物",
-        "hostiles": "敌对生物",
-        "neutrals": "中立生物"
-      },
-      "auto lunge": {
-        "_value": "自动突刺",
-        "mode": {
-          "_value": "模式",
-          "legit": "合法",
-          "blatant": "暴力"
-        },
-        "activation key": "激活按键",
-        "charge tolerance": "充能容差",
-        "swap back": "切换回原槽位",
-        "swap back delay": "切回延迟",
-        "randomize swap back delay": "随机切回延迟",
-        "swap back to slot": "切回指定槽位",
-        "swap back slot": "切回槽位",
-        "hold to lunge": "按住连刺",
-        "charge after swap": "切槽后蓄力",
-        "swap rule": {
-          "_value": "切槽规则",
-          "detect": "自动检测",
-          "kept": "保留充能",
-          "reset": "重置充能"
-        }
       }
     },
     "elements": {
-      "armor": {
-        "_value": "护甲显示",
-        "scale": "缩放",
-        "classic": "经典布局",
-        "armor count": "护甲数量",
-        "count elytras": "统计鞘翅",
-        "durability percentage": "耐久百分比",
-        "durability bar": "耐久条"
-      },
-      "health": {
-        "_value": "血量显示",
-        "scale": "缩放",
-        "show text": "显示文字",
-        "show hearts": "显示心形",
-        "yellow heart alignment": {
-          "_value": "黄心对齐方式",
-          "left": "靠左",
-          "center": "靠中",
-          "right": "靠右"
-        }
-      },
       "player info": {
         "_value": "玩家信息",
         "players": "玩家",
@@ -2805,6 +2808,27 @@
         "akarin background alpha": "Akarin 背景透明度",
         "akarin radius": "Akarin 圆角半径",
         "akarin display time": "Akarin 显示时间"
+      },
+      "armor": {
+        "_value": "护甲显示",
+        "scale": "缩放",
+        "classic": "经典布局",
+        "armor count": "护甲数量",
+        "count elytras": "统计鞘翅",
+        "durability percentage": "耐久百分比",
+        "durability bar": "耐久条"
+      },
+      "health": {
+        "_value": "血量显示",
+        "scale": "缩放",
+        "show text": "显示文字",
+        "show hearts": "显示心形",
+        "yellow heart alignment": {
+          "_value": "黄心对齐方式",
+          "left": "靠左",
+          "center": "靠中",
+          "right": "靠右"
+        }
       },
       "hotkey": {
         "_value": "Hotkey",
@@ -2872,9 +2896,9 @@
           "normal": "普通"
         },
         "font mode": {
-          "_value": "",
-          "regular": "",
-          "bold": ""
+          "_value": "字体模式",
+          "regular": "常规",
+          "bold": "粗体"
         },
         "line spacing": "行间距",
         "horizontal padding": "左右内边距",
@@ -2943,7 +2967,7 @@
         },
         "scale": "缩放",
         "gap": "间距",
-        "show outline": "",
+        "show outline": "显示描边",
         "show ambient": "显示环境效果",
         "show level": "显示等级",
         "show duration": "显示时长",
@@ -3055,11 +3079,11 @@
         },
         "font mode": {
           "_value": "字体模式",
-          "regular": "",
-          "bold": "",
+          "regular": "常规",
+          "bold": "粗体",
           "osakachips": "Osaka Chips"
         },
-        "font size": "",
+        "font size": "字体大小",
         "text color": "文本颜色",
         "color mode": {
           "_value": "颜色模式",

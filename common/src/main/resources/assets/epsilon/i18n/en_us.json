@@ -737,9 +737,64 @@
         "min crystal delay": "Min Crystal Delay",
         "max crystal delay": "Max Crystal Delay"
       },
+      "auto lunge": {
+        "_value": "Auto Lunge",
+        "mode": {
+          "_value": "Mode",
+          "legit": "Legit",
+          "blatant": "Blatant"
+        },
+        "activation key": "Activation Key",
+        "charge tolerance": "Charge Tolerance",
+        "swap back": "Swap Back",
+        "swap back delay": "Swap Back Delay",
+        "randomize swap back delay": "Randomize Swap Back Delay",
+        "swap back to slot": "Swap Back To Slot",
+        "swap back slot": "Swap Back Slot",
+        "hold to lunge": "Hold To Lunge",
+        "charge after swap": "Charge After Swap",
+        "swap rule": {
+          "_value": "Swap Rule",
+          "detect": "Detect",
+          "kept": "Kept",
+          "reset": "Reset"
+        }
+      },
+      "automace": {
+        "_value": "AutoMace",
+        "attack": "Attack",
+        "targets": "Targets",
+        "sorting": {
+          "_value": "Sorting",
+          "distance": "Distance",
+          "crosshair": "Crosshair",
+          "health": "Health"
+        },
+        "range": "Range",
+        "smart": "Smart",
+        "height": "Height",
+        "angle": "Angle",
+        "strict swap": "Strict Swap",
+        "auto attack": "Auto Attack",
+        "attack range": "Attack Range",
+        "wall range": "Wall Range",
+        "swing mode": {
+          "_value": "Swing Mode",
+          "both": "Both",
+          "packet": "Packet",
+          "client": "Client",
+          "none": "None"
+        },
+        "players": "Players",
+        "nakeds": "Nakeds",
+        "animals": "Animals",
+        "hostiles": "Hostiles",
+        "neutrals": "Neutrals"
+      },
       "crystal obi assist": {
         "_value": "Crystal Obi Assist",
         "trigger key": "Trigger Key",
+        "switchable items": "Switchable Items",
         "advanced": "Advanced",
         "crystal box keep ms": "Crystal Box Keep MS"
       },
@@ -1034,7 +1089,7 @@
         "rotation mode": {
           "_value": "Rotation Mode",
           "normal": "Normal",
-          "instant": ""
+          "instant": "Instant"
         },
         "rotation speed": "Rotation Speed",
         "rotation priority": {
@@ -1117,6 +1172,15 @@
         "switch delay": "Switch Delay",
         "swing hand": "Swing Hand"
       },
+      "wind pearl": {
+        "_value": "Wind Pearl",
+        "activate key": "Activate Key",
+        "max predict ticks": "Max Predict Ticks",
+        "collision distance": "Collision Distance",
+        "switch back": "Switch Back",
+        "swing hand": "Swing Hand",
+        "debug": "Debug"
+      },
       "legit totem": {
         "_value": "Legit Totem",
         "auto switch to totem": "Auto Switch To Totem",
@@ -1143,15 +1207,6 @@
         "side color": "Side Color",
         "line color": "Line Color",
         "line width": "Line Width"
-      },
-      "wind pearl": {
-        "_value": "Wind Pearl",
-        "activate key": "Activate Key",
-        "max predict ticks": "Max Predict Ticks",
-        "collision distance": "Collision Distance",
-        "switch back": "Switch Back",
-        "swing hand": "Swing Hand",
-        "debug": "Debug"
       },
       "silent aim": {
         "_value": "Silent Aim",
@@ -1985,7 +2040,7 @@
         "start line color": "Start Line Color",
         "end side color": "End Side Color",
         "end line color": "End Line Color",
-        "line width": ""
+        "line width": "Line Width"
       },
       "buff effect": "Buff Effect",
       "camera clip": {
@@ -2223,6 +2278,32 @@
         "vertical range": "Vertical Range"
       },
       "item physics": "Item Physics",
+      "item tags": {
+        "_value": "Item Tags",
+        "highlight": {
+          "_value": "Highlight",
+          "box": "Box",
+          "outline": "Outline",
+          "frame": "Frame",
+          "off": "Off"
+        },
+        "merge": "Merge",
+        "one plate": "One Plate",
+        "shulkers": "Shulkers",
+        "fill": "Fill",
+        "outline": "Outline",
+        "background blur": "Background Blur",
+        "blur strength": "Blur Strength",
+        "highlight color": "Highlight Color",
+        "line width": "Line Width",
+        "filter": {
+          "_value": "Filter",
+          "none": "None",
+          "whitelist": "Whitelist",
+          "blacklist": "Blacklist"
+        },
+        "items": "Items"
+      },
       "jump circle": {
         "_value": "Jump Circle",
         "mode": {
@@ -2666,87 +2747,9 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
-      },
-      "automace": {
-        "_value": "AutoMace",
-        "attack": "Attack",
-        "targets": "Targets",
-        "sorting": {
-          "_value": "Sorting",
-          "distance": "Distance",
-          "crosshair": "Crosshair",
-          "health": "Health"
-        },
-        "range": "Range",
-        "smart": "Smart",
-        "height": "Height",
-        "angle": "Angle",
-        "auto boost": "Auto Boost",
-        "strict swap": "Strict Swap",
-        "render": "Render",
-        "color": "Color",
-        "auto attack": "Auto Attack",
-        "attack range": "Attack Range",
-        "wall range": "Wall Range",
-        "swing mode": {
-          "_value": "Swing Mode",
-          "both": "Both",
-          "packet": "Packet",
-          "client": "Client",
-          "none": "None"
-        },
-        "players": "Players",
-        "nakeds": "Nakeds",
-        "animals": "Animals",
-        "hostiles": "Hostiles",
-        "neutrals": "Neutrals"
-      },
-      "auto lunge": {
-        "_value": "Auto Lunge",
-        "mode": {
-          "_value": "Mode",
-          "legit": "Legit",
-          "blatant": "Blatant"
-        },
-        "activation key": "Activation Key",
-        "charge tolerance": "Charge Tolerance",
-        "swap back": "Swap Back",
-        "swap back delay": "Swap Back Delay",
-        "randomize swap back delay": "Randomize Swap Back Delay",
-        "swap back to slot": "Swap Back To Slot",
-        "swap back slot": "Swap Back Slot",
-        "hold to lunge": "Hold To Lunge",
-        "charge after swap": "Charge After Swap",
-        "swap rule": {
-          "_value": "Swap Rule",
-          "detect": "Detect",
-          "kept": "Kept",
-          "reset": "Reset"
-        }
       }
     },
     "elements": {
-      "armor": {
-        "_value": "Armor",
-        "scale": "Scale",
-        "classic": "Classic",
-        "armor count": "Armor Count",
-        "count elytras": "Count Elytras",
-        "durability percentage": "Durability Percentage",
-        "durability bar": "Durability Bar"
-      },
-      "health": {
-        "_value": "Health",
-        "scale": "Scale",
-        "show text": "Show Text",
-        "show hearts": "Show Hearts",
-        "yellow heart alignment": {
-          "_value": "Yellow Heart Alignment",
-          "left": "Left",
-          "center": "Center",
-          "right": "Right"
-        }
-      },
       "player info": {
         "_value": "Player Info",
         "players": "Players",
@@ -2805,6 +2808,27 @@
         "akarin background alpha": "Akarin Background Alpha",
         "akarin radius": "Akarin Radius",
         "akarin display time": "Akarin Display Time"
+      },
+      "armor": {
+        "_value": "Armor",
+        "scale": "Scale",
+        "classic": "Classic",
+        "armor count": "Armor Count",
+        "count elytras": "Count Elytras",
+        "durability percentage": "Durability Percentage",
+        "durability bar": "Durability Bar"
+      },
+      "health": {
+        "_value": "Health",
+        "scale": "Scale",
+        "show text": "Show Text",
+        "show hearts": "Show Hearts",
+        "yellow heart alignment": {
+          "_value": "Yellow Heart Alignment",
+          "left": "Left",
+          "center": "Center",
+          "right": "Right"
+        }
       },
       "hotkey": {
         "_value": "Hotkey",
@@ -2872,9 +2896,9 @@
           "normal": "Normal"
         },
         "font mode": {
-          "_value": "",
-          "regular": "",
-          "bold": ""
+          "_value": "Font Mode",
+          "regular": "Regular",
+          "bold": "Bold"
         },
         "line spacing": "Line Spacing",
         "horizontal padding": "Horizontal Padding",
@@ -2943,7 +2967,7 @@
         },
         "scale": "Scale",
         "gap": "Gap",
-        "show outline": "",
+        "show outline": "Show Outline",
         "show ambient": "Show Ambient",
         "show level": "Show Level",
         "show duration": "Show Duration",
@@ -3055,11 +3079,11 @@
         },
         "font mode": {
           "_value": "Font Mode",
-          "regular": "",
-          "bold": "",
+          "regular": "Regular",
+          "bold": "Bold",
           "osakachips": "Osaka Chips"
         },
-        "font size": "",
+        "font size": "Font Size",
         "text color": "Text Color",
         "color mode": {
           "_value": "Color Mode",
