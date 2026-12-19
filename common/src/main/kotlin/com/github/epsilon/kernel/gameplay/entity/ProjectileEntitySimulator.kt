@@ -22,6 +22,7 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.*
 import net.minecraft.world.item.*
 import net.minecraft.world.item.enchantment.Enchantments
 import net.minecraft.world.level.ClipContext
+import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
@@ -77,7 +78,10 @@ class ProjectileEntitySimulator {
 
     private var simulatingEntity: Projectile? = null
     private var simulationSource: Entity? = null
+    private var simulationOwner: Entity? = null
     private var canMutateSimulatingEntity = false
+    private var leftOwner = true
+    private var ownerExclusionBox: AABB? = null
     private var dimensions: EntityDimensions = EntityDimensions.fixed(0.25f, 0.25f)
     private var age = 0
     private var pierceLevel = 0
@@ -275,9 +279,8 @@ class ProjectileEntitySimulator {
 
         simulationSource = null
         canMutateSimulatingEntity = true
-        val standIn = acquireStandIn(data.entity)
-        standIn?.setOwner(user)
-        setSimulationData(standIn, data)
+        val standIn = prepareHeldStandIn(user, data.entity)
+        setSimulationData(standIn, data, owner = user, isHeldItem = true)
     }
 
     fun setFishingBobberWithRotation(
@@ -305,9 +308,8 @@ class ProjectileEntitySimulator {
 
         simulationSource = null
         canMutateSimulatingEntity = true
-        val standIn = acquireStandIn(data.entity)
-        standIn?.setOwner(user)
-        setSimulationData(standIn, data)
+        val standIn = prepareHeldStandIn(user, data.entity)
+        setSimulationData(standIn, data, owner = user, isHeldItem = true)
     }
 
     /**
@@ -394,15 +396,14 @@ class ProjectileEntitySimulator {
 
         velocity.set(x, y, z).normalize().mul(data.power.toDouble())
         if (accurate) {
-            val vel = user.deltaMovement
+            val vel = user.knownMovement
             velocity.add(vel.x, if (user.onGround()) 0.0 else vel.y, vel.z)
         }
 
         simulationSource = null
         canMutateSimulatingEntity = true
-        val standIn = acquireStandIn(data.entity)
-        standIn?.setOwner(user)
-        setSimulationData(standIn, data)
+        val standIn = prepareHeldStandIn(user, data.entity)
+        setSimulationData(standIn, data, owner = user, isHeldItem = true)
     }
 
     fun setFishingBobber(user: Entity, tickDelta: Float, data: MotionData) {
@@ -450,7 +451,7 @@ class ProjectileEntitySimulator {
         simulationSource = entity
         val standIn = standInFor(entity)
         canMutateSimulatingEntity = standIn !== entity
-        setSimulationData(standIn, data)
+        setSimulationData(standIn, data, owner = entity.owner, isHeldItem = false)
     }
 
     fun tick(): SimulationStep {
@@ -506,6 +507,7 @@ class ProjectileEntitySimulator {
         }
 
         age++
+        updateLeftOwner()
         return collision
     }
 
@@ -527,6 +529,15 @@ class ProjectileEntitySimulator {
         return null
     }
 
+    private fun prepareHeldStandIn(user: Entity, type: EntityType<*>?): Projectile? {
+        val standIn = acquireStandIn(type) ?: return null
+        standIn.setOwner(user)
+        standIn.tickCount = 0
+        standIn.isNoGravity = false
+        standIn.remainingFireTicks = 0
+        return standIn
+    }
+
     private fun standInFor(source: Projectile): Projectile {
         val dummy = acquireStandIn(source.type) ?: return source
         dummy.setOwner(source.owner)
@@ -540,11 +551,17 @@ class ProjectileEntitySimulator {
         return dummy
     }
 
-    private fun setSimulationData(entity: Projectile?, data: MotionData) {
+    private fun setSimulationData(
+        entity: Projectile?,
+        data: MotionData,
+        owner: Entity?,
+        isHeldItem: Boolean,
+    ) {
         gravity = data.gravity
         airDrag = data.airDrag
         waterDrag = data.waterDrag
         simulatingEntity = entity
+        simulationOwner = owner
         if (simulationSource == null) simulationSource = entity
 
         val current = Vec3(pos.x, pos.y, pos.z)
@@ -557,13 +574,64 @@ class ProjectileEntitySimulator {
                 entity.deltaMovement = Vec3(velocity.x, velocity.y, velocity.z)
             }
             dimensions = entity.getDimensions(entity.pose)
-            age = entity.tickCount
+            age = if (isHeldItem) 0 else entity.tickCount
         } else {
             dimensions = EntityDimensions.fixed(0.25f, 0.25f)
             age = 0
         }
+
+        if (isHeldItem) {
+            leftOwner = owner == null
+            ownerExclusionBox = owner?.let { sweptOwnerExclusionBox(it) }
+        } else {
+            leftOwner = age > 1
+            ownerExclusionBox = if (!leftOwner) owner?.let { sweptOwnerExclusionBox(it) } else null
+        }
+
         pierceLevel = 0
         mc.level?.let { tickIsTouchingWater(it) }
+    }
+
+    private fun sweptOwnerExclusionBox(owner: Entity): AABB {
+        var box = owner.boundingBox
+        val root = owner.rootVehicle
+        if (root !== owner) {
+            box = box.minmax(root.boundingBox)
+            for (passenger in root.passengers) {
+                box = box.minmax(passenger.boundingBox)
+            }
+        }
+        val dx = owner.xo - owner.x
+        val dy = owner.yo - owner.y
+        val dz = owner.zo - owner.z
+        return if (dx != 0.0 || dy != 0.0 || dz != 0.0) {
+            box.minmax(box.move(dx, dy, dz))
+        } else {
+            box
+        }
+    }
+
+    private fun updateLeftOwner() {
+        if (leftOwner) return
+        val box = ownerExclusionBox
+        if (box == null) {
+            if (age > 1) leftOwner = true
+            return
+        }
+        val projectileBox = dimensions.makeBoundingBox(pos.x, pos.y, pos.z)
+            .expandTowards(velocity.x, velocity.y, velocity.z)
+            .inflate(1.0)
+        if (!projectileBox.intersects(box)) {
+            leftOwner = true
+            ownerExclusionBox = null
+        }
+    }
+
+    private fun isOwnerEntity(owner: Entity?, entity: Entity): Boolean {
+        if (owner != null) {
+            return entity === owner || owner.isPartOfSameEntityGraph(entity)
+        }
+        return age <= 1 && entity === mc.player
     }
 
     private fun syncSimulatingEntity() {
@@ -642,8 +710,13 @@ class ProjectileEntitySimulator {
         val searchBox = dimensions.makeBoundingBox(prevPos3d)
             .expandTowards(velocity.x, velocity.y, velocity.z)
             .inflate(1.0)
+        val owner = simulationOwner ?: simEntity.owner
         val filter: (Entity) -> Boolean = { entity ->
-            !isSimulatedSelf(entity) && !entity.isSpectator && entity.isAlive && entity.isPickable
+            !isSimulatedSelf(entity) &&
+                !entity.isSpectator &&
+                entity.isAlive &&
+                entity.isPickable &&
+                (leftOwner || !isOwnerEntity(owner, entity))
         }
 
         if (simEntity is AbstractArrow) {
@@ -658,9 +731,7 @@ class ProjectileEntitySimulator {
                 ClipContext.Block.COLLIDER,
                 false,
                 false,
-            ).filterNot { collision ->
-                age <= 1 && (collision.entity === mc.player || collision.entity === simEntity.owner)
-            }
+            )
 
             if (entityCollisions.isEmpty()) {
                 return SimulationStep(hitOrDeflect(simEntity, blockCollision), blockCollision)
@@ -689,13 +760,7 @@ class ProjectileEntitySimulator {
                 searchBox,
                 filter,
                 getToleranceMargin(),
-            )
-
-            if (entityCollision == null ||
-                (age <= 1 && (entityCollision.entity === mc.player || entityCollision.entity === simEntity.owner))
-            ) {
-                return SimulationStep(hitOrDeflect(simEntity, blockCollision), blockCollision)
-            }
+            ) ?: return SimulationStep(hitOrDeflect(simEntity, blockCollision), blockCollision)
 
             return if (hitOrDeflect(simEntity, entityCollision)) {
                 SimulationStep(true, entityCollision)
