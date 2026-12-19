@@ -28,7 +28,6 @@ object RotationManager : AlwaysListening {
     private val offset = Rotation(0f, 0f)
     private var useItemRotation: Rotation? = null
 
-    /** 使用物品后，移动、射线检测和动画在本次位置更新前共用同一组角度。 */
     var rotations = Rotation(0f, 0f)
         get() = useItemRotation ?: field
     var lastRotations = Rotation(0f, 0f)

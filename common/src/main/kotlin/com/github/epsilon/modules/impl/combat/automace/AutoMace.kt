@@ -31,10 +31,7 @@ import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.*
-import net.minecraft.world.entity.animal.dolphin.Dolphin
 import net.minecraft.world.entity.animal.fish.AbstractFish
-import net.minecraft.world.entity.animal.polarbear.PolarBear
-import net.minecraft.world.entity.animal.squid.Squid
 import net.minecraft.world.entity.animal.wolf.Wolf
 import net.minecraft.world.entity.monster.Enderman
 import net.minecraft.world.entity.monster.Enemy
@@ -94,8 +91,6 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
     private val angle by doubleSetting("Angle", 75.0, 45.0..90.0, 1.0)
     private val autoBoost by boolSetting("Auto Boost", true)
     private val strictSwap by boolSetting("Strict Swap", false)
-    private val render by boolSetting("Render", false)
-    private val color by colorSetting("Color", Color(-4351489, true), true, { render })
 
     private val attackGroup = settingGroup("Attack")
     private val autoAttack by boolSetting("Auto Attack", true).group(attackGroup)
@@ -110,7 +105,6 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
     private val hostiles by boolSetting("Hostiles", false).group(targetsGroup)
     private val neutrals by boolSetting("Neutrals", false).group(targetsGroup)
 
-    private val targetRenderer = AutoMaceTargetRenderer()
     private val strikePlanner = AutoMaceStrikePlanner()
     private val boostTimer = TickTimer().apply { time = 0L }
     private val strikeTimer = TickTimer().apply { time = 0L }
@@ -144,7 +138,6 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         onEnable {
             runSafe {
                 selectTarget()
-                targetRenderer.reset()
                 strikePlanner.reset()
                 strikeTimer.time = 0L
                 savedChestplateInvSlot = -1
@@ -233,11 +226,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
                         wantsStartGliding = true
                     }
                 } else {
-                    if (render) {
-                        targetRenderer.addTargetMarker(currentTarget)
-                    }
-
-                        boostWithRocket()
+                    boostWithRocket()
                     val heightAboveTarget = player.y - currentTarget.boundingBox.maxY
                     if (!striking) {
                         restoreChestSwap()
@@ -327,8 +316,8 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
                 strikePlanner.reset()
             }
 
-            // 使用烟花会固定本次位置更新的角度，先提交本 tick 的飞行方向。
             RotationManager.setRotations(getFlightRotation(), 360.0, RotationPriority.Highest)
+
             if (autoBoost && pendingChestSwapMenuSlot == -1) {
                 boostWithRocket()
             }
@@ -376,19 +365,19 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
             }
         }
 
-        handler<Render3DEvent>(alwaysListening = true) { event ->
-            targetRenderer.render(event, color)
+        handler<Render3DEvent> { event ->
+            // todo: render
         }
 
-        handler<GameLeftEvent>(alwaysListening = true) {
+        handler<GameLeftEvent> {
             resetOnDisconnect()
         }
 
-        handler<LevelUpdateEvent>(alwaysListening = true) {
+        handler<LevelUpdateEvent> {
             resetOnDisconnect()
         }
 
-        handler<RespawnEvent>(alwaysListening = true) {
+        handler<RespawnEvent> {
             resetOnDisconnect()
         }
     }
@@ -396,7 +385,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
     fun isStrikingTarget(): Boolean = target != null && striking
 
     fun isFlightControlActive(): Boolean {
-        return target != null && maceAvailable && (mc.player?.isFallFlying == true || !recentFlightTimer.tick(100L))
+        return target != null && maceAvailable && !recentFlightTimer.tick(100L)
     }
 
     context(nn: NonNullContext)
@@ -436,7 +425,6 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         strikeTimer.time = 0L
         recentFlightTimer.time = 0L
         strikePlanner.reset()
-        targetRenderer.reset()
     }
 
     context(nn: NonNullContext)
@@ -467,6 +455,7 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
         strikeTimer.reset()
 
         internalAttacking = false
+
         if (swappedHotbar) {
             InvUtils.swapBack()
         } else if (swappedInventory) {
@@ -834,10 +823,6 @@ object AutoMace : Module("AutoMace", Category.COMBAT) {
     }
 
     private fun horizontalDistance(a: Vec3, b: Vec3): Double = hypot(a.x - b.x, a.z - b.z)
-
-    private fun getHorizontalSpeedKmh(entity: Entity): Double {
-        return hypot(entity.x - entity.xo, entity.z - entity.zo) * 20.0 * 3.6
-    }
 
     context(nn: NonNullContext)
     private fun findChestArmorOrEmptySlot(): Int {
