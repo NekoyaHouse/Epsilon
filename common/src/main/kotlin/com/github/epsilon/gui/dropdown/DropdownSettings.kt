@@ -13,6 +13,9 @@ import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.impl.*
 import com.mojang.blaze3d.platform.InputConstants
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -61,28 +64,55 @@ private fun Rows.dropdownSections(values: List<Setting<*>>, groups: List<Setting
             value is IntSetting -> {
                 val current = observe { value.value }
                 val from = value.range.first
-                val span = (value.range.last - from).coerceAtLeast(1)
+                val to = value.range.last
+                val span = (to - from).coerceAtLeast(1)
                 val step = value.step.coerceAtLeast(1)
                 fun number(p: Float) = (from + (p * span / step).roundToInt() * step).coerceIn(value.range)
-                item(value, 23f) {
-                    DropdownSlider(it.padSides(inset), name, scale, (current - from).toFloat() / span,
-                        value.isApplyWhenRelease, { p -> number(p).toString() }) { p -> value.value = number(p) }
-                }
+                dropdownNumberSlider(
+                    setting = value,
+                    name = name,
+                    scale = scale,
+                    current = current,
+                    progress = (current - from).toFloat() / span,
+                    minText = from.toString(),
+                    maxText = to.toString(),
+                    formatDisplay = { it.toString() },
+                    formatProgress = { number(it).toString() },
+                    formatPlain = { it.toString() },
+                    maxLength = 12,
+                    charAllowed = { it in '0'..'9' || it == '-' },
+                    parse = { it.toIntOrNull() },
+                    applyPreview = { p -> value.value = number(p) },
+                    applyUnbounded = { value.setUnboundedValue(it) },
+                )
             }
             value is DoubleSetting -> {
                 val current = observe { value.value }
                 val from = value.range.start
-                val span = (value.range.endInclusive - from).coerceAtLeast(1e-8)
+                val to = value.range.endInclusive
+                val span = (to - from).coerceAtLeast(1e-8)
                 fun number(p: Float): Double {
                     val raw = p * span
                     val step = value.step
                     return (from + if (step > 0) (raw / step).roundToInt() * step else raw).coerceIn(value.range)
                 }
-                item(value, 23f) {
-                    DropdownSlider(it.padSides(inset), name, scale, ((current - from) / span).toFloat(),
-                        value.isApplyWhenRelease, { p -> "%.3f".format(java.util.Locale.ROOT, number(p)).trimEnd('0').trimEnd('.') }
-                    ) { p -> value.value = number(p) }
-                }
+                dropdownNumberSlider(
+                    setting = value,
+                    name = name,
+                    scale = scale,
+                    current = current,
+                    progress = ((current - from) / span).toFloat(),
+                    minText = DOUBLE_SLIDER_FORMAT.format(from),
+                    maxText = DOUBLE_SLIDER_FORMAT.format(to),
+                    formatDisplay = { DOUBLE_SLIDER_FORMAT.format(it) },
+                    formatProgress = { DOUBLE_SLIDER_FORMAT.format(number(it)) },
+                    formatPlain = { DOUBLE_SLIDER_FORMAT.format(it) },
+                    maxLength = 16,
+                    charAllowed = { it in '0'..'9' || it == '.' || it == '-' },
+                    parse = { it.toDoubleOrNull() },
+                    applyPreview = { p -> value.value = number(p) },
+                    applyUnbounded = { value.setUnboundedValue(it) },
+                )
             }
             value is StringSetting -> {
                 val current = observe { value.value }
@@ -287,26 +317,141 @@ private fun Rows.dropdownEnum(value: EnumSetting<*>, name: String) {
     }
 }
 
+private val DOUBLE_SLIDER_FORMAT = DecimalFormat("#0.00", DecimalFormatSymbols(Locale.ROOT))
+
 @Composable
-private fun DropdownSlider(
-    area: Bounds, name: String, scale: Float, progress: Float, deferred: Boolean,
-    format: (Float) -> String, change: (Float) -> Unit,
+@NonRestartableComposable
+private fun <T : Number> Rows.dropdownNumberSlider(
+    setting: Setting<T>,
+    name: String,
+    scale: Float,
+    current: T,
+    progress: Float,
+    minText: String,
+    maxText: String,
+    formatDisplay: (T) -> String,
+    formatProgress: (Float) -> String,
+    formatPlain: (T) -> String,
+    maxLength: Int,
+    charAllowed: (Char) -> Boolean,
+    parse: (String) -> T?,
+    applyPreview: (Float) -> Unit,
+    applyUnbounded: (T) -> Unit,
 ) {
-    val (labels, controls) = ComposeLayout.column(area, listOf(12f * scale, 9f * scale), 2f * scale)
-    val knob = DropdownTheme.SLIDER_KNOB_RADIUS * scale
-    val track = ComposeLayout.box(controls, controls.width - knob * 2, DropdownTheme.SLIDER_HEIGHT * scale, Alignment.Center)
-    Slider(area, name, progress, deferred, track = track, paint = { _, amount ->
-        val number = format(amount)
-        val size = DropdownTheme.SETTING_TEXT_SCALE * scale
-        val valueWidth = (textMetrics.getWidth(number, size) + scale).coerceAtMost(labels.width * 0.45f)
-        val gap = 3f * scale
-        val (title, value) = ComposeLayout.row(labels, listOf(labels.width - valueWidth - gap, valueWidth), gap)
-        dropdownText(title, name, size, DropdownTheme.settingLabel())
-        dropdownText(value, number, size, MD3Theme.TEXT_SECONDARY, Alignment.CenterEnd)
-        fill(track, DropdownTheme.sliderTrack(), track.height / 2)
-        val filled = track.copy(width = track.width * amount)
-        if (filled.width > 0f) fill(filled, DropdownTheme.sliderActive(), track.height / 2)
-        val thumb = ComposeLayout.box(controls, knob * 2, knob * 2, Alignment.CenterStart)
-        fill(thumb.copy(x = filled.right() - knob), DropdownTheme.sliderKnob(), knob)
-    }, update = change)
+    val host = LocalScene.current
+    var editing by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf("") }
+    var pendingInput by remember { mutableStateOf<T?>(null) }
+    var cancelled by remember { mutableStateOf(false) }
+    val focusId = remember { Any() }
+
+    LaunchedEffect(editing) {
+        if (editing) host.root.findFocus(focusId)?.let(host::focus)
+    }
+
+    fun commitDraft() {
+        val parsed = parse(draft)
+        if (parsed != null) {
+            pendingInput = null
+            applyUnbounded(parsed)
+        } else {
+            pendingInput?.let {
+                pendingInput = null
+                applyUnbounded(it)
+            }
+        }
+    }
+
+    item(setting, DropdownTheme.SETTING_HEIGHT + 15f) { area ->
+        val padded = area.padSides(DropdownTheme.SETTING_PADDING_X * scale)
+        val titleArea = Bounds(padded.x, area.y + 1f * scale, padded.width, (DropdownTheme.SETTING_HEIGHT - 1f) * scale)
+        val track = Bounds(padded.x, area.y + DropdownTheme.SETTING_HEIGHT * scale, padded.width, DropdownTheme.SLIDER_HEIGHT * scale)
+        val editor = Bounds(padded.x, track.y - 5f * scale, padded.width, DropdownTheme.INPUT_HEIGHT * scale)
+        val labelsY = track.bottom() + 3f * scale
+        val labelsArea = Bounds(padded.x, labelsY, padded.width, (area.bottom() - labelsY).coerceAtLeast(0f))
+        val deferred = setting.isApplyWhenRelease
+
+        if (editing) {
+            Element(titleArea, paint = {
+                dropdownText(it, name, DropdownTheme.SETTING_TEXT_SCALE * scale, DropdownTheme.settingLabel(), Alignment.TopStart)
+            })
+            Field(
+                area = editor,
+                value = draft,
+                hint = formatPlain(current),
+                focusId = focusId,
+                submit = {
+                    commitDraft()
+                    editing = false
+                    host.focus(null)
+                },
+                dismiss = {
+                    cancelled = true
+                    pendingInput = null
+                    editing = false
+                    host.focus(null)
+                },
+                onFocusChange = { focused ->
+                    if (!focused && editing) {
+                        if (!cancelled) commitDraft()
+                        cancelled = false
+                        pendingInput = null
+                        editing = false
+                    }
+                },
+                paint = { box, display, cursor ->
+                    val radius = DropdownTheme.INPUT_RADIUS * scale
+                    fill(box, DropdownTheme.inputSurface(true), radius)
+                    dropdownOutline(box, radius, 0.65f * scale, DropdownTheme.inputIndicator(true))
+                    val line = box.padSides(5f * scale)
+                    val size = DropdownTheme.SETTING_TEXT_SCALE * scale
+                    val color = DropdownTheme.inputText()
+                    if (cursor != null) {
+                        val caret = textMetrics.getWidth(display.take(cursor + 1), size)
+                        caption(line.copy(x = line.x - (caret - line.width).coerceAtLeast(0f)), display, size, color, Alignment.CenterStart)
+                    } else {
+                        dropdownText(line, display, size, color)
+                    }
+                },
+                change = { next ->
+                    val filtered = next.filter(charAllowed).take(maxLength)
+                    if (filtered != draft) {
+                        draft = filtered
+                        parse(filtered)?.let { parsed ->
+                            if (deferred) pendingInput = parsed else applyUnbounded(parsed)
+                        }
+                    }
+                },
+            )
+        } else {
+            val clamped = progress.coerceIn(0f, 1f)
+            Slider(area, name, clamped, deferred, track = track, paint = { _, amount ->
+                dropdownText(titleArea, name, DropdownTheme.SETTING_TEXT_SCALE * scale, DropdownTheme.settingLabel(), Alignment.TopStart)
+                fill(track, DropdownTheme.sliderTrack(), DropdownTheme.SLIDER_RADIUS * scale)
+                val activeW = track.width * amount
+                if (activeW > 0.5f * scale) {
+                    fill(track.copy(width = activeW), DropdownTheme.sliderActive(), DropdownTheme.SLIDER_RADIUS * scale)
+                }
+                val kr = DropdownTheme.SLIDER_KNOB_RADIUS * scale
+                val knobX = track.x + activeW
+                val knobY = track.y + track.height * 0.5f
+                addRoundRect(knobX - kr, knobY - kr, kr * 2f, kr * 2f, kr, DropdownTheme.sliderKnob())
+
+                val valueScale = 4.9f * scale
+                val currentText = if (deferred && amount != clamped) formatProgress(amount) else formatDisplay(current)
+                caption(labelsArea, minText, valueScale, DropdownTheme.settingLabelMuted(), Alignment.TopStart)
+                caption(labelsArea, currentText, valueScale, DropdownTheme.settingLabel(), Alignment.TopCenter)
+                caption(labelsArea, maxText, valueScale, DropdownTheme.settingLabelMuted(), Alignment.TopEnd)
+            }, update = applyPreview)
+            Element(editor, Events(
+                acceptsPress = { it == InputConstants.MOUSE_BUTTON_RIGHT },
+                press = { _, _ ->
+                    draft = formatPlain(current)
+                    pendingInput = null
+                    cancelled = false
+                    editing = true
+                },
+            ))
+        }
+    }
 }

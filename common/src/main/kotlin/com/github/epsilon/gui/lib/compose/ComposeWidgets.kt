@@ -33,6 +33,7 @@ internal fun Button(area: Bounds, title: String, active: Boolean = false, click:
 internal fun Field(
     area: Bounds, value: String, hint: String, focusId: Any? = null,
     submit: (() -> Unit)? = null, dismiss: (() -> Unit)? = null,
+    onFocusChange: ((Boolean) -> Unit)? = null,
     paint: (Canvas2D.(Bounds, String, Int?) -> Unit)? = null,
     change: (String) -> Unit,
 ) {
@@ -47,6 +48,7 @@ internal fun Field(
         focus = {
             focused = it
             if (it) IMEFocusHelper.activate() else IMEFocusHelper.deactivate()
+            onFocusChange?.invoke(it)
         },
         key = { event ->
             when (event.key()) {

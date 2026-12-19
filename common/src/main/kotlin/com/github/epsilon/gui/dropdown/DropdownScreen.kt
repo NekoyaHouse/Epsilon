@@ -79,7 +79,9 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             if (progress > 0f) {
                 when (panel.id) {
                     "main" -> {
+                        rows.mainDivider("top")
                         rows.shortcuts(panels, reaction)
+                        rows.mainDivider("bottom")
                         rows.dropdownSettings(ClientSetting)
                     }
                     "friend" -> rows.dropdownFriends()

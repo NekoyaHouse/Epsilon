@@ -68,31 +68,46 @@ internal fun DropdownCard(area: Bounds, panel: DropdownPanel, rows: Rows, query:
 
 @Composable
 @NonRestartableComposable
+internal fun Rows.mainDivider(id: String) {
+    item("divider-$id", 1f) { area ->
+        Element(area.padSides(2f * scale), paint = {
+            val line = ComposeLayout.box(it, it.width, 0.7f * scale, Alignment.Center)
+            fill(line, MD3Theme.withAlpha(MD3Theme.OUTLINE, 55), 0f)
+        })
+    }
+}
+
+@Composable
+@NonRestartableComposable
 internal fun Rows.shortcuts(panels: List<DropdownPanel>, reaction: CompanionState) {
     val targets = panels.drop(1)
     (targets + listOf(null)).chunked(4).forEachIndexed { index, group ->
-        item("shortcuts-$index", 37f) { area ->
+        item("shortcuts-$index", 34f) { area ->
             val unit = minOf(scale, area.width / 141f)
-            val slots = ComposeLayout.row(area, List(4) { 30f * unit }, 7f * unit, Alignment.CenterHorizontally)
+            val slots = ComposeLayout.row(area, List(group.size) { 30f * unit }, 7f * unit, Alignment.CenterHorizontally)
             group.forEachIndexed { i, target ->
                 val slot = slots[i]
                 val tile = ComposeLayout.box(slot, slot.width, slot.width, Alignment.TopCenter)
                 val active = target?.isVisible == true
                 val hovered = pointerPosition() in tile
                 val label = target?.title ?: Tr.Gui.DROPDOWN_COLLAPSE_ALL.getTranslatedName()
-                val bg = if (active) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH
+                val bg = MD3Theme.lerp(
+                    if (active) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH,
+                    MD3Theme.PRIMARY_CONTAINER,
+                    if (hovered) 0.5f else 0f
+                )
                 Element(tile, Events(press = { _, _ ->
                     if (target == null) targets.forEach { it.isVisible = false; it.isOpened = false }
                     else { target.isVisible = !target.isVisible; target.isOpened = false }
                     reaction.show(if (target?.isVisible == true) "00" else "04")
                 }), {
-                    fill(it, if (hovered) MD3Theme.lerp(bg, MD3Theme.PRIMARY, 0.1f) else bg, 6f * unit)
+                    fill(it, bg, DropdownTheme.BUTTON_RADIUS * unit)
                     caption(it, target?.icon ?: IconChars.CLOSE, 10.3f * unit,
-                        if (active || hovered) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_MUTED, icon = true)
+                        if (active) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY, icon = true)
                 })
                 if (hovered) {
-                    val hint = ComposeLayout.box(slot, slot.width, slot.height - tile.height, Alignment.BottomCenter)
-                    Element(hint, paint = { dropdownText(it, label, 4.8f * scale, MD3Theme.TEXT_SECONDARY, Alignment.Center) })
+                    val hint = Bounds(slot.x - 10f * scale, tile.bottom() + 1f * scale, slot.width + 20f * scale, 6f * scale)
+                    Element(hint, paint = { dropdownText(it, label, 4.5f * scale, MD3Theme.TEXT_MUTED, Alignment.TopCenter) })
                 }
             }
         }
