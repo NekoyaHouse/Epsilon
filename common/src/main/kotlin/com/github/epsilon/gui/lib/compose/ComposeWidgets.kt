@@ -185,6 +185,8 @@ internal fun PlaceRows(
 ) {
     val items = rows.entries
     var scroll by remember(scrollKey) { mutableFloatStateOf(0f) }
+    var draggingScrollbar by remember(scrollKey) { mutableStateOf(false) }
+    var scrollbarGrab by remember(scrollKey) { mutableFloatStateOf(0f) }
     val total = rows.height(gap)
     val limit = (total - area.height).takeIf { it > 1f / ComposeLayout.density } ?: 0f
     val target = scroll.coerceAtMost(limit)
@@ -201,11 +203,38 @@ internal fun PlaceRows(
                 if (slot.bottom() > area.y && slot.y < area.bottom()) row.content(slot)
             }
         }
-        if (limit > 0f) {
+        if (limit > 0f && scrollbarSpace > 0f) {
             val height = area.height * area.height / total
             val y = area.y + (area.height - height) * offset / limit
             val color = MD3Theme.withAlpha(MD3Theme.OUTLINE, 64)
-            Element(Bounds(area.right() - 2f, y, 2f, height), paint = { fill(it, color) })
+            val track = Bounds(area.right() - scrollbarSpace, area.y, scrollbarSpace, area.height)
+            val thumb = Bounds(area.right() - 2f, y, 2f, height)
+            Element(track, Events(
+                acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+                press = { point, _ ->
+                    val localThumbTop = thumb.y - track.y
+                    val localThumbHeight = thumb.height
+                    val localY = point.y - track.y
+                    scrollbarGrab = if (localY in localThumbTop..(localThumbTop + localThumbHeight)) {
+                        localY - localThumbTop
+                    } else {
+                        localThumbHeight / 2f
+                    }
+                    val targetTop = (localY - scrollbarGrab).coerceIn(0f, track.height - localThumbHeight)
+                    scroll = (targetTop / (track.height - localThumbHeight) * limit).coerceIn(0f, limit)
+                    draggingScrollbar = true
+                },
+                drag = { point, _ ->
+                    if (draggingScrollbar) {
+                        val localY = point.y - track.y
+                        val targetTop = (localY - scrollbarGrab).coerceIn(0f, track.height - thumb.height)
+                        scroll = (targetTop / (track.height - thumb.height) * limit).coerceIn(0f, limit)
+                    }
+                },
+                release = { draggingScrollbar = false },
+            )) {
+                Element(thumb, paint = { fill(it, color) })
+            }
         }
     }
 }

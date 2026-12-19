@@ -240,6 +240,30 @@ class ComposeSceneTest {
     }
 
     @Test
+    fun scrollbarCanBeDraggedToMoveRows() {
+        var clickedRow = -1
+        ComposeScene().use { scene ->
+            scene.viewport = Bounds(0f, 0f, 100f, 50f)
+            scene.setContent {
+                val rows = Rows(spacing = 0f)
+                repeat(12) { index ->
+                    rows.item(index, 20f) { area ->
+                        Element(area, Events(press = { _, _ -> clickedRow = index }))
+                    }
+                }
+                PlaceRows(scene.viewport, rows)
+            }
+            scene.frame(1L)
+            assertTrue(scene.press(Offset(98f, 5f), InputConstants.MOUSE_BUTTON_LEFT))
+            assertTrue(scene.drag(Offset(98f, 35f), Offset(0f, 30f), InputConstants.MOUSE_BUTTON_LEFT))
+            scene.release(InputConstants.MOUSE_BUTTON_LEFT)
+            scene.frame(2L)
+            assertTrue(scene.press(Offset(10f, 20f), InputConstants.MOUSE_BUTTON_LEFT))
+            assertTrue(clickedRow >= 8)
+        }
+    }
+
+    @Test
     fun expansionCanReverseBeforeCompletion() {
         var open by mutableStateOf(false)
         var height = 0f
