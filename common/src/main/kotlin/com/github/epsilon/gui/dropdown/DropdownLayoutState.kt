@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.Constants
+import com.github.epsilon.gui.lib.compose.Bounds
 import com.github.epsilon.managers.ConfigManager
 import com.github.epsilon.modules.Module
 import com.google.gson.*
@@ -15,6 +16,9 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 
 internal class DropdownPanel(val id: String) {
+    // 主面板标题按实际文字大小命中，与悬停背景共用布局范围。
+    var titleBounds: Bounds? = null
+
     // 未拖动的面板由 Compose 按当前视口排列，拖动后才记录首选位置。
     var position by mutableStateOf<Offset?>(null)
     var expandedModules by mutableStateOf(emptySet<Module>())

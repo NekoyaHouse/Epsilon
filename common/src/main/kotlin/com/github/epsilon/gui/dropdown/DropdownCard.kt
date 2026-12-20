@@ -65,7 +65,8 @@ internal fun DropdownCard(
                 .clipToBounds()
         ) {
             Row(modifier = header.events(events)) {
-                if (icon == null) Spacer(modifier = Modifier.width((10f * scale).dp))
+                if (panel.id == "main") Spacer(modifier = Modifier.width((8f * scale).dp))
+                else if (icon == null) Spacer(modifier = Modifier.width((10f * scale).dp))
                 else Icon(
                     modifier = Modifier
                         .width((24f * scale).dp)
@@ -81,16 +82,22 @@ internal fun DropdownCard(
                         .clipToBounds()
                 ) {
                     val size = DropdownTheme.HEADER_TEXT_SCALE * scale
-                    Text(
-                        modifier = Modifier.fillMaxSize(),
-                        text = title,
-                        size = size,
-                        color = MD3Theme.TEXT_PRIMARY,
-                        alignment = Alignment.CenterStart,
-                        ellipsis = true
-                    )
                     if (panel.id == "main") {
-                        val leading = observe { textMetrics.getWidth(title, size) } + 3f * scale
+                        val brand = rememberHoverState()
+                        val hover = motion(if (brand.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
+                        Text(
+                            modifier = Modifier.align(Alignment.CenterStart)
+                                .height((16f * scale).dp)
+                                .hoverable(brand)
+                                .onPlaced { panel.titleBounds = it }
+                                .background(MD3Theme.hoverLayer(MD3Theme.ON_SURFACE, hover), (4f * scale).dp),
+                            text = title,
+                            size = size,
+                            color = MD3Theme.TEXT_PRIMARY,
+                            horizontalInset = (2f * scale).dp,
+                            alignment = Alignment.CenterStart
+                        )
+                        val leading = observe { textMetrics.getWidth(title, size) } + 5f * scale
                         Text(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
@@ -102,7 +109,14 @@ internal fun DropdownCard(
                             alignment = Alignment.BottomStart,
                             ellipsis = true
                         )
-                    }
+                    } else Text(
+                        modifier = Modifier.fillMaxSize(),
+                        text = title,
+                        size = size,
+                        color = MD3Theme.TEXT_PRIMARY,
+                        alignment = Alignment.CenterStart,
+                        ellipsis = true
+                    )
                 }
                 Chevron(
                     modifier = Modifier

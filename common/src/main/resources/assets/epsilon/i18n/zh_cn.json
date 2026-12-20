@@ -28,6 +28,13 @@
       "clientsettings": "客户端设置",
       "no_module": "无模块",
       "modules": "模块",
+      "about": {
+        "description": "适用于 Fabric 和 NeoForge 的 Minecraft 实用工具模组",
+        "version": "版本",
+        "minecraft": "Minecraft",
+        "authors": "作者",
+        "license": "许可证"
+      },
       "mainmenu": {
         "singleplayer": "单人游戏",
         "multiplayer": "多人游戏",

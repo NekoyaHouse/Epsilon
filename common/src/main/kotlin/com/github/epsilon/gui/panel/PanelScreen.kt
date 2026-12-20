@@ -47,6 +47,7 @@ object PanelScreen : ComposeScreen("PanelGui") {
 
     @Composable
     internal override fun Content(bounds: Bounds) {
+        var showInfo by remember { mutableStateOf(false) }
         val panel = FloatingWindow(window ?: panelBounds(bounds), bounds.inset(6f), Size(468f, 260f)) { window = it }
         val area = panel.area
         val mode = remember { ClientSetting.panelEntranceAnimation }
@@ -88,16 +89,20 @@ object PanelScreen : ComposeScreen("PanelGui") {
                         Rail(
                             modifier = navigation,
                             group = current,
+                            showInfo = showInfo,
+                            toggleInfo = { showInfo = !showInfo },
                             progress = reveal,
                             toggle = {
                                 expanded = !expanded
                                 SoundManager.playInUi(if (expanded) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
                             }
                         ) {
+                            showInfo = false
                             group = it
                             selected = null
                         }
-                        if (current == null) ClientTabs(
+                        if (showInfo) EpsilonInfo(detail) { showInfo = false }
+                        else if (current == null) ClientTabs(
                             modifier = detail,
                             selected = clientTab
                         ) { clientTab = it }
@@ -164,6 +169,8 @@ internal fun PanelColumns(
 private fun Rail(
     modifier: Modifier = Modifier,
     group: ModuleGroup?,
+    showInfo: Boolean,
+    toggleInfo: () -> Unit,
     progress: Float,
     toggle: () -> Unit,
     choose: (ModuleGroup?) -> Unit,
@@ -198,33 +205,34 @@ private fun Rail(
                         click = toggle
                     )
                 }
-                if (progress > 0f) Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
-                ) {
-                    val alpha = (255 * progress).toInt()
-                    Text(
+                val brand = rememberHoverState()
+                val brandHover = panelHover(brand)
+                if (progress > 0f) Box(modifier = Modifier.weight(1f)) {
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(14.dp),
-                        text = Constants.NAME,
-                        size = 8.3f,
-                        color = T.withAlpha(T.TEXT_PRIMARY, alpha),
-                        alignment = Alignment.CenterStart,
-                        ellipsis = true
-                    )
-                    Text(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(10.dp),
-                        text = Constants.VERSION,
-                        size = 5.5f,
-                        color = T.withAlpha(T.TEXT_SECONDARY, alpha),
-                        alignment = Alignment.CenterStart,
-                        ellipsis = true
-                    )
+                            .hoverable(brand)
+                            .clickable(toggleInfo)
+                            .background(if (showInfo) T.SECONDARY_CONTAINER else T.hoverLayer(T.ON_SURFACE, brandHover), 4.dp)
+                            .padding(horizontal = 3.dp, vertical = 1.dp),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        val alpha = (255 * progress).toInt()
+                        Text(
+                            modifier = Modifier.height(14.dp),
+                            text = Constants.NAME,
+                            size = 8.3f,
+                            color = T.withAlpha(T.TEXT_PRIMARY, alpha),
+                            alignment = Alignment.CenterStart
+                        )
+                        Text(
+                            modifier = Modifier.height(10.dp),
+                            text = Constants.VERSION,
+                            size = 5.5f,
+                            color = T.withAlpha(T.TEXT_SECONDARY, alpha),
+                            alignment = Alignment.CenterStart,
+                            ellipsis = true
+                        )
+                    }
                 }
             }
             if (progress > 0f) RoundRect(
@@ -240,7 +248,7 @@ private fun Rail(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            selected = entries.indexOf(group),
+            selected = if (showInfo) -1 else entries.indexOf(group),
             count = entries.size
         ) {
             entries.forEach { item ->
@@ -249,7 +257,7 @@ private fun Rail(
                 val count = if (item != null && progress > 0f) observe {
                     ModuleManager.getModules().count { it in item }
                 } else 0
-                val color = if (group == item) T.ON_SECONDARY_CONTAINER else T.TEXT_SECONDARY
+                val color = if (!showInfo && group == item) T.ON_SECONDARY_CONTAINER else T.TEXT_SECONDARY
                 Row(
                     modifier = Modifier
                         .fillMaxSize()

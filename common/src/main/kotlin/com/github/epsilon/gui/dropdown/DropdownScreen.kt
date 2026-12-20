@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.Constants
 import com.github.epsilon.graphics.render2d.Canvas2D
@@ -25,15 +26,35 @@ import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 object DropdownScreen : ComposeScreen("DropdownGui") {
     @Composable
     internal override fun Content(bounds: Bounds) {
+        var showInfo by remember { mutableStateOf(false) }
         SettingPopupHost(bounds) {
             DropdownMouseShortcut(observe { ClientSetting.guiKeybind }, ::onClose) {
-                WorkspaceContent(bounds)
+                CompositionLocalProvider(LocalHoverBlocker provides if (showInfo) bounds else LocalHoverBlocker.current) {
+                    WorkspaceContent(bounds) { showInfo = true }
+                }
             }
+        }
+        if (showInfo) InfoPopup(bounds) { showInfo = false }
+    }
+
+    @Composable
+    private fun InfoPopup(bounds: Bounds, dismiss: () -> Unit) {
+        PopupShortcuts(dismiss)
+        val viewport = bounds.inset(6f)
+        var adjusted by remember { mutableStateOf<Bounds?>(null) }
+        val initial = viewport.box(Modifier.size(292.dp, 214.dp), Alignment.Center)
+        val window = FloatingWindow(adjusted ?: initial, viewport, Size(224f, 208f)) { adjusted = it }
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            events = Events(press = { _, _ -> dismiss() }, scroll = {})
+        )
+        PopupCard(window, motion(1f, 160L)) {
+            EpsilonInfo(Modifier.fillMaxSize(), dismiss)
         }
     }
 
     @Composable
-    private fun WorkspaceContent(bounds: Bounds) {
+    private fun WorkspaceContent(bounds: Bounds, openInfo: () -> Unit) {
         val host = LocalScene.current
         val searchId = remember { Any() }
         var query by remember { mutableStateOf("") }
@@ -157,6 +178,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             val events = panel.headerEvents(
                 area = area,
                 workspace = bounds,
+                onTitleClick = if (panel.id == "main") openInfo else null,
                 reaction = reaction,
                 raise = {
                     if (order.last() !== panel) {
@@ -264,6 +286,7 @@ internal fun DropdownPanel.headerEvents(
     area: Bounds,
     workspace: Bounds,
     reaction: CompanionState,
+    onTitleClick: (() -> Unit)? = null,
     raise: () -> Unit = {},
     onDragStart: () -> Unit = {},
     resolveDrag: (Offset) -> Offset = { raw ->
@@ -272,12 +295,14 @@ internal fun DropdownPanel.headerEvents(
     },
     onDragEnd: () -> Unit = {},
 ): Events {
+    var titlePressed by remember(this) { mutableStateOf(false) }
     var grab by remember(this) { mutableStateOf<Offset?>(null) }
     return Events(
         press = { point, button ->
             if (button == InputConstants.MOUSE_BUTTON_LEFT) {
                 grab = point - Offset(area.x, area.y)
-                onDragStart()
+                titlePressed = onTitleClick != null && titleBounds?.contains(point) == true
+                if (!titlePressed) onDragStart()
             } else {
                 grab = null
             }
@@ -289,6 +314,11 @@ internal fun DropdownPanel.headerEvents(
         },
         drag = { point, _ ->
             grab?.let {
+                if (titlePressed) {
+                    if ((point - it - Offset(area.x, area.y)).getDistance() < 2f) return@let
+                    titlePressed = false
+                    onDragStart()
+                }
                 position = resolveDrag(point - it)
                 reaction.show("16")
             }
@@ -296,7 +326,10 @@ internal fun DropdownPanel.headerEvents(
         release = {
             if (grab != null) {
                 grab = null
-                onDragEnd()
+                if (titlePressed) {
+                    titlePressed = false
+                    onTitleClick?.invoke()
+                } else onDragEnd()
             }
         }
     )

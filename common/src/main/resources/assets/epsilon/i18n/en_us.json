@@ -28,6 +28,13 @@
       "clientsettings": "Client Settings",
       "no_module": "No Module",
       "modules": "Modules",
+      "about": {
+        "description": "A Minecraft utility mod for Fabric and NeoForge",
+        "version": "Version",
+        "minecraft": "Minecraft",
+        "authors": "Authors",
+        "license": "License"
+      },
       "mainmenu": {
         "singleplayer": "Singleplayer",
         "multiplayer": "Multiplayer",

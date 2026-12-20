@@ -9,6 +9,10 @@ buildConfig {
     packageName("com.github.epsilon")
     useJavaOutput()
     buildConfigField("String", "MOD_ID", "\"${project.property("mod_id")}\"")
+    // 关于页面与模组元数据共用项目属性。
+    buildConfigField("String", "AUTHORS", "\"${project.property("mod_author")}\"")
+    buildConfigField("String", "LICENSE", "\"${project.property("license")}\"")
+    buildConfigField("String", "MINECRAFT_VERSION", "\"${project.property("minecraft_version")}\"")
     val effectiveVersion = project.version.toString()
     buildConfigField("String", "VERSION", "new String(\"${effectiveVersion.replace("\\", "\\\\").replace("\"", "\\\"")}\")")
 }
