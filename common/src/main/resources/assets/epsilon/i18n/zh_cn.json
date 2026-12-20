@@ -2727,6 +2727,43 @@
         },
         "speed": "速度"
       },
+      "tracers": {
+        "_value": "追踪线",
+        "general": "常规",
+        "appearance": "外观",
+        "colors": "颜色",
+        "entities": "实体",
+        "ignore self": "忽略自己",
+        "ignore friends": "忽略好友",
+        "show invisible": "显示隐身实体",
+        "style": {
+          "_value": "样式",
+          "lines": "线条",
+          "offscreen": "屏幕外指示"
+        },
+        "target": {
+          "_value": "目标部位",
+          "head": "头部",
+          "body": "身体",
+          "feet": "脚部"
+        },
+        "stem": "竖线",
+        "line width": "线条宽度",
+        "max distance": "最大距离",
+        "distance offscreen": "屏幕外距离",
+        "size offscreen": "屏幕外大小",
+        "blink offscreen": "屏幕外闪烁",
+        "blink offscreen speed": "闪烁速度",
+        "distance colors": "距离着色",
+        "show friend colors": "显示好友颜色",
+        "friend color": "好友颜色",
+        "players color": "玩家颜色",
+        "animals color": "动物颜色",
+        "water animals color": "水生动物颜色",
+        "monsters color": "怪物颜色",
+        "ambient color": "环境生物颜色",
+        "misc color": "杂项颜色"
+      },
       "trajectories": {
         "_value": "弹道预测",
         "general": "常规",

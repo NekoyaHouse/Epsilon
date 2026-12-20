@@ -2727,6 +2727,43 @@
         },
         "speed": "Speed"
       },
+      "tracers": {
+        "_value": "Tracers",
+        "general": "General",
+        "appearance": "Appearance",
+        "colors": "Colors",
+        "entities": "Entities",
+        "ignore self": "Ignore Self",
+        "ignore friends": "Ignore Friends",
+        "show invisible": "Show Invisible",
+        "style": {
+          "_value": "Style",
+          "lines": "Lines",
+          "offscreen": "Offscreen"
+        },
+        "target": {
+          "_value": "Target",
+          "head": "Head",
+          "body": "Body",
+          "feet": "Feet"
+        },
+        "stem": "Stem",
+        "line width": "Line Width",
+        "max distance": "Max Distance",
+        "distance offscreen": "Distance Offscreen",
+        "size offscreen": "Size Offscreen",
+        "blink offscreen": "Blink Offscreen",
+        "blink offscreen speed": "Blink Offscreen Speed",
+        "distance colors": "Distance Colors",
+        "show friend colors": "Show Friend Colors",
+        "friend color": "Friend Color",
+        "players color": "Players Color",
+        "animals color": "Animals Color",
+        "water animals color": "Water Animals Color",
+        "monsters color": "Monsters Color",
+        "ambient color": "Ambient Color",
+        "misc color": "Misc Color"
+      },
       "trajectories": {
         "_value": "Trajectories",
         "general": "General",

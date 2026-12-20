@@ -25,17 +25,14 @@ import net.minecraft.world.item.Items
 
 object KeyPearl : Module("Key Pearl", Category.COMBAT) {
 
-    private val activateKey by keybindSetting("Activate Key", InputConstants.UNKNOWN.value)
-    private val freeActivateKey by keybindSetting("Free Activate Key", KeybindUtils.NONE)
+    private val activateKey by keybindSetting("Activate Key", KeybindUtils.NONE)
     private val pauseOnEat by boolSetting("Pause On Eat", true)
-    private val degree by doubleSetting("Degree", 85.0, 0.0..90.0, 0.1)
     private val delay by intSetting("Delay", 0, 0..20, 1)
     private val switchBack by boolSetting("Switch Back", true)
     private val switchDelay by intSetting("Switch Delay", 0, 0..20, 1)
     private val swingHand by boolSetting("Swing Hand", true)
 
-    private var activatePressed = false
-    private var freeActivatePressed = false
+    private var pressed = false
     private var hasActivated = false
     private var clock = 0
     private var switchClock = 0
@@ -43,25 +40,37 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
     init {
         onEnable {
             resetState()
-            clearPressedKeys()
+            pressed = false
         }
 
         onDisable {
             resetState()
-            clearPressedKeys()
+            pressed = false
         }
 
         handler<KeyPressEvent> { event ->
-            updatePressedKeys(event.getKey(), event.action)
+            if (event.getKey() == activateKey) {
+                if (event.action == InputConstants.RELEASE) {
+                    pressed = false
+                } else if (mc.gui.screen() == null) {
+                    pressed = true
+                }
+            }
         }
 
         handler<MousePressEvent> { event ->
-            updatePressedKeys(KeybindUtils.encodeMouseButton(event.button), event.action)
+            if (KeybindUtils.encodeMouseButton(event.button) == activateKey) {
+                if (event.action == InputConstants.RELEASE) {
+                    pressed = false
+                } else if (mc.gui.screen() == null) {
+                    pressed = true
+                }
+            }
         }
 
         safeEventHandler<PlayerTickEvent.Pre> {
             if (mc.gui.screen() != null) {
-                clearPressedKeys()
+                pressed = false
                 return@safeEventHandler
             }
 
@@ -73,7 +82,7 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
                 }
             }
 
-            if (activatePressed || freeActivatePressed) {
+            if (pressed) {
                 val pearl = InvUtils.findInHotbar(Items.ENDER_PEARL)
                 if (!pearl.found()) {
                     resetState()
@@ -96,9 +105,9 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
                     }
                 }
 
-                val pitch = if (freeActivatePressed) player.xRot else degree.toFloat()
+                // 强制给你的转头归位
                 RotationManager.setRotations(
-                    Rotation(player.yRot, pitch), 180.0, RotationPriority.Highest
+                    Rotation(player.yRot, player.xRot), 180.0, RotationPriority.Highest
                 )
 
                 InvUtils.swap(pearl.slot, switchBack)
@@ -117,18 +126,6 @@ object KeyPearl : Module("Key Pearl", Category.COMBAT) {
                 }
             }
         }
-    }
-
-    private fun updatePressedKeys(key: Int, action: Int) {
-        if (key == KeybindUtils.NONE || key == InputConstants.UNKNOWN.value) return
-        val pressed = action != InputConstants.RELEASE && mc.gui.screen() == null
-        if (key == activateKey) activatePressed = pressed
-        if (key == freeActivateKey) freeActivatePressed = pressed
-    }
-
-    private fun clearPressedKeys() {
-        activatePressed = false
-        freeActivatePressed = false
     }
 
     private fun NonNullContext.handleSwitchBack() {

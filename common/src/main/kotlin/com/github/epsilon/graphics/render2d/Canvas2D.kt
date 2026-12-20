@@ -163,6 +163,19 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         emit(CHEVRON, x, y, maxOf(bx, cx), maxOf(by, cy), bx, by, cx, cy, color)
     }
 
+    fun addTriangle(
+        x1: Float, y1: Float,
+        x2: Float, y2: Float,
+        x3: Float, y3: Float,
+        color: Color,
+    ) {
+        val minX = minOf(x1, minOf(x2, x3))
+        val minY = minOf(y1, minOf(y2, y3))
+        val maxX = maxOf(x1, maxOf(x2, x3))
+        val maxY = maxOf(y1, maxOf(y2, y3))
+        emit(CHEVRON, minX, minY, maxX, maxY, x2, y2, x3, y3, color, style = 1f, pad = 1f, e = x1, f = y1)
+    }
+
     fun addText(
         text: String, x: Float, y: Float, fontSize: Float, color: Color,
         fontLoader: TtfFontLoader? = null, end: Color = color, blur: Float = 0f, glitch: BatchEffect.Glitch? = null
@@ -270,6 +283,7 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
             }
 
             is Render2DCommand.Triangle -> with(command) { addChevronTriangle(centerX, centerY, size, progress, color) }
+            is Render2DCommand.FilledTriangle -> with(command) { addTriangle(x1, y1, x2, y2, x3, y3, color) }
             is Render2DCommand.Shadow -> with(command) {
                 if (blurRadius > 0f) emit(
                     SHADOW, x0, y0, x1, y1, radiusTopLeft, radiusTopRight,

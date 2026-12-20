@@ -49,6 +49,7 @@ void main() {
     int kind = int(Material.x);
     float pad = kind == 0 ? max(0.0, Material.z * 0.5) + 1.0 : 0.0;
     if (kind == 2 || kind == 9) pad = Material.z;
+    if (kind == 3 && Material.z > 0.5) pad = 1.0;
     if (kind == 7 || kind == 8) pad = Detail.x;
     vec2 local = mix(Bounds.xy - pad, Bounds.zw + pad, Corner);
     gl_Position = ProjMat * ModelViewMat * vec4(mat2(Transform.x, Linear.y, Linear.x, Linear.z) * local + Transform.yz, 0.0, 1.0);
