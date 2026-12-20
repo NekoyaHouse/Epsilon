@@ -5,14 +5,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.compose.*
 
 /** 所有账号控件以同一设计尺寸排版。渲染、裁剪、命中和原版模型共用同一缩放。 */
-internal class AccountLayout(width: Float, height: Float, val pixelScale: Double = 1.0) {
-    val scale = minOf(0.65f, width / 1000f, height / 704f)
-    val transform = Entrance(scale, (width - WIDTH * scale) / 2, (height - HEIGHT * scale) / 2)
+internal class AccountLayout(area: Bounds, val pixelScale: Double = 1.0) {
+    val scale = area.width / WIDTH
+    val transform = Entrance(scale, area.x, area.y)
     val modelSlot = LayoutCoordinates()
     val sortAnchor = LayoutCoordinates()
     val model get() = transform.map(modelSlot.bounds).let { UiRect(it.x, it.y, it.width, it.height) }
@@ -45,6 +46,18 @@ internal class AccountLayout(width: Float, height: Float, val pixelScale: Double
         const val ROW_GAP = 8
         private const val WIDTH = 936f
         private const val HEIGHT = 640f
+        val minimum = Size(WIDTH * 0.45f, HEIGHT * 0.45f)
+
+        fun initial(viewport: Bounds): Bounds {
+            val scale = minOf(0.65f, viewport.width / 1000f, viewport.height / 704f)
+            val width = WIDTH * scale
+            val height = HEIGHT * scale
+            return Bounds(
+                viewport.x + (viewport.width - width) / 2, viewport.y + (viewport.height - height) / 2,
+                width, height
+            )
+        }
+
         private val Design = MeasurePolicy { limits, children ->
             val design = Stack(Alignment.Center).measure(Limits(WIDTH, HEIGHT, WIDTH, HEIGHT), children)
             Measured(limits.size(limits.width, limits.height)) { design.place(Bounds(0f, 0f, WIDTH, HEIGHT)) }

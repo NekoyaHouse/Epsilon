@@ -19,7 +19,8 @@ import net.minecraft.network.chat.Component
 object AccountsScreen : ComposeScreen("") {
     private val controller = AccountController()
     private var preview = AccountPreview()
-    private var layout = AccountLayout(0f, 0f)
+    private var layout = AccountLayout(Bounds(0f, 0f, 0f, 0f))
+    private var window by mutableStateOf<Bounds?>(null)
     private var busy by mutableStateOf<Account<*>?>(null, referentialEqualityPolicy())
     private var user by mutableStateOf<User?>(null, referentialEqualityPolicy())
 
@@ -42,7 +43,10 @@ object AccountsScreen : ComposeScreen("") {
         val dialog = controller.dialog
         val cursor = controller.sortCursor
         val pixelScale = LuminRenderSystem.getGuiScale()
-        val geometry = remember(bounds, pixelScale) { AccountLayout(bounds.width, bounds.height, pixelScale) }
+        val panel = FloatingWindow(
+            window ?: AccountLayout.initial(bounds), bounds.inset(6f), AccountLayout.minimum, lockAspectRatio = true
+        ) { window = it }
+        val geometry = remember(panel.area, pixelScale) { AccountLayout(panel.area, pixelScale) }
         // Account metadata and the Minecraft user can change outside Compose.
         val view = remember(geometry, dialog, cursor != null, user, busy, controller.list.contentRevision) {
             AccountView(geometry, dialog == null && cursor == null)
@@ -61,7 +65,17 @@ object AccountsScreen : ComposeScreen("") {
             }
         }
         SideEffect { layout = geometry }
-        geometry.Surface { view.Panel(controller, ::onClose) }
+        if (geometry.scale <= 0f) return
+        val blur = MD3Theme.PANEL_SHADOW_BLUR * geometry.scale
+        panel.Content(blur, background = { frame ->
+            val area = frame.alignToPixels(pixelScale)
+            val radius = 24f * geometry.scale
+            addShadow(area.x, area.y, area.width, area.height, radius, blur, MD3Theme.SHADOW)
+            fill(area, MD3Theme.WINDOW_SURFACE, radius)
+            innerOutline(area, radius, 1.3f * geometry.scale, MD3Theme.OUTLINE_SOFT)
+        }) {
+            geometry.Surface { view.Panel(controller, ::onClose) }
+        }
         if (cursor != null) {
             val menu = remember(geometry) { AccountView(geometry, true) }
             Box(

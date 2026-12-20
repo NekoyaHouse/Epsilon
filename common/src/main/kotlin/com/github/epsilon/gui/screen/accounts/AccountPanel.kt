@@ -13,30 +13,22 @@ import com.github.epsilon.gui.theme.MD3Theme
 
 @Composable
 internal fun AccountView.Panel(controller: AccountController, close: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        OutlinedCard(
-            modifier = Modifier.fillMaxSize(),
-            color = MD3Theme.WINDOW_SURFACE,
-            radius = 24,
-            shadowBlur = MD3Theme.PANEL_SHADOW_BLUR
+    Column(modifier = Modifier.fillMaxSize()) {
+        DrawHeader(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(92.dp),
+            controller = controller,
+            close = close
         )
-        Column(modifier = Modifier.fillMaxSize()) {
-            DrawHeader(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(92.dp),
-                controller = controller,
-                close = close
-            )
-            AccountColumns(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                list = { DrawList(controller) },
-                preview = { DrawPreview(controller) },
-                actions = { DrawActions(controller) }
-            )
-        }
+        AccountColumns(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            list = { DrawList(controller) },
+            preview = { DrawPreview(controller) },
+            actions = { DrawActions(controller) }
+        )
     }
 }
 

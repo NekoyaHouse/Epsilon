@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.text.IconChars
@@ -52,11 +53,18 @@ internal fun ThemeEditorPanel(
     }
     val progress = motion(1f, 210L)
     val size = minOf(1.12f, viewport.width / (WIDTH + 20f), viewport.height / (HEIGHT + 20f))
-    val scale = size * (0.97f + 0.03f * progress)
-    val entrance = Entrance(
-        scale, viewport.x + (viewport.width - WIDTH * scale) / 2,
-        viewport.y + (viewport.height - HEIGHT * scale) / 2 + 6f * (1 - progress), progress
+    var window by remember { mutableStateOf<Bounds?>(null) }
+    val initial = Bounds(
+        viewport.x + (viewport.width - WIDTH * size) / 2, viewport.y + (viewport.height - HEIGHT * size) / 2,
+        WIDTH * size, HEIGHT * size
     )
+    val panel = FloatingWindow(
+        window ?: initial, viewport.inset(6f), Size(WIDTH * 0.75f, HEIGHT * 0.75f), lockAspectRatio = true
+    ) { window = it }
+    val area = panel.area
+    val scale = area.width / WIDTH
+    if (scale <= 0f) return
+    val entrance = Entrance.centered(area, 0.97f + 0.03f * progress, 6f * (1 - progress), progress)
     // 外框始终使用内置配色。即使草稿把文字和背景调成同色，恢复和撤销也清晰可见。
     val chrome = editor.original(editor.key)
     RoundRect(
@@ -65,18 +73,15 @@ internal fun ThemeEditorPanel(
         radius = 0.dp
     )
     CompositionLocalProvider(LocalEntrance provides entrance) {
-        Layout(measurePolicy = EditorLayout) {
-            Shadow(
-                color = chrome[SHADOW],
-                radius = 20.dp,
-                blur = 20.dp
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(chrome[SURFACE_CONTAINER], 20.dp)
-                    .border(0.6.dp, chrome[OUTLINE_VARIANT], 20.dp)
-            ) {
+        val radius = 20f * scale
+        panel.Content(radius, background = { frame ->
+            addShadow(frame.x, frame.y, frame.width, frame.height, radius, radius, chrome[SHADOW])
+            fill(frame, chrome[SURFACE_CONTAINER], radius)
+            innerOutline(frame, radius, 0.6f * scale, chrome[OUTLINE_VARIANT])
+        }) {
+            val origin = entrance.map(area)
+            val transform = Entrance(scale * entrance.scale, origin.x, origin.y, progress)
+            EditorSurface(transform) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -217,6 +222,15 @@ internal fun ThemeEditorPanel(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EditorSurface(transform: Entrance, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalEntrance provides transform) {
+        Layout(measurePolicy = EditorLayout) {
+            Column(modifier = Modifier.fillMaxSize(), content = content)
         }
     }
 }

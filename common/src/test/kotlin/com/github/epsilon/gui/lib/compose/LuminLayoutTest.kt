@@ -134,7 +134,7 @@ class LuminLayoutTest {
     @Test
     fun accountsKeepDesignCoordinates() {
         for (width in listOf(319.25f, 512f, 930.75f, 1920f)) {
-            val layout = AccountLayout(width, width * 0.7f)
+            val layout = AccountLayout(AccountLayout.initial(Bounds(0f, 0f, width, width * 0.7f)))
             val list = LayoutCoordinates()
             val preview = LayoutCoordinates()
             val login = LayoutCoordinates()
@@ -226,12 +226,49 @@ class LuminLayoutTest {
     }
 
     @Test
+    fun accountPreviewAndHitAreaFollowWindow() = ComposeScene().use { scene ->
+        val request = mutableStateOf(Bounds(20f, 40f, 468f, 320f))
+        var clicked = false
+        lateinit var layout: AccountLayout
+        scene.viewport = Bounds(0f, 0f, 900f, 650f)
+        scene.setContent {
+            CompositionLocalProvider(LocalScene provides scene) {
+                val window = FloatingWindow(request.value, scene.viewport, AccountLayout.minimum, true) {
+                    request.value = it
+                }
+                layout = AccountLayout(window.area)
+                window.Content(0f, {}) {
+                    layout.Surface {
+                        Box(modifier = Modifier.size(100.dp, 80.dp).track(layout.modelSlot).clickable { clicked = true })
+                    }
+                }
+            }
+        }
+        scene.frame(1)
+        val left = InputConstants.MOUSE_BUTTON_LEFT
+        assertTrue(scene.press(Offset(60f, 35f), left))
+        assertTrue(scene.drag(Offset(160f, 85f), Offset(100f, 50f), left))
+        assertTrue(scene.release(left))
+        scene.frame(2)
+        assertTrue(scene.press(Offset(584f, 406f), left))
+        assertTrue(scene.drag(Offset(818f, 566f), Offset(234f, 160f), left))
+        assertTrue(scene.release(left))
+        scene.frame(3)
+        assertEquals(433.5f, layout.model.x, 0.001f)
+        assertEquals(300f, layout.model.y, 0.001f)
+        assertEquals(75f, layout.model.width, 0.001f)
+        assertFalse(scene.press(Offset(254f, 200f), left))
+        assertTrue(scene.press(Offset(471f, 330f), left))
+        assertTrue(clicked)
+    }
+
+    @Test
     fun accountDialogBlocksPanelAndTracksResize() = ComposeScene().use { scene ->
         val open = mutableStateOf(true)
         val hits = mutableListOf<String>()
         scene.viewport = Bounds(0f, 0f, 900f, 650f)
         scene.setContent {
-            val layout = AccountLayout(scene.viewport.width, scene.viewport.height)
+            val layout = AccountLayout(AccountLayout.initial(scene.viewport))
             layout.Surface {
                 Box(
                     modifier = Modifier
@@ -555,6 +592,33 @@ class LuminLayoutTest {
         scene.frame(3)
         assertTrue(scene.release(left))
         assertEquals(Bounds(78f, 68f, 154f, 74f), body.bounds)
+    }
+
+    @Test
+    fun scaledWindowKeepsAspectRatioAndFitsViewport() = ComposeScene().use { scene ->
+        val request = mutableStateOf(Bounds(50f, 40f, 200f, 100f))
+        scene.viewport = Bounds(0f, 0f, 400f, 180f)
+        scene.setContent {
+            CompositionLocalProvider(LocalScene provides scene) {
+                FloatingWindow(request.value, scene.viewport, Size(100f, 50f), lockAspectRatio = true) {
+                    request.value = it
+                }.Content(0f, {}) {}
+            }
+        }
+        scene.frame(1)
+        val left = InputConstants.MOUSE_BUTTON_LEFT
+        assertTrue(scene.press(Offset(245f, 135f), left))
+        assertTrue(scene.drag(Offset(295f, 135f), Offset(50f, 0f), left))
+        scene.frame(2)
+        assertEquals(Bounds(50f, 40f, 240f, 120f), request.value)
+        assertTrue(scene.drag(Offset(295f, 335f), Offset(0f, 200f), left))
+        scene.frame(3)
+        assertEquals(Bounds(50f, 40f, 280f, 140f), request.value)
+        assertTrue(scene.drag(Offset.Zero, Offset(-295f, -335f), left))
+        assertTrue(scene.release(left))
+        assertEquals(Bounds(50f, 40f, 100f, 50f), request.value)
+        val small = FloatingWindow(request.value, Bounds(0f, 0f, 90f, 53f), Size(100f, 50f), true) {}
+        assertEquals(Bounds(10f, 13f, 80f, 40f), small.area)
     }
 
     @Test

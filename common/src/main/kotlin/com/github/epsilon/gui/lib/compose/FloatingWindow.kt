@@ -14,21 +14,35 @@ private const val HEADER_HEIGHT = 13f
 
 /** 面板和弹窗共用的浮动窗口。为顶部拖动条预留空间，视口变小时同时约束尺寸和位置。 */
 internal class FloatingWindow(
-    requested: Bounds, viewport: Bounds, private val minimum: Size, private val update: (Bounds) -> Unit,
+    requested: Bounds, viewport: Bounds, private val minimum: Size,
+    private val lockAspectRatio: Boolean = false, private val update: (Bounds) -> Unit,
 ) {
     private val space = minOf(HEADER_HEIGHT, viewport.height)
     private val limit = viewport.copy(y = viewport.y + space, height = viewport.height - space)
-    val area = requested.copy(
-        width = minOf(requested.width, limit.width),
-        height = minOf(requested.height, limit.height)
-    ).at(Offset(requested.x, requested.y), limit)
+    val area = requested.fit(limit.width, limit.height).at(Offset(requested.x, requested.y), limit)
     private val dragZone = Bounds(area.x, area.y - space, area.width, space)
     val bounds = area.copy(y = dragZone.y, height = area.height + space)
 
-    private fun Bounds.resize(delta: Offset) = copy(
-        width = (width + delta.x).coerceAtLeast(minimum.width).coerceAtMost(limit.right() - x),
-        height = (height + delta.y).coerceAtLeast(minimum.height).coerceAtMost(limit.bottom() - y)
-    )
+    // 固定比例时以最小尺寸为基准，视口不足时允许继续缩小。
+    private fun Bounds.fit(maxWidth: Float, maxHeight: Float): Bounds {
+        if (!lockAspectRatio) return copy(width = minOf(width, maxWidth), height = minOf(height, maxHeight))
+        val ratio = minimum.width / minimum.height
+        val fittedWidth = minOf(width, maxWidth, maxHeight * ratio)
+        return copy(width = fittedWidth, height = minOf(fittedWidth / ratio, maxHeight))
+    }
+
+    private fun Bounds.resize(delta: Offset): Bounds {
+        val target = if (lockAspectRatio) {
+            // 将指针位移投影到窗口对角线，水平、垂直拖动都能等比缩放。
+            val (w, h) = minimum
+            val change = (delta.x * w + delta.y * h) / (w * w + h * h)
+            copy(width = (width + w * change).coerceAtLeast(w))
+        } else copy(
+            width = (width + delta.x).coerceAtLeast(minimum.width),
+            height = (height + delta.y).coerceAtLeast(minimum.height)
+        )
+        return target.fit(limit.right() - x, limit.bottom() - y)
+    }
 
     /** 动画只扩展外框，内容始终按 area 布局。手柄放在内容上层以优先接收左键。 */
     @Composable
