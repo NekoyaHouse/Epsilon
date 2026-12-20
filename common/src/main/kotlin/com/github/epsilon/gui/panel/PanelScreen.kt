@@ -1,8 +1,11 @@
 package com.github.epsilon.gui.panel
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.dp
 import com.github.epsilon.Constants
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.shaders.BlurShader
@@ -63,44 +66,65 @@ object PanelScreen : ComposeScreen("PanelGui") {
                 entrance.map(panel.bounds.inset(-T.PANEL_SHADOW_BLUR)) else null
             focusBlur = remaining * 12f
         }
-        Element(
-            bounds,
-            Events(press = { at, _ -> if (at !in entrance.map(panel.bounds) && ClientSetting.closeOnOutside) onClose() })
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            events = Events(press = { at, _ -> if (at !in entrance.map(panel.bounds) && ClientSetting.closeOnOutside) onClose() })
         )
         CompositionLocalProvider(LocalEntrance provides entrance) {
             val pixelScale = LuminRenderSystem.getGuiScale()
             SettingPopupHost(bounds, area, pixelScale) {
-                panel.Content { frame ->
-                    val blur = T.PANEL_SHADOW_BLUR
-                    Element(frame.inset(-blur), paint = {
-                        addShadow(
-                            frame.x, frame.y, frame.width, frame.height, T.PANEL_RADIUS.toFloat(), blur,
-                            T.withAlpha(T.SHADOW, T.PANEL_SHADOW_ALPHA)
-                        )
-                        fill(frame, T.WINDOW_SURFACE, T.PANEL_RADIUS.toFloat())
-                    })
+                val blur = T.PANEL_SHADOW_BLUR
+                panel.Content(blur, background = { frame ->
+                    addShadow(
+                        frame.x, frame.y, frame.width, frame.height, T.PANEL_RADIUS.toFloat(), blur,
+                        T.withAlpha(T.SHADOW, T.PANEL_SHADOW_ALPHA)
+                    )
+                    fill(frame, T.WINDOW_SURFACE, T.PANEL_RADIUS.toFloat())
+                }) {
                     val reveal = expansion(expanded, 240L)
                     val current = category
-                    val columns = panelColumns(area, reveal, current == null)
-                    columns.forEach { slot ->
-                        Element(
-                            slot,
-                            paint = { fill(it, T.SURFACE_CONTAINER_LOWEST, T.SECTION_RADIUS.toFloat()) })
-                    }
-                    Rail(columns.first(), current, reveal, {
-                        expanded = !expanded
-                        SoundManager.playInUi(if (expanded) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
-                    }) {
-                        category = it
-                        selected = null
-                    }
-                    if (current == null) ClientTabs(columns[1], clientTab) { clientTab = it }
-                    else key(current) {
-                        var query by remember { mutableStateOf("") }
-                        val data = filtered(current, query)
-                        val module = selected?.takeIf { it in data } ?: data.firstOrNull()
-                        ModuleList(columns[1], current.getName(), query, { query = it }, data, module) { selected = it }
-                        key(module) { ModuleDetail(columns[2], module, pixelScale) }
+                    PanelColumns(
+                        modifier = Modifier.fillMaxSize(),
+                        reveal = reveal
+                    ) { navigation, modules, detail ->
+                        Rail(
+                            modifier = navigation,
+                            category = current,
+                            progress = reveal,
+                            toggle = {
+                                expanded = !expanded
+                                SoundManager.playInUi(if (expanded) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+                            }
+                        ) {
+                            category = it
+                            selected = null
+                        }
+                        if (current == null) ClientTabs(
+                            modifier = detail,
+                            selected = clientTab
+                        ) { clientTab = it }
+                        else key(current) {
+                            var query by remember { mutableStateOf("") }
+                            val data = filtered(current, query)
+                            val module = selected?.takeIf { it in data } ?: data.firstOrNull()
+                            ModuleList(
+                                modifier = modules,
+                                title = current.getName(),
+                                query = query,
+                                search = { query = it },
+                                modules = data,
+                                selected = module
+                            ) {
+                                selected = it
+                            }
+                            key(module) {
+                                ModuleDetail(
+                                    modifier = detail,
+                                    module = module,
+                                    pixelScale = pixelScale
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -108,73 +132,157 @@ object PanelScreen : ComposeScreen("PanelGui") {
     }
 }
 
-internal fun panelBounds(bounds: Bounds): Bounds = ComposeLayout.box(
-    bounds.inset(6f),
-    (bounds.width * 0.56f).coerceIn(528f, 584f),
-    (bounds.height * 0.56f).coerceIn(300f, 324f),
+internal fun panelBounds(bounds: Bounds): Bounds = bounds.inset(6f).box(
+    Modifier
+        .sizeIn(minWidth = 528.dp, minHeight = 300.dp, maxWidth = 584.dp, maxHeight = 324.dp)
+        .size((bounds.width * 0.56f).dp, (bounds.height * 0.56f).dp),
     Alignment.Center,
 )
 
-internal fun panelColumns(area: Bounds, reveal: Float, client: Boolean): List<Bounds> {
-    val inner = area.inset(T.OUTER_PADDING)
-    val gap = T.SECTION_GAP
-    val rail =
-        minOf(T.RAIL_COLLAPSED_WIDTH + (T.RAIL_EXPANDED_WIDTH - T.RAIL_COLLAPSED_WIDTH) * reveal, inner.width * 0.32f)
-    val list = minOf(164f, area.width * 0.292f)
-    val rest = inner.width - gap - rail
-    return ComposeLayout.row(inner, if (client) listOf(rail, rest) else listOf(rail, list, rest - gap - list), gap)
+/** 两列与三列共用相同的导航动画，详情页自动占据剩余宽度。 */
+@Composable
+internal fun PanelColumns(
+    modifier: Modifier = Modifier,
+    reveal: Float,
+    content: @Composable (navigation: Modifier, modules: Modifier, detail: Modifier) -> Unit,
+) {
+    val rail = T.RAIL_COLLAPSED_WIDTH + (T.RAIL_EXPANDED_WIDTH - T.RAIL_COLLAPSED_WIDTH) * reveal
+    Row(
+        modifier = modifier.padding(T.OUTER_PADDING.dp),
+        horizontalArrangement = Arrangement.spacedBy(T.SECTION_GAP.dp)
+    ) {
+        val section = Modifier
+            .fillMaxHeight()
+            .drawBehind {
+                fill(it, T.SURFACE_CONTAINER_LOWEST, T.SECTION_RADIUS.toFloat())
+            }
+        content(
+            section.widthAtMost(rail.dp, 0.32f),
+            section.widthAtMost(164.dp, 0.292f, outside = (2 * T.OUTER_PADDING).dp),
+            section.weight(1f),
+        )
+    }
 }
 
 @Composable
-private fun Rail(area: Bounds, category: Category?, progress: Float, toggle: () -> Unit, choose: (Category?) -> Unit) {
-    val inner = area.inset(5f)
+private fun Rail(
+    modifier: Modifier = Modifier,
+    category: Category?,
+    progress: Float,
+    toggle: () -> Unit,
+    choose: (Category?) -> Unit,
+) {
     val entries = Category.entries + listOf(null)
-    val (header, body) = ComposeLayout.column(inner, listOf(34f, (inner.height - 38f).coerceAtLeast(0f)), 4f)
-    val gaps = 4f * (entries.size - 1)
-    val height = minOf(34f, ((body.height - gaps) / entries.size).coerceAtLeast(0f))
-    val buttons = ComposeLayout.column(body, List(entries.size - 1) { height }, 4f) +
-            ComposeLayout.box(body, body.width, height, Alignment.BottomStart)
-    val target = buttons[entries.indexOf(category)]
-    val y = motion(target.y - area.y, 200L, start = target.y - area.y)
-    val itemRadius = T.CARD_RADIUS.toFloat()
-    Element(area) {
-        val (menu, brand) = ComposeLayout.row(header, listOf(32f, inner.width - 33f), 1f)
-        val hit = ComposeLayout.box(menu, 28f, 28f, Alignment.TopCenter)
-        PanelIcon(hit, IconChars.MENU, false, toggle)
-        if (progress > 0f) Element(brand, paint = {
-            val (title, version) = ComposeLayout.column(it, listOf(14f, 10f), 1f)
-            val alpha = (255 * progress).toInt()
-            dropdownText(title, Constants.NAME, 8.3f, T.withAlpha(T.TEXT_PRIMARY, alpha))
-            dropdownText(version, Constants.VERSION, 5.5f, T.withAlpha(T.TEXT_SECONDARY, alpha))
-        })
-        if (progress > 0f) Element(
-            ComposeLayout.box(header, inner.width * progress, 1f, Alignment.BottomCenter),
-            paint = { fill(it, T.withAlpha(T.OUTLINE, (48 * progress).toInt())) })
-        Element(target.copy(y = area.y + y), paint = { fill(it, T.SECONDARY_CONTAINER, itemRadius) })
-        entries.forEachIndexed { i, item ->
-            val slot = buttons[i]
-            val hover = panelHover(slot)
-            val count = if (item != null && progress > 0f) observe {
-                ModuleManager.getModules().count { it.category == item }
-            } else 0
-            Element(slot, pickerClick { choose(item) }, {
-                val color = if (category == item) T.ON_SECONDARY_CONTAINER else T.TEXT_SECONDARY
-                fill(it, T.hoverLayer(T.ON_SURFACE, hover), itemRadius)
-                val icon = ComposeLayout.box(it, 32f, it.height, Alignment.CenterStart)
-                caption(icon, item?.icon ?: IconChars.SETTINGS, 11.9f, color, icon = true)
-                if (progress > 0f) {
-                    val label = ComposeLayout.box(it, it.width - 33f, it.height, Alignment.CenterEnd)
-                    val text = T.withAlpha(color, (progress * 255).toInt())
-                    val (name, badge) = ComposeLayout.row(label, listOf(label.width - 22f, 22f), 0f)
-                    dropdownText(
-                        if (item == null) label else name,
-                        item?.getName() ?: Tr.Gui.CLIENT_SETTINGS.getTranslatedName(),
-                        6.6f,
-                        text
+    val radius = T.CARD_RADIUS.toFloat()
+    Column(
+        modifier = modifier
+            .clipToBounds()
+            .padding(5.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(34.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(32.dp)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    PanelIcon(
+                        modifier = Modifier.size(28.dp),
+                        icon = IconChars.MENU,
+                        active = false,
+                        click = toggle
                     )
-                    if (item != null) caption(badge, count.toString(), 6.2f, text)
                 }
-            })
+                if (progress > 0f) Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
+                    val alpha = (255 * progress).toInt()
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(14.dp)
+                    ) {
+                        dropdownText(it, Constants.NAME, 8.3f, T.withAlpha(T.TEXT_PRIMARY, alpha))
+                    }
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(10.dp)
+                    ) {
+                        dropdownText(it, Constants.VERSION, 5.5f, T.withAlpha(T.TEXT_SECONDARY, alpha))
+                    }
+                }
+            }
+            if (progress > 0f) Canvas(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(progress)
+                    .height(1.dp)
+            ) {
+                fill(it, T.withAlpha(T.OUTLINE, (48 * progress).toInt()))
+            }
+        }
+        RailItems(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            selected = entries.indexOf(category),
+            count = entries.size
+        ) {
+            entries.forEach { item ->
+                val interaction = rememberHoverState()
+                val hover = panelHover(interaction)
+                val count = if (item != null && progress > 0f) observe {
+                    ModuleManager.getModules().count { it.category == item }
+                } else 0
+                val color = if (category == item) T.ON_SECONDARY_CONTAINER else T.TEXT_SECONDARY
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .hoverable(interaction)
+                        .clickable { choose(item) }
+                        .clipToBounds()
+                        .drawBehind { fill(it, T.hoverLayer(T.ON_SURFACE, hover), radius) }
+                ) {
+                    Canvas(
+                        modifier = Modifier
+                            .width(32.dp)
+                            .fillMaxHeight()
+                    ) {
+                        caption(it, item?.icon ?: IconChars.SETTINGS, 11.9f, color, icon = true)
+                    }
+                    if (progress > 0f) {
+                        Spacer(modifier = Modifier.width(1.dp))
+                        val text = T.withAlpha(color, (progress * 255).toInt())
+                        Canvas(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
+                            dropdownText(it, item?.getName() ?: Tr.Gui.CLIENT_SETTINGS.getTranslatedName(), 6.6f, text)
+                        }
+                        if (item != null) Canvas(
+                            modifier = Modifier
+                                .width(22.dp)
+                                .fillMaxHeight()
+                        ) {
+                            caption(it, count.toString(), 6.2f, text)
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -1,7 +1,10 @@
 package com.github.epsilon.gui.dropdown
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.managers.ConfigManager
@@ -9,43 +12,83 @@ import com.github.epsilon.managers.FriendManager
 import java.awt.Desktop
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
-private fun Bounds.withAction(scale: Float): List<Bounds> {
-    val action = 19f * scale
-    val gap = 4f * scale
-    return ComposeLayout.row(this, listOf(width - action - gap, action), gap)
+@Composable
+private fun ActionRow(
+    modifier: Modifier = Modifier,
+    scale: Float,
+    content: @Composable (Modifier, Modifier) -> Unit
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy((4f * scale).dp)
+    ) {
+        content(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            Modifier
+                .width((19f * scale).dp)
+                .fillMaxHeight()
+        )
+    }
 }
 
 @Composable
 @NonRestartableComposable
-internal fun Rows.dropdownFriends() {
+internal fun Rows.DropdownFriends() {
     var input by remember { mutableStateOf("") }
     var names by remember { mutableStateOf(FriendManager.getFriends().sorted()) }
     item("friend-input") { area ->
-        val (field, plus) = area.withAction(scale)
-        DropdownField(field, input, Tr.Gui.FRIEND_INPUT_PLACEHOLDER.getTranslatedName(), scale) { input = it }
-        DropdownButton(plus, "+", scale, size = 8f) {
-            if (input.isNotBlank()) FriendManager.addFriend(input.trim())
-            names = FriendManager.getFriends().sorted()
-            input = ""
+        ActionRow(
+            modifier = area,
+            scale = scale
+        ) { field, plus ->
+            DropdownField(
+                modifier = field,
+                value = input,
+                hint = Tr.Gui.FRIEND_INPUT_PLACEHOLDER.getTranslatedName(),
+                scale = scale
+            ) { input = it }
+            DropdownButton(
+                modifier = plus,
+                title = "+",
+                scale = scale,
+                size = 8f
+            ) {
+                if (input.isNotBlank()) FriendManager.addFriend(input.trim())
+                names = FriendManager.getFriends().sorted()
+                input = ""
+            }
         }
     }
     if (names.isEmpty()) item("friend-empty", 25f) { bounds ->
         val text = Tr.Gui.FRIEND_EMPTY.getTranslatedName()
-        Element(bounds, paint = { dropdownText(it, text, 7f * scale, MD3Theme.TEXT_MUTED, Alignment.Center) })
+        Canvas(
+            modifier = bounds,
+            paint = { dropdownText(it, text, 7f * scale, MD3Theme.TEXT_MUTED, Alignment.Center) }
+        )
     }
     for (name in names) item(name to "friend") { area ->
-        val (label, remove) = area.withAction(scale)
-        Element(label, paint = { dropdownText(it.padSides(4f * scale), name, 7f * scale, MD3Theme.TEXT_PRIMARY) })
-        DropdownButton(remove, "×", scale) {
-            FriendManager.removeFriend(name)
-            names = FriendManager.getFriends().sorted()
+        ActionRow(
+            modifier = area,
+            scale = scale
+        ) { label, remove ->
+            Canvas(modifier = label) { dropdownText(it.padSides(4f * scale), name, 7f * scale, MD3Theme.TEXT_PRIMARY) }
+            DropdownButton(
+                modifier = remove,
+                title = "×",
+                scale = scale
+            ) {
+                FriendManager.removeFriend(name)
+                names = FriendManager.getFriends().sorted()
+            }
         }
     }
 }
 
 @Composable
 @NonRestartableComposable
-internal fun Rows.dropdownConfigs() {
+internal fun Rows.DropdownConfigs() {
     var name by remember { mutableStateOf(ConfigManager.activeConfigName) }
     var names by remember { mutableStateOf(ConfigManager.listConfigs()) }
     var status by remember { mutableStateOf("") }
@@ -60,7 +103,12 @@ internal fun Rows.dropdownConfigs() {
         }.onFailure { status = it.message ?: Tr.Gui.CONFIG_ERROR_TITLE.getTranslatedName() }
     }
     item("config-input") { area ->
-        DropdownField(area, name, Tr.Gui.CONFIG_INPUT_PLACEHOLDER.getTranslatedName(), scale) { name = it }
+        DropdownField(
+            modifier = area,
+            value = name,
+            hint = Tr.Gui.CONFIG_INPUT_PLACEHOLDER.getTranslatedName(),
+            scale = scale
+        ) { name = it }
     }
     val actions = listOf<Pair<String, () -> Unit>>(
         Tr.Gui.CONFIG_ACTION_SAVE_AS.getTranslatedName() to { ConfigManager.saveAsConfig(name) },
@@ -76,26 +124,63 @@ internal fun Rows.dropdownConfigs() {
     )
     actions.chunked(2).forEachIndexed { i, pair ->
         item(i, 17f) { area ->
-            val parts = area.divide(1f, 1f, gap = 4f * scale)
-            pair.forEachIndexed { index, (label, action) ->
-                DropdownButton(parts[index], label, scale, size = 5.7f) { change(action) }
+            Row(
+                modifier = area,
+                horizontalArrangement = Arrangement.spacedBy((4f * scale).dp)
+            ) {
+                for ((label, action) in pair) {
+                    DropdownButton(
+                        modifier = Modifier.weight(1f),
+                        title = label,
+                        scale = scale,
+                        size = 5.7f
+                    ) { change(action) }
+                }
             }
         }
     }
-    if (status.isNotEmpty()) item("message") { DropdownButton(it, status, scale) { status = "" } }
+    if (status.isNotEmpty()) item("message") {
+        DropdownButton(
+            modifier = it,
+            title = status,
+            scale = scale
+        ) { status = "" }
+    }
     for (config in names) item(config to "config", 23f) { area ->
         val current = config == ConfigManager.activeConfigName
-        val (label, remove) = area.withAction(scale)
-        if (deleting == config) {
-            DropdownButton(label, Tr.Gui.CONFIG_DELETE_CONFIRM_CONFIRM.getTranslatedName(), scale) {
-                change { ConfigManager.deleteConfig(config) }
+        ActionRow(
+            modifier = area,
+            scale = scale
+        ) { label, remove ->
+            if (deleting == config) {
+                DropdownButton(
+                    modifier = label,
+                    title = Tr.Gui.CONFIG_DELETE_CONFIRM_CONFIRM.getTranslatedName(),
+                    scale = scale
+                ) {
+                    change { ConfigManager.deleteConfig(config) }
+                }
+                DropdownButton(
+                    modifier = remove,
+                    title = "×",
+                    scale = scale
+                ) { deleting = null }
+            } else {
+                DropdownButton(
+                    modifier = label,
+                    title = config,
+                    scale = scale,
+                    active = current,
+                    align = Alignment.CenterStart
+                ) {
+                    change { ConfigManager.switchConfig(config) }
+                }
+                if (!current) DropdownButton(
+                    modifier = remove,
+                    title = "×",
+                    scale = scale
+                ) { deleting = config }
             }
-            DropdownButton(remove, "×", scale) { deleting = null }
-        } else {
-            DropdownButton(if (current) area else label, config, scale, current, Alignment.CenterStart) {
-                change { ConfigManager.switchConfig(config) }
-            }
-            if (!current) DropdownButton(remove, "×", scale) { deleting = config }
         }
     }
 }

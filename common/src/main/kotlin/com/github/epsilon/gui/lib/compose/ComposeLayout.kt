@@ -87,6 +87,24 @@ internal object ComposeLayout : MeasureScope {
         return placed
     }
 
+    fun alignVertical(slot: Bounds, height: Float, align: Alignment.Vertical): Bounds {
+        val h = height.px()
+        return slot.copy(
+            y = slot.y + align
+                .align(h, slot.height.px())
+                .dpValue(), height = h.dpValue()
+        )
+    }
+
+    fun alignHorizontal(slot: Bounds, width: Float, align: Alignment.Horizontal): Bounds {
+        val w = width.px()
+        return slot.copy(
+            x = slot.x + align
+                .align(w, slot.width.px(), layoutDirection)
+                .dpValue(), width = w.dpValue()
+        )
+    }
+
     fun box(parent: Bounds, width: Float, height: Float, alignment: Alignment): Bounds {
         val available = IntSize(parent.width.px(), parent.height.px())
         val constraints = Constraints.fitPrioritizingWidth(
@@ -110,10 +128,12 @@ internal object ComposeLayout : MeasureScope {
         widths: List<Float>,
         gap: Float,
         alignment: Alignment.Horizontal = Alignment.Start
-    ): List<Bounds> {
+    ): List<Bounds> = row(parent, widths, Arrangement.spacedBy(gap.dp, alignment))
+
+    fun row(parent: Bounds, widths: List<Float>, arrangement: Arrangement.Horizontal): List<Bounds> {
         val sizes = IntArray(widths.size) { widths[it].px() }
         val offsets = IntArray(sizes.size)
-        with(Arrangement.spacedBy(gap.dp, alignment)) {
+        with(arrangement) {
             arrange(parent.width.px(), sizes, layoutDirection, offsets)
         }
         return sizes.indices.map {
@@ -131,12 +151,15 @@ internal object ComposeLayout : MeasureScope {
         heights: List<Float>,
         gap: Float = 0f,
         alignment: Alignment.Vertical = Alignment.Top
-    ): List<Bounds> {
+    ): List<Bounds> = column(parent, heights, Arrangement.spacedBy(gap.dp, alignment))
+
+    fun column(parent: Bounds, heights: List<Float>, arrangement: Arrangement.Vertical): List<Bounds> {
+        val gap = arrangement.spacing.value
         val sizes = IntArray(heights.size) { heights[it].px() }
         val offsets = IntArray(sizes.size)
-        // 滚动内容可以超过视口，裁剪由 Viewport 负责。
+        // 滚动内容可以超过视口，裁剪由列表节点负责。
         val total = maxOf(parent.height.px(), sizes.sum() + gap.px() * (sizes.size - 1))
-        with(Arrangement.spacedBy(gap.dp, alignment)) { arrange(total, sizes, offsets) }
+        with(arrangement) { arrange(total, sizes, offsets) }
         return sizes.indices.map {
             Bounds(
                 parent.x,

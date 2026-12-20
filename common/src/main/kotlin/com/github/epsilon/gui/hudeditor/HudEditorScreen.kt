@@ -1,8 +1,9 @@
 package com.github.epsilon.gui.hudeditor
 
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.gui.dropdown.*
@@ -86,14 +87,11 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
         val rows = Rows(spacing = 0f, itemHeight = DropdownTheme.MODULE_HEIGHT)
         val progress = expansion(panel.isOpened, DropdownTheme.ANIM_OPEN)
         val intro = motion(1f, 120L, easing = Easing.EASE_OUT_SINE)
-        if (progress > 0f) rows.dropdownModules(panel, elements, reaction)
+        if (progress > 0f) rows.DropdownModules(panel, elements, reaction)
         val workspace = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))
         val limit = minOf(bounds.height * 0.72f, 350f)
-        val slot = ComposeLayout.box(
-            workspace,
-            DropdownTheme.PANEL_WIDTH,
-            rows.dropdownHeight(panel, limit, progress),
-            Alignment.TopStart
+        val slot = workspace.box(
+            Modifier.size(DropdownTheme.PANEL_WIDTH.dp, rows.dropdownHeight(panel, limit, progress).dp)
         )
         val placed = panel.position?.let { slot.at(it, workspace) } ?: slot
         val area = placed.copy(y = placed.y - (1f - intro) * 10f, height = placed.height * intro)
@@ -102,14 +100,18 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
             onDispose { scene.shortcuts = null }
         }
         val snap = currentSnap
-        Element(bounds, Events(press = { _, _ -> selectedElement = null }), {
-            fill(it, DropdownTheme.scrim(), 0f)
-            val guide = MD3Theme.withAlpha(MD3Theme.OUTLINE, 60)
-            addRect(it.width / 2, 0f, 1f, it.height, guide)
-            addRect(0f, it.height / 2, it.width, 1f, guide)
-            if (!snap.verticalLineX.isNaN()) addRect(snap.verticalLineX, 0f, 1f, it.height, accent)
-            if (!snap.horizontalLineY.isNaN()) addRect(0f, snap.horizontalLineY, it.width, 1f, accent)
-        })
+        Control(
+            modifier = Modifier.fillMaxSize(),
+            events = Events(press = { _, _ -> selectedElement = null }),
+            paint = {
+                fill(it, DropdownTheme.scrim(), 0f)
+                val guide = MD3Theme.withAlpha(MD3Theme.OUTLINE, 60)
+                addRect(it.width / 2, 0f, 1f, it.height, guide)
+                addRect(0f, it.height / 2, it.width, 1f, guide)
+                if (!snap.verticalLineX.isNaN()) addRect(snap.verticalLineX, 0f, 1f, it.height, accent)
+                if (!snap.horizontalLineY.isNaN()) addRect(0f, snap.horizontalLineY, it.width, 1f, accent)
+            }
+        )
         for (element in elements) key(element) {
             if (observe { element.isEnabled }) {
                 val rect = observe { Bounds(element.x, element.y, element.width, element.height) }
@@ -124,8 +126,11 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                         HudLayoutHelper.getAnchorPointY(element.verticalAnchor, rect.y, rect.height)
                     )
                 }
-                Element(
-                    frame, Events(
+                Control(
+                    modifier = Modifier
+                        .offset(frame.x.dp, frame.y.dp)
+                        .size(frame.width.dp, frame.height.dp),
+                    events = Events(
                         acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
                         press = { p, _ ->
                             selectedElement = element
@@ -133,27 +138,48 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                         },
                         drag = { p, _ -> moveElementTo(element, p.x - grab.x, p.y - grab.y, true) },
                         release = { currentSnap = SnapInfo.none() }
-                    ), {
+                    ),
+                    paint = {
                         if (selected || hover) fill(it, MD3Theme.withAlpha(color, if (selected) 28 else 16), 3f)
                         addOutline(it.x, it.y, it.width, it.height, 3f, 1f, color)
                         if (selected || hover) {
                             val dot = 2f
                             fill(Bounds(anchor.x - dot, anchor.y - dot, 2 * dot, 2 * dot), color, dot)
                         }
-                    })
+                    }
+                )
                 if (selected || hover) {
                     val name = observe { element.translatedName }
                     val size = 6.5f
-                    val tag = ComposeLayout.box(bounds, textMetrics.getWidth(name, size) + 10f, 14f, Alignment.TopStart)
+                    val tag = bounds.box(Modifier.size((textMetrics.getWidth(name, size) + 10f).dp, 14.dp))
                     val y = if (frame.y >= tag.height) frame.y - tag.height else frame.bottom()
-                    Element(tag.at(Offset(frame.x, y), bounds), paint = {
-                        fill(it, MD3Theme.SURFACE_CONTAINER_HIGH, 4f)
-                        caption(it, name, size, MD3Theme.TEXT_PRIMARY)
-                    })
+                    val label = tag.at(Offset(frame.x, y), bounds)
+                    Canvas(
+                        modifier = Modifier
+                            .offset(label.x.dp, label.y.dp)
+                            .size(label.width.dp, label.height.dp),
+                        paint = {
+                            fill(it, MD3Theme.SURFACE_CONTAINER_HIGH, 4f)
+                            caption(it, name, size, MD3Theme.TEXT_PRIMARY)
+                        }
+                    )
                 }
             }
         }
-        DropdownCard(area, panel, rows, "", panel.headerEvents(area, workspace, reaction), progress)
+        Box(
+            modifier = Modifier
+                .offset(area.x.dp, area.y.dp)
+                .size(area.width.dp, area.height.dp)
+        ) {
+            DropdownCard(
+                modifier = Modifier.fillMaxSize(),
+                panel = panel,
+                rows = rows,
+                query = "",
+                events = panel.headerEvents(area, workspace, reaction),
+                openProgress = progress
+            )
+        }
     }
 
     override fun removed() {
