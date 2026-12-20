@@ -8,9 +8,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.text.IconChars
-import com.github.epsilon.gui.dropdown.dropdownOutline
-import com.github.epsilon.gui.dropdown.dropdownText
-import com.github.epsilon.gui.dropdown.padSides
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.managers.sound.SoundKey
@@ -29,14 +26,16 @@ internal fun PanelIcon(modifier: Modifier = Modifier, icon: String, active: Bool
     val interaction = rememberHoverState()
     val hover = panelHover(interaction)
     val selection = expansion(active, 140L)
-    Control(
-        modifier = modifier.hoverable(interaction),
-        events = pickerClick(click),
-        paint = {
-            fill(it, T.hoverLayer(T.ON_SURFACE, hover), 8f)
-            val color = T.lerp(T.TEXT_SECONDARY, T.TERTIARY, selection)
-            caption(it, icon, minOf(12f, it.height * 0.55f), color, icon = true)
-        }
+    Icon(
+        modifier = modifier
+            .fillMaxSize()
+            .hoverable(interaction)
+            .clickable(click)
+            .background(T.hoverLayer(T.ON_SURFACE, hover), 8.dp),
+        glyph = icon,
+        size = 12f,
+        maxHeightFraction = 0.55f,
+        color = T.lerp(T.TEXT_SECONDARY, T.TERTIARY, selection)
     )
 }
 
@@ -53,7 +52,7 @@ internal fun PanelSwitch(modifier: Modifier = Modifier, enabled: Boolean, click:
                 val track = position.bounds
                 fill(track, T.switchTrack(t), track.height / 2)
                 val stroke = T.switchTrackOutlineWidth(t)
-                if (stroke > 0f) dropdownOutline(track, track.height / 2, stroke, T.switchTrackOutline(t, hover))
+                if (stroke > 0f) innerOutline(track, track.height / 2, stroke, T.switchTrackOutline(t, hover))
                 val size = T.SWITCH_HANDLE_SIZE_OFF + (T.SWITCH_HANDLE_SIZE_ON - T.SWITCH_HANDLE_SIZE_OFF) * t
                 val inset = T.SWITCH_HANDLE_INSET_OFF + (T.SWITCH_HANDLE_INSET_ON - T.SWITCH_HANDLE_INSET_OFF) * t
                 val inner = track.padSides(inset)
@@ -96,25 +95,22 @@ internal fun PanelField(
         hint = hint,
         focusId = id,
         submit = submit,
-        paint = { padded, display, cursor ->
-            val box = padded.inset(1f)
+        content = { display, cursor ->
             val focused = cursor != null
-            fill(box, T.filledFieldSurface(focused, hover), T.CONTROL_RADIUS)
-            dropdownOutline(box, T.CONTROL_RADIUS, if (focused) 1f else 0.6f, T.filledFieldIndicator(focused, hover))
-            val inner = box.padSides(6f)
-            val size = if (box.height > 24f) 8.3f else 6.4f
-            val color = if (!focused && value.isEmpty()) T.TEXT_MUTED else T.filledFieldContent(focused)
-            if (cursor == null) dropdownText(inner, display, size, color)
-            else {
-                val offset = (textMetrics.getWidth(display.take(cursor + 1), size) - inner.width).coerceAtLeast(0f)
-                caption(
-                    inner.copy(x = inner.x - offset, width = inner.width + offset),
-                    display,
-                    size,
-                    color,
-                    Alignment.CenterStart
-                )
-            }
+            val radius = T.CONTROL_RADIUS.dp
+            FieldText(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(1.dp)
+                    .background(T.filledFieldSurface(focused, hover), radius)
+                    .border(if (focused) 1.dp else 0.6.dp, T.filledFieldIndicator(focused, hover), radius),
+                text = display,
+                cursor = cursor,
+                size = 6.4f,
+                largeSize = 8.3f,
+                color = if (!focused && value.isEmpty()) T.TEXT_MUTED else T.filledFieldContent(focused),
+                horizontalInset = 6.dp
+            )
         },
         change = change
     )
@@ -171,10 +167,8 @@ internal fun ModuleList(
             modifier = slot
                 .hoverable(interaction)
                 .events(events)
-                .drawBehind {
-                    fill(it, T.rowSurface(hover), T.CARD_RADIUS.toFloat())
-                    fill(it, T.stateLayer(T.PRIMARY, active, 42), T.CARD_RADIUS.toFloat())
-                }
+                .background(T.rowSurface(hover), T.CARD_RADIUS.dp)
+                .background(T.stateLayer(T.PRIMARY, active, 42), T.CARD_RADIUS.dp)
                 .padding(horizontal = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -196,28 +190,39 @@ internal fun ModuleList(
                             .fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                     ) {
-                        Canvas(
+                        Text(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(10.dp)
-                        ) {
-                            dropdownText(it, name, 7.4f, T.lerp(T.TEXT_PRIMARY, T.ON_PRIMARY_CONTAINER, active))
-                        }
-                        Canvas(
+                                .height(10.dp),
+                            text = name,
+                            size = 7.4f,
+                            color = T.lerp(T.TEXT_PRIMARY, T.ON_PRIMARY_CONTAINER, active),
+                            alignment = Alignment.CenterStart,
+                            ellipsis = true
+                        )
+                        Text(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(9.dp)
-                        ) { dropdownText(it, title, 6.4f, T.TEXT_SECONDARY) }
+                                .height(9.dp),
+                            text = title,
+                            size = 6.4f,
+                            color = T.TEXT_SECONDARY,
+                            alignment = Alignment.CenterStart,
+                            ellipsis = true
+                        )
                     }
-                    Canvas(
+                    Text(
                         modifier = Modifier
                             .width(width.dp)
-                            .fillMaxHeight()
-                    ) {
-                        dropdownText(it, shortcut, 6.4f, T.TEXT_MUTED, Alignment.CenterEnd)
-                    }
+                            .fillMaxHeight(),
+                        text = shortcut,
+                        size = 6.4f,
+                        color = T.TEXT_MUTED,
+                        alignment = Alignment.CenterEnd,
+                        ellipsis = true
+                    )
                 }
-                if (reveal > 0.01f) Canvas(
+                if (reveal > 0.01f) Icon(
                     modifier = Modifier
                         .size(16.dp)
                         .align(Alignment.CenterStart)
@@ -225,15 +230,11 @@ internal fun ModuleList(
                             module.isFavorite = !favorite
                             SoundManager.playInUi(if (module.isFavorite) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
                         }
-                ) {
-                    if (favorite) fill(it, T.TERTIARY_CONTAINER)
-                    caption(
-                        it, IconChars.STAR, 8f, T.withAlpha(
-                            if (favorite) T.TERTIARY else T.TEXT_MUTED,
-                            (255 * reveal).toInt()
-                        ), icon = true
-                    )
-                }
+                        .then(if (favorite) Modifier.background(T.TERTIARY_CONTAINER, 5.dp) else Modifier),
+                    glyph = IconChars.STAR,
+                    size = 8f,
+                    color = T.withAlpha(if (favorite) T.TERTIARY else T.TEXT_MUTED, (255 * reveal).toInt())
+                )
             }
             PanelSwitch(
                 modifier = Modifier
@@ -261,25 +262,35 @@ internal fun ModuleList(
                     .padding(horizontal = 3.dp),
                 verticalArrangement = Arrangement.Center
             ) {
-                Canvas(
+                Text(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(12.dp)
-                ) { dropdownText(it, title, 8.3f, T.TEXT_PRIMARY) }
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(9.dp)
-                ) {
-                    val subtitle = if (hovered || mode != ClientSetting.ModuleSort.Name)
-                        ClientSetting.moduleSortSetting.translatedValue else Tr.Gui.MODULES.getTranslatedName()
-                    dropdownText(it, subtitle, 5.9f, T.TEXT_SECONDARY)
+                        .height(12.dp),
+                    text = title,
+                    size = 8.3f,
+                    color = T.TEXT_PRIMARY,
+                    alignment = Alignment.CenterStart,
+                    ellipsis = true
+                )
+                val subtitle = observe {
+                    if (hovered || mode != ClientSetting.ModuleSort.Name) ClientSetting.moduleSortSetting.translatedValue
+                    else Tr.Gui.MODULES.getTranslatedName()
                 }
+                Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(9.dp),
+                    text = subtitle,
+                    size = 5.9f,
+                    color = T.TEXT_SECONDARY,
+                    alignment = Alignment.CenterStart,
+                    ellipsis = true
+                )
             }
             PanelField(
                 modifier = Modifier.size(64.dp, 18.dp),
                 value = query,
-                hint = Tr.Gui.SEARCH.getTranslatedName(),
+                hint = observe { Tr.Gui.SEARCH.getTranslatedName() },
                 id = id,
                 change = search
             )
@@ -321,11 +332,16 @@ internal fun ModuleDetail(modifier: Modifier = Modifier, module: Module?, pixelS
                 .padding(horizontal = 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Canvas(
+            Text(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-            ) { dropdownText(it, name, 8.3f, T.TEXT_PRIMARY) }
+                    .fillMaxHeight(),
+                text = name,
+                size = 8.3f,
+                color = T.TEXT_PRIMARY,
+                alignment = Alignment.CenterStart,
+                ellipsis = true
+            )
             if (module == null) Spacer(modifier = Modifier.width(20.dp))
             else PanelIcon(
                 modifier = Modifier.size(20.dp),
@@ -369,40 +385,36 @@ internal fun ModuleDetail(modifier: Modifier = Modifier, module: Module?, pixelS
                             .alignToPixels(pixelScale)
                             .hoverable(interaction),
                         code = observe { module.keyBind },
-                        paint = { box, text, listening ->
-                            fill(
-                                box,
-                                if (listening) T.PRIMARY_CONTAINER else T.SURFACE_CONTAINER_HIGHEST,
-                                T.CONTROL_RADIUS
-                            )
-                            dropdownOutline(
-                                box,
-                                T.CONTROL_RADIUS,
-                                if (listening) 1f else 0.6f,
-                                if (listening) T.PRIMARY else T.controlOutline(hover)
-                            )
-                            dropdownText(
-                                box.padSides(5f),
-                                text,
-                                6.4f,
-                                if (listening) T.ON_PRIMARY_CONTAINER else T.TEXT_PRIMARY,
-                                Alignment.Center
+                        content = { text, listening ->
+                            val radius = T.CONTROL_RADIUS.dp
+                            val surface = if (listening) T.PRIMARY_CONTAINER else T.SURFACE_CONTAINER_HIGHEST
+                            val stroke = if (listening) T.PRIMARY else T.controlOutline(hover)
+                            Text(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(surface, radius)
+                                    .border(if (listening) 1.dp else 0.6.dp, stroke, radius),
+                                text = text,
+                                size = 6.4f,
+                                color = if (listening) T.ON_PRIMARY_CONTAINER else T.TEXT_PRIMARY,
+                                ellipsis = true,
+                                horizontalInset = 5.dp
                             )
                         }
                     ) { module.keyBind = it }
                 }
                 Segment(
                     modifier = segment,
-                    first = Tr.Keybind.TOGGLE.getTranslatedName(),
-                    second = Tr.Keybind.HOLD.getTranslatedName(),
+                    first = observe { Tr.Keybind.TOGGLE.getTranslatedName() },
+                    second = observe { Tr.Keybind.HOLD.getTranslatedName() },
                     selected = observe { module.bindMode == Module.BindMode.Hold }
                 ) {
                     module.bindMode = if (it) Module.BindMode.Hold else Module.BindMode.Toggle
                 }
                 Segment(
                     modifier = segment,
-                    first = Tr.Module.VISIBLE.getTranslatedName(),
-                    second = Tr.Module.HIDDEN.getTranslatedName(),
+                    first = observe { Tr.Module.VISIBLE.getTranslatedName() },
+                    second = observe { Tr.Module.HIDDEN.getTranslatedName() },
                     selected = observe { module.isHidden }
                 ) { module.isHidden = it }
             }
@@ -442,25 +454,28 @@ private fun Segment(
                     T.segmentedControlIndicator(),
                     T.CONTROL_RADIUS - 1f
                 )
-                dropdownOutline(it, T.CONTROL_RADIUS, 0.6f, T.controlOutline(hover))
-                val off = T.segmentedControlInactiveLabel()
-                val on = T.segmentedControlActiveLabel()
-                dropdownText(left, first, 5.8f, T.lerp(on, off, t), Alignment.Center)
-                dropdownText(right, second, 5.8f, T.lerp(off, on, t), Alignment.Center)
+                innerOutline(it, T.CONTROL_RADIUS, 0.6f, T.controlOutline(hover))
             }
             .padding(1.dp)
     ) {
-        Spacer(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .track(firstHalf)
+        val off = T.segmentedControlInactiveLabel()
+        val on = T.segmentedControlActiveLabel()
+        val half = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+        Text(
+            modifier = half.track(firstHalf),
+            text = first,
+            size = 5.8f,
+            color = T.lerp(on, off, t),
+            ellipsis = true
         )
-        Spacer(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .track(secondHalf)
+        Text(
+            modifier = half.track(secondHalf),
+            text = second,
+            size = 5.8f,
+            color = T.lerp(off, on, t),
+            ellipsis = true
         )
     }
 }

@@ -14,7 +14,6 @@ import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
-import com.github.epsilon.gui.dropdown.dropdownOutline
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.control.UiTextField
 import com.github.epsilon.gui.theme.MD3Theme
@@ -56,7 +55,11 @@ internal class AccountView(val layout: AccountLayout, val interactive: Boolean) 
 
     @Composable
     fun Fill(modifier: Modifier = Modifier, color: Color, radius: Int = 10) {
-        Canvas(modifier = modifier) { fill(it, color, radius.toFloat()) }
+        RoundRect(
+            modifier = modifier,
+            color = color,
+            radius = radius.dp
+        )
     }
 
     @Composable
@@ -74,7 +77,7 @@ internal class AccountView(val layout: AccountLayout, val interactive: Boolean) 
             val area = layout.snap(it.inset(bleed))
             if (shadowBlur > 0f) addShadow(area.x, area.y, area.width, area.height, corner, shadowBlur, shadowColor)
             fill(area, color, corner)
-            dropdownOutline(area, corner, 1.3f, outline)
+            innerOutline(area, corner, 1.3f, outline)
         }
     }
 
@@ -241,11 +244,8 @@ internal class AccountView(val layout: AccountLayout, val interactive: Boolean) 
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Canvas(modifier = Modifier.size(head.dp)) {
-                addTexture(
-                    Render2DTexture.LuminRef(account.cache.getHeadTexture()), it.x, it.y,
-                    it.width, it.height, 0f, 0f, 1f, 1f, Color.WHITE
-                )
+            Image(modifier = Modifier.size(head.dp)) {
+                Render2DTexture.LuminRef(account.cache.getHeadTexture())
             }
             Box(
                 modifier = Modifier

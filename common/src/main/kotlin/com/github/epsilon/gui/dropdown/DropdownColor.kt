@@ -46,22 +46,29 @@ internal fun Rows.DropdownColor(setting: ColorSetting, name: String) {
                 horizontalArrangement = Arrangement.spacedBy((4f * scale).dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Canvas(
+                Text(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                ) {
-                    dropdownText(it, name, DropdownTheme.SETTING_TEXT_SCALE * scale, DropdownTheme.settingLabel())
-                }
-                Control(
+                        .fillMaxHeight(),
+                    text = name,
+                    size = DropdownTheme.SETTING_TEXT_SCALE * scale,
+                    color = DropdownTheme.settingLabel(),
+                    alignment = Alignment.CenterStart,
+                    ellipsis = true
+                )
+                RoundRect(
                     modifier = Modifier
                         .size(size.dp)
-                        .outset((2f * scale).dp),
-                    events = Events(
-                        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || it == InputConstants.MOUSE_BUTTON_RIGHT },
-                        press = { _, _ -> opened = !opened }
-                    )
-                ) { fill(it.inset(2f * scale), color, 2f * scale) }
+                        .outset((2f * scale).dp)
+                        .events(
+                            Events(
+                            acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || it == InputConstants.MOUSE_BUTTON_RIGHT },
+                            press = { _, _ -> opened = !opened }
+                        ))
+                        .padding((2f * scale).dp),
+                    color = color,
+                    radius = (2f * scale).dp
+                )
             }
             if (progress > 0.01f) {
                 fun part(index: Int) = Modifier
@@ -158,19 +165,10 @@ private fun DropdownChannel(
 ) {
     val size = 4.7f * scale
     val position = remember { LayoutCoordinates() }
-    val title = remember { LayoutCoordinates() }
+    val ink = DropdownTheme.settingLabel()
     Row(
         modifier = modifier.drawBehind {
             val track = position.bounds
-            val label = title.bounds
-            val ink = DropdownTheme.settingLabel()
-            caption(
-                label,
-                channel.name,
-                size,
-                MD3Theme.withAlpha(ink, (ink.alpha * progress).toInt()),
-                Alignment.CenterStart
-            )
             val base = Channel.A.replace(color, 255)
             val start = channel.replace(base, 0)
             val end = channel.replace(base, 255)
@@ -183,11 +181,14 @@ private fun DropdownChannel(
         },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(
+        Text(
             modifier = Modifier
                 .width((12f * scale).dp)
-                .fillMaxHeight()
-                .track(title)
+                .fillMaxHeight(),
+            text = channel.name,
+            size = size,
+            color = MD3Theme.withAlpha(ink, (ink.alpha * progress).toInt()),
+            alignment = Alignment.CenterStart
         )
         val events = if (active) editor.trackEvents(channel, position) else null
         Box(
@@ -214,11 +215,17 @@ private fun DropdownChannel(
                 editor = editor,
                 channel = channel,
                 live = true
-            ) { bounds, text, focused ->
-                val radius = DropdownTheme.INPUT_RADIUS * scale
-                fill(bounds, DropdownTheme.inputSurface(focused), radius)
-                dropdownOutline(bounds, radius, 0.7f * scale, DropdownTheme.inputIndicator(focused))
-                caption(bounds, text, size, DropdownTheme.inputText())
+            ) { text, focused ->
+                val radius = (DropdownTheme.INPUT_RADIUS * scale).dp
+                Text(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(DropdownTheme.inputSurface(focused), radius)
+                        .border((0.7f * scale).dp, DropdownTheme.inputIndicator(focused), radius),
+                    text = text,
+                    size = size,
+                    color = DropdownTheme.inputText()
+                )
             }
         }
     }

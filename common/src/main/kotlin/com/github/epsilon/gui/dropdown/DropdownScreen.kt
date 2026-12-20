@@ -142,9 +142,10 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         }
         val placements = ComposeLayout.windows(workspace, heights, visible.map { it.position }, viewport = bounds)
         val scrim = entrance.scrim(time)
-        Canvas(
+        RoundRect(
             modifier = Modifier.fillMaxSize(),
-            paint = { fill(it, Color(0, 0, 0, (DropdownTheme.scrim().alpha * scrim).toInt()), 0f) }
+            color = Color(0, 0, 0, (DropdownTheme.scrim().alpha * scrim).toInt()),
+            radius = 0.dp
         )
         DropdownGridOverlay(gridSize, gridProgress * scrim)
         CompositionLocalProvider(LocalEntrance provides overlay) { CompanionAndHints(bounds, inner, search, reaction) }
@@ -223,7 +224,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                     .offset(search.x.dp, search.y.dp)
                     .size(search.width.dp, search.height.dp),
                 value = query,
-                hint = Tr.Gui.SEARCH.getTranslatedName(),
+                hint = observe { Tr.Gui.SEARCH.getTranslatedName() },
                 scale = 1f,
                 focusId = searchId
             ) {
@@ -494,19 +495,15 @@ private fun CompanionAndHints(bounds: Bounds, inner: Bounds, search: Bounds, rea
                 reaction.face = "09"
             }
         }
-        Canvas(
+        Image(
             modifier = Modifier
                 .offset(portrait.x.dp, portrait.y.dp)
-                .size(portrait.width.dp, portrait.height.dp),
-            paint = { area ->
-                (AssetManager.reisaTexture(face) ?: AssetManager.reisaTexture("09"))?.let { texture ->
-                    addTexture(
-                        Render2DTexture.IdentifierRef(texture, true), area.x, area.y, area.width, area.height,
-                        0f, 0f, 1f, 1f, Color.WHITE
-                    )
-                }
+                .size(portrait.width.dp, portrait.height.dp)
+        ) {
+            (AssetManager.reisaTexture(face) ?: AssetManager.reisaTexture("09"))?.let {
+                Render2DTexture.IdentifierRef(it, true)
             }
-        )
+        }
         right = portrait.x - 8f
     }
     if (observe { ClientSetting.dropdownHints } && right - search.right() >= 120f && inner.height >= 220f) {
@@ -534,7 +531,7 @@ private fun CompanionAndHints(bounds: Bounds, inner: Bounds, search: Bounds, rea
             ) {
                 for (hint in hints) {
                     Text(
-                        text = hint.getTranslatedName(),
+                        text = observe { hint.getTranslatedName() },
                         size = 6f,
                         color = Color.WHITE,
                         modifier = Modifier

@@ -154,14 +154,14 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                     val tag = bounds.box(Modifier.size((textMetrics.getWidth(name, size) + 10f).dp, 14.dp))
                     val y = if (frame.y >= tag.height) frame.y - tag.height else frame.bottom()
                     val label = tag.at(Offset(frame.x, y), bounds)
-                    Canvas(
+                    Text(
                         modifier = Modifier
                             .offset(label.x.dp, label.y.dp)
-                            .size(label.width.dp, label.height.dp),
-                        paint = {
-                            fill(it, MD3Theme.SURFACE_CONTAINER_HIGH, 4f)
-                            caption(it, name, size, MD3Theme.TEXT_PRIMARY)
-                        }
+                            .size(label.width.dp, label.height.dp)
+                            .background(MD3Theme.SURFACE_CONTAINER_HIGH, 4.dp),
+                        text = name,
+                        size = size,
+                        color = MD3Theme.TEXT_PRIMARY
                     )
                 }
             }

@@ -2,6 +2,7 @@ package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.render2d.Canvas2D
@@ -16,7 +17,7 @@ import kotlin.test.assertEquals
 
 class LuminDrawParityTest {
     // 直接比较 Lumin 提交前的实例数据，包含裁剪、圆角、颜色、变换和绘制次序。
-    private fun render(scene: ComposeScene, scale: Double): ByteArray = DrawWriter().use { writer ->
+    private fun render(scene: ComposeScene, scale: Double, instances: Int = 4): ByteArray = DrawWriter().use { writer ->
         val canvas = Canvas2D(TextLayoutCache())
         canvas.begin(writer, 1920, 1080, scale)
         scene.root.visitDraw(scene.viewport) { node, clip ->
@@ -30,7 +31,7 @@ class LuminDrawParityTest {
             node.paint!!.invoke(canvas, node.bounds)
         }
         writer.finish()
-        assertEquals(4, writer.instances)
+        assertEquals(instances, writer.instances)
         ByteArray(writer.instances * STRIDE).also { writer[0].get(it) }
     }
 
@@ -104,6 +105,62 @@ class LuminDrawParityTest {
             after.frame(1)
             for (scale in listOf(1.0, 1.25, 1.75, 2.0, 2.5, 3.0)) {
                 assertContentEquals(render(before, scale), render(after, scale))
+            }
+        }
+    }
+
+    @Test
+    fun shapePrimitivesPreserveDrawCommands() = ComposeScene().use { before ->
+        ComposeScene().use { after ->
+            val viewport = Bounds(0f, 0f, 400f, 240f)
+            before.viewport = viewport
+            after.viewport = viewport
+            val slot = Modifier
+                .offset(24.375.dp, 18.625.dp)
+                .size(96.25.dp, 29.125.dp)
+            before.setContent {
+                Canvas(modifier = slot.outset(6.dp)) {
+                    val card = it.inset(6f)
+                    addShadow(card.x, card.y, card.width, card.height, 8f, 6f, Color.BLACK)
+                }
+                Canvas(modifier = slot) {
+                    addRoundRect(it.x, it.y, it.width, it.height, 8f, Color.WHITE)
+                    val path = it.inset(0.375f)
+                    addOutline(path.x, path.y, path.width, path.height, 7.625f, 0.75f, Color.RED)
+                    addChevronTriangle(it.x + it.width / 2, it.y + it.height / 2, 3f, 0.4f, Color.BLUE)
+                    val line = ComposeLayout.box(it, it.width, 0.7f, Alignment.BottomStart)
+                    addRoundRect(line.x, line.y, line.width, line.height, 0f, Color.GRAY)
+                }
+            }
+            after.setContent {
+                Box(modifier = slot) {
+                    Shadow(
+                        color = Color.BLACK,
+                        radius = 8.dp,
+                        blur = 6.dp
+                    )
+                    RoundRect(
+                        modifier = Modifier.border(0.75.dp, Color.RED, 8.dp),
+                        color = Color.WHITE,
+                        radius = 8.dp
+                    )
+                    Chevron(
+                        size = 3.dp,
+                        progress = 0.4f,
+                        color = Color.BLUE
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.fillMaxSize(),
+                        color = Color.GRAY,
+                        thickness = 0.7.dp,
+                        alignment = Alignment.BottomStart
+                    )
+                }
+            }
+            before.frame(1)
+            after.frame(1)
+            for (scale in listOf(1.0, 1.25, 1.75, 2.0, 2.5, 3.0)) {
+                assertContentEquals(render(before, scale, 5), render(after, scale, 5), "scale=$scale")
             }
         }
     }

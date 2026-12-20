@@ -10,7 +10,6 @@ import com.github.epsilon.Constants
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.graphics.text.IconChars
-import com.github.epsilon.gui.dropdown.dropdownText
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.managers.sound.SoundKey
@@ -109,7 +108,7 @@ object PanelScreen : ComposeScreen("PanelGui") {
                             val module = selected?.takeIf { it in data } ?: data.firstOrNull()
                             ModuleList(
                                 modifier = modules,
-                                title = current.getName(),
+                                title = observe { current.getName() },
                                 query = query,
                                 search = { query = it },
                                 modules = data,
@@ -153,9 +152,7 @@ internal fun PanelColumns(
     ) {
         val section = Modifier
             .fillMaxHeight()
-            .drawBehind {
-                fill(it, T.SURFACE_CONTAINER_LOWEST, T.SECTION_RADIUS.toFloat())
-            }
+            .background(T.SURFACE_CONTAINER_LOWEST, T.SECTION_RADIUS.dp)
         content(
             section.widthAtMost(rail.dp, 0.32f),
             section.widthAtMost(164.dp, 0.292f, outside = (2 * T.OUTER_PADDING).dp),
@@ -209,30 +206,36 @@ private fun Rail(
                     verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     val alpha = (255 * progress).toInt()
-                    Canvas(
+                    Text(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(14.dp)
-                    ) {
-                        dropdownText(it, Constants.NAME, 8.3f, T.withAlpha(T.TEXT_PRIMARY, alpha))
-                    }
-                    Canvas(
+                            .height(14.dp),
+                        text = Constants.NAME,
+                        size = 8.3f,
+                        color = T.withAlpha(T.TEXT_PRIMARY, alpha),
+                        alignment = Alignment.CenterStart,
+                        ellipsis = true
+                    )
+                    Text(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(10.dp)
-                    ) {
-                        dropdownText(it, Constants.VERSION, 5.5f, T.withAlpha(T.TEXT_SECONDARY, alpha))
-                    }
+                            .height(10.dp),
+                        text = Constants.VERSION,
+                        size = 5.5f,
+                        color = T.withAlpha(T.TEXT_SECONDARY, alpha),
+                        alignment = Alignment.CenterStart,
+                        ellipsis = true
+                    )
                 }
             }
-            if (progress > 0f) Canvas(
+            if (progress > 0f) RoundRect(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth(progress)
-                    .height(1.dp)
-            ) {
-                fill(it, T.withAlpha(T.OUTLINE, (48 * progress).toInt()))
-            }
+                    .height(1.dp),
+                color = T.withAlpha(T.OUTLINE, (48 * progress).toInt()),
+                radius = 5.dp
+            )
         }
         RailItems(
             modifier = Modifier
@@ -254,32 +257,37 @@ private fun Rail(
                         .hoverable(interaction)
                         .clickable { choose(item) }
                         .clipToBounds()
-                        .drawBehind { fill(it, T.hoverLayer(T.ON_SURFACE, hover), radius) }
+                        .background(T.hoverLayer(T.ON_SURFACE, hover), radius.dp)
                 ) {
-                    Canvas(
+                    Icon(
                         modifier = Modifier
                             .width(32.dp)
-                            .fillMaxHeight()
-                    ) {
-                        caption(it, item?.icon ?: IconChars.SETTINGS, 11.9f, color, icon = true)
-                    }
+                            .fillMaxHeight(),
+                        glyph = item?.icon ?: IconChars.SETTINGS,
+                        size = 11.9f,
+                        color = color
+                    )
                     if (progress > 0f) {
                         Spacer(modifier = Modifier.width(1.dp))
                         val text = T.withAlpha(color, (progress * 255).toInt())
-                        Canvas(
+                        Text(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxHeight()
-                        ) {
-                            dropdownText(it, item?.getName() ?: Tr.Gui.CLIENT_SETTINGS.getTranslatedName(), 6.6f, text)
-                        }
-                        if (item != null) Canvas(
+                                .fillMaxHeight(),
+                            text = observe { item?.getName() ?: Tr.Gui.CLIENT_SETTINGS.getTranslatedName() },
+                            size = 6.6f,
+                            color = text,
+                            alignment = Alignment.CenterStart,
+                            ellipsis = true
+                        )
+                        if (item != null) Text(
                             modifier = Modifier
                                 .width(22.dp)
-                                .fillMaxHeight()
-                        ) {
-                            caption(it, count.toString(), 6.2f, text)
-                        }
+                                .fillMaxHeight(),
+                            text = count.toString(),
+                            size = 6.2f,
+                            color = text
+                        )
                     }
                 }
             }

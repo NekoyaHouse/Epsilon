@@ -6,12 +6,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.mojang.blaze3d.platform.InputConstants
-import java.awt.Color
 
 internal val LocalColorScheme = staticCompositionLocalOf { MD3Theme.colors }
 
@@ -20,15 +18,6 @@ internal val LocalColorScheme = staticCompositionLocalOf { MD3Theme.colors }
 internal fun ProvideTheme(content: @Composable () -> Unit) {
     val scheme = observe { MD3Theme.colors }
     CompositionLocalProvider(LocalColorScheme provides scheme, content = content)
-}
-
-internal fun Canvas2D.fill(area: Bounds, color: Color, radius: Float = 5f) {
-    addRoundRect(area.x, area.y, area.width, area.height, minOf(radius, area.height / 2, area.width / 2), color)
-}
-
-internal fun Canvas2D.label(area: Bounds, value: String, color: Color, size: Float = 7f) {
-    val font = minOf(size, area.height * 0.43f)
-    addText(value, area.x + minOf(5f, area.width * 0.12f), area.y + (area.height - font) / 2f, font, color)
 }
 
 @Composable
@@ -41,10 +30,14 @@ internal fun Button(
     val colors = LocalColorScheme.current
     val bg = if (active) colors.primary.color else colors.surfaceContainer
     val fg = if (active) colors.primary.onColor else colors.onSurface
-    Control(
-        modifier = modifier,
-        events = Events(press = { _, button -> click(button) })
-    ) { fill(it, bg); label(it, title, fg) }
+    ListItemText(
+        modifier = modifier
+            .events(Events(press = { _, button -> click(button) }))
+            .background(bg, 5.dp),
+        text = title,
+        size = 7f,
+        color = fg
+    )
 }
 
 @Composable
@@ -56,7 +49,7 @@ internal fun Field(
     submit: (() -> Unit)? = null,
     dismiss: (() -> Unit)? = null,
     onFocusChange: ((Boolean) -> Unit)? = null,
-    paint: (Canvas2D.(Bounds, String, Int?) -> Unit)? = null,
+    content: (@Composable (display: String, cursor: Int?) -> Unit)? = null,
     change: (String) -> Unit,
 ) {
     val host = LocalScene.current
@@ -65,8 +58,8 @@ internal fun Field(
     val index = cursor.coerceIn(0, value.length)
     val colors = LocalColorScheme.current
     val color = if (focused) colors.primary.color else colors.onSurface
-    Control(
-        modifier = modifier,
+    Box(
+        modifier = modifier.fillMaxSize(),
         events = Events(
             focusId = focusId,
             press = { _, _ -> cursor = value.length },
@@ -99,14 +92,18 @@ internal fun Field(
                 cursor = index + it.length
             }
         ),
-        paint = {
-            val display = if (focused) value.take(index) + "|" + value.drop(index) else value.ifBlank { hint }
-            if (paint != null) paint(it, display, if (focused) index else null) else {
-                fill(it, MD3Theme.SURFACE_DIM)
-                label(it, display, color)
-            }
-        }
-    )
+    ) {
+        val display = if (focused) value.take(index) + "|" + value.drop(index) else value.ifBlank { hint }
+        if (content != null) content(display, if (focused) index else null)
+        else ListItemText(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MD3Theme.SURFACE_DIM, 5.dp),
+            text = display,
+            size = 7f,
+            color = color
+        )
+    }
 }
 
 @Composable
@@ -116,7 +113,7 @@ internal fun Binding(
     size: Float = 7f,
     toggleMode: (() -> Unit)? = null,
     clearOnEscape: Boolean = false,
-    paint: (Canvas2D.(Bounds, String, Boolean) -> Unit)? = null,
+    content: (@Composable (text: String, listening: Boolean) -> Unit)? = null,
     update: (Int) -> Unit,
 ) {
     val host = LocalScene.current
@@ -124,8 +121,8 @@ internal fun Binding(
     val text = if (listening) "…" else KeybindUtils.format(code)
     val colors = LocalColorScheme.current
     val color = if (listening) colors.primary.color else colors.onSurface
-    Control(
-        modifier = modifier,
+    Box(
+        modifier = modifier.fillMaxSize(),
         events = Events(
             acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || (toggleMode != null && it == InputConstants.MOUSE_BUTTON_MIDDLE) },
             press = { _, button ->
@@ -146,25 +143,29 @@ internal fun Binding(
                 true
             }
         ),
-        paint = {
-            if (paint != null) paint(it, text, listening) else {
-                fill(it, if (listening) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGHEST)
-                caption(it, text, size, color)
-            }
-        }
-    )
+    ) {
+        if (content != null) content(text, listening)
+        else Text(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(if (listening) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGHEST, 5.dp),
+            text = text,
+            size = size,
+            color = color
+        )
+    }
 }
 
+/** 拖动和延迟提交由滑块维护，内容接收当前显示的进度（包括尚未提交的值）。 */
 @Composable
 internal fun Slider(
     modifier: Modifier = Modifier,
-    title: String,
     progress: Float,
     deferred: Boolean = false,
     trackInset: Float = 0f,
     onDragChange: ((Boolean) -> Unit)? = null,
-    paint: (Canvas2D.(Bounds, Float) -> Unit)? = null,
     update: (Float) -> Unit,
+    content: @Composable (Float) -> Unit,
 ) {
     val coordinates = remember { LayoutCoordinates() }
     var pending by remember { mutableStateOf<Float?>(null) }
@@ -173,25 +174,18 @@ internal fun Slider(
         val next = ((point.x - range.x) / range.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
         if (deferred) pending = next else update(next)
     }
-    val fill = pending ?: progress.coerceIn(0f, 1f)
-    val colors = LocalColorScheme.current
-    val accent = colors.primary.color
-    val text = colors.onSurface
-    Control(
-        modifier = modifier.track(coordinates),
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .track(coordinates),
         events = Events(
             press = { point, _ -> onDragChange?.invoke(true); apply(point) },
             drag = { point, _ -> apply(point) },
             release = { onDragChange?.invoke(false); pending?.let(update); pending = null }
-        ),
-        paint = {
-            if (paint != null) paint(it, fill) else {
-                fill(it, MD3Theme.SURFACE_CONTAINER)
-                label(it, title, text)
-                addRect(it.x, it.bottom() - 2f, it.width * fill, 2f, accent)
-            }
-        }
-    )
+        )
+    ) {
+        content(pending ?: progress.coerceIn(0f, 1f))
+    }
 }
 
 internal const val ROW_GAP = 3f
@@ -307,14 +301,14 @@ internal fun PlaceRows(
                     .track(track)
                     .events(events)
             ) {
-                Canvas(
+                RoundRect(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .size(2.dp, length.dp)
-                        .offset(y = y.dp)
-                ) {
-                    fill(it, MD3Theme.withAlpha(MD3Theme.OUTLINE, 64))
-                }
+                        .offset(y = y.dp),
+                    color = MD3Theme.withAlpha(MD3Theme.OUTLINE, 64),
+                    radius = 5.dp
+                )
             }
         }
     }

@@ -48,7 +48,7 @@ private data class RequiredHeight(val height: Float) : Modifier.Element
 private data class Outset(val value: Float) : Modifier.Element
 private data class Snap(val scale: Double) : Modifier.Element
 private data class Translation(val x: Float, val y: Float) : Modifier.Element
-internal class Decoration(val paint: Canvas2D.(Bounds) -> Unit) : Modifier.Element
+internal class Decoration(val paint: Canvas2D.(Bounds) -> Unit, val foreground: Boolean = false) : Modifier.Element
 internal class Interaction(val events: Events) : Modifier.Element
 
 internal fun Modifier.width(width: Dp) = then(Dimension(width.value, null, false))
@@ -213,14 +213,11 @@ internal data class Stack(val alignment: Alignment) : MeasurePolicy {
         return Measured(size) { area ->
             items.forEachIndexed { i, child ->
                 val align = children[i].modifier.foldIn(alignment) { a, e -> (e as? Align)?.value ?: a }
-                val target =
-                    if (align == Alignment.TopStart) Bounds(
-                        area.x,
-                        area.y,
-                        child.size.width,
-                        child.size.height
-                    )
-                    else ComposeLayout.box(area, child.size.width, child.size.height, align)
+                // 父级像素对齐或扩展绘制边界后，铺满的子项继续贴合实际放置区域。
+                val width = if (child.size.width == size.width) area.width else child.size.width
+                val height = if (child.size.height == size.height) area.height else child.size.height
+                val target = if (align == Alignment.TopStart) Bounds(area.x, area.y, width, height)
+                else ComposeLayout.box(area, width, height, align)
                 child.place(target)
             }
         }

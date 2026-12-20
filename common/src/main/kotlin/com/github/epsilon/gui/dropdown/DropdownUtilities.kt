@@ -46,7 +46,7 @@ internal fun Rows.DropdownFriends() {
             DropdownField(
                 modifier = field,
                 value = input,
-                hint = Tr.Gui.FRIEND_INPUT_PLACEHOLDER.getTranslatedName(),
+                hint = observe { Tr.Gui.FRIEND_INPUT_PLACEHOLDER.getTranslatedName() },
                 scale = scale
             ) { input = it }
             DropdownButton(
@@ -62,10 +62,13 @@ internal fun Rows.DropdownFriends() {
         }
     }
     if (names.isEmpty()) item("friend-empty", 25f) { bounds ->
-        val text = Tr.Gui.FRIEND_EMPTY.getTranslatedName()
-        Canvas(
+        val text = observe { Tr.Gui.FRIEND_EMPTY.getTranslatedName() }
+        Text(
             modifier = bounds,
-            paint = { dropdownText(it, text, 7f * scale, MD3Theme.TEXT_MUTED, Alignment.Center) }
+            text = text,
+            size = 7f * scale,
+            color = MD3Theme.TEXT_MUTED,
+            ellipsis = true
         )
     }
     for (name in names) item(name to "friend") { area ->
@@ -73,7 +76,15 @@ internal fun Rows.DropdownFriends() {
             modifier = area,
             scale = scale
         ) { label, remove ->
-            Canvas(modifier = label) { dropdownText(it.padSides(4f * scale), name, 7f * scale, MD3Theme.TEXT_PRIMARY) }
+            Text(
+                modifier = label,
+                text = name,
+                size = 7f * scale,
+                color = MD3Theme.TEXT_PRIMARY,
+                alignment = Alignment.CenterStart,
+                ellipsis = true,
+                horizontalInset = (4f * scale).dp
+            )
             DropdownButton(
                 modifier = remove,
                 title = "×",
@@ -106,7 +117,7 @@ internal fun Rows.DropdownConfigs() {
         DropdownField(
             modifier = area,
             value = name,
-            hint = Tr.Gui.CONFIG_INPUT_PLACEHOLDER.getTranslatedName(),
+            hint = observe { Tr.Gui.CONFIG_INPUT_PLACEHOLDER.getTranslatedName() },
             scale = scale
         ) { name = it }
     }
@@ -155,7 +166,7 @@ internal fun Rows.DropdownConfigs() {
             if (deleting == config) {
                 DropdownButton(
                     modifier = label,
-                    title = Tr.Gui.CONFIG_DELETE_CONFIRM_CONFIRM.getTranslatedName(),
+                    title = observe { Tr.Gui.CONFIG_DELETE_CONFIRM_CONFIRM.getTranslatedName() },
                     scale = scale
                 ) {
                     change { ConfigManager.deleteConfig(config) }

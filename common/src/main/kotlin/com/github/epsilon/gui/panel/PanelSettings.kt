@@ -7,7 +7,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.gui.dropdown.dropdownText
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
@@ -24,9 +23,11 @@ internal fun PanelSettings(modifier: Modifier = Modifier, module: Module) {
     val rows = Rows(itemHeight = 28f)
     for (section in sections) key(section.key()) { rows.Section(section, 0) }
     if (rows.entries.isEmpty()) rows.item("empty") { slot ->
-        Canvas(
+        Text(
             modifier = slot,
-            paint = { caption(it, Tr.Gui.NO_SETTINGS.getTranslatedName(), 7f, T.TEXT_MUTED) }
+            text = observe { Tr.Gui.NO_SETTINGS.getTranslatedName() },
+            size = 7f,
+            color = T.TEXT_MUTED
         )
     }
     PlaceRows(
@@ -74,29 +75,37 @@ private fun Rows.Section(section: Section, depth: Int) {
                         section.toggleCollapsed()
                         SoundManager.playInUi(if (section.isCollapsed()) SoundKey.SETTINGS_CLOSE else SoundKey.SETTINGS_OPEN)
                     }
-                    .drawBehind {
-                        fill(it, T.stateLayer(T.TEXT_PRIMARY, hover, 15), T.CARD_RADIUS.toFloat())
-                    }
+                    .background(T.stateLayer(T.TEXT_PRIMARY, hover, 15), T.CARD_RADIUS.dp)
                     .padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Canvas(
+                Text(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                ) { dropdownText(it, section.title(), 7.2f, T.TEXT_PRIMARY) }
-                Canvas(modifier = Modifier.size(22.dp, 14.dp)) {
-                    fill(it, T.SECONDARY_CONTAINER, 7f)
-                    caption(it, section.totalSettingCount().toString(), 5.8f, T.ON_SECONDARY_CONTAINER)
-                }
-                Canvas(
+                        .fillMaxHeight(),
+                    text = observe { section.title() },
+                    size = 7.2f,
+                    color = T.TEXT_PRIMARY,
+                    alignment = Alignment.CenterStart,
+                    ellipsis = true
+                )
+                Text(
+                    modifier = Modifier
+                        .size(22.dp, 14.dp)
+                        .background(T.SECONDARY_CONTAINER, 7.dp),
+                    text = section.totalSettingCount().toString(),
+                    size = 5.8f,
+                    color = T.ON_SECONDARY_CONTAINER
+                )
+                Chevron(
                     modifier = Modifier
                         .width(14.dp)
-                        .fillMaxHeight()
-                ) {
-                    addChevronTriangle(it.x + it.width / 2, it.y + it.height / 2, 3f, progress, T.TEXT_SECONDARY)
-                }
+                        .fillMaxHeight(),
+                    size = 3.dp,
+                    progress = progress,
+                    color = T.TEXT_SECONDARY
+                )
             }
             if (progress > 0f) RowGroup(
                 modifier = Modifier

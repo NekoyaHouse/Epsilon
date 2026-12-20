@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.gui.dropdown.dropdownOutline
 import com.github.epsilon.gui.panel.MIN_MENU_HEIGHT
 import com.github.epsilon.gui.panel.PanelColorPicker
 import com.github.epsilon.gui.panel.PanelEnumMenu
@@ -133,7 +132,7 @@ internal fun PopupCard(
         )
         val surface = if (menu) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_LOW
         fill(frame, MD3Theme.withAlpha(surface, 255), radius)
-        if (menu) dropdownOutline(frame, radius, 0.5f, MD3Theme.OUTLINE_SOFT)
+        if (menu) innerOutline(frame, radius, 0.5f, MD3Theme.OUTLINE_SOFT)
     }, modal = true, content = content)
 }
 
@@ -181,23 +180,27 @@ internal fun PickerRow(modifier: Modifier = Modifier, setting: Setting<*>, name:
         modifier = modifier
             .hoverable(interaction)
             .clickable { open(setting, chip.bounds) }
-            .drawBehind { fill(it, MD3Theme.rowSurface(hover)) }
+            .background(MD3Theme.rowSurface(hover), 5.dp)
             .padding(0.dp, 0.dp, MD3Theme.ROW_TRAILING_INSET.dp, 0.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Canvas(
+        ListItemText(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight()
-        ) { label(it, name, MD3Theme.TEXT_PRIMARY, 7.2f) }
-        Canvas(
+                .fillMaxHeight(),
+            text = name,
+            size = 7.2f,
+            color = MD3Theme.TEXT_PRIMARY
+        )
+        Text(
             modifier = Modifier
                 .widthAtMost(width.dp, 0.55f)
                 .height(16.dp)
                 .track(chip)
-        ) {
-            fill(it, MD3Theme.SECONDARY_CONTAINER, 8f)
-            caption(it, value, 6f, MD3Theme.ON_SECONDARY_CONTAINER)
-        }
+                .background(MD3Theme.SECONDARY_CONTAINER, 8.dp),
+            text = value,
+            size = 6f,
+            color = MD3Theme.ON_SECONDARY_CONTAINER
+        )
     }
 }

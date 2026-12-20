@@ -3,7 +3,6 @@ package com.github.epsilon.gui.lib.compose
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.settings.impl.ColorSetting
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
@@ -78,7 +77,7 @@ internal fun ChannelInput(
     editor: ColorEditor,
     channel: Channel,
     live: Boolean,
-    draw: Canvas2D.(Bounds, String, Boolean) -> Unit,
+    content: @Composable (text: String, focused: Boolean) -> Unit,
 ) {
     val host = LocalScene.current
     var buffer by remember { mutableStateOf<String?>(null) }
@@ -100,8 +99,8 @@ internal fun ChannelInput(
 
     val actual = observe { channel.read(editor.color) }.toString()
     val display = buffer?.let { it.take(cursor) + "|" + it.drop(cursor) } ?: actual
-    Control(
-        modifier = modifier,
+    Box(
+        modifier = modifier.fillMaxSize(),
         events = Events(
             acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
             focus = { focused ->
@@ -141,6 +140,5 @@ internal fun ChannelInput(
                 if (digits.isNotEmpty()) edit(text.take(cursor) + digits + text.drop(cursor), cursor + digits.length)
             },
         ),
-        paint = { draw(it, display, buffer != null) }
-    )
+    ) { content(display, buffer != null) }
 }

@@ -57,22 +57,25 @@ internal fun PanelColorRow(modifier: Modifier = Modifier, name: String, setting:
         modifier = modifier
             .hoverable(interaction)
             .clickable { open(setting, swatch.bounds) }
-            .drawBehind {
-                fill(it, MD3Theme.rowSurface(hover))
-                label(it, name, MD3Theme.TEXT_PRIMARY, 7.2f)
-            }
-            .padding(0.dp, 0.dp, MD3Theme.ROW_TRAILING_INSET.dp, 0.dp),
+            .background(MD3Theme.rowSurface(hover), 5.dp),
         contentAlignment = Alignment.CenterEnd
     ) {
-        Canvas(
+        ListItemText(
+            modifier = Modifier.fillMaxSize(),
+            text = name,
+            size = 7.2f,
+            color = MD3Theme.TEXT_PRIMARY
+        )
+        RoundRect(
             modifier = Modifier
+                .padding(0.dp, 0.dp, MD3Theme.ROW_TRAILING_INSET.dp, 0.dp)
                 .size(12.dp)
                 .track(swatch)
-        ) {
-            fill(it, MD3Theme.SURFACE_CONTAINER_HIGHEST)
-            fill(it, color)
-            fill(it, MD3Theme.withAlpha(MD3Theme.OUTLINE_SOFT, 58))
-        }
+                .background(MD3Theme.SURFACE_CONTAINER_HIGHEST, 5.dp)
+                .background(color, 5.dp),
+            color = MD3Theme.withAlpha(MD3Theme.OUTLINE_SOFT, 58),
+            radius = 5.dp
+        )
     }
 }
 
@@ -162,18 +165,14 @@ private fun PanelChannel(modifier: Modifier = Modifier, editor: ColorEditor, cha
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Canvas(
+        Text(
             modifier = Modifier
                 .width(18.dp)
-                .fillMaxHeight()
-        ) {
-            caption(
-                it,
-                channel.name,
-                6.2f,
-                if (MD3Theme.isLightTheme()) MD3Theme.TEXT_MUTED else MD3Theme.TEXT_SECONDARY
-            )
-        }
+                .fillMaxHeight(),
+            text = channel.name,
+            size = 6.2f,
+            color = if (MD3Theme.isLightTheme()) MD3Theme.TEXT_MUTED else MD3Theme.TEXT_SECONDARY
+        )
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -213,18 +212,18 @@ private fun PanelChannel(modifier: Modifier = Modifier, editor: ColorEditor, cha
                 editor = editor,
                 channel = channel,
                 live = false
-            ) { bounds, text, focused ->
+            ) { text, focused ->
                 val base = if (MD3Theme.isLightTheme()) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH
-                fill(
-                    bounds,
-                    if (focused) MD3Theme.INVERSE_SURFACE else MD3Theme.lerp(
-                        base,
-                        MD3Theme.SURFACE_CONTAINER_HIGHEST,
-                        0.85f
-                    ),
-                    6f
+                val surface = if (focused) MD3Theme.INVERSE_SURFACE
+                else MD3Theme.lerp(base, MD3Theme.SURFACE_CONTAINER_HIGHEST, 0.85f)
+                Text(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(surface, 6.dp),
+                    text = text,
+                    size = 5.5f,
+                    color = if (focused) MD3Theme.INVERSE_ON_SURFACE else MD3Theme.TEXT_PRIMARY
                 )
-                caption(bounds, text, 5.5f, if (focused) MD3Theme.INVERSE_ON_SURFACE else MD3Theme.TEXT_PRIMARY)
             }
         }
     }

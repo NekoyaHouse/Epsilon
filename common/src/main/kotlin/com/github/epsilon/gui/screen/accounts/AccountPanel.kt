@@ -10,7 +10,6 @@ import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
-import java.awt.Color
 
 @Composable
 internal fun AccountView.Panel(controller: AccountController, close: () -> Unit) {
@@ -54,12 +53,10 @@ private fun AccountView.DrawHeader(
                 .padding(30.dp, 0.dp, 14.dp, 0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Canvas(modifier = Modifier.size(50.dp, 26.dp)) {
-                addTexture(
-                    Render2DTexture.IdentifierRef(AccountView.LOGO, true), it.x, it.y, it.width, it.height,
-                    0f, 0f, 1f, 1f, Color.WHITE
-                )
-            }
+            Image(
+                modifier = Modifier.size(50.dp, 26.dp),
+                texture = { Render2DTexture.IdentifierRef(AccountView.LOGO, true) }
+            )
             Spacer(modifier = Modifier.width(16.dp))
             Label(
                 modifier = Modifier.size(114.dp, 52.dp),

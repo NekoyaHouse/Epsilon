@@ -6,9 +6,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.text.IconChars
-import com.github.epsilon.gui.dropdown.dropdownOutline
-import com.github.epsilon.gui.dropdown.dropdownText
-import com.github.epsilon.gui.dropdown.padSides
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.kernel.render.animation.Easing
@@ -105,7 +102,7 @@ internal fun PanelEnumRow(
     )
     val row = if (inline) modifier else modifier.hoverable(interaction)
     Box(
-        modifier = row.drawBehind { fill(it, T.rowSurface(hover), T.CARD_RADIUS.toFloat()) },
+        modifier = row.background(T.rowSurface(hover), T.CARD_RADIUS.dp),
         events = events
     ) {
         Row(
@@ -116,14 +113,16 @@ internal fun PanelEnumRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Canvas(
+            val supported = observe { setting.isModeSupportedUnchecked(selected) }
+            SettingLabel(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-            ) {
-                if (setting.isModeSupportedUnchecked(selected)) dropdownText(it, name, 7.2f, T.TEXT_PRIMARY)
-                else restrictedLabel(it, name, 7.2f, Tr.PlatformOnly.BADGE.getTranslatedName(), 1f)
-            }
+                    .fillMaxHeight(),
+                name = name,
+                size = 7.2f,
+                color = T.TEXT_PRIMARY,
+                requirement = if (supported) null else observe { Tr.PlatformOnly.BADGE.getTranslatedName() }
+            )
             if (inline) EnumButtons(
                 modifier = Modifier
                     .width(width.dp)
@@ -229,7 +228,7 @@ private fun EnumButtons(
                             box.x, box.y, box.width, box.height, left, right, right, left,
                             T.lerp(base, ink, maxOf(hover * T.HOVER_OPACITY, press * T.PRESSED_OPACITY))
                         )
-                        if (i == cursor) dropdownOutline(box.inset(1.25f), (left + right) / 2f, 1f, ink)
+                        if (i == cursor) innerOutline(box.inset(1.25f), (left + right) / 2f, 1f, ink)
                         val text = labels[i]
                         val mark = CHECK_SPACE * active
                         val content =
@@ -259,15 +258,30 @@ private fun EnumField(
     active: Boolean,
     expanded: Boolean
 ) {
-    Canvas(modifier = modifier) { field ->
-        fill(field, T.filledFieldSurface(active, hover), T.CONTROL_RADIUS)
-        dropdownOutline(field, T.CONTROL_RADIUS, if (active) 1f else 0.65f, T.filledFieldIndicator(active, hover))
-        val inner = field.padSides(6f)
-        val arrow = ComposeLayout.box(inner, 11f, inner.height, Alignment.CenterEnd)
-        dropdownText(inner.copy(width = arrow.x - inner.x - 3f), value, LABEL_SIZE, T.filledFieldContent(active))
-        caption(
-            arrow, if (expanded) IconChars.ARROW_DROP_UP else IconChars.ARROW_DROP_DOWN,
-            11f, if (active) T.PRIMARY else T.TEXT_SECONDARY, icon = true
+    Row(
+        modifier = modifier
+            .background(T.filledFieldSurface(active, hover), T.CONTROL_RADIUS.dp)
+            .border(if (active) 1.dp else 0.65.dp, T.filledFieldIndicator(active, hover), T.CONTROL_RADIUS.dp)
+            .padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            text = value,
+            size = LABEL_SIZE,
+            color = T.filledFieldContent(active),
+            alignment = Alignment.CenterStart,
+            ellipsis = true
+        )
+        Icon(
+            modifier = Modifier
+                .width(11.dp)
+                .fillMaxHeight(),
+            glyph = if (expanded) IconChars.ARROW_DROP_UP else IconChars.ARROW_DROP_DOWN,
+            size = 11f,
+            color = if (active) T.PRIMARY else T.TEXT_SECONDARY
         )
     }
 }
@@ -379,22 +393,39 @@ private fun EnumOptions(
         val checkScale =
             if (active && confirming) motion(1f, CONFIRM_MS, start = 0.5f, easing = Easing.EASE_OUT_BACK) else 1f
         val label = observe { setting.getTranslatedValueByIndex(index) }
-        Control(
-            modifier = row.hoverable(interaction),
-            events = pickerClick { select(index) },
-            paint = {
-                val ink = if (selection >= 0.5f) T.ON_PRIMARY else T.TEXT_PRIMARY
-                val surface = T.lerp(T.SURFACE_CONTAINER_HIGHEST, T.PRIMARY, selection)
-                fill(it, T.hoverSurface(surface, ink, hover), MENU_RADIUS)
-                if (cursor == index) dropdownOutline(it.inset(1f), MENU_RADIUS - 1f, 1f, if (active) ink else T.PRIMARY)
-                val line = it.padSides(6f)
-                val check = ComposeLayout.box(line, 12f, line.height, Alignment.CenterStart)
-                val title = line.copy(x = line.x + 16f, width = (line.width - 16f).coerceAtLeast(0f))
-                if (active) caption(check, IconChars.CHECK, 11f * checkScale, ink, icon = true)
-                if (supported) dropdownText(title, label, LABEL_SIZE, ink)
-                else restrictedLabel(title, label, LABEL_SIZE, Tr.PlatformOnly.BADGE.getTranslatedName(), 1f)
-            }
-        )
+        val ink = if (selection >= 0.5f) T.ON_PRIMARY else T.TEXT_PRIMARY
+        val surface = T.lerp(T.SURFACE_CONTAINER_HIGHEST, T.PRIMARY, selection)
+        Box(
+            modifier = row
+                .hoverable(interaction)
+                .clickable { select(index) }
+                .background(T.hoverSurface(surface, ink, hover), MENU_RADIUS.dp)
+        ) {
+            if (cursor == index) Spacer(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(1.dp)
+                    .border(1.dp, if (active) ink else T.PRIMARY, (MENU_RADIUS - 1f).dp)
+            )
+            if (active) Icon(
+                modifier = Modifier
+                    .padding(horizontal = 6.dp)
+                    .width(12.dp)
+                    .fillMaxHeight(),
+                glyph = IconChars.CHECK,
+                size = 11f * checkScale,
+                color = ink
+            )
+            SettingLabel(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(22.dp, 0.dp, 6.dp, 0.dp),
+                name = label,
+                size = LABEL_SIZE,
+                color = ink,
+                requirement = if (supported) null else observe { Tr.PlatformOnly.BADGE.getTranslatedName() }
+            )
+        }
     }
     PlaceRows(
         modifier = modifier,

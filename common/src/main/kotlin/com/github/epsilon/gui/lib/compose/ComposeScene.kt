@@ -55,6 +55,7 @@ internal class Node : Measurable {
     fun consumeRefresh(): Boolean = refresh.also { refresh = false }
     override var modifier: Modifier = Modifier
     private var decorations: ArrayList<Node>? = null
+    private var foreground = false
     private var interactions: ArrayList<Node>? = null
     private var decorationCount = 0
     private var interactionCount = 0
@@ -108,7 +109,10 @@ internal class Node : Measurable {
         val layer = when (element) {
             is Decoration -> {
                 val list = decorations ?: ArrayList<Node>().also { decorations = it }
-                list.layerAt(decorationCount++).also { it.paint = element.paint }
+                list.layerAt(decorationCount++).also {
+                    it.paint = element.paint
+                    it.foreground = element.foreground
+                }
             }
 
             is Interaction -> {
@@ -138,14 +142,22 @@ internal class Node : Measurable {
     /** 遍历结果使用屏幕裁剪区，绘制回调仍接收变换前的布局区域。 */
     fun visitDraw(parent: Bounds, draw: (Node, Bounds) -> Unit) {
         if (entrance.alpha <= 0f) return
-        decorations?.forEach { it.visitDraw(parent, draw) }
+        decorations?.forEach { if (!it.foreground) it.visitDraw(parent, draw) }
         val childClip = clipBounds?.let { parent.intersect(entrance.map(it)) } ?: parent
-        if (childClip.width <= 0 || childClip.height <= 0) return
-        if (paint != null) {
-            val own = childClip.intersect(entrance.map(bounds))
-            if (own.width > 0 && own.height > 0) draw(this, own)
+        if (childClip.width > 0 && childClip.height > 0) {
+            if (paint != null) {
+                val own = childClip.intersect(entrance.map(bounds))
+                if (own.width > 0 && own.height > 0) draw(this, own)
+            }
+            for (child in children) child.visitDraw(childClip, draw)
         }
-        for (child in children) child.visitDraw(childClip, draw)
+        // 外层描边最后绘制，沿用它在修饰符链中所在位置的裁剪区。
+        decorations?.let { layers ->
+            for (i in layers.indices.reversed()) {
+                val layer = layers[i]
+                if (layer.foreground) layer.visitDraw(parent, draw)
+            }
+        }
     }
 
     fun draw(canvas: Canvas2D, parent: Bounds) = visitDraw(parent) { node, clip ->

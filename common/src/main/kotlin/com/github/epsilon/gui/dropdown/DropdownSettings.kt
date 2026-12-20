@@ -86,24 +86,20 @@ private fun Rows.DropdownSections(
                     modifier = area.padding(horizontal = inset.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Control(
+                    Text(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height((DropdownTheme.BUTTON_HEIGHT * scale).dp)
-                            .hoverable(interaction),
-                        events = Events(press = { _, btn ->
-                            if (btn == InputConstants.MOUSE_BUTTON_LEFT) value.value.run()
-                        }),
-                        paint = {
-                            fill(it, DropdownTheme.buttonSurface(hover), DropdownTheme.BUTTON_RADIUS * scale)
-                            dropdownText(
-                                it.padSides(4f * scale),
-                                name,
-                                font,
-                                DropdownTheme.buttonText(),
-                                Alignment.Center
-                            )
-                        }
+                            .hoverable(interaction)
+                            .events(Events(press = { _, btn ->
+                                if (btn == InputConstants.MOUSE_BUTTON_LEFT) value.value.run()
+                            }))
+                            .background(DropdownTheme.buttonSurface(hover), (DropdownTheme.BUTTON_RADIUS * scale).dp),
+                        text = name,
+                        size = font,
+                        color = DropdownTheme.buttonText(),
+                        ellipsis = true,
+                        horizontalInset = (4f * scale).dp
                     )
                 }
             }
@@ -170,12 +166,19 @@ private fun Rows.DropdownSections(
                         modifier = modifier.padding(horizontal = inset.dp),
                         verticalArrangement = Arrangement.spacedBy((2f * scale).dp)
                     ) {
-                        Control(
+                        Text(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height((12f * scale).dp),
-                            events = Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() })
-                        ) { dropdownText(it, name, font, DropdownTheme.settingLabel()) }
+                                .height((12f * scale).dp)
+                                .events(Events(press = { _, button ->
+                                    if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset()
+                                })),
+                            text = name,
+                            size = font,
+                            color = DropdownTheme.settingLabel(),
+                            alignment = Alignment.CenterStart,
+                            ellipsis = true
+                        )
                         DropdownField(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -192,10 +195,19 @@ private fun Rows.DropdownSections(
                 val code = observe { value.value }
                 item(value) { modifier ->
                     Row(modifier = modifier.padding(horizontal = inset.dp)) {
-                        Control(
-                            modifier = Modifier.weight(1f),
-                            events = Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset() })
-                        ) { dropdownText(it, name, font, DropdownTheme.settingLabel()) }
+                        Text(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .events(Events(press = { _, button ->
+                                    if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset()
+                                })),
+                            text = name,
+                            size = font,
+                            color = DropdownTheme.settingLabel(),
+                            alignment = Alignment.CenterStart,
+                            ellipsis = true
+                        )
                         DropdownBinding(
                             modifier = Modifier.width((DropdownTheme.KEYBIND_WIDTH * scale).dp),
                             code = code,
@@ -258,18 +270,16 @@ private fun Rows.DropdownSections(
                         horizontalArrangement = Arrangement.spacedBy((3f * scale).dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Canvas(
+                        Text(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxHeight()
-                        ) {
-                            dropdownText(
-                                it,
-                                name,
-                                font,
-                                DropdownTheme.settingLabel()
-                            )
-                        }
+                                .fillMaxHeight(),
+                            text = name,
+                            size = font,
+                            color = DropdownTheme.settingLabel(),
+                            alignment = Alignment.CenterStart,
+                            ellipsis = true
+                        )
                         Spacer(
                             modifier = Modifier
                                 .size((22f * scale).dp, (12f * scale).dp)
@@ -292,52 +302,54 @@ private fun Rows.DropdownSections(
                     val interaction = rememberHoverState()
                     val hover = motion(if (interaction.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
                     Column(modifier = bounds.padding(horizontal = inset.dp)) {
-                        Canvas(
+                        Text(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height((titleHeight * scale).dp)
-                        ) {
-                            dropdownText(it, name, font, DropdownTheme.settingLabel())
+                                .height((titleHeight * scale).dp),
+                            text = name,
+                            size = font,
+                            color = DropdownTheme.settingLabel(),
+                            alignment = Alignment.CenterStart,
+                            ellipsis = true
+                        )
+                        val suffix = observe {
+                            if (value is RegistryListSetting<*>) RegistryListUi.labelText(value.registryType)
+                            else Tr.Gui.LIST_ENTRIES.getTranslatedName()
                         }
-                        Control(
+                        val radius = (DropdownTheme.INPUT_RADIUS * scale).dp
+                        val surface =
+                            MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover * 0.6f)
+                        val stroke = MD3Theme.lerp(MD3Theme.withAlpha(MD3Theme.OUTLINE, 90), MD3Theme.PRIMARY, hover)
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height((14f * scale).dp)
                                 .hoverable(interaction)
-                                .track(field),
-                            events = pickerClick {
-                                SoundManager.playInUi(SoundKey.SETTINGS_OPEN)
-                                open(value, field.bounds)
-                            },
-                            paint = {
-                                val suffix =
-                                    if (value is RegistryListSetting<*>) RegistryListUi.labelText(value.registryType)
-                                    else Tr.Gui.LIST_ENTRIES.getTranslatedName()
-                                val radius = DropdownTheme.INPUT_RADIUS * scale
-                                fill(
-                                    it,
-                                    MD3Theme.lerp(
-                                        MD3Theme.SECONDARY_CONTAINER,
-                                        MD3Theme.PRIMARY_CONTAINER,
-                                        hover * 0.6f
-                                    ),
-                                    radius
-                                )
-                                dropdownOutline(
-                                    it, radius, 0.7f * scale,
-                                    MD3Theme.lerp(MD3Theme.withAlpha(MD3Theme.OUTLINE, 90), MD3Theme.PRIMARY, hover)
-                                )
-                                val line = it.padSides(6f * scale)
-                                caption(
-                                    line,
-                                    count.toString() + suffix,
-                                    5.3f * scale,
-                                    MD3Theme.ON_SECONDARY_CONTAINER,
-                                    Alignment.CenterStart
-                                )
-                                caption(line, "+", 5.7f * scale, MD3Theme.ON_SECONDARY_CONTAINER, Alignment.CenterEnd)
-                            }
-                        )
+                                .track(field)
+                                .clickable {
+                                    SoundManager.playInUi(SoundKey.SETTINGS_OPEN)
+                                    open(value, field.bounds)
+                                }
+                                .background(surface, radius)
+                                .border((0.7f * scale).dp, stroke, radius)
+                        ) {
+                            Text(
+                                modifier = Modifier.fillMaxSize(),
+                                text = count.toString() + suffix,
+                                size = 5.3f * scale,
+                                color = MD3Theme.ON_SECONDARY_CONTAINER,
+                                alignment = Alignment.CenterStart,
+                                horizontalInset = (6f * scale).dp
+                            )
+                            Text(
+                                modifier = Modifier.fillMaxSize(),
+                                text = "+",
+                                size = 5.7f * scale,
+                                color = MD3Theme.ON_SECONDARY_CONTAINER,
+                                alignment = Alignment.CenterEnd,
+                                horizontalInset = (6f * scale).dp
+                            )
+                        }
                     }
                 }
             }
@@ -349,7 +361,7 @@ private fun Rows.DropdownSections(
         val count = values.count { generateSequence(it.groupRef) { g -> g.parent }.contains(group) }
         if (count > 0) {
             val closed = observe { group.isCollapsed }
-            val title = group.getDisplayName()
+            val title = observe { group.getDisplayName() }
             val arrow = expansion(!closed, DropdownTheme.ANIM_GROUP, Easing.EASE_OUT_CUBIC)
             val contents = if (arrow > 0f) Rows(scale, spacing, DropdownTheme.SETTING_HEIGHT) else null
             contents?.DropdownSections(values, group.children, group, depth + 1)
@@ -368,10 +380,8 @@ private fun Rows.DropdownSections(
                         .then(width.modifier)
                         .padding(horizontal = inset.coerceAtLeast(0f).dp)
                         .clipToBounds()
-                        .drawBehind {
-                            fill(it, DropdownTheme.groupCardBackground(depth), radius)
-                            dropdownOutline(it, radius, 0.8f * scale, DropdownTheme.groupCardOutline(depth))
-                        }
+                        .background(DropdownTheme.groupCardBackground(depth), radius.dp)
+                        .border((0.8f * scale).dp, DropdownTheme.groupCardOutline(depth), radius.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -382,49 +392,50 @@ private fun Rows.DropdownSections(
                                 group.toggleCollapsed()
                                 SoundManager.playInUi(if (group.isCollapsed) SoundKey.SETTINGS_CLOSE else SoundKey.SETTINGS_OPEN)
                             }))
-                            .drawBehind { fill(it, DropdownTheme.groupHeaderHover(hover), radius) },
+                            .background(DropdownTheme.groupHeaderHover(hover), radius.dp),
                         horizontalArrangement = Arrangement.spacedBy(scale.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Canvas(
+                        Text(
                             modifier = Modifier
                                 .weight(6f)
-                                .fillMaxHeight()
-                        ) {
-                            dropdownText(
-                                it.padSides(5f * scale), title, DropdownTheme.GROUP_HEADER_TEXT_SCALE * scale,
-                                DropdownTheme.groupText()
-                            )
-                        }
+                                .fillMaxHeight(),
+                            text = title,
+                            size = DropdownTheme.GROUP_HEADER_TEXT_SCALE * scale,
+                            color = DropdownTheme.groupText(),
+                            alignment = Alignment.CenterStart,
+                            ellipsis = true,
+                            horizontalInset = (5f * scale).dp
+                        )
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
                             contentAlignment = Alignment.Center
                         ) {
-                            Canvas(
-                                modifier = Modifier.size(
-                                    (15f * scale).dp,
-                                    (DropdownTheme.GROUP_COUNT_CHIP_HEIGHT * scale).dp
-                                )
-                            ) {
-                                fill(it, DropdownTheme.groupCountChip(), it.height / 2)
-                                caption(
-                                    it, count.toString(), DropdownTheme.GROUP_COUNT_TEXT_SCALE * scale,
-                                    DropdownTheme.groupCountText()
-                                )
-                            }
-                        }
-                        Canvas(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        ) {
-                            addChevronTriangle(
-                                it.x + it.width / 2, it.y + it.height / 2, 2f * scale,
-                                arrow, DropdownTheme.groupChevron(hover)
+                            Text(
+                                modifier = Modifier
+                                    .size(
+                                        (15f * scale).dp,
+                                        (DropdownTheme.GROUP_COUNT_CHIP_HEIGHT * scale).dp
+                                    )
+                                    .background(
+                                        DropdownTheme.groupCountChip(),
+                                        (DropdownTheme.GROUP_COUNT_CHIP_HEIGHT * scale / 2).dp
+                                    ),
+                                text = count.toString(),
+                                size = DropdownTheme.GROUP_COUNT_TEXT_SCALE * scale,
+                                color = DropdownTheme.groupCountText()
                             )
                         }
+                        Chevron(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            size = (2f * scale).dp,
+                            progress = arrow,
+                            color = DropdownTheme.groupChevron(hover)
+                        )
                     }
                     if (contents != null) RowGroup(
                         modifier = Modifier
@@ -462,25 +473,15 @@ private fun Rows.DropdownEnum(value: EnumSetting<*>, name: String) {
         val hover = motion(if (open || interaction.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
         Column(modifier = area.padding(horizontal = (DropdownTheme.SETTING_PADDING_X * scale).dp)) {
             val radius = DropdownTheme.INPUT_RADIUS * scale
-            Canvas(
+            SettingLabel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height((labelHeight * scale).dp),
-                paint = {
-                    if (supported) dropdownText(
-                        it,
-                        name,
-                        DropdownTheme.SETTING_TEXT_SCALE * scale,
-                        DropdownTheme.settingLabel()
-                    )
-                    else restrictedLabel(
-                        it,
-                        name,
-                        DropdownTheme.SETTING_TEXT_SCALE * scale,
-                        Tr.PlatformOnly.BADGE.getTranslatedName(),
-                        scale
-                    )
-                }
+                name = name,
+                size = DropdownTheme.SETTING_TEXT_SCALE * scale,
+                color = DropdownTheme.settingLabel(),
+                requirement = if (supported) null else observe { Tr.PlatformOnly.BADGE.getTranslatedName() },
+                scale = scale
             )
             Row(
                 modifier = Modifier
@@ -497,42 +498,37 @@ private fun Rows.DropdownEnum(value: EnumSetting<*>, name: String) {
                             }
                         }
                     }))
-                    .drawBehind {
-                        fill(
-                            it,
-                            if (supported) MD3Theme.filledFieldSurface(
-                                open,
-                                hover
-                            ) else MD3Theme.SURFACE_CONTAINER_HIGH,
-                            radius
-                        )
-                        dropdownOutline(
-                            it, radius, 0.7f * scale,
-                            if (supported) MD3Theme.filledFieldIndicator(open, hover) else MD3Theme.OUTLINE_SOFT
-                        )
-                    }
+                    .background(
+                        if (supported) MD3Theme.filledFieldSurface(
+                            open,
+                            hover
+                        ) else MD3Theme.SURFACE_CONTAINER_HIGH, radius.dp
+                    )
+                    .border(
+                        (0.7f * scale).dp,
+                        if (supported) MD3Theme.filledFieldIndicator(open, hover) else MD3Theme.OUTLINE_SOFT,
+                        radius.dp
+                    )
                     .padding(horizontal = (FIELD_TEXT_PADDING * scale).dp)
             ) {
-                Canvas(
+                Text(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                ) {
-                    dropdownText(
-                        it, current, 6.4f * scale,
-                        if (supported) MD3Theme.filledFieldContent(open) else MD3Theme.TEXT_MUTED
-                    )
-                }
-                Canvas(
+                        .fillMaxHeight(),
+                    text = current,
+                    size = 6.4f * scale,
+                    color = if (supported) MD3Theme.filledFieldContent(open) else MD3Theme.TEXT_MUTED,
+                    alignment = Alignment.CenterStart,
+                    ellipsis = true
+                )
+                Chevron(
                     modifier = Modifier
                         .width((8f * scale).dp)
-                        .fillMaxHeight()
-                ) {
-                    addChevronTriangle(
-                        it.x + it.width / 2, it.y + it.height / 2, 3f * scale, progress,
-                        if (supported) DropdownTheme.expandArrow(progress) else MD3Theme.TEXT_MUTED
-                    )
-                }
+                        .fillMaxHeight(),
+                    size = (3f * scale).dp,
+                    progress = progress,
+                    color = if (supported) DropdownTheme.expandArrow(progress) else MD3Theme.TEXT_MUTED
+                )
             }
             if (progress > 0f && modes.isNotEmpty()) {
                 Spacer(
@@ -544,10 +540,8 @@ private fun Rows.DropdownEnum(value: EnumSetting<*>, name: String) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height((listHeight * scale * progress).dp)
-                        .drawBehind {
-                            fill(it, DropdownTheme.settingSurface(), radius)
-                            dropdownOutline(it, radius, 0.7f * scale, DropdownTheme.inputIndicator(false))
-                        }
+                        .background(DropdownTheme.settingSurface(), radius.dp)
+                        .border((0.7f * scale).dp, DropdownTheme.inputIndicator(false), radius.dp)
                         .padding(vertical = (LIST_PADDING * scale).dp)
                         .clipToBounds(),
                     verticalArrangement = Arrangement.spacedBy((OPTION_GAP * scale).dp)
@@ -557,7 +551,7 @@ private fun Rows.DropdownEnum(value: EnumSetting<*>, name: String) {
                         val available = value.isModeSupportedUnchecked(mode)
                         val option = rememberHoverState()
                         val hovered = available && option.hovered
-                        Control(
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .requiredHeight((OPTION_HEIGHT * scale).dp)
@@ -572,25 +566,27 @@ private fun Rows.DropdownEnum(value: EnumSetting<*>, name: String) {
                                     PlatformNoticeScreen.showOption(value, mode)
                                 }
                             }),
-                            paint = {
-                                if (hovered) fill(it.padSides(1.5f * scale), MD3Theme.rowSurface(1f), radius - scale)
-                                val line = it.padSides(FIELD_TEXT_PADDING * scale)
-                                val text = value.getTranslatedValueUnchecked(mode)
-                                if (available) dropdownText(
-                                    line, text, 5.8f * scale,
-                                    if (hovered) MD3Theme.TEXT_PRIMARY else DropdownTheme.settingLabelMuted()
-                                )
-                                else restrictedLabel(
-                                    line,
-                                    text,
-                                    5.8f * scale,
-                                    Tr.PlatformOnly.BADGE.getTranslatedName(),
-                                    scale,
-                                    5.1f,
-                                    11f
-                                )
-                            }
-                        )
+                        ) {
+                            if (hovered) RoundRect(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = (1.5f * scale).dp),
+                                color = MD3Theme.rowSurface(1f),
+                                radius = (radius - scale).dp
+                            )
+                            SettingLabel(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = (FIELD_TEXT_PADDING * scale).dp),
+                                name = observe { value.getTranslatedValueUnchecked(mode) },
+                                size = 5.8f * scale,
+                                color = if (hovered) MD3Theme.TEXT_PRIMARY else DropdownTheme.settingLabelMuted(),
+                                requirement = if (available) null else observe { Tr.PlatformOnly.BADGE.getTranslatedName() },
+                                scale = scale,
+                                badgeFont = 5.1f,
+                                badgeHeight = 11f
+                            )
+                        }
                     }
                 }
             }
@@ -657,20 +653,16 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                         .fillMaxSize()
                         .padding(horizontal = inset.dp)
                 ) {
-                    Canvas(
+                    Text(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(((DropdownTheme.SETTING_HEIGHT - 1f) * scale).dp)
                             .offset(y = scale.dp),
-                        paint = {
-                            dropdownText(
-                                it,
-                                name,
-                                DropdownTheme.SETTING_TEXT_SCALE * scale,
-                                DropdownTheme.settingLabel(),
-                                Alignment.TopStart
-                            )
-                        }
+                        text = name,
+                        size = DropdownTheme.SETTING_TEXT_SCALE * scale,
+                        color = DropdownTheme.settingLabel(),
+                        alignment = Alignment.TopStart,
+                        ellipsis = true
                     )
                     Field(
                         modifier = editor,
@@ -696,25 +688,19 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                                 editing = false
                             }
                         },
-                        paint = { box, display, cursor ->
-                            val radius = DropdownTheme.INPUT_RADIUS * scale
-                            fill(box, DropdownTheme.inputSurface(true), radius)
-                            dropdownOutline(box, radius, 0.65f * scale, DropdownTheme.inputIndicator(true))
-                            val line = box.padSides(5f * scale)
-                            val size = DropdownTheme.SETTING_TEXT_SCALE * scale
-                            val color = DropdownTheme.inputText()
-                            if (cursor != null) {
-                                val caret = textMetrics.getWidth(display.take(cursor + 1), size)
-                                caption(
-                                    line.copy(x = line.x - (caret - line.width).coerceAtLeast(0f)),
-                                    display,
-                                    size,
-                                    color,
-                                    Alignment.CenterStart
-                                )
-                            } else {
-                                dropdownText(line, display, size, color)
-                            }
+                        content = { display, cursor ->
+                            val radius = (DropdownTheme.INPUT_RADIUS * scale).dp
+                            FieldText(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(DropdownTheme.inputSurface(true), radius)
+                                    .border((0.65f * scale).dp, DropdownTheme.inputIndicator(true), radius),
+                                text = display,
+                                cursor = cursor,
+                                size = DropdownTheme.SETTING_TEXT_SCALE * scale,
+                                color = DropdownTheme.inputText(),
+                                horizontalInset = (5f * scale).dp
+                            )
                         },
                         change = { next ->
                             val filtered = next.filter(charAllowed).take(maxLength)
@@ -729,75 +715,69 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                 }
             } else {
                 val clamped = progress.coerceIn(0f, 1f)
-                val title = remember { LayoutCoordinates() }
-                val bar = remember { LayoutCoordinates() }
-                val labels = remember { LayoutCoordinates() }
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = inset.dp)
-                ) {
-                    Spacer(modifier = Modifier.height(scale.dp))
-                    Spacer(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(((DropdownTheme.SETTING_HEIGHT - 1f) * scale).dp)
-                            .track(title)
-                    )
-                    Spacer(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height((DropdownTheme.SLIDER_HEIGHT * scale).dp)
-                            .track(bar)
-                    )
-                    Spacer(modifier = Modifier.height((3f * scale).dp))
-                    Spacer(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .track(labels)
-                    )
-                }
                 Slider(
                     modifier = Modifier.fillMaxSize(),
-                    title = name,
                     progress = clamped,
                     deferred = deferred,
                     trackInset = inset,
-                    paint = { _, amount ->
-                        val track = bar.bounds
-                        val titleArea = title.bounds
-                        val labelsArea = labels.bounds
-                        dropdownText(
-                            titleArea,
-                            name,
-                            DropdownTheme.SETTING_TEXT_SCALE * scale,
-                            DropdownTheme.settingLabel(),
-                            Alignment.TopStart
+                    update = applyPreview
+                ) { amount ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = inset.dp)
+                    ) {
+                        Spacer(modifier = Modifier.height(scale.dp))
+                        Text(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(((DropdownTheme.SETTING_HEIGHT - 1f) * scale).dp),
+                            text = name,
+                            size = DropdownTheme.SETTING_TEXT_SCALE * scale,
+                            color = DropdownTheme.settingLabel(),
+                            alignment = Alignment.TopStart,
+                            ellipsis = true
                         )
-                        fill(track, DropdownTheme.sliderTrack(), DropdownTheme.SLIDER_RADIUS * scale)
-                        val activeW = track.width * amount
-                        if (activeW > 0.5f * scale) {
-                            fill(
-                                track.copy(width = activeW),
-                                DropdownTheme.sliderActive(),
-                                DropdownTheme.SLIDER_RADIUS * scale
+                        DropdownSliderTrack(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height((DropdownTheme.SLIDER_HEIGHT * scale).dp),
+                            amount = amount,
+                            scale = scale
+                        )
+                        Spacer(modifier = Modifier.height((3f * scale).dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        ) {
+                            val size = 4.9f * scale
+                            Text(
+                                modifier = Modifier.fillMaxSize(),
+                                text = minText,
+                                size = size,
+                                color = DropdownTheme.settingLabelMuted(),
+                                alignment = Alignment.TopStart
+                            )
+                            Text(
+                                modifier = Modifier.fillMaxSize(),
+                                text = if (deferred && amount != clamped) formatProgress(amount) else formatDisplay(
+                                    current
+                                ),
+                                size = size,
+                                color = DropdownTheme.settingLabel(),
+                                alignment = Alignment.TopCenter
+                            )
+                            Text(
+                                modifier = Modifier.fillMaxSize(),
+                                text = maxText,
+                                size = size,
+                                color = DropdownTheme.settingLabelMuted(),
+                                alignment = Alignment.TopEnd
                             )
                         }
-                        val kr = DropdownTheme.SLIDER_KNOB_RADIUS * scale
-                        val knobX = track.x + activeW
-                        val knobY = track.y + track.height * 0.5f
-                        addRoundRect(knobX - kr, knobY - kr, kr * 2f, kr * 2f, kr, DropdownTheme.sliderKnob())
-
-                        val valueScale = 4.9f * scale
-                        val currentText =
-                            if (deferred && amount != clamped) formatProgress(amount) else formatDisplay(current)
-                        caption(labelsArea, minText, valueScale, DropdownTheme.settingLabelMuted(), Alignment.TopStart)
-                        caption(labelsArea, currentText, valueScale, DropdownTheme.settingLabel(), Alignment.TopCenter)
-                        caption(labelsArea, maxText, valueScale, DropdownTheme.settingLabelMuted(), Alignment.TopEnd)
-                    },
-                    update = applyPreview
-                )
+                    }
+                }
                 Box(
                     modifier = editor.padding(horizontal = inset.dp),
                     events = Events(
@@ -812,5 +792,24 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DropdownSliderTrack(
+    modifier: Modifier = Modifier,
+    amount: Float,
+    scale: Float,
+) {
+    val knob = DropdownTheme.SLIDER_KNOB_RADIUS * scale
+    val radius = DropdownTheme.SLIDER_RADIUS * scale
+    Canvas(modifier = modifier.outset(knob.dp)) {
+        val track = it.inset(knob)
+        fill(track, DropdownTheme.sliderTrack(), radius)
+        val active = track.width * amount
+        if (active > 0.5f * scale) fill(track.copy(width = active), DropdownTheme.sliderActive(), radius)
+        val x = track.x + active
+        val y = track.y + track.height * 0.5f
+        addRoundRect(x - knob, y - knob, knob * 2f, knob * 2f, knob, DropdownTheme.sliderKnob())
     }
 }

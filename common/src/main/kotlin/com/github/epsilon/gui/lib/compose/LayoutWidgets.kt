@@ -11,7 +11,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.render2d.Canvas2D
-import java.awt.Color
 
 /** 在 DrawApplier 原有的树中组合，测量放在重组之后、命中和绘制之前。 */
 @Composable
@@ -115,26 +114,6 @@ internal fun Canvas(
     measurePolicy = Empty,
     paint = paint
 )
-
-@Composable
-internal fun Text(
-    text: String,
-    size: Float,
-    color: Color,
-    modifier: Modifier = Modifier,
-    alignment: Alignment = Alignment.Center,
-    shadow: Boolean = false,
-) {
-    Layout(
-        modifier = modifier,
-        measurePolicy = MeasurePolicy { limits, _ ->
-            val width = if (limits.minWidth == limits.width) limits.width else textMetrics.getWidth(text, size)
-            val height = if (limits.minHeight == limits.height) limits.height else textMetrics.getHeight(size)
-            Measured(limits.size(width, height)) {}
-        },
-        paint = { caption(it, text, size, color, alignment, shadow = shadow) }
-    )
-}
 
 /** 最后一项贴底，其他项从顶部等距排列。指示器与按钮共享测量结果。 */
 @Composable

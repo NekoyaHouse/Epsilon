@@ -30,27 +30,25 @@ private fun ListHeader(title: String, count: Int, registry: Boolean) {
             .height(14.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Canvas(
+        Text(
             modifier = Modifier
                 .weight(2f)
-                .fillMaxHeight()
-        ) {
-            caption(it, title, 7f, MD3Theme.TEXT_PRIMARY, Alignment.CenterStart)
-        }
-        Canvas(
+                .fillMaxHeight(),
+            text = title,
+            size = 7f,
+            color = MD3Theme.TEXT_PRIMARY,
+            alignment = Alignment.CenterStart
+        )
+        val suffix = if (registry) Tr.Gui.LIST_SELECTED else Tr.Gui.LIST_ENTRIES
+        Text(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight()
-        ) {
-            val suffix = if (registry) Tr.Gui.LIST_SELECTED else Tr.Gui.LIST_ENTRIES
-            caption(
-                it,
-                count.toString() + suffix.getTranslatedName(),
-                5.7f,
-                MD3Theme.TEXT_SECONDARY,
-                Alignment.CenterEnd
-            )
-        }
+                .fillMaxHeight(),
+            text = observe { count.toString() + suffix.getTranslatedName() },
+            size = 5.7f,
+            color = MD3Theme.TEXT_SECONDARY,
+            alignment = Alignment.CenterEnd
+        )
     }
 }
 
@@ -74,11 +72,14 @@ internal fun StringPicker(modifier: Modifier = Modifier, setting: StringListSett
                 modifier = row.background(MD3Theme.SURFACE_CONTAINER, 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Canvas(
+                ListItemText(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                ) { label(it, entry, MD3Theme.TEXT_PRIMARY, 5.7f) }
+                        .fillMaxHeight(),
+                    text = entry,
+                    size = 5.7f,
+                    color = MD3Theme.TEXT_PRIMARY
+                )
                 val button = Modifier
                     .width(14.dp)
                     .fillMaxHeight()
@@ -114,7 +115,7 @@ internal fun StringPicker(modifier: Modifier = Modifier, setting: StringListSett
             Field(
                 modifier = Modifier.weight(1f),
                 value = input,
-                hint = Tr.Gui.LIST_TYPE_TO_ADD.getTranslatedName(),
+                hint = observe { Tr.Gui.LIST_TYPE_TO_ADD.getTranslatedName() },
                 submit = submit,
                 dismiss = dismiss
             ) { if (it.length <= 64) input = it }
@@ -135,11 +136,16 @@ internal fun StringPicker(modifier: Modifier = Modifier, setting: StringListSett
 
 @Composable
 private fun Action(modifier: Modifier = Modifier, text: String, enabled: Boolean, click: () -> Unit) {
-    val pointer = pointerPosition()
-    Canvas(modifier = if (enabled) modifier.clickable(click) else modifier) {
-        if (enabled && pointer in it) fill(it, MD3Theme.PRIMARY_CONTAINER, 4f)
-        caption(it, text, 6f, if (enabled) MD3Theme.PRIMARY else MD3Theme.TEXT_MUTED)
-    }
+    val interaction = rememberHoverState()
+    val action = if (enabled) modifier
+        .hoverable(interaction)
+        .clickable(click) else modifier
+    Text(
+        modifier = if (enabled && interaction.hovered) action.background(MD3Theme.PRIMARY_CONTAINER, 4.dp) else action,
+        text = text,
+        size = 6f,
+        color = if (enabled) MD3Theme.PRIMARY else MD3Theme.TEXT_MUTED
+    )
 }
 
 private data class Choice<T>(val entry: T, val id: String, val name: String, val icon: Item?)
@@ -201,7 +207,7 @@ internal fun <T : Any> RegistryPicker(
         Field(
             modifier = Modifier.height(18.dp),
             value = query,
-            hint = Tr.Gui.LIST_SEARCH.getTranslatedName(),
+            hint = observe { Tr.Gui.LIST_SEARCH.getTranslatedName() },
             dismiss = dismiss
         ) {
             if (it.length <= 64) query = it
@@ -219,7 +225,7 @@ internal fun <T : Any> RegistryPicker(
             ChoiceColumn(
                 modifier = column,
                 previews = previews,
-                title = Tr.Gui.LIST_AVAILABLE.getTranslatedName(),
+                title = observe { Tr.Gui.LIST_AVAILABLE.getTranslatedName() },
                 choices = remaining,
                 query = needle,
                 selected = false,
@@ -228,7 +234,7 @@ internal fun <T : Any> RegistryPicker(
             ChoiceColumn(
                 modifier = column,
                 previews = previews,
-                title = Tr.Gui.LIST_SELECTED_HEADER.getTranslatedName(),
+                title = observe { Tr.Gui.LIST_SELECTED_HEADER.getTranslatedName() },
                 choices = selected.mapNotNull(matches::get),
                 query = needle,
                 selected = true,
@@ -253,21 +259,22 @@ private fun <T> ChoiceColumn(
             for (choice in choices) item(choice.id) { row ->
                 val interaction = rememberHoverState()
                 val hover = interaction.hovered
+                val base = if (selected) MD3Theme.SECONDARY_CONTAINER else MD3Theme.SURFACE_CONTAINER
                 Row(
                     modifier = row
                         .hoverable(interaction)
                         .clickable { change(choice.entry) }
-                        .drawBehind {
-                            val base = if (selected) MD3Theme.SECONDARY_CONTAINER else MD3Theme.SURFACE_CONTAINER
-                            fill(it, if (hover) MD3Theme.PRIMARY_CONTAINER else base)
-                        },
+                        .background(if (hover) MD3Theme.PRIMARY_CONTAINER else base, 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Canvas(
+                    ListItemText(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
-                    ) { label(it, choice.name, MD3Theme.TEXT_PRIMARY, 5.7f) }
+                            .fillMaxHeight(),
+                        text = choice.name,
+                        size = 5.7f,
+                        color = MD3Theme.TEXT_PRIMARY
+                    )
                     if (choice.icon != null) Box(
                         modifier = Modifier
                             .width(18.dp)
@@ -280,25 +287,28 @@ private fun <T> ChoiceColumn(
                             item = choice.icon
                         )
                     }
-                    Canvas(
+                    Text(
                         modifier = Modifier
                             .width(16.dp)
-                            .fillMaxHeight()
-                    ) {
-                        caption(it, if (selected) "-" else "+", 6f, MD3Theme.PRIMARY)
-                    }
+                            .fillMaxHeight(),
+                        text = if (selected) "-" else "+",
+                        size = 6f,
+                        color = MD3Theme.PRIMARY
+                    )
                 }
             }
         }
     }
     Column(modifier = modifier) {
-        Canvas(
+        Text(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(14.dp)
-        ) {
-            caption(it, title, 5.7f, MD3Theme.TEXT_SECONDARY, Alignment.CenterStart)
-        }
+                .height(14.dp),
+            text = title,
+            size = 5.7f,
+            color = MD3Theme.TEXT_SECONDARY,
+            alignment = Alignment.CenterStart
+        )
         PlaceRows(
             modifier = Modifier.weight(1f),
             rows = rows,

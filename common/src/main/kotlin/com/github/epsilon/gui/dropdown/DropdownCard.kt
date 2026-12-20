@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.Constants
 import com.github.epsilon.elements.HudModule
@@ -44,20 +45,18 @@ internal fun DropdownCard(
     val header = Modifier
         .fillMaxWidth()
         .height((DropdownTheme.PANEL_HEADER_HEIGHT * scale).dp)
-    val title = panel.title
+    val title = observe { panel.title }
     val icon = if (panel.isModuleList) panel.icon else null
     val arrow = openProgress
     val radius = DropdownTheme.PANEL_RADIUS * scale
     val blur = DropdownTheme.PANEL_SHADOW_BLUR * scale
     Box(modifier = modifier) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .outset(blur.dp)
-        ) {
-            val area = it.inset(blur)
-            addShadow(area.x, area.y, area.width, area.height, radius, blur, DropdownTheme.panelShadow())
-        }
+        Shadow(
+            modifier = Modifier.fillMaxSize(),
+            color = DropdownTheme.panelShadow(),
+            radius = radius.dp,
+            blur = blur.dp
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -66,49 +65,53 @@ internal fun DropdownCard(
                 .clipToBounds()
         ) {
             Row(modifier = header.events(events)) {
-                val leading = (if (icon == null) 10f else 24f) * scale
-                Canvas(
+                if (icon == null) Spacer(modifier = Modifier.width((10f * scale).dp))
+                else Icon(
                     modifier = Modifier
-                        .width(leading.dp)
-                        .fillMaxHeight()
-                ) {
-                    if (icon != null) caption(
-                        it, icon, DropdownTheme.HEADER_ICON_SCALE * scale,
-                        MD3Theme.TEXT_PRIMARY, icon = true
-                    )
-                }
-                Canvas(
+                        .width((24f * scale).dp)
+                        .fillMaxHeight(),
+                    glyph = icon,
+                    size = DropdownTheme.HEADER_ICON_SCALE * scale,
+                    color = MD3Theme.TEXT_PRIMARY
+                )
+                Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                ) { label ->
+                        .clipToBounds()
+                ) {
                     val size = DropdownTheme.HEADER_TEXT_SCALE * scale
-                    dropdownText(label, title, size, MD3Theme.TEXT_PRIMARY)
+                    Text(
+                        modifier = Modifier.fillMaxSize(),
+                        text = title,
+                        size = size,
+                        color = MD3Theme.TEXT_PRIMARY,
+                        alignment = Alignment.CenterStart,
+                        ellipsis = true
+                    )
                     if (panel.id == "main") {
-                        val available = label.width - textMetrics.getWidth(title, size) - 3f * scale
-                        val version = ComposeLayout.box(label, available, label.height * 0.45f, Alignment.CenterEnd)
-                        dropdownText(
-                            version,
-                            Constants.VERSION,
-                            5.1f * scale,
-                            MD3Theme.TEXT_MUTED,
-                            Alignment.BottomStart
+                        val leading = observe { textMetrics.getWidth(title, size) } + 3f * scale
+                        Text(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .widthAtMost(Dp.Infinity, 1f, outside = (-leading).dp)
+                                .fillMaxHeight(0.45f),
+                            text = Constants.VERSION,
+                            size = 5.1f * scale,
+                            color = MD3Theme.TEXT_MUTED,
+                            alignment = Alignment.BottomStart,
+                            ellipsis = true
                         )
                     }
                 }
-                Canvas(
+                Chevron(
                     modifier = Modifier
                         .width((20f * scale).dp)
-                        .fillMaxHeight()
-                ) {
-                    addChevronTriangle(
-                        it.x + it.width / 2,
-                        it.y + it.height / 2,
-                        3f * scale,
-                        arrow,
-                        MD3Theme.TEXT_MUTED
-                    )
-                }
+                        .fillMaxHeight(),
+                    size = (3f * scale).dp,
+                    progress = arrow,
+                    color = MD3Theme.TEXT_MUTED
+                )
             }
             if (openProgress > 0f) {
                 val padding = (panel.padding * scale).dp
@@ -135,15 +138,11 @@ internal fun DropdownCard(
 internal fun Rows.MainDivider(id: String) {
     val isTop = id == "top"
     item("divider-$id", if (isTop) 4.7f else 1f) { area ->
-        Canvas(
+        HorizontalDivider(
             modifier = area.padding(horizontal = (2f * scale).dp),
-            paint = {
-                val line = ComposeLayout.box(
-                    it, it.width, 0.7f * scale,
-                    if (isTop) Alignment.TopStart else Alignment.Center
-                )
-                fill(line, MD3Theme.withAlpha(MD3Theme.OUTLINE, 55), 0f)
-            }
+            color = MD3Theme.withAlpha(MD3Theme.OUTLINE, 55),
+            thickness = (0.7f * scale).dp,
+            alignment = if (isTop) Alignment.TopStart else Alignment.Center
         )
     }
 }
@@ -165,45 +164,43 @@ internal fun Rows.Shortcuts(panels: List<DropdownPanel>, reaction: CompanionStat
                     val active = target?.isVisible == true
                     val interaction = rememberHoverState()
                     val hovered = interaction.hovered
-                    val label = target?.title ?: Tr.Gui.DROPDOWN_COLLAPSE_ALL.getTranslatedName()
+                    val label = observe { target?.title ?: Tr.Gui.DROPDOWN_COLLAPSE_ALL.getTranslatedName() }
                     val bg = MD3Theme.lerp(
                         if (active) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH,
                         MD3Theme.PRIMARY_CONTAINER,
                         if (hovered) 0.5f else 0f
                     )
                     Box(modifier = tile) {
-                        Control(
+                        Icon(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .hoverable(interaction),
-                            events = Events(press = { _, _ ->
-                                if (target == null) targets.forEach { it.isVisible = false; it.isOpened = false }
-                                else {
-                                    target.isVisible = !target.isVisible; target.isOpened = false
-                                }
-                                reaction.show(if (target?.isVisible == true) "00" else "04")
-                            }),
-                            paint = {
-                                fill(it, bg, DropdownTheme.BUTTON_RADIUS * unit)
-                                caption(
-                                    it, target?.icon ?: IconChars.CLOSE, 10.3f * unit,
-                                    if (active) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY, icon = true
-                                )
-                            }
+                                .hoverable(interaction)
+                                .events(Events(press = { _, _ ->
+                                    if (target == null) targets.forEach { it.isVisible = false; it.isOpened = false }
+                                    else {
+                                        target.isVisible = !target.isVisible; target.isOpened = false
+                                    }
+                                    reaction.show(if (target?.isVisible == true) "00" else "04")
+                                }))
+                                .background(bg, (DropdownTheme.BUTTON_RADIUS * unit).dp),
+                            glyph = target?.icon ?: IconChars.CLOSE,
+                            size = 10.3f * unit,
+                            color = if (active) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY
                         )
                         if (hovered) {
-                            Canvas(
+                            Text(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height((6f * scale).dp)
                                     .offset(y = (30f * unit + scale).dp)
                                     .outset((10f * scale).dp)
-                            ) {
-                                dropdownText(
-                                    it.copy(y = it.y + 10f * scale, height = 6f * scale), label, 4.5f * scale,
-                                    MD3Theme.TEXT_MUTED, Alignment.TopCenter
-                                )
-                            }
+                                    .padding(vertical = (10f * scale).dp),
+                                text = label,
+                                size = 4.5f * scale,
+                                color = MD3Theme.TEXT_MUTED,
+                                alignment = Alignment.TopCenter,
+                                ellipsis = true
+                            )
                         }
                     }
                 }
@@ -248,7 +245,6 @@ private fun ModuleRow(
     val favorite = observe { module.isFavorite }
     val hidden = observe { module.isHidden }
     val name = observe { module.translatedName }
-    val pointer = pointerPosition()
     val interaction = rememberHoverState()
     val hover = interaction.hovered
     val highlight = motion(if (hover) 1f else 0f, DropdownTheme.ANIM_HOVER)
@@ -306,24 +302,22 @@ private fun ModuleRow(
                 color = ink,
                 scale = scale
             )
-            if (eye > 0f) Control(
-                modifier = Modifier.width(eye.dp),
-                events = Events(acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT }, press = { _, _ ->
-                    module.isHidden = !hidden
-                    reaction.show("05")
-                }),
-                paint = {
-                    val icon = if (hidden) IconChars.VISIBILITY_OFF else IconChars.VISIBILITY
-                    caption(
-                        it,
-                        icon,
-                        6.8f * scale,
-                        if (pointer in it) MD3Theme.PRIMARY else MD3Theme.TEXT_SECONDARY,
-                        icon = true
-                    )
-                }
-            )
-            else Spacer(modifier = Modifier.width(0.dp))
+            if (eye > 0f) {
+                val visibility = rememberHoverState()
+                Icon(
+                    modifier = Modifier
+                        .width(eye.dp)
+                        .fillMaxHeight()
+                        .hoverable(visibility)
+                        .clickable {
+                            module.isHidden = !hidden
+                            reaction.show("05")
+                        },
+                    glyph = if (hidden) IconChars.VISIBILITY_OFF else IconChars.VISIBILITY,
+                    size = 6.8f * scale,
+                    color = if (visibility.hovered) MD3Theme.PRIMARY else MD3Theme.TEXT_SECONDARY
+                )
+            } else Spacer(modifier = Modifier.width(0.dp))
             val key = Modifier
                 .widthAtMost((DropdownTheme.KEYBIND_WIDTH * scale).dp, 0.32f)
                 .height((DropdownTheme.KEYBIND_HEIGHT * scale).dp)
@@ -341,31 +335,31 @@ private fun ModuleRow(
                 reaction.show("11")
             }
         }
-        if (reveal > 0.01f) Control(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .size(starSize.dp)
-                .offset(x = (2f * scale).dp)
-                .hoverable(star)
-                .offset(x = (-(1f - reveal) * 4f * scale).dp),
-            events = Events(acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT }, press = { _, _ ->
-                module.isFavorite = !favorite
-            }),
-            paint = {
-                if (starHover > 0.01f) {
-                    fill(it, MD3Theme.stateLayer(MD3Theme.TERTIARY, starHover * reveal, 42), 4f * scale)
-                }
-                val unfavoritedColor = MD3Theme.lerp(
-                    MD3Theme.lerp(MD3Theme.TEXT_MUTED, MD3Theme.ON_PRIMARY_CONTAINER, active * 0.45f),
-                    MD3Theme.TERTIARY,
-                    starHover * 0.65f
-                )
-                val baseColor = MD3Theme.lerp(unfavoritedColor, MD3Theme.TERTIARY, favoriteProgress)
-                val alphaFactor = reveal * (0.55f + 0.45f * maxOf(favoriteProgress, starHover))
-                val iconColor = MD3Theme.withAlpha(baseColor, (baseColor.alpha * alphaFactor).toInt().coerceIn(0, 255))
-                caption(it, IconChars.STAR, (7.1f + starHover * 0.5f) * scale, iconColor, icon = true)
-            }
-        )
+        if (reveal > 0.01f) {
+            val background = if (starHover > 0.01f) Modifier.background(
+                MD3Theme.stateLayer(MD3Theme.TERTIARY, starHover * reveal, 42), (4f * scale).dp
+            ) else Modifier
+            val unfavoritedColor = MD3Theme.lerp(
+                MD3Theme.lerp(MD3Theme.TEXT_MUTED, MD3Theme.ON_PRIMARY_CONTAINER, active * 0.45f),
+                MD3Theme.TERTIARY,
+                starHover * 0.65f
+            )
+            val baseColor = MD3Theme.lerp(unfavoritedColor, MD3Theme.TERTIARY, favoriteProgress)
+            val alphaFactor = reveal * (0.55f + 0.45f * maxOf(favoriteProgress, starHover))
+            Icon(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .size(starSize.dp)
+                    .offset(x = (2f * scale).dp)
+                    .hoverable(star)
+                    .offset(x = (-(1f - reveal) * 4f * scale).dp)
+                    .clickable { module.isFavorite = !favorite }
+                    .then(background),
+                glyph = IconChars.STAR,
+                size = (7.1f + starHover * 0.5f) * scale,
+                color = MD3Theme.withAlpha(baseColor, (baseColor.alpha * alphaFactor).toInt().coerceIn(0, 255))
+            )
+        }
     }
 }
 
@@ -375,50 +369,3 @@ internal fun moduleRowEvents(expand: () -> Unit, toggle: () -> Unit) = Events(pr
         InputConstants.MOUSE_BUTTON_RIGHT -> expand()
     }
 })
-
-@Composable
-private fun MarqueeText(
-    modifier: Modifier = Modifier,
-    text: String,
-    size: Float,
-    color: java.awt.Color,
-    scale: Float
-) {
-    val width = remember { WidthState() }
-    val textWidth = textMetrics.getWidth(text, size)
-    val overflow = (textWidth - width.width).coerceAtLeast(0f)
-    val hasOverflow = overflow > 0.5f * scale
-    var offset by remember(text, hasOverflow) { mutableFloatStateOf(0f) }
-    if (hasOverflow) {
-        LaunchedEffect(text, overflow, scale) {
-            val pauseNs = 800_000_000L
-            val speed = (22f * scale).coerceAtLeast(1f)
-            val scrollNs = ((overflow / speed) * 1_000_000_000L).toLong().coerceAtLeast(400_000_000L)
-            val halfCycleNs = pauseNs + scrollNs
-            val cycleNs = halfCycleNs * 2L
-            val origin = withFrameNanos { it }
-            while (true) {
-                val now = withFrameNanos { it }
-                val elapsed = (now - origin) % cycleNs
-                val t = when {
-                    elapsed < pauseNs -> 0f
-                    elapsed < halfCycleNs -> (elapsed - pauseNs).toFloat() / scrollNs
-                    elapsed < halfCycleNs + pauseNs -> 1f
-                    else -> 1f - (elapsed - halfCycleNs - pauseNs).toFloat() / scrollNs
-                }
-                val smooth = 0.5f - 0.5f * kotlin.math.cos(Math.PI * t).toFloat()
-                offset = overflow * smooth
-            }
-        }
-    }
-    Canvas(
-        modifier = modifier.then(width.modifier),
-        paint = {
-            if (hasOverflow) {
-                caption(it.copy(x = it.x - offset, width = textWidth + 2f), text, size, color, Alignment.CenterStart)
-            } else {
-                caption(it, text, size, color, Alignment.CenterStart)
-            }
-        }
-    )
-}

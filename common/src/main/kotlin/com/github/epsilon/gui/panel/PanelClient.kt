@@ -6,7 +6,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.text.IconChars
-import com.github.epsilon.gui.dropdown.dropdownText
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.managers.ConfigManager
 import com.github.epsilon.managers.FriendManager
@@ -18,13 +17,16 @@ import com.github.epsilon.gui.theme.MD3Theme as T
 @Composable
 internal fun ClientTabs(modifier: Modifier = Modifier, selected: Int, select: (Int) -> Unit) {
     Column(modifier = modifier.padding(horizontal = 6.dp)) {
-        Canvas(
+        Text(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(28.dp)
-        ) {
-            dropdownText(it, Tr.Gui.CLIENT_SETTINGS.getTranslatedName(), 8.3f, T.TEXT_PRIMARY)
-        }
+                .height(28.dp),
+            text = observe { Tr.Gui.CLIENT_SETTINGS.getTranslatedName() },
+            size = 8.3f,
+            color = T.TEXT_PRIMARY,
+            alignment = Alignment.CenterStart,
+            ellipsis = true
+        )
         TabStrip(
             modifier = Modifier
                 .fillMaxWidth()
@@ -72,10 +74,13 @@ private fun TabStrip(modifier: Modifier = Modifier, selected: Int, select: (Int)
                 .fillMaxHeight()
                 .hoverable(interaction)
                 .clickable { select(i) }
-            Canvas(modifier = if (i == 0) tab.track(first) else tab) {
-                fill(it, T.stateLayer(T.TEXT_PRIMARY, hover, 8), 6f)
-                caption(it, label.getTranslatedName(), 6.6f, if (selected == i) T.PRIMARY else T.TEXT_MUTED)
-            }
+            Text(
+                modifier = (if (i == 0) tab.track(first) else tab)
+                    .background(T.stateLayer(T.TEXT_PRIMARY, hover, 8), 6.dp),
+                text = observe { label.getTranslatedName() },
+                size = 6.6f,
+                color = if (selected == i) T.PRIMARY else T.TEXT_MUTED
+            )
         }
     }
 }
@@ -95,9 +100,11 @@ private fun Friends(modifier: Modifier = Modifier) {
     ) {
         LazyColumn(modifier = Modifier.weight(1f)) {
             if (names.isEmpty()) item("empty", 30f) { box ->
-                Canvas(
+                Text(
                     modifier = box,
-                    paint = { caption(it, Tr.Gui.FRIEND_EMPTY.getTranslatedName(), 7f, T.TEXT_MUTED) }
+                    text = observe { Tr.Gui.FRIEND_EMPTY.getTranslatedName() },
+                    size = 7f,
+                    color = T.TEXT_MUTED
                 )
             }
             for (name in names) item(name to "friend", 30f) { row ->
@@ -120,7 +127,7 @@ private fun Friends(modifier: Modifier = Modifier) {
             PanelField(
                 modifier = Modifier.weight(1f),
                 value = input,
-                hint = Tr.Gui.FRIEND_INPUT_PLACEHOLDER.getTranslatedName(),
+                hint = observe { Tr.Gui.FRIEND_INPUT_PLACEHOLDER.getTranslatedName() },
                 submit = add
             ) {
                 input = it
@@ -149,17 +156,18 @@ private fun ClientRow(
         modifier = modifier
             .hoverable(interaction)
             .clickable(click)
-            .drawBehind {
-                fill(it, if (active) T.SECONDARY_CONTAINER else T.rowSurface(hover), T.CARD_RADIUS.toFloat())
-            }
+            .background(if (active) T.SECONDARY_CONTAINER else T.rowSurface(hover), T.CARD_RADIUS.dp)
     ) {
-        Canvas(
+        Text(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(8.dp, 0.dp, 36.dp, 0.dp)
-        ) {
-            dropdownText(it, name, 7.2f, T.TEXT_PRIMARY)
-        }
+                .padding(8.dp, 0.dp, 36.dp, 0.dp),
+            text = name,
+            size = 7.2f,
+            color = T.TEXT_PRIMARY,
+            alignment = Alignment.CenterStart,
+            ellipsis = true
+        )
         if (!active) PanelIcon(
             modifier = Modifier
                 .size(22.dp)
@@ -220,7 +228,7 @@ private fun Configs(modifier: Modifier = Modifier) {
             PanelField(
                 modifier = Modifier.height(28.dp),
                 value = name,
-                hint = Tr.Gui.CONFIG_INPUT_PLACEHOLDER.getTranslatedName()
+                hint = observe { Tr.Gui.CONFIG_INPUT_PLACEHOLDER.getTranslatedName() }
             ) {
                 name = it.take(200)
             }
@@ -234,15 +242,17 @@ private fun Configs(modifier: Modifier = Modifier) {
                     for ((title, action) in line) {
                         val interaction = rememberHoverState()
                         val hover = panelHover(interaction)
-                        Control(
+                        Text(
                             modifier = Modifier
                                 .weight(1f)
-                                .hoverable(interaction),
-                            events = pickerClick { change(action) },
-                            paint = {
-                                fill(it, T.lerp(T.SECONDARY_CONTAINER, T.PRIMARY_CONTAINER, hover), 8f)
-                                dropdownText(it, title, 6.6f, T.ON_SECONDARY_CONTAINER, Alignment.Center)
-                            }
+                                .fillMaxHeight()
+                                .hoverable(interaction)
+                                .clickable { change(action) }
+                                .background(T.lerp(T.SECONDARY_CONTAINER, T.PRIMARY_CONTAINER, hover), 8.dp),
+                            text = title,
+                            size = 6.6f,
+                            color = T.ON_SECONDARY_CONTAINER,
+                            ellipsis = true
                         )
                     }
                 }
@@ -264,15 +274,17 @@ private fun Configs(modifier: Modifier = Modifier) {
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Canvas(
+                    val title = if (pending == null) status
+                    else observe { Tr.Gui.CONFIG_DELETE_CONFIRM_TITLE.getTranslatedName() } + " · " + pending
+                    Text(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp)
-                    ) {
-                        val title = if (pending == null) status
-                        else Tr.Gui.CONFIG_DELETE_CONFIRM_TITLE.getTranslatedName() + " · " + pending
-                        dropdownText(it, title, 7f, T.TEXT_PRIMARY, Alignment.Center)
-                    }
+                            .height(42.dp),
+                        text = title,
+                        size = 7f,
+                        color = T.TEXT_PRIMARY,
+                        ellipsis = true
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -285,12 +297,12 @@ private fun Configs(modifier: Modifier = Modifier) {
                         if (pending == null) Spacer(modifier = action)
                         else Button(
                             modifier = action,
-                            title = Tr.Gui.CONFIG_DELETE_CONFIRM_CANCEL.getTranslatedName()
+                            title = observe { Tr.Gui.CONFIG_DELETE_CONFIRM_CANCEL.getTranslatedName() }
                         ) { deleting = null }
                         val ok = if (pending == null) Tr.Gui.CONFIG_ERROR_OK else Tr.Gui.CONFIG_DELETE_CONFIRM_CONFIRM
                         Button(
                             modifier = action,
-                            title = ok.getTranslatedName(),
+                            title = observe { ok.getTranslatedName() },
                             active = true
                         ) {
                             deleting = null

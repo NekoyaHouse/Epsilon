@@ -5,10 +5,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.graphics.render2d.Canvas2D
-import com.github.epsilon.gui.dropdown.dropdownOutline
-import com.github.epsilon.gui.dropdown.dropdownText
-import com.github.epsilon.gui.dropdown.padSides
 import com.github.epsilon.gui.panel.PanelColorRow
 import com.github.epsilon.gui.panel.PanelEnumRow
 import com.github.epsilon.gui.panel.PanelField
@@ -20,6 +16,7 @@ import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.*
 import com.mojang.blaze3d.platform.InputConstants
+import java.awt.Color
 import kotlin.math.roundToInt
 
 @Composable
@@ -82,28 +79,34 @@ internal fun Rows.Setting(s: Setting<*>) {
                     .hoverable(interaction)
                     .events(events)
                 if (s is ButtonSetting) {
-                    Canvas(modifier = row) {
-                        fill(
-                            it, MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover),
-                            MD3Theme.CARD_RADIUS.toFloat()
-                        )
-                        dropdownText(
-                            it.padSides(MD3Theme.ROW_CONTENT_INSET), name, 7.2f,
-                            MD3Theme.ON_SECONDARY_CONTAINER, Alignment.Center
-                        )
-                    }
+                    Text(
+                        modifier = row.background(
+                            MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover),
+                            MD3Theme.CARD_RADIUS.dp
+                        ),
+                        text = name,
+                        size = 7.2f,
+                        color = MD3Theme.ON_SECONDARY_CONTAINER,
+                        ellipsis = true,
+                        horizontalInset = MD3Theme.ROW_CONTENT_INSET.dp
+                    )
                 } else Row(
                     modifier = row
-                        .drawBehind { fill(it, MD3Theme.rowSurface(hover), MD3Theme.CARD_RADIUS.toFloat()) }
+                        .background(MD3Theme.rowSurface(hover), MD3Theme.CARD_RADIUS.dp)
                         .padding(horizontal = MD3Theme.ROW_CONTENT_INSET.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Canvas(
+                    Text(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
-                    ) { dropdownText(it, name, 7.2f, MD3Theme.TEXT_PRIMARY) }
+                            .fillMaxHeight(),
+                        text = name,
+                        size = 7.2f,
+                        color = MD3Theme.TEXT_PRIMARY,
+                        alignment = Alignment.CenterStart,
+                        ellipsis = true
+                    )
                     val trailing = Modifier.widthAtMost(width.dp, 0.66f)
                     val control = trailing.height(MD3Theme.CONTROL_HEIGHT.dp)
                     when (s) {
@@ -187,42 +190,18 @@ private fun PanelNumber(
     ) {
         Slider(
             modifier = Modifier.weight(1f),
-            title = value,
             progress = fraction,
             deferred = deferred,
             trackInset = 2f,
             onDragChange = { pressing = it },
-            paint = { slider, amount ->
-                val track =
-                    ComposeLayout.box(slider.padSides(2f), (slider.width - 4f).coerceAtLeast(1f), 6f, Alignment.Center)
-                val centerX = track.x + track.width * amount
-                // M3 slider handle: 4dp resting -> 2dp pressed, full-pill radius, 44dp height (scaled to 16f/3.5f/2f).
-                val handleWidth = 3.5f - press * 1.5f
-                val handleRadius = handleWidth / 2f
-                val gap = handleRadius + 2f
-                val activeWidth = (centerX - gap - track.x).coerceAtLeast(0f)
-                if (activeWidth > 0f) {
-                    addRoundRect(track.x, track.y, activeWidth, track.height, 3f, 0f, 0f, 3f, MD3Theme.PRIMARY)
-                }
-                val inactiveStart = centerX + gap
-                val inactiveWidth = (track.right() - inactiveStart).coerceAtLeast(0f)
-                if (inactiveWidth > 0f) {
-                    addRoundRect(
-                        inactiveStart,
-                        track.y,
-                        inactiveWidth,
-                        track.height,
-                        0f,
-                        3f,
-                        3f,
-                        0f,
-                        MD3Theme.SECONDARY_CONTAINER
-                    )
-                }
-                val handle = ComposeLayout.box(slider, handleWidth, 16f, Alignment.CenterStart)
-                fill(handle.copy(x = centerX - handleRadius), MD3Theme.PRIMARY, handleRadius)
-            }
-        ) { update(format(it)) }
+            update = { update(format(it)) }
+        ) { amount ->
+            PanelSliderTrack(
+                modifier = Modifier.fillMaxSize(),
+                amount = amount,
+                press = press
+            )
+        }
         Field(
             modifier = Modifier.widthAtMost(40.dp, 0.4f),
             value = draft ?: value,
@@ -233,14 +212,58 @@ private fun PanelNumber(
                 scene.focus(null)
             },
             dismiss = { draft = null; scene.focus(null) },
-            paint = { box, display, cursor ->
-                fill(box, MD3Theme.filledFieldSurface(cursor != null, 0f), MD3Theme.CONTROL_RADIUS)
-                dropdownText(
-                    box.padSides(2f), if (cursor == null) value else display, 6.4f,
-                    MD3Theme.filledFieldContent(cursor != null), Alignment.Center
+            content = { display, cursor ->
+                val focused = cursor != null
+                Text(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MD3Theme.filledFieldSurface(focused, 0f), MD3Theme.CONTROL_RADIUS.dp),
+                    text = if (focused) display else value,
+                    size = 6.4f,
+                    color = MD3Theme.filledFieldContent(focused),
+                    ellipsis = true,
+                    horizontalInset = 2.dp
                 )
             }
         ) { draft = it }
+    }
+}
+
+@Composable
+private fun PanelSliderTrack(
+    modifier: Modifier = Modifier,
+    amount: Float,
+    press: Float,
+) {
+    Canvas(modifier = modifier) { slider ->
+        val track =
+            ComposeLayout.box(slider.padSides(2f), (slider.width - 4f).coerceAtLeast(1f), 6f, Alignment.Center)
+        val centerX = track.x + track.width * amount
+        // M3 slider handle: 4dp resting -> 2dp pressed, full-pill radius, 44dp height (scaled to 16f/3.5f/2f).
+        val handleWidth = 3.5f - press * 1.5f
+        val handleRadius = handleWidth / 2f
+        val gap = handleRadius + 2f
+        val activeWidth = (centerX - gap - track.x).coerceAtLeast(0f)
+        if (activeWidth > 0f) {
+            addRoundRect(track.x, track.y, activeWidth, track.height, 3f, 0f, 0f, 3f, MD3Theme.PRIMARY)
+        }
+        val inactiveStart = centerX + gap
+        val inactiveWidth = (track.right() - inactiveStart).coerceAtLeast(0f)
+        if (inactiveWidth > 0f) {
+            addRoundRect(
+                inactiveStart,
+                track.y,
+                inactiveWidth,
+                track.height,
+                0f,
+                3f,
+                3f,
+                0f,
+                MD3Theme.SECONDARY_CONTAINER
+            )
+        }
+        val handle = ComposeLayout.box(slider, handleWidth, 16f, Alignment.CenterStart)
+        fill(handle.copy(x = centerX - handleRadius), MD3Theme.PRIMARY, handleRadius)
     }
 }
 
@@ -253,39 +276,97 @@ internal fun RestrictedSetting(
     scale: Float
 ) {
     val requirement = observe { setting.unsupportedLabel }
-    Control(
-        modifier = modifier,
-        events = pickerClick { PlatformNoticeScreen.show(setting) }
-    ) { area ->
-        val track =
-            if (setting is BoolSetting) ComposeLayout.box(area, 22f * scale, 12f * scale, Alignment.CenterEnd) else null
-        val line = if (track == null) area else ComposeLayout.box(
-            area, area.width - track.width - 6f * scale,
-            area.height, Alignment.CenterStart
+    Row(
+        modifier = modifier
+            .fillMaxSize()
+            .clickable { PlatformNoticeScreen.show(setting) },
+        horizontalArrangement = Arrangement.spacedBy((6f * scale).dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SettingLabel(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            name = name,
+            size = font,
+            color = MD3Theme.TEXT_MUTED,
+            requirement = requirement,
+            scale = scale
         )
-        restrictedLabel(line, name, font, requirement, scale)
-        if (track != null) {
-            fill(track, MD3Theme.switchTrack(0f), track.height / 2)
-            dropdownOutline(
-                track, track.height / 2,
-                MD3Theme.switchTrackOutlineWidth(0f) * scale, MD3Theme.switchTrackOutline(0f, 0f)
-            )
-            val knob = ComposeLayout.box(track.padSides(3.5f * scale), 6f * scale, 6f * scale, Alignment.CenterStart)
-            fill(knob, MD3Theme.switchKnob(0f), knob.height / 2)
+        if (setting is BoolSetting) {
+            val radius = (6f * scale).dp
+            Box(
+                modifier = Modifier
+                    .size((22f * scale).dp, (12f * scale).dp)
+                    .background(MD3Theme.switchTrack(0f), radius)
+                    .border(
+                        (MD3Theme.switchTrackOutlineWidth(0f) * scale).dp,
+                        MD3Theme.switchTrackOutline(0f, 0f),
+                        radius
+                    )
+                    .padding(horizontal = (3.5f * scale).dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                RoundRect(
+                    modifier = Modifier.size((6f * scale).dp),
+                    color = MD3Theme.switchKnob(0f),
+                    radius = (3f * scale).dp
+                )
+            }
         }
     }
 }
 
-internal fun Canvas2D.restrictedLabel(
-    area: Bounds, name: String, font: Float, requirement: String, scale: Float,
-    badgeFont: Float = 5.3f, badgeHeight: Float = 12f,
+/** 仅受限选项显示提示徽标，最长占行宽的 65%，其余空间留给名称。 */
+@Composable
+internal fun SettingLabel(
+    modifier: Modifier = Modifier,
+    name: String,
+    size: Float,
+    color: Color,
+    requirement: String? = null,
+    scale: Float = 1f,
+    badgeFont: Float = 5.3f,
+    badgeHeight: Float = 12f,
 ) {
-    val size = badgeFont * scale
-    val width = minOf(textMetrics.getWidth(requirement, size) + 16f * scale, area.width * 0.65f)
-    val gap = 3f * scale
-    val [title, trailing] = ComposeLayout.row(area, listOf(area.width - width - gap, width), gap)
-    val chip = ComposeLayout.box(trailing, width, badgeHeight * scale, Alignment.Center)
-    dropdownText(title, name, font, MD3Theme.TEXT_MUTED)
-    fill(chip, MD3Theme.withAlpha(MD3Theme.TERTIARY_CONTAINER, 255), chip.height / 2)
-    dropdownText(chip.padSides(2f * scale), requirement, size, MD3Theme.ON_TERTIARY_CONTAINER, Alignment.Center)
+    if (requirement == null) {
+        Text(
+            modifier = modifier,
+            text = name,
+            size = size,
+            color = color,
+            alignment = Alignment.CenterStart,
+            ellipsis = true
+        )
+        return
+    }
+    val font = badgeFont * scale
+    val width = observe { textMetrics.getWidth(requirement, font) } + 16f * scale
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy((3f * scale).dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            text = name,
+            size = size,
+            color = MD3Theme.TEXT_MUTED,
+            alignment = Alignment.CenterStart,
+            ellipsis = true
+        )
+        Text(
+            modifier = Modifier
+                .widthAtMost(width.dp, 0.65f)
+                .height((badgeHeight * scale).dp)
+                .background(MD3Theme.withAlpha(MD3Theme.TERTIARY_CONTAINER, 255), (badgeHeight * scale / 2).dp),
+            text = requirement,
+            size = font,
+            color = MD3Theme.ON_TERTIARY_CONTAINER,
+            ellipsis = true,
+            horizontalInset = (2f * scale).dp
+        )
+    }
 }
