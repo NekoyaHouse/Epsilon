@@ -1,6 +1,7 @@
 package com.github.epsilon.graphics.text.ttf
 
 import com.github.epsilon.assets.resources.ResourceLocationUtils
+import io.github.slmpc.msdfgen.Shape
 import net.minecraft.resources.Identifier
 import org.lwjgl.stb.STBTTFontinfo
 import org.lwjgl.stb.STBTruetype
@@ -102,77 +103,103 @@ class TtfFontFile private constructor(
     constructor(ttfFile: Path, atlasEmSize: Float, padding: Int) :
             this(loadFontFile(ttfFile), atlasEmSize, padding, ttfFile.toString())
 
-    @Synchronized
     fun generateGlyph(ch: Char): TtfGlyph {
         return generateGlyph(ch.code)
     }
 
-    @Synchronized
     fun generateGlyph(codepoint: Int): TtfGlyph {
-        check(!destroyed) { "TTF font has been destroyed" }
-        val glyphIndex = STBTruetype.stbtt_FindGlyphIndex(fontInfo, codepoint)
-
-        val stack = MemoryStack.stackPush()
-        try {
-            val x0 = stack.callocInt(1)
-            val y0 = stack.callocInt(1)
-            val x1 = stack.callocInt(1)
-            val y1 = stack.callocInt(1)
-            STBTruetype.stbtt_GetGlyphBitmapBox(fontInfo, glyphIndex, scale, scale, x0, y0, x1, y1)
-            val advance = stack.callocInt(1)
-            val lsb = stack.callocInt(1)
-            STBTruetype.stbtt_GetGlyphHMetrics(fontInfo, glyphIndex, advance, lsb)
-            val glyphAdvance = advance[0] * scale
-            // 空格等无轮廓字形只保留步进，不创建空的 atlas 单元。
-            if (x1[0] <= x0[0] || y1[0] <= y0[0]) {
-                return TtfGlyph(null, null, 0, 0, 0, 0, glyphAdvance)
-            }
-
-            val glyphWidth = x1[0] - x0[0] + padding * 2
-            val glyphHeight = y1[0] - y0[0] + padding * 2
-            val xOffset = x0[0] - padding
-            val yOffset = y0[0] - padding
-            val alphaPixels = MemoryUtil.memCalloc(glyphWidth * glyphHeight)
+        // STB uses the shared fontInfo, so copy its outline and alpha bitmap while holding the
+        // font lock. MSDF rasterization only uses the copied Java shape and can run independently.
+        val work = synchronized(this) {
+            check(!destroyed) { "TTF font has been destroyed" }
+            val glyphIndex = STBTruetype.stbtt_FindGlyphIndex(fontInfo, codepoint)
+            val stack = MemoryStack.stackPush()
             try {
-                val bitmapWidth = stack.callocInt(1)
-                val bitmapHeight = stack.callocInt(1)
-                val bitmapX = stack.callocInt(1)
-                val bitmapY = stack.callocInt(1)
-                val bitmap = STBTruetype.stbtt_GetGlyphBitmap(
-                    fontInfo, scale, scale, glyphIndex, bitmapWidth, bitmapHeight, bitmapX, bitmapY
-                )
+                val x0 = stack.callocInt(1)
+                val y0 = stack.callocInt(1)
+                val x1 = stack.callocInt(1)
+                val y1 = stack.callocInt(1)
+                STBTruetype.stbtt_GetGlyphBitmapBox(fontInfo, glyphIndex, scale, scale, x0, y0, x1, y1)
+                val advance = stack.callocInt(1)
+                val lsb = stack.callocInt(1)
+                STBTruetype.stbtt_GetGlyphHMetrics(fontInfo, glyphIndex, advance, lsb)
+                val glyphAdvance = advance[0] * scale
+                // 空格等无轮廓字形只保留步进，不创建空的 atlas 单元。
+                if (x1[0] <= x0[0] || y1[0] <= y0[0]) {
+                    return TtfGlyph(null, null, 0, 0, 0, 0, glyphAdvance)
+                }
+
+                val glyphWidth = x1[0] - x0[0] + padding * 2
+                val glyphHeight = y1[0] - y0[0] + padding * 2
+                val xOffset = x0[0] - padding
+                val yOffset = y0[0] - padding
+                val alphaPixels = MemoryUtil.memCalloc(glyphWidth * glyphHeight)
                 try {
-                    if (bitmap != null) {
-                        val dstX = bitmapX[0] - xOffset
-                        val dstY = bitmapY[0] - yOffset
-                        for (row in 0 until bitmapHeight[0]) {
-                            for (column in 0 until bitmapWidth[0]) {
-                                val targetX = column + dstX
-                                val targetY = row + dstY
-                                if (targetX in 0 until glyphWidth && targetY in 0 until glyphHeight) {
-                                    alphaPixels.put(
-                                        targetY * glyphWidth + targetX,
-                                        bitmap.get(row * bitmapWidth[0] + column)
-                                    )
+                    val bitmapWidth = stack.callocInt(1)
+                    val bitmapHeight = stack.callocInt(1)
+                    val bitmapX = stack.callocInt(1)
+                    val bitmapY = stack.callocInt(1)
+                    val bitmap = STBTruetype.stbtt_GetGlyphBitmap(
+                        fontInfo, scale, scale, glyphIndex, bitmapWidth, bitmapHeight, bitmapX, bitmapY
+                    )
+                    try {
+                        if (bitmap != null) {
+                            val dstX = bitmapX[0] - xOffset
+                            val dstY = bitmapY[0] - yOffset
+                            for (row in 0 until bitmapHeight[0]) {
+                                for (column in 0 until bitmapWidth[0]) {
+                                    val targetX = column + dstX
+                                    val targetY = row + dstY
+                                    if (targetX in 0 until glyphWidth && targetY in 0 until glyphHeight) {
+                                        alphaPixels.put(
+                                            targetY * glyphWidth + targetX,
+                                            bitmap.get(row * bitmapWidth[0] + column)
+                                        )
+                                    }
                                 }
                             }
                         }
+                    } finally {
+                        if (bitmap != null) STBTruetype.stbtt_FreeBitmap(bitmap)
                     }
-                } finally {
-                    if (bitmap != null) STBTruetype.stbtt_FreeBitmap(bitmap)
+                    val shape = MsdfGlyphGenerator.createShape(fontInfo, glyphIndex)
+                        ?: run {
+                            MemoryUtil.memFree(alphaPixels)
+                            return TtfGlyph(null, null, 0, 0, 0, 0, glyphAdvance)
+                        }
+                    GlyphWork(shape, alphaPixels, glyphWidth, glyphHeight, xOffset, yOffset, glyphAdvance)
+                } catch (failure: Throwable) {
+                    MemoryUtil.memFree(alphaPixels)
+                    throw failure
                 }
-                val msdfPixels = MsdfGlyphGenerator.generate(
-                    fontInfo, glyphIndex, scale, glyphWidth, glyphHeight, xOffset, yOffset, alphaPixels
-                )
-                return TtfGlyph(msdfPixels, alphaPixels, glyphWidth, glyphHeight, xOffset, yOffset, glyphAdvance)
-            } catch (failure: Throwable) {
-                MemoryUtil.memFree(alphaPixels)
-                throw failure
+            } finally {
+                stack.close()
             }
-        } finally {
-            stack.close()
+        }
+
+        try {
+            val msdfPixels = MsdfGlyphGenerator.generate(
+                work.shape, scale, work.width, work.height, work.xOffset, work.yOffset, work.alphaPixels
+            )
+            return TtfGlyph(
+                msdfPixels, work.alphaPixels, work.width, work.height,
+                work.xOffset, work.yOffset, work.advance
+            )
+        } catch (failure: Throwable) {
+            MemoryUtil.memFree(work.alphaPixels)
+            throw failure
         }
     }
+
+    private data class GlyphWork(
+        val shape: Shape,
+        val alphaPixels: ByteBuffer,
+        val width: Int,
+        val height: Int,
+        val xOffset: Int,
+        val yOffset: Int,
+        val advance: Float
+    )
 
     /**
      * 生成缺字占位字形：一个“口”字形方框，供字形尚未上传或字体缺失该字形时渲染。

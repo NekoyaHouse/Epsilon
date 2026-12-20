@@ -16,12 +16,8 @@ internal object MsdfGlyphGenerator {
     private const val OPAQUE_MIN_MEDIAN = 136
     private const val TRANSPARENT_MAX_MEDIAN = 119
 
-    fun generate(
-        fontInfo: STBTTFontinfo, glyphIndex: Int, scale: Float,
-        width: Int, height: Int, xOffset: Int, yOffset: Int,
-        alphaReference: ByteBuffer
-    ): ByteBuffer? {
-        if (width <= 0 || height <= 0) return null
+    /** Copy the native STB outline into an independent shape before MSDF rasterization. */
+    fun createShape(fontInfo: STBTTFontinfo, glyphIndex: Int): Shape? {
         val vertices = STBTruetype.stbtt_GetGlyphShape(fontInfo, glyphIndex) ?: return null
         val shape = Shape()
         try {
@@ -61,6 +57,14 @@ internal object MsdfGlyphGenerator {
         } finally {
             STBTruetype.stbtt_FreeShape(fontInfo, vertices)
         }
+        return shape
+    }
+
+    fun generate(
+        shape: Shape, scale: Float, width: Int, height: Int,
+        xOffset: Int, yOffset: Int, alphaReference: ByteBuffer
+    ): ByteBuffer? {
+        if (width <= 0 || height <= 0) return null
         val overlapping = render(shape, width, height, scale.toDouble(), xOffset, yOffset, true)
         val overlappingErrors = coverageMismatch(overlapping, alphaReference, width * height)
         if (overlappingErrors == 0) return overlapping

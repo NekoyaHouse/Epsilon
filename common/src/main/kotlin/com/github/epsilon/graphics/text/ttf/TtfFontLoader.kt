@@ -28,11 +28,12 @@ class TtfFontLoader : IFontLoader {
     private val pendingGlyphs = HashMap<Int, CompletableFuture<TtfGlyph>>()
     private val deferredReadyGlyphs = LinkedHashSet<Int>()
     private val atlases = ArrayList<TtfGlyphAtlas>()
+    private var fallbackGlyph: TtfGlyph? = null
 
     private var currentAtlas: TtfGlyphAtlas? = null
     private var atlasId = 0
 
-    // 缺字占位字形（口字形方框）与 atlas 同生命周期：首次需要时生成并上传，之后所有缺字共用一个 atlas 单元。
+    // 缺字占位字形在 loader 初始化时同步生成，像素保留到渲染线程上传；之后所有缺字共用一个 atlas 单元。
     private var fallbackAtlas: TtfGlyphAtlas? = null
     private var fallbackUv: TtfGlyphAtlas.GlyphUV? = null
     private var fallbackWidth = 0
@@ -45,10 +46,14 @@ class TtfFontLoader : IFontLoader {
 
     constructor(ttfFile: Identifier) {
         this.fontFile = TtfFontFile(ttfFile, ATLAS_EM_SIZE, MSDF_PADDING)
+        this.fallbackGlyph = fontFile.generateFallbackGlyph()
+        ALL_LOADERS.add(this)
     }
 
     constructor(ttfFile: Path) {
         this.fontFile = TtfFontFile(ttfFile, ATLAS_EM_SIZE, MSDF_PADDING)
+        this.fallbackGlyph = fontFile.generateFallbackGlyph()
+        ALL_LOADERS.add(this)
     }
 
     fun getRenderScale(): Float {
@@ -166,6 +171,7 @@ class TtfFontLoader : IFontLoader {
 
     fun drainReadyGlyphs() {
         beginUploadFrameIfNeeded()
+        drainFallbackGlyphIfReady()
         if (pendingGlyphs.isEmpty() && deferredReadyGlyphs.isEmpty()) {
             return
         }
@@ -275,19 +281,24 @@ class TtfFontLoader : IFontLoader {
             return true
         }
 
-        val glyph = fontFile.generateFallbackGlyph()
-        try {
-            val uv = appendToAtlas(glyph)
-            if (uv == null) {
-                return false
-            }
+        beginUploadFrameIfNeeded()
+        drainFallbackGlyphIfReady()
+        return fallbackAtlas != null
+    }
 
+    private fun drainFallbackGlyphIfReady() {
+        if (fallbackAtlas != null || !canUploadMoreGlyphsThisFrame()) return
+        val glyph = fallbackGlyph ?: return
+        fallbackGlyph = null
+        try {
+            val uv = appendToAtlas(glyph) ?: return
             fallbackAtlas = currentAtlas
             fallbackUv = uv
             fallbackWidth = glyph.width
             fallbackHeight = glyph.height
             fallbackYOffset = glyph.yOffset
-            return true
+            glyphUploadsThisFrame++
+            glyphRevision++
         } finally {
             freeGlyph(glyph)
         }
@@ -326,6 +337,7 @@ class TtfFontLoader : IFontLoader {
     }
 
     override fun destroy() {
+        ALL_LOADERS.remove(this)
         for (atlas in atlases) {
             atlas.destroy()
         }
@@ -336,6 +348,8 @@ class TtfFontLoader : IFontLoader {
         asciiGlyphMap.fill(null)
         asciiAdvanceMap.fill(Float.NaN)
         asciiPendingGlyphs.fill(false)
+        freeGlyph(fallbackGlyph)
+        fallbackGlyph = null
         fallbackAtlas = null
         fallbackUv = null
         fallbackWidth = 0
@@ -417,11 +431,12 @@ class TtfFontLoader : IFontLoader {
         private const val MSDF_PADDING = 16
         private const val DEFAULT_MAX_GLYPH_UPLOADS_PER_FRAME = 8
         private val WORKER_ID = AtomicInteger()
-        private val GLYPH_WORKER: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        private val GLYPH_WORKER: ExecutorService = Executors.newFixedThreadPool(2) { runnable ->
             val thread = Thread(runnable, "Epsilon TTF Glyph Worker " + WORKER_ID.incrementAndGet())
             thread.isDaemon = true
             thread
         }
+        private val ALL_LOADERS = java.util.concurrent.CopyOnWriteArraySet<TtfFontLoader>()
 
         private var maxGlyphUploadsPerFrame = DEFAULT_MAX_GLYPH_UPLOADS_PER_FRAME
         private var GLOBAL_RENDER_FRAME_ID = 0L
@@ -438,6 +453,13 @@ class TtfFontLoader : IFontLoader {
 
         fun beginRenderFrame() {
             GLOBAL_RENDER_FRAME_ID++
+        }
+
+        /** Upload generated glyphs between frames so the Minecraft font path also advances asynchronously. */
+        fun drainAllReadyGlyphs() {
+            for (loader in ALL_LOADERS) {
+                loader.drainReadyGlyphs()
+            }
         }
 
         private fun isAscii(codepoint: Int): Boolean {

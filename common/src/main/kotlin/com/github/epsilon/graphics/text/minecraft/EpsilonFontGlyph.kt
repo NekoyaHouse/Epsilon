@@ -36,10 +36,13 @@ private fun italicShearBottom(glyphBottomRelativeToTextY: Float): Float {
 }
 
 class EpsilonFontGlyph private constructor(
-    codepoint: Int,
-    private val font: TtfFontLoader,
-    private val descriptor: GlyphDescriptor?
+    private val codepoint: Int,
+    private val font: TtfFontLoader
 ) : BakedGlyph {
+
+    private val descriptor: GlyphDescriptor?
+        get() = if (Character.isWhitespace(codepoint)) null else
+            font.getGlyph(codepoint) ?: font.getFallbackGlyph(codepoint)
 
     // 构造属性名 info 与 BakedGlyph.info() 冲突，改名为 glyphInfo，方法名保持 info()。
     private val glyphInfo: GlyphInfo = EpsilonGlyphInfo(EpsilonFontMetrics.advance(codepoint, Style.EMPTY, font))
@@ -278,15 +281,14 @@ class EpsilonFontGlyph private constructor(
             val font = EpsilonFontMetrics.font() ?: return null
 
             if (Character.isWhitespace(codepoint)) {
-                return EpsilonFontGlyph(codepoint, font, null)
+                return EpsilonFontGlyph(codepoint, font)
             }
             if (codepoint < Character.MIN_CODE_POINT || codepoint > Character.MAX_CODE_POINT) {
                 return null
             }
 
             font.requestChars(String(Character.toChars(codepoint)))
-            val descriptor = font.getGlyph(codepoint) ?: font.getFallbackGlyph(codepoint)
-            return if (descriptor != null) EpsilonFontGlyph(codepoint, font, descriptor) else null
+            return EpsilonFontGlyph(codepoint, font)
         }
     }
 }

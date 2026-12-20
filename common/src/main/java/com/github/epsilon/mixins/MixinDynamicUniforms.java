@@ -18,6 +18,7 @@ public class MixinDynamicUniforms {
         MeshUniforms.INSTANCE.flipFrame();
         LuminRenderSystem.INSTANCE.beginRenderFrame();
         TtfFontLoader.Companion.beginRenderFrame();
+        TtfFontLoader.Companion.drainAllReadyGlyphs();
     }
 
 }
