@@ -7,17 +7,23 @@ import com.github.epsilon.Constants
 import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.managers.AssetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.input.KeyEvent
 import java.awt.Color
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
 object DropdownScreen : ComposeScreen("DropdownGui") {
     @Composable
     internal override fun Content(bounds: Bounds) {
-        SettingPopupHost(bounds) { WorkspaceContent(bounds) }
+        SettingPopupHost(bounds) {
+            DropdownMouseShortcut(bounds, observe { ClientSetting.guiKeybind }, ::onClose) {
+                WorkspaceContent(bounds)
+            }
+        }
     }
 
     @Composable
@@ -47,10 +53,11 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                     }
 
                     event.isEscape && query.isNotEmpty() -> {
-                        query = ""; true
+                        if (!event.repeat()) query = ""
+                        true
                     }
 
-                    else -> false
+                    else -> event.handleDropdownClose(ClientSetting.guiKeybind, ::onClose)
                 }
             }
             onDispose {
@@ -134,6 +141,26 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             }
         }
     }
+}
+
+internal inline fun KeyEvent.handleDropdownClose(guiKeybind: Int, close: () -> Unit): Boolean {
+    if (isEscape && repeat()) return true
+    if (key() <= 0 || key() != guiKeybind) return false
+    if (!repeat()) close()
+    return true
+}
+
+@Composable
+internal fun DropdownMouseShortcut(
+    bounds: Bounds, guiKeybind: Int, close: () -> Unit, content: @Composable () -> Unit,
+) {
+    val button = guiKeybind.takeIf(KeybindUtils::isMouseButton)?.let(KeybindUtils::decodeMouseButton)
+    val events = button?.let { code ->
+        Events(acceptsPress = { it == code }, press = { _, _ -> close() })
+    }
+    if (button != null && button < InputConstants.MOUSE_BUTTON_4) Element(bounds, events)
+    content()
+    if (button != null && button >= InputConstants.MOUSE_BUTTON_4) Element(bounds, events)
 }
 
 @Composable

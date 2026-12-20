@@ -3,6 +3,7 @@ package com.github.epsilon.gui.dropdown
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import com.github.epsilon.Constants
+import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
@@ -247,9 +248,14 @@ private fun ModuleRow(area: Bounds, module: Module, scale: Float, reaction: Comp
             })
         val key = ComposeLayout.box(parts[3], bind, DropdownTheme.KEYBIND_HEIGHT * scale, Alignment.Center)
         val hold = observe { module.bindMode == Module.BindMode.Hold }
-        DropdownBinding(key, observe { module.keyBind }, scale, active, hold, toggleMode = {
-            module.bindMode = if (hold) Module.BindMode.Toggle else Module.BindMode.Hold
-        }) { module.keyBind = it; reaction.show("11") }
+        DropdownBinding(
+            key, observe { module.keyBind }, scale, active, hold,
+            toggleMode = { module.bindMode = if (hold) Module.BindMode.Toggle else Module.BindMode.Hold },
+            clearOnEscape = module !is HudModule,
+        ) {
+            module.keyBind = it
+            reaction.show("11")
+        }
     }
 }
 

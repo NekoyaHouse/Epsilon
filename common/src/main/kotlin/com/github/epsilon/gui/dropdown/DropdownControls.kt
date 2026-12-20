@@ -81,10 +81,10 @@ internal fun DropdownButton(
 @Composable
 internal fun DropdownBinding(
     area: Bounds, code: Int, scale: Float, active: Float = 0f, hold: Boolean = false,
-    toggleMode: (() -> Unit)? = null, update: (Int) -> Unit,
+    toggleMode: (() -> Unit)? = null, clearOnEscape: Boolean = false, update: (Int) -> Unit,
 ) {
     val hover = motion(if (pointerPosition() in area) 1f else 0f, DropdownTheme.ANIM_HOVER)
-    Binding(area, code, toggleMode = toggleMode, paint = { box, text, listening ->
+    Binding(area, code, toggleMode = toggleMode, clearOnEscape = clearOnEscape, paint = { box, text, listening ->
         val radius = DropdownTheme.KEYBIND_RADIUS * scale
         val base = MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER, MD3Theme.SURFACE_CONTAINER_HIGHEST, active)
         val surface = if (listening) DropdownTheme.keybindSurface(true)

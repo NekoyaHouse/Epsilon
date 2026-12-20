@@ -86,6 +86,7 @@ internal fun Field(
 @Composable
 internal fun Binding(
     area: Bounds, code: Int, size: Float = 7f, toggleMode: (() -> Unit)? = null,
+    clearOnEscape: Boolean = false,
     paint: (Canvas2D.(Bounds, String, Boolean) -> Unit)? = null,
     update: (Int) -> Unit,
 ) {
@@ -106,7 +107,7 @@ internal fun Binding(
             preview = { update(KeybindUtils.encodeMouseButton(it)); host.focus(null); true },
             key = {
                 when (it.key()) {
-                    InputConstants.KEY_ESCAPE -> Unit
+                    InputConstants.KEY_ESCAPE -> if (clearOnEscape) update(KeybindUtils.NONE)
                     InputConstants.KEY_DELETE, InputConstants.KEY_BACKSPACE -> update(KeybindUtils.NONE)
                     else -> update(it.key())
                 }
