@@ -1295,6 +1295,47 @@
         "intercept color": "Intercept Color",
         "box color": "Box Color"
       },
+      "pearl wind": {
+        "_value": "Pearl Wind",
+        "general": "General",
+        "solver": "Solver",
+        "render": "Render",
+        "mode": {
+          "_value": "Mode",
+          "free": "Free",
+          "lookup": "Look Up"
+        },
+        "pearl aim": {
+          "_value": "Pearl Aim",
+          "crosshair": "Crosshair",
+          "viewangle": "View Angle"
+        },
+        "contact mode": {
+          "_value": "Contact Mode",
+          "nearlanding": "Near Landing",
+          "distance": "Distance",
+          "early": "Early"
+        },
+        "target distance": "Target Distance",
+        "max range": "Max Range",
+        "min wind delay": "Min Wind Delay",
+        "max wait ticks": "Max Wait Ticks",
+        "pre aim": {
+          "_value": "Pre Aim",
+          "auto": "Auto",
+          "always": "Always",
+          "off": "Off"
+        },
+        "swap back": "Swap Back",
+        "auto disable": "Auto Disable",
+        "ping sync": "Ping Sync",
+        "ping offset ticks": "Ping Offset Ticks",
+        "min block clearance": "Min Block Clearance",
+        "render debug": "Render Debug",
+        "pearl color": "Pearl Color",
+        "wind color": "Wind Color",
+        "box color": "Box Color"
+      },
       "safe anchor": {
         "_value": "Safe Anchor",
         "activate key": "Activate Key",
@@ -2749,6 +2790,7 @@
         },
         "stem": "Stem",
         "line width": "Line Width",
+        "show offscreen": "Show Offscreen",
         "max distance": "Max Distance",
         "distance offscreen": "Distance Offscreen",
         "size offscreen": "Size Offscreen",

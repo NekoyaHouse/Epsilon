@@ -68,6 +68,7 @@ object ModuleManager : AlwaysListening {
         addModule(LegitTotem)
         addModule(PearlChaser)
         addModule(PearlIntercept)
+        addModule(PearlWind)
         addModule(SafeAnchor)
         addModule(SilentAim)
         addModule(SpeedMine)

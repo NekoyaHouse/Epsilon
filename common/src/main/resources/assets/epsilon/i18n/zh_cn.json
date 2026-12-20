@@ -1295,6 +1295,47 @@
         "intercept color": "拦截轨迹颜色",
         "box color": "碰撞盒颜色"
       },
+      "pearl wind": {
+        "_value": "珍珠接风弹",
+        "general": "常规",
+        "solver": "弹道求解",
+        "render": "渲染",
+        "mode": {
+          "_value": "模式",
+          "free": "自由",
+          "lookup": "往上看"
+        },
+        "pearl aim": {
+          "_value": "珍珠瞄准",
+          "crosshair": "准星落点",
+          "viewangle": "视角方向"
+        },
+        "contact mode": {
+          "_value": "接触时机",
+          "nearlanding": "靠近落点",
+          "distance": "指定距离",
+          "early": "尽早接触"
+        },
+        "target distance": "目标传送距离",
+        "max range": "最大射程",
+        "min wind delay": "风弹最小延迟",
+        "max wait ticks": "最大等待刻数",
+        "pre aim": {
+          "_value": "提前预瞄",
+          "auto": "自动",
+          "always": "始终",
+          "off": "关闭"
+        },
+        "swap back": "切换回来",
+        "auto disable": "自动关闭",
+        "ping sync": "延迟同步",
+        "ping offset ticks": "延迟偏移刻",
+        "min block clearance": "方块安全间距",
+        "render debug": "调试渲染",
+        "pearl color": "珍珠轨迹颜色",
+        "wind color": "风弹轨迹颜色",
+        "box color": "碰撞盒颜色"
+      },
       "safe anchor": {
         "_value": "安全重生锚",
         "activate key": "激活按键",
@@ -2749,6 +2790,7 @@
         },
         "stem": "竖线",
         "line width": "线条宽度",
+        "show offscreen": "显示视角外",
         "max distance": "最大距离",
         "distance offscreen": "屏幕外距离",
         "size offscreen": "屏幕外大小",
