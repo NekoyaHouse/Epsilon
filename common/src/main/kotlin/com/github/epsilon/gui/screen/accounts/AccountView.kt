@@ -9,6 +9,7 @@ import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
+import com.github.epsilon.gui.dropdown.dropdownOutline
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.control.UiTextField
@@ -60,11 +61,20 @@ internal class AccountView(val layout: AccountLayout, val host: ComposeScene, va
     }
 
     @Composable
-    fun outline(r: UiRect, color: Color, radius: Int = 10) {
-        val stroke = 1.3f * s
-        // Canvas2D centers the stroke on the edge. Keep its outer half inside the node clip.
-        Element(r.bounds().inset(-stroke / 2), paint = {
-            addOutline(r.x, r.y, r.width, r.height, radius * s, stroke, color)
+    fun outlinedCard(
+        r: UiRect, color: Color, radius: Int, outline: Color = MD3Theme.OUTLINE_SOFT,
+        shadowBlur: Float = 0f, shadowColor: Color = MD3Theme.SHADOW,
+    ) {
+        // 外沿与父级裁剪使用相同的像素边界，描边沿填充轮廓向内绘制。
+        val area = r.bounds().alignToPixels(layout.pixelScale)
+        val corner = radius * s
+        Element(area.inset(-shadowBlur), paint = {
+            // Lumin 只绘制轮廓外的阴影，偏移轮廓会在下边缘留下空带。
+            if (shadowBlur > 0f) {
+                addShadow(area.x, area.y, area.width, area.height, corner, shadowBlur, shadowColor)
+            }
+            fill(area, color, corner)
+            dropdownOutline(area, corner, 1.3f * s, outline)
         })
     }
 

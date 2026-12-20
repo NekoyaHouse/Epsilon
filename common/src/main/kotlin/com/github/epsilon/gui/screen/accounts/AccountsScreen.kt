@@ -3,6 +3,7 @@ package com.github.epsilon.gui.screen.accounts
 import androidx.compose.runtime.*
 import com.github.epsilon.accounts.Account
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
+import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.screen.MainMenuScreen
 import com.github.epsilon.gui.theme.MD3Theme
@@ -39,7 +40,8 @@ object AccountsScreen : ComposeScreen("") {
         val host = LocalScene.current
         val dialog = controller.dialog
         val cursor = controller.sortCursor
-        val geometry = remember(bounds) { AccountLayout(bounds.width, bounds.height) }
+        val pixelScale = LuminRenderSystem.getGuiScale()
+        val geometry = remember(bounds, pixelScale) { AccountLayout(bounds.width, bounds.height, pixelScale) }
         // Account metadata and the Minecraft user can change outside Compose.
         val view = remember(geometry, dialog, cursor != null, user, busy, controller.list.contentRevision) {
             AccountView(geometry, host, dialog == null && cursor == null)
@@ -58,7 +60,7 @@ object AccountsScreen : ComposeScreen("") {
             }
         }
         SideEffect { layout = geometry }
-        view.Panel(bounds, controller, ::onClose)
+        view.Panel(controller, ::onClose)
         if (cursor != null) {
             val menu = remember(geometry) { AccountView(geometry, host, true) }
             menu.SortMenu(bounds, controller, cursor)

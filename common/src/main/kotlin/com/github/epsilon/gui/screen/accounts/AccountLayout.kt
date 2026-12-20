@@ -2,7 +2,7 @@ package com.github.epsilon.gui.screen.accounts
 
 import com.github.epsilon.gui.lib.UiRect
 
-internal class AccountLayout(width: Float, height: Float) {
+internal class AccountLayout(width: Float, height: Float, val pixelScale: Double = 1.0) {
     val scale = minOf(0.65f, width / 1000f, height / 704f)
     private val left = (width - 936 * scale) / 2
     private val top = (height - 640 * scale) / 2

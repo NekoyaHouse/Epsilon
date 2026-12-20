@@ -6,7 +6,6 @@ import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.compose.Bounds
 import com.github.epsilon.gui.lib.compose.Element
 import com.github.epsilon.gui.lib.compose.Events
 import com.github.epsilon.gui.lib.compose.observe
@@ -14,13 +13,8 @@ import com.github.epsilon.gui.theme.MD3Theme
 import java.awt.Color
 
 @Composable
-internal fun AccountView.Panel(bounds: Bounds, controller: AccountController, close: () -> Unit) {
-    val p = layout.panel
-    Element(bounds, paint = {
-        addShadow(p.x, p.y + 6 * s, p.width, p.height, 24 * s, MD3Theme.PANEL_SHADOW_BLUR, MD3Theme.SHADOW)
-    })
-    fill(p, MD3Theme.SURFACE, 24)
-    outline(p, MD3Theme.OUTLINE_SOFT, 24)
+internal fun AccountView.Panel(controller: AccountController, close: () -> Unit) {
+    outlinedCard(layout.panel, MD3Theme.SURFACE, 24, shadowBlur = MD3Theme.PANEL_SHADOW_BLUR * s)
     drawHeader(controller, close)
     drawList(controller)
     drawPreview(controller)
@@ -106,7 +100,7 @@ private fun AccountView.drawList(controller: AccountController) {
 @Composable
 private fun AccountView.drawPreview(controller: AccountController) {
     val account = controller.list.selected
-    drawPreviewBackdrop()
+    outlinedCard(layout.preview, MD3Theme.SURFACE_CONTAINER_LOW, 16)
     if (account == null) return
     label(account.username, layout.rect(594, 462, 296, 36), 21, centered = true)
     label(account.type.label(), layout.rect(594, 494, 296, 26), 14, MD3Theme.TEXT_SECONDARY, true)
@@ -125,11 +119,4 @@ private fun AccountView.drawPreview(controller: AccountController) {
         layout.rect(852, 548, 52, 62), AccountButton.NEUTRAL,
         glyph = IconChars.DELETE, enabled = !busy,
     ) { controller.requestRemoval(account) }
-}
-
-@Composable
-private fun AccountView.drawPreviewBackdrop() {
-    val r = layout.preview
-    fill(r, MD3Theme.SURFACE_CONTAINER_LOW, 16)
-    outline(r, MD3Theme.OUTLINE_SOFT, 16)
 }

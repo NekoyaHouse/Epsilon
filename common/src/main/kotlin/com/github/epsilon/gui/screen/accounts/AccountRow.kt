@@ -12,8 +12,7 @@ internal fun AccountView.drawAccountRow(
     account: Account<*>, r: UiRect, current: Boolean, selected: Boolean, busy: Boolean,
 ) {
     if (selected) {
-        fill(r, MD3Theme.PRIMARY_CONTAINER, 12)
-        outline(r.inset(s), MD3Theme.PRIMARY, 12)
+        outlinedCard(r, MD3Theme.PRIMARY_CONTAINER, 12, MD3Theme.PRIMARY)
     } else if (hovered(r)) {
         fill(r, MD3Theme.rowSurface(1f), 12)
     }

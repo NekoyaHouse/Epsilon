@@ -22,14 +22,11 @@ internal fun AccountView.drawSortButton(mode: AccountSortMode, expanded: Boolean
 internal fun AccountView.SortMenu(bounds: Bounds, controller: AccountController, cursor: AccountSortMode) {
     val modes = AccountSortMode.entries
     val card = layout.rect(404, 170, 148, 12 + 40 * modes.size)
-    Element(bounds, Events(press = { _, _ -> controller.closeSortMenu() }, scroll = {}), {
-        addShadow(
-            card.x, card.y + 4 * s, card.width, card.height, 12 * s,
-            MD3Theme.POPUP_SHADOW_BLUR, MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.POPUP_SHADOW_ALPHA)
+    Element(bounds, Events(press = { _, _ -> controller.closeSortMenu() }, scroll = {})) {
+        outlinedCard(
+            card, MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_HIGH, 255), 12, shadowBlur = MD3Theme.POPUP_SHADOW_BLUR,
+            shadowColor = MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.POPUP_SHADOW_ALPHA),
         )
-    }) {
-        fill(card, MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_HIGH, 255), 12)
-        outline(card, MD3Theme.OUTLINE_SOFT, 12)
         for (mode in modes) {
             val row = layout.rect(410, 176 + mode.ordinal * 40, 136, 40)
             val selected = mode == controller.list.sortMode
