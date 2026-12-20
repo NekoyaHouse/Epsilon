@@ -9,7 +9,7 @@ import com.materialkolor.hct.Hct
 import com.materialkolor.palettes.TonalPalette
 import com.materialkolor.scheme.*
 import java.awt.Color
-import java.util.EnumMap
+import java.util.*
 
 /** 按 [M3 颜色角色](https://m3.material.io/styles/color/roles) 生成色板，预览和应用都使用同一组角色。 */
 internal class MD3ColorScheme private constructor(
@@ -18,7 +18,8 @@ internal class MD3ColorScheme private constructor(
     private val defaults: RoleColors,
     val overrides: RoleColors = emptyMap(),
 ) {
-    operator fun get(role: ThemeRole): Color = if (role == WINDOW_SURFACE) window else overrides[role] ?: defaults.getValue(role)
+    operator fun get(role: ThemeRole): Color =
+        if (role == WINDOW_SURFACE) window else overrides[role] ?: defaults.getValue(role)
 
     // 拖动取色时复用 HCT 色板。窗口默认跟随表面色，也可以单独调整。
     fun withOverrides(colors: RoleColors): MD3ColorScheme {
@@ -64,7 +65,13 @@ internal class MD3ColorScheme private constructor(
             }
             val dark = mode == ThemeMode.Dark
             val colors = EnumMap<ThemeRole, Color>(ThemeRole::class.java)
-            fun accent(palette: TonalPalette, main: ThemeRole, on: ThemeRole, container: ThemeRole, content: ThemeRole) {
+            fun accent(
+                palette: TonalPalette,
+                main: ThemeRole,
+                on: ThemeRole,
+                container: ThemeRole,
+                content: ThemeRole
+            ) {
                 colors[main] = Color(palette.tone(if (dark) 80 else 40))
                 colors[on] = Color(palette.tone(if (dark) 20 else 100))
                 colors[container] = Color(palette.tone(if (dark) 30 else 90))

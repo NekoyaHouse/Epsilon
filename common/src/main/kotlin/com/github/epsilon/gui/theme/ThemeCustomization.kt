@@ -52,6 +52,7 @@ internal enum class ThemeRole(val section: ThemeSection) {
 internal data class ThemeKey(val preset: ThemePreset, val mode: ThemeMode)
 internal typealias RoleColors = Map<ThemeRole, Color>
 internal typealias ThemeEdits = Map<ThemeKey, RoleColors>
+
 internal data class ThemeProfile(val key: ThemeKey, val edits: ThemeEdits)
 
 internal fun Color.toHex(): String {

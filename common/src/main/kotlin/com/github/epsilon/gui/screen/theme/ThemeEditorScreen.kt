@@ -2,7 +2,6 @@ package com.github.epsilon.gui.screen.theme
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import com.github.epsilon.assets.i18n.EpsilonTranslations.ThemeEditor as Text
 import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.dropdown.dropdownOutline
@@ -16,6 +15,7 @@ import com.github.epsilon.modules.impl.ClientSetting.ThemePreset
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.screens.Screen
 import java.awt.Color
+import com.github.epsilon.assets.i18n.EpsilonTranslations.ThemeEditor as Text
 
 internal class ThemeEditorScreen(
     private val parent: Screen?, initial: ThemeProfile, previous: ThemeProfile?,
@@ -34,8 +34,8 @@ internal class ThemeEditorScreen(
 }
 
 // 绘制和命中共用变换，窗口缩小时仍然能访问底部操作和两个滚动列表。
-private const val WIDTH = 560f
-private const val HEIGHT = 354f
+private const val WIDTH = 632f
+private const val HEIGHT = 390f
 
 @Composable
 internal fun ThemeEditorPanel(
@@ -64,31 +64,40 @@ internal fun ThemeEditorPanel(
             addShadow(0f, 0f, WIDTH, HEIGHT, 20f, 20f, chrome[SHADOW])
             fill(panel, chrome[SURFACE_CONTAINER], 20f)
             dropdownOutline(panel, 20f, 0.6f, chrome[OUTLINE_VARIANT])
-            fill(Bounds(14f, 10f, 26f, 26f), chrome[PRIMARY_CONTAINER], 13f)
-            caption(Bounds(14f, 10f, 26f, 26f), IconChars.PALETTE, 14f, chrome[ON_PRIMARY_CONTAINER], icon = true)
-            dropdownText(Bounds(47f, 9f, 145f, 28f), ClientSetting.themeEditorTitle(), 11f, chrome[ON_SURFACE])
+            val mark = Bounds(14f, 10f, 28f, 28f)
+            fill(mark, chrome[PRIMARY_CONTAINER], 14f)
+            caption(mark, IconChars.PALETTE, 15f, chrome[ON_PRIMARY_CONTAINER], icon = true)
+            dropdownText(Bounds(51f, 9f, 173f, 30f), ClientSetting.themeEditorTitle(), 12f, chrome[ON_SURFACE])
         })
         ModePicker(editor, chrome)
-        EditorButton(Bounds(409f, 11f, 65f, 24f), chrome, IconChars.UNDO, Text.UNDO::getTranslatedName,
-            enabled = editor.canUndo, click = editor::undo)
-        EditorButton(Bounds(480f, 11f, 66f, 24f), chrome, IconChars.REDO, Text.REDO::getTranslatedName,
-            enabled = editor.canRedo, click = editor::redo)
+        EditorButton(
+            Bounds(472f, 11f, 70f, 26f), chrome, IconChars.UNDO, Text.UNDO::getTranslatedName,
+            enabled = editor.canUndo, click = editor::undo
+        )
+        EditorButton(
+            Bounds(548f, 11f, 70f, 26f), chrome, IconChars.REDO, Text.REDO::getTranslatedName,
+            enabled = editor.canRedo, click = editor::redo
+        )
 
-        Presets(editor, chrome)
         RoleList(editor, chrome)
-        ThemePreview(editor)
         ColorPicker(editor, chrome)
+        ThemePreview(editor, chrome)
+        Presets(editor, chrome)
 
-        EditorButton(Bounds(14f, 318f, 112f, 25f), chrome, IconChars.RESTART_ALT, Text.RESET::getTranslatedName,
-            enabled = editor.changes.isNotEmpty(), click = editor::resetPalette)
-        Element(Bounds(135f, 318f, 248f, 25f), paint = {
+        EditorButton(
+            Bounds(14f, 353f, 119f, 26f), chrome, IconChars.RESTART_ALT, Text.RESET::getTranslatedName,
+            enabled = editor.changes.isNotEmpty(), click = editor::resetPalette
+        )
+        Element(Bounds(144f, 353f, 300f, 26f), paint = {
             val name = ClientSetting.themePresetSetting.getTranslatedValue(editor.key.preset)
             val count = Text.CHANGES.getTranslatedName().format(editor.changes.size)
             dropdownText(it, "$name  ·  $count", 7f, chrome[ON_SURFACE_VARIANT])
         })
-        EditorButton(Bounds(396f, 318f, 66f, 25f), chrome, null, Text.CANCEL::getTranslatedName, click = cancel)
-        EditorButton(Bounds(470f, 318f, 76f, 25f), chrome, IconChars.CHECK, Text.APPLY::getTranslatedName,
-            filled = true) {
+        EditorButton(Bounds(458f, 353f, 70f, 26f), chrome, null, Text.CANCEL::getTranslatedName, click = cancel)
+        EditorButton(
+            Bounds(536f, 353f, 82f, 26f), chrome, IconChars.CHECK, Text.APPLY::getTranslatedName,
+            filled = true
+        ) {
             editor.finish()
             apply(editor.draft)
         }
@@ -97,21 +106,21 @@ internal fun ThemeEditorPanel(
 
 @Composable
 private fun ModePicker(editor: ThemeEditorState, chrome: MD3ColorScheme) {
-    val area = Bounds(202f, 10f, 156f, 26f)
+    val area = Bounds(236f, 10f, 160f, 28f)
     val dark = editor.key.mode == ThemeMode.Dark
     val progress = expansion(!dark, 150L)
     val slots = area.inset(2f).divide(1f, 1f, gap = 0f)
     Element(area, paint = {
-        fill(it, chrome[SURFACE_CONTAINER_HIGHEST], 13f)
-        fill(slots[0].copy(x = slots[0].x + slots[0].width * progress), chrome[SECONDARY_CONTAINER], 11f)
-        dropdownOutline(it, 13f, 0.65f, chrome[OUTLINE])
+        fill(it, chrome[SURFACE_CONTAINER_HIGHEST], 14f)
+        fill(slots[0].copy(x = slots[0].x + slots[0].width * progress), chrome[SECONDARY_CONTAINER], 12f)
+        dropdownOutline(it, 14f, 0.65f, chrome[OUTLINE])
     }) {
         ThemeMode.entries.forEachIndexed { index, mode ->
             val icon = if (mode == ThemeMode.Dark) IconChars.DARK_MODE else IconChars.LIGHT_MODE
             val ink = chrome[if (editor.key.mode == mode) ON_SECONDARY_CONTAINER else ON_SURFACE]
             val hover = hoverAt(slots[index])
             Element(slots[index], pickerClick { editor.select(editor.key.copy(mode = mode)) }, {
-                fill(it, MD3Theme.hoverLayer(ink, hover), 11f)
+                fill(it, MD3Theme.hoverLayer(ink, hover), 12f)
                 actionLabel(it, icon, ClientSetting.themeModeSetting.getTranslatedValue(mode), ink)
             })
         }
@@ -150,47 +159,50 @@ private fun Canvas2D.actionLabel(area: Bounds, icon: String?, title: String, col
 
 @Composable
 private fun Presets(editor: ThemeEditorState, chrome: MD3ColorScheme) {
-    val area = Bounds(12f, 46f, 128f, 262f)
-    val list = Bounds(18f, 73f, 116f, 228f)
+    val area = Bounds(450f, 164f, 170f, 178f)
+    val list = Bounds(456f, 192f, 158f, 142f)
     ListCard(area, chrome, Text.PRESETS::getTranslatedName, ThemePreset.entries.size)
     val current = editor.key
     val rows = Rows(spacing = 2f)
     for (preset in ThemePreset.entries) {
         val key = current.copy(preset = preset)
-        rows.item(preset, 23f) { row ->
+        rows.item(preset, 22f) { row ->
             val selected = current == key
-            val colors = if (selected) editor.preview else editor.original(key).withOverrides(editor.draft.edits[key].orEmpty())
+            val colors =
+                if (selected) editor.preview else editor.original(key).withOverrides(editor.draft.edits[key].orEmpty())
             val hover = hoverAt(row)
             Element(row, pickerClick { editor.select(key) }, {
                 val ink = choiceBackground(it, chrome, selected, hover)
                 for ((index, role) in listOf(PRIMARY, SECONDARY, TERTIARY).withIndex()) {
-                    val dot = Bounds(it.x + 6f + 7f * index, it.y + 6f, 11f, 11f)
+                    val dot = Bounds(it.x + 7f + 8f * index, it.y + 5f, 12f, 12f)
                     fill(dot.inset(-0.8f), chrome[SURFACE_CONTAINER_LOW], 7f)
                     fill(dot, colors[role], 6f)
                 }
                 val title = ClientSetting.themePresetSetting.getTranslatedValue(preset)
-                dropdownText(it.copy(x = it.x + 36f, width = it.width - 51f), title, 7.2f, ink)
+                dropdownText(it.copy(x = it.x + 43f, width = it.width - 62f), title, 7.6f, ink)
                 marker(it, selected, colors.overrides.isNotEmpty(), ink)
             })
         }
     }
     val scroll = remember { mutableFloatStateOf(0f) }
-    RevealRow(scroll, current.preset.ordinal * 25f, 23f, list.height)
-    PlaceRows(list, rows, scrollState = scroll, scrollStep = 25f, scrollDuration = 110L)
+    RevealRow(scroll, current.preset.ordinal * 24f, 22f, list.height)
+    PlaceRows(list, rows, scrollState = scroll, scrollStep = 24f, scrollDuration = 110L)
 }
 
 @Composable
 private fun RoleList(editor: ThemeEditorState, chrome: MD3ColorScheme) {
-    val area = Bounds(148f, 46f, 168f, 262f)
-    val list = Bounds(154f, 73f, 156f, 228f)
+    val area = Bounds(12f, 48f, 158f, 294f)
+    val list = Bounds(18f, 76f, 146f, 258f)
     ListCard(area, chrome, Text.ROLES::getTranslatedName, ThemeRole.entries.size)
     val rows = Rows(spacing = 2f)
     var top = 0f
     for (section in ThemeSection.entries) {
         rows.item(section, 16f) { line ->
             Element(line, paint = {
-                dropdownText(it.copy(x = it.x + 6f, width = it.width - 12f),
-                    Text.sections.getValue(section).getTranslatedName(), 6.6f, chrome[PRIMARY])
+                dropdownText(
+                    it.copy(x = it.x + 6f, width = it.width - 12f),
+                    Text.sections.getValue(section).getTranslatedName(), 6.6f, chrome[PRIMARY]
+                )
             })
         }
         for (role in ThemeRole.entries.filter { it.section == section }) {
@@ -202,10 +214,12 @@ private fun RoleList(editor: ThemeEditorState, chrome: MD3ColorScheme) {
                 Element(row, pickerClick { editor.selectRole(role) }, {
                     val ink = choiceBackground(it, chrome, selected, hover)
                     val swatch = Bounds(it.x + 6f, it.y + 4f, 14f, 14f)
-                    fill(swatch, color, 5f)
+                    colorSwatch(swatch, color, 5f, chrome)
                     dropdownOutline(swatch, 5f, 0.6f, chrome[OUTLINE])
-                    dropdownText(it.copy(x = it.x + 26f, width = it.width - 42f),
-                        Text.roles.getValue(role).getTranslatedName(), 7.2f, ink)
+                    dropdownText(
+                        it.copy(x = it.x + 26f, width = it.width - 42f),
+                        Text.roles.getValue(role).getTranslatedName(), 7.2f, ink
+                    )
                     marker(it, selected, role in editor.changes, ink)
                 })
             }
@@ -227,7 +241,7 @@ private fun RevealRow(scroll: MutableFloatState, top: Float, height: Float, view
 private fun ListCard(area: Bounds, chrome: MD3ColorScheme, title: () -> String, count: Int) {
     Element(area, paint = {
         fill(it, chrome[SURFACE_CONTAINER_LOW], 14f)
-        dropdownText(Bounds(it.x + 11f, it.y + 4f, it.width - 42f, 21f), title(), 8.4f, chrome[ON_SURFACE])
+        dropdownText(Bounds(it.x + 11f, it.y + 4f, it.width - 42f, 21f), title(), 9.2f, chrome[ON_SURFACE])
         val chip = Bounds(it.right() - 30f, it.y + 7f, 21f, 14f)
         fill(chip, chrome[SURFACE_CONTAINER_HIGHEST], 7f)
         caption(chip, count.toString(), 6.4f, chrome[ON_SURFACE_VARIANT])

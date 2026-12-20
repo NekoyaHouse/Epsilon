@@ -25,7 +25,8 @@ object MD3Theme {
     @Synchronized
     internal fun applyTheme(preset: ThemePreset, mode: ThemeMode, overrides: RoleColors = emptyMap()) {
         val current = colors
-        val base = if (current.preset == preset && current.mode == mode) current else MD3ColorScheme.create(preset, mode)
+        val base =
+            if (current.preset == preset && current.mode == mode) current else MD3ColorScheme.create(preset, mode)
         val next = base.withOverrides(overrides)
         if (next === current) return
         colors = next

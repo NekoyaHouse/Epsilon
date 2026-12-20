@@ -283,6 +283,13 @@
         "cancel": "取消",
         "apply": "应用",
         "opacity": "不透明度",
+        "hex": "HEX",
+        "channels": {
+          "red": "R",
+          "green": "G",
+          "blue": "B",
+          "alpha": "A"
+        },
         "changes": "已改动 %d 项",
         "invalid": "请输入 #RRGGBB 或 #RRGGBBAA",
         "sample": "外观",

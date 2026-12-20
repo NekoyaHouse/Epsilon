@@ -283,6 +283,13 @@
         "cancel": "Cancel",
         "apply": "Apply",
         "opacity": "Opacity",
+        "hex": "HEX",
+        "channels": {
+          "red": "R",
+          "green": "G",
+          "blue": "B",
+          "alpha": "A"
+        },
         "changes": "%d edited",
         "invalid": "Use #RRGGBB or #RRGGBBAA",
         "sample": "Appearance",

@@ -1,81 +1,77 @@
 package com.github.epsilon.gui.screen.theme
 
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
-import com.github.epsilon.assets.i18n.EpsilonTranslations.ThemeEditor as Text
 import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.gui.dropdown.dropdownOutline
 import com.github.epsilon.gui.dropdown.dropdownText
 import com.github.epsilon.gui.lib.compose.*
-import com.github.epsilon.gui.theme.*
+import com.github.epsilon.gui.theme.MD3ColorScheme
+import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.theme.ThemeRole.*
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
-import java.util.Locale
 import kotlin.math.roundToInt
+import com.github.epsilon.assets.i18n.EpsilonTranslations.ThemeEditor as Text
 
 private val spectrum = listOf(Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED)
 
 @Composable
 internal fun ColorPicker(editor: ThemeEditorState, chrome: MD3ColorScheme) {
-    val card = Bounds(324f, 130f, 224f, 178f)
+    val card = Bounds(178f, 48f, 264f, 294f)
     val role = editor.role
-    val preview = editor.preview
-    val color = preview[role]
-    val (background, ink) = preview.samplePair(role)
-    val ratio = remember(chrome, background, ink) {
-        String.format(Locale.ROOT, "%.2f:1", contrastRatio(chrome[SURFACE_CONTAINER_LOW], background, ink))
-    }
+    val color = editor.currentColor
     Element(card, paint = {
         fill(it, chrome[SURFACE_CONTAINER_LOW], 14f)
-        val dot = Bounds(335f, 139f, 14f, 14f)
-        fill(dot, color, 7f)
-        dropdownOutline(dot, 7f, 0.6f, chrome[OUTLINE])
-        dropdownText(Bounds(355f, 135f, 111f, 22f), Text.roles.getValue(role).getTranslatedName(), 8f, chrome[ON_SURFACE])
-        val sample = Bounds(444f, 277f, 28f, 22f)
-        fill(sample, background, 7f)
-        caption(sample, Text.SAMPLE_TEXT.getTranslatedName(), 9.4f, ink)
-        dropdownText(Bounds(476f, 276f, 61f, 12f), Text.CONTRAST.getTranslatedName(), 6.2f,
-            chrome[ON_SURFACE_VARIANT], Alignment.CenterEnd)
-        caption(Bounds(476f, 287f, 61f, 13f), ratio, 7.3f, chrome[ON_SURFACE], Alignment.CenterEnd)
+        val swatch = Bounds(190f, 58f, 18f, 18f)
+        colorSwatch(swatch, color, 6f, chrome)
+        dropdownOutline(swatch, 6f, 0.6f, chrome[OUTLINE])
+        dropdownText(
+            Bounds(215f, 55f, 139f, 24f),
+            Text.roles.getValue(role).getTranslatedName(), 9.2f, chrome[ON_SURFACE]
+        )
+        fill(Bounds(190f, 297f, 240f, 0.6f), chrome[OUTLINE_VARIANT], 0f)
     })
-    EditorButton(Bounds(469f, 136f, 70f, 20f), chrome, null, Text.RESET_COLOR::getTranslatedName,
-        enabled = role in editor.changes, click = editor::resetColor)
+    EditorButton(
+        Bounds(360f, 56f, 70f, 22f), chrome, null, Text.RESET_COLOR::getTranslatedName,
+        enabled = role in editor.changes, click = editor::resetColor
+    )
 
     key(editor.key, role) {
-        Spectrum(editor, color, chrome)
-        HexInput(Bounds(335f, 276f, 102f, 24f), editor, color, chrome)
+        Spectrum(editor, color)
+        for (channel in Channel.entries) {
+            ChannelRow(191f + 26f * channel.ordinal, channel, editor, color, chrome)
+        }
+        ColorInput(Bounds(190f, 306f, 138f, 25f), editor, chrome)
     }
 }
 
 @Composable
-private fun Spectrum(editor: ThemeEditorState, color: Color, chrome: MD3ColorScheme) {
-    val palette = Bounds(335f, 163f, 202f, 65f)
-    val hue = Bounds(335f, 237f, 202f, 8f)
-    val opacity = Bounds(384f, 257f, 120f, 8f)
+private fun Spectrum(editor: ThemeEditorState, color: Color) {
+    val palette = Bounds(190f, 86f, 218f, 96f)
+    val hue = Bounds(420f, 86f, 10f, 96f)
     // 灰色和纯黑在 RGB 中会丢失色相或饱和度，保留用户最后拖到的位置。
     var huePosition by remember { mutableFloatStateOf(0f) }
     var saturation by remember { mutableFloatStateOf(0f) }
-    val hsb = remember(color) { Color.RGBtoHSB(color.red, color.green, color.blue, null) }
-    val h = if (hsb[1] == 0f || (hsb[0] == 0f && huePosition == 1f)) huePosition else hsb[0]
-    val s = if (hsb[2] == 0f) saturation else hsb[1]
-    val b = hsb[2]
-
-    fun pick(nextHue: Float, nextSaturation: Float, brightness: Float) {
-        huePosition = nextHue
-        saturation = nextSaturation
-        editor.previewColor(MD3Theme.withAlpha(Color.getHSBColor(nextHue, nextSaturation, brightness), color.alpha))
+    fun components(value: Color): FloatArray {
+        val hsv = Color.RGBtoHSB(value.red, value.green, value.blue, null)
+        if (hsv[1] == 0f || (hsv[0] == 0f && huePosition == 1f)) hsv[0] = huePosition
+        if (hsv[2] == 0f) hsv[1] = saturation
+        return hsv
     }
 
-    fun drag(update: (Offset) -> Unit) = Events(
-        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
-        press = { point, _ -> update(point) },
-        drag = { point, _ -> update(point) },
-        release = editor::finish,
-    )
+    fun pick(point: Offset, changeHue: Boolean) {
+        // 同一帧内可能先编辑通道再点色板，必须保留最新的透明度和未操作的分量。
+        val current = editor.currentColor
+        val (h, s, b) = components(current)
+        huePosition = if (changeHue) ((point.y - hue.y) / hue.height).coerceIn(0f, 1f) else h
+        saturation = if (changeHue) s else palette.fractionX(point)
+        val brightness = if (changeHue) b else (1f - (point.y - palette.y) / palette.height).coerceIn(0f, 1f)
+        editor.previewColor(MD3Theme.withAlpha(Color.getHSBColor(huePosition, saturation, brightness), current.alpha))
+    }
 
-    Element(Bounds(329f, 157f, 214f, 117f), paint = {
+    val (h, s, b) = components(color)
+    Element(palette.inset(-6f), editor.dragColor { pick(it, changeHue = false) }, {
         val tint = Color.getHSBColor(h, 1f, 1f)
         with(palette) {
             // 顶点色在两个三角形内分别插值，分两层绘制才能匹配 HSV 的两个独立轴。
@@ -85,33 +81,94 @@ private fun Spectrum(editor: ThemeEditorState, color: Color, chrome: MD3ColorSch
             val marker = Bounds(x + width * s - 5f, y + height * (1f - b) - 5f, 10f, 10f)
             thumb(marker, MD3Theme.withAlpha(color, 255))
         }
+    })
+    Element(hue.inset(-6f), editor.dragColor { pick(it, changeHue = true) }, {
+        val step = hue.height / spectrum.lastIndex
         for (i in 0 until spectrum.lastIndex) {
-            val start = hue.x + hue.width * i / spectrum.lastIndex
-            val end = hue.x + hue.width * (i + 1) / spectrum.lastIndex
-            val left = if (i == 0) 4f else 0f
-            val right = if (i == spectrum.lastIndex - 1) 4f else 0f
-            addRoundRectGradient(start, hue.y, end - start + if (right == 0f) 0.5f else 0f, hue.height,
-                left, right, right, left, spectrum[i], spectrum[i], spectrum[i + 1], spectrum[i + 1])
+            val top = if (i == 0) 5f else 0f
+            val bottom = if (i == spectrum.lastIndex - 1) 5f else 0f
+            addRoundRectGradient(
+                hue.x, hue.y + i * step, hue.width, step + if (bottom == 0f) 0.5f else 0f,
+                top, top, bottom, bottom, spectrum[i], spectrum[i + 1], spectrum[i + 1], spectrum[i]
+            )
         }
-        thumb(Bounds(hue.x + hue.width * h - 5.5f, hue.y - 1.5f, 11f, 11f), tint)
-        dropdownText(Bounds(335f, 252f, 43f, 18f), Text.OPACITY.getTranslatedName(), 6.8f, chrome[ON_SURFACE_VARIANT])
-        with(opacity) {
-            val solid = MD3Theme.withAlpha(color, 255)
-            val transparent = MD3Theme.withAlpha(color, 0)
-            fill(this, chrome[SURFACE_CONTAINER_HIGHEST], 4f)
-            addRoundRectGradient(x, y, width, height, 4f, 4f, 4f, 4f, transparent, transparent, solid, solid)
-            thumb(Bounds(x + width * color.alpha / 255f - 5f, y - 1f, 10f, 10f), solid)
+        thumb(Bounds(hue.x - 1f, hue.y + hue.height * h - 6f, 12f, 12f), Color.getHSBColor(h, 1f, 1f))
+    })
+}
+
+private fun ThemeEditorState.dragColor(onDrag: (Boolean) -> Unit = {}, update: (Offset) -> Unit) = Events(
+    acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+    press = { point, _ ->
+        onDrag(true)
+        update(point)
+    },
+    drag = { point, _ -> update(point) },
+    release = {
+        onDrag(false)
+        finish()
+    },
+)
+
+@Composable
+private fun ChannelRow(y: Float, channel: Channel, editor: ThemeEditorState, color: Color, chrome: MD3ColorScheme) {
+    val track = Bounds(210f, y + 7f, 166f, 8f)
+    val target = track.inset(-8f)
+    val label = when (channel) {
+        Channel.R -> Text.RED
+        Channel.G -> Text.GREEN
+        Channel.B -> Text.BLUE
+        Channel.A -> Text.ALPHA
+    }
+    var dragging by remember { mutableStateOf(false) }
+    val hover = hoverAt(target)
+    val pressed = expansion(dragging, 100L)
+    val events = editor.dragColor({ dragging = it }) { point ->
+        val value = (track.fractionX(point) * 255).roundToInt()
+        editor.previewColor(channel.replace(editor.currentColor, value))
+    }
+    Element(Bounds(190f, y, 12f, 22f), paint = {
+        caption(it, label.getTranslatedName(), 8f, chrome[ON_SURFACE_VARIANT])
+    })
+    Element(target, events, {
+        // RGB 轨道始终展示实色，即使 A 为零也能查看色彩变化。
+        val solid = MD3Theme.withAlpha(color, 255)
+        val start = channel.replace(solid, 0)
+        val end = channel.replace(solid, 255)
+        if (channel == Channel.A) checkerboard(track, 4f, chrome)
+        with(track) {
+            addRoundRectGradient(x, this.y, width, height, 4f, 4f, 4f, 4f, start, start, end, end)
         }
-        caption(Bounds(510f, 252f, 27f, 18f), "${(color.alpha * 100f / 255).roundToInt()}%", 7f,
-            chrome[ON_SURFACE], Alignment.CenterEnd)
+        val center = track.x + track.width * channel.read(color) / 255f
+        val handleWidth = 2.5f - pressed
+        fill(Bounds(center - 3.5f, y + 6f, 7f, 10f), chrome[SURFACE_CONTAINER_LOW], 2f)
+        val ink = chrome[PRIMARY]
+        fill(Bounds(center - 8f, y, 16f, 22f), MD3Theme.hoverLayer(ink, maxOf(hover, pressed)), 8f)
+        fill(Bounds(center - handleWidth / 2, y + 1f, handleWidth, 20f), ink, handleWidth / 2)
     })
-    Element(palette, drag { point ->
-        pick(h, palette.fractionX(point), (1f - (point.y - palette.y) / palette.height).coerceIn(0f, 1f))
-    })
-    Element(hue.inset(-4f), drag { pick(hue.fractionX(it), s, b) })
-    Element(opacity.inset(-4f), drag {
-        editor.previewColor(MD3Theme.withAlpha(color, (opacity.fractionX(it) * 255).roundToInt()))
-    })
+    ColorInput(Bounds(388f, y, 42f, 22f), editor, chrome, channel)
+}
+
+internal fun Canvas2D.colorSwatch(area: Bounds, color: Color, radius: Float, chrome: MD3ColorScheme) {
+    if (color.alpha < 255) checkerboard(area, radius, chrome)
+    fill(area, color, radius)
+}
+
+private fun Canvas2D.checkerboard(area: Bounds, radius: Float, chrome: MD3ColorScheme) {
+    val base = chrome[SURFACE_CONTAINER_HIGHEST]
+    val tile = MD3Theme.lerp(base, chrome[ON_SURFACE], 0.28f)
+    fill(area, base, radius)
+    // 色块用 3×3 格，透明度轨道用两行，四角留给底层圆角。
+    val rows = if (area.width == area.height) 3 else 2
+    val size = area.height / rows
+    val columns = (area.width / size).roundToInt().coerceAtLeast(1)
+    val width = area.width / columns
+    for (row in 0 until rows) {
+        for (column in 0 until columns) {
+            if ((row + column) % 2 == 0) continue
+            if ((row == 0 || row == rows - 1) && (column == 0 || column == columns - 1)) continue
+            addRoundRect(area.x + column * width, area.y + row * size, width, size, 0f, tile)
+        }
+    }
 }
 
 private fun Canvas2D.thumb(area: Bounds, color: Color) {

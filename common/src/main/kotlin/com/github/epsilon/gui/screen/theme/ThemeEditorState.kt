@@ -23,16 +23,23 @@ internal class ThemeEditorState(val initial: ThemeProfile, previous: ThemeProfil
     }
 
     val key get() = draft.key
-    val changes get() = draft.edits[key].orEmpty()
     val canUndo get() = undo.isNotEmpty() || pending != null
     val canRedo get() = redo.isNotEmpty() && pending == null
 
     fun original(key: ThemeKey) = palettes.getOrPut(key) { MD3ColorScheme.create(key.preset, key.mode) }
 
+    private val committed by derivedStateOf { original(key).withOverrides(draft.edits[key].orEmpty()) }
+
+    // 数值框仍在编辑时，恢复按钮和改动计数也应与预览一致。
     val preview by derivedStateOf {
-        val colors = changes
-        original(key).withOverrides(pending?.let { colors + (role to it) } ?: colors)
+        val color = pending ?: return@derivedStateOf committed
+        // 窗口背景默认跟随表面色，以移除当前覆盖后的实际颜色为准。
+        val base = committed.withOverrides(committed.overrides - role)
+        if (color == base[role]) base else committed.withOverrides(committed.overrides + (role to color))
     }
+
+    val changes get() = preview.overrides
+    val currentColor get() = preview[role]
 
     fun selectRole(next: ThemeRole) {
         finish()
@@ -45,16 +52,11 @@ internal class ThemeEditorState(val initial: ThemeProfile, previous: ThemeProfil
     }
 
     fun previewColor(color: Color?) {
-        pending = color
+        pending = color?.takeUnless { it == committed[role] }
     }
 
     fun finish() {
-        val color = pending ?: return
-        pending = null
-        val remaining = changes - role
-        // 自动跟随表面色的窗口也按移除覆盖后的实际颜色判断。
-        val default = original(key).withOverrides(remaining)[role]
-        replace(if (color == default) remaining else remaining + (role to color))
+        if (pending != null) replace(changes)
     }
 
     fun resetColor() = replace(changes - role)
