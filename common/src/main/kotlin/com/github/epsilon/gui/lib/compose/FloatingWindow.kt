@@ -49,10 +49,13 @@ internal class FloatingWindow(
             release = { moving = false },
             drag = { at, _ ->
                 val delta = at - pointer
-                update(if (resize) start.resize(delta)
-                    else start.at(Offset(start.x, start.y) + delta, limit))
+                update(
+                    if (resize) start.resize(delta)
+                    else start.at(Offset(start.x, start.y) + delta, limit)
+                )
             },
         )
+
         val resize = motion(if (pointerPosition() in grip) 1f else 0f, 120L)
         Element(dragZone, handle(false), paint = {
             if (move > 0f) {

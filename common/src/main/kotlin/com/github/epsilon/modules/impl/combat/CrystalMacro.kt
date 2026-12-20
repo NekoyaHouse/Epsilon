@@ -12,9 +12,12 @@ import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.KeyMapping
 import net.minecraft.core.BlockPos
+import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal
+import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
@@ -41,15 +44,10 @@ object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
     private val advanced by boolSetting("Advanced", true)
     private val crystalBoxKeepMs by intSetting("Crystal Box Keep MS", 200, 0..2000, 10, { advanced })
 
-    private enum class Stage {
-        IDLE,
-        START,
-        PLACE_CRYSTAL,
-    }
-
     private var cachedCrystalBox: AABB? = null
     private val cachedCrystalTimer = TickTimer()
-    private var stage = Stage.IDLE
+    private var pendingPress = false
+    private var waitingForTarget = false
     private var crystalWaitTicks = 0
 
     private const val MAX_CRYSTAL_WAIT_TICKS = 5
@@ -84,79 +82,65 @@ object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
         }
 
         handler<ClientTickEvent.Pre> {
-            if (mc.gui.screen() != null || mc.gui.overlay() != null) {
+            if (mc.gui.screen() != null || mc.gui.overlay() != null || !mc.isWindowActive) {
                 resetMacro()
             }
         }
 
         safeEventHandler<RightClickEvent> {
+            if (!pendingPress && !waitingForTarget && crystalWaitTicks == 0) return@safeEventHandler
             if (mc.gui.screen() != null || !mc.isWindowActive) {
                 resetMacro()
                 return@safeEventHandler
             }
 
-            val hit = mc.hitResult
-            when (stage) {
-                Stage.IDLE -> return@safeEventHandler
-
-                Stage.START -> {
-                    if (hit !is BlockHitResult || hit.type != HitResult.Type.BLOCK) {
-                        resetMacro()
-                        return@safeEventHandler
-                    }
-
+            // 原版已更新准星并处理快捷栏切换，此时仍能在本 tick 使用物品
+            val hit =
+                (mc.hitResult as? BlockHitResult)?.takeIf { it.type == HitResult.Type.BLOCK && !it.isWorldBorderHit }
+            if (crystalWaitTicks > 0) {
+                crystalWaitTicks--
+                if (hit != null && isCrystalBase(hit.blockPos) && hasCrystalSpace(hit.blockPos)) {
                     val crystal = InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL)
-                    val obsidian = InvUtils.findInHotbarNoOffhand(Items.OBSIDIAN)
-                    if (!crystal.found() || !obsidian.found() || !isSwitchable(player.mainHandItem)) {
-                        resetMacro()
-                        return@safeEventHandler
-                    }
-
-                    val box = cachedCrystalBox
-                    if (advanced && box != null && !cachedCrystalTimer.tick(crystalBoxKeepMs) && isLookingAtCachedCrystalBox(
-                            box
-                        )
-                    ) {
-                        resetMacro()
-                        return@safeEventHandler
-                    }
-
-                    val pos = hit.blockPos
-                    if (!isAbleToCrystal(pos)) {
-                        useHotbarItem(obsidian.slot)
-                        stage = Stage.PLACE_CRYSTAL
-                        crystalWaitTicks = 0
-                    } else {
-                        useHotbarItem(crystal.slot)
-                        resetMacro()
-                    }
+                    if (crystal.found()) useHotbarItem(crystal.slot)
+                    resetMacro()
                 }
-
-                Stage.PLACE_CRYSTAL -> {
-                    if (hit is BlockHitResult && hit.type == HitResult.Type.BLOCK && isAbleToCrystal(hit.blockPos)) {
-                        val crystal = InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL)
-                        if (crystal.found()) {
-                            useHotbarItem(crystal.slot)
-                        }
-                        resetMacro()
-                        return@safeEventHandler
-                    }
-
-                    if (++crystalWaitTicks >= MAX_CRYSTAL_WAIT_TICKS) {
-                        resetMacro()
-                    }
-                }
+                return@safeEventHandler
             }
+
+            // 两个 tick 之间完成的短按也检查一次，之后只有仍按住的触发键可以继续等
+            pendingPress = false
+            if (hit == null || !isSwitchable(player.mainHandItem)) return@safeEventHandler
+
+            val box = cachedCrystalBox
+            if (advanced && box != null && !cachedCrystalTimer.tick(crystalBoxKeepMs) && isLookingAtCachedCrystalBox(box)) {
+                return@safeEventHandler
+            }
+
+            val crystal = InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL)
+            val obsidian = InvUtils.findInHotbarNoOffhand(Items.OBSIDIAN)
+            if (!crystal.found() || !obsidian.found()) return@safeEventHandler
+
+            val hasBase = isCrystalBase(hit.blockPos)
+            if (hasBase) {
+                if (!hasCrystalSpace(hit.blockPos)) return@safeEventHandler
+            } else if (!canPlaceObsidian(hit, player.inventory.getItem(obsidian.slot))) {
+                return@safeEventHandler
+            }
+
+            waitingForTarget = false
+            if (!hasBase) crystalWaitTicks = MAX_CRYSTAL_WAIT_TICKS
+            useHotbarItem(if (hasBase) crystal.slot else obsidian.slot)
         }
 
         safeEventHandler<UseItemOnEvent> { event ->
+            if (crystalWaitTicks == 0) return@safeEventHandler
             if (!InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL)
                     .found() || !InvUtils.findInHotbarNoOffhand(Items.OBSIDIAN).found()
             ) {
                 return@safeEventHandler
             }
 
-            if (stage != Stage.IDLE && isAbleToCrystal(event.hitResult.blockPos) && player.mainHandItem.`is`(Items.OBSIDIAN)) {
+            if (isCrystalBase(event.hitResult.blockPos) && player.mainHandItem.`is`(Items.OBSIDIAN)) {
                 event.cancel()
             }
         }
@@ -170,14 +154,19 @@ object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
 
     private fun handleTriggerKey(key: Int, action: Int) {
         if (triggerKey == KeybindUtils.NONE || key != triggerKey) return
-        if (action == InputConstants.PRESS && mc.gui.screen() == null && stage == Stage.IDLE) {
-            stage = Stage.START
-            crystalWaitTicks = 0
+        when (action) {
+            InputConstants.PRESS -> if (mc.gui.screen() == null && crystalWaitTicks == 0) {
+                pendingPress = true
+                waitingForTarget = true
+            }
+
+            InputConstants.RELEASE -> waitingForTarget = false
         }
     }
 
     private fun resetMacro() {
-        stage = Stage.IDLE
+        pendingPress = false
+        waitingForTarget = false
         crystalWaitTicks = 0
     }
 
@@ -193,15 +182,22 @@ object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
         return box.clip(start, end).isPresent
     }
 
-    private fun NonNullContext.isAbleToCrystal(pos: BlockPos): Boolean {
+    private fun NonNullContext.isCrystalBase(pos: BlockPos): Boolean {
         val state = level.getBlockState(pos)
-        if (state.canBeReplaced()) {
-            val below = level.getBlockState(pos.below())
-            if (below.`is`(Blocks.OBSIDIAN) || below.`is`(Blocks.BEDROCK)) {
-                return true
-            }
-        }
         return state.`is`(Blocks.OBSIDIAN) || state.`is`(Blocks.BEDROCK)
+    }
+
+    private fun NonNullContext.hasCrystalSpace(base: BlockPos): Boolean {
+        val above = base.above()
+        return level.isEmptyBlock(above) && level.getEntities(null, AABB(above).expandTowards(0.0, 1.0, 0.0)).isEmpty()
+    }
+
+    private fun NonNullContext.canPlaceObsidian(hit: BlockHitResult, stack: ItemStack): Boolean {
+        val context = BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit)
+        val pos = context.clickedPos
+        return !level.isOutsideBuildHeight(pos) && context.canPlace() && (stack.item as BlockItem).getPlacementState(
+            context
+        ) != null && hasCrystalSpace(pos)
     }
 
     private fun isSwitchable(stack: ItemStack): Boolean = stack.isEmpty || stack.item in switchableItems
