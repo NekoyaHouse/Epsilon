@@ -14,7 +14,6 @@ import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
-import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
@@ -36,13 +35,13 @@ object PanelScreen : ComposeScreen("PanelGui") {
         }
     }
 
-    private var category by mutableStateOf<Category?>(Category.COMBAT)
+    private var group by mutableStateOf<ModuleGroup?>(ModuleGroup.entries.first())
     private var expanded by mutableStateOf(false)
     private var selected by mutableStateOf<Module?>(null)
     private var clientTab by mutableIntStateOf(0)
 
     fun openClientSettings() = apply {
-        category = null
+        group = null
         clientTab = 0
     }
 
@@ -81,21 +80,21 @@ object PanelScreen : ComposeScreen("PanelGui") {
                     fill(frame, T.WINDOW_SURFACE, T.PANEL_RADIUS.toFloat())
                 }) {
                     val reveal = expansion(expanded, 240L)
-                    val current = category
+                    val current = group
                     PanelColumns(
                         modifier = Modifier.fillMaxSize(),
                         reveal = reveal
                     ) { navigation, modules, detail ->
                         Rail(
                             modifier = navigation,
-                            category = current,
+                            group = current,
                             progress = reveal,
                             toggle = {
                                 expanded = !expanded
                                 SoundManager.playInUi(if (expanded) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
                             }
                         ) {
-                            category = it
+                            group = it
                             selected = null
                         }
                         if (current == null) ClientTabs(
@@ -164,12 +163,12 @@ internal fun PanelColumns(
 @Composable
 private fun Rail(
     modifier: Modifier = Modifier,
-    category: Category?,
+    group: ModuleGroup?,
     progress: Float,
     toggle: () -> Unit,
-    choose: (Category?) -> Unit,
+    choose: (ModuleGroup?) -> Unit,
 ) {
-    val entries = Category.entries + listOf(null)
+    val entries = ModuleGroup.entries + listOf(null)
     val radius = T.CARD_RADIUS.toFloat()
     Column(
         modifier = modifier
@@ -241,16 +240,16 @@ private fun Rail(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            selected = entries.indexOf(category),
+            selected = entries.indexOf(group),
             count = entries.size
         ) {
             entries.forEach { item ->
                 val interaction = rememberHoverState()
                 val hover = panelHover(interaction)
                 val count = if (item != null && progress > 0f) observe {
-                    ModuleManager.getModules().count { it.category == item }
+                    ModuleManager.getModules().count { it in item }
                 } else 0
-                val color = if (category == item) T.ON_SECONDARY_CONTAINER else T.TEXT_SECONDARY
+                val color = if (group == item) T.ON_SECONDARY_CONTAINER else T.TEXT_SECONDARY
                 Row(
                     modifier = Modifier
                         .fillMaxSize()

@@ -124,7 +124,7 @@ internal fun DropdownCard(
                         ),
                     rows = rows,
                     scrollbarSpace = 0f,
-                    scrollKey = if (panel.category != null) query else null,
+                    scrollKey = if (panel.group != null) query else null,
                     scrollDuration = 160L,
                     scrollStep = DropdownTheme.SCROLL_SPEED
                 )

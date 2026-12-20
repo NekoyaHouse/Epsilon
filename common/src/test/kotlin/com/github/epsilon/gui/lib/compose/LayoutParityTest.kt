@@ -3,6 +3,7 @@ package com.github.epsilon.gui.lib.compose
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.gui.panel.PanelColumns
 import com.github.epsilon.gui.panel.panelBounds
@@ -111,11 +112,33 @@ class LayoutParityTest {
     }
 
     @Test
+    fun floatingFavoritesDoNotShrinkAutomaticPanels() {
+        val area = Bounds(20f, 20f, 984f, 540f)
+        val heights = listOf(480f, 420f, 390f, 370f, 484f)
+        val positions = List<Offset?>(5) { null }
+        val utilities = listOf(Offset(766f, 40f), Offset(766f, 140f))
+        val before = ComposeLayout.windows(area, heights + listOf(90f, 240f), positions + utilities)
+        val after = ComposeLayout.windows(
+            area, heights + listOf(28f, 90f, 240f), positions + Offset(766f, 410f) + utilities
+        )
+        assertEquals(heights, after.take(5).map { it.height })
+        assertEquals(before, after.filterIndexed { i, _ -> i != 5 })
+        assertEquals(Bounds(766f, 410f, 130f, 28f), after[5])
+    }
+
+    @Test
+    fun automaticPanelCanMovePastFloatingHeader() {
+        val area = Bounds(0f, 0f, 500f, 300f)
+        val slots = ComposeLayout.windows(area, listOf(250f, 240f, 60f), listOf(null, null, Offset(174f, 0f)))
+        assertEquals(Bounds(318f, 0f, 130f, 240f), slots[1])
+    }
+
+    @Test
     fun dropdownWrapAndPinnedHeight() {
         val viewport = Bounds(0f, 0f, 320f, 240f)
         val slots = ComposeLayout.windows(
             viewport.inset(10f), listOf(80f, 86f, 170f),
-            listOf(null, null, androidx.compose.ui.geometry.Offset(190f, 160f)), viewport
+            listOf(null, null, Offset(190f, 160f)), viewport
         )
         assertEquals(
             listOf(

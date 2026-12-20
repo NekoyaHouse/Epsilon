@@ -1,15 +1,35 @@
 package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.Composable
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
+import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 
+/** 收藏是跨分类的动态列表，模块仍归属原分类。 */
+internal class ModuleGroup private constructor(private val category: Category?) {
+    val id = if (category == null) "favorites" else "category:$category"
+    val icon = category?.icon ?: IconChars.STAR
+
+    fun getName() = category?.getName() ?: Tr.Module.FAVORITE.getTranslatedName()
+
+    fun matchesTitle(query: String) =
+        getName().contains(query, true) || (category?.name ?: id).contains(query, true)
+
+    operator fun contains(module: Module) =
+        if (category == null) module.isFavorite else module.category == category
+
+    companion object {
+        val entries = Category.entries.map { ModuleGroup(it) } + ModuleGroup(null)
+    }
+}
+
 @Composable
-internal fun filtered(category: Category?, query: String): List<Module> = observe {
+internal fun filtered(group: ModuleGroup, query: String): List<Module> = observe {
     ModuleManager.getModules().filter {
-        it.category == category &&
+        it in group &&
                 (it.name.contains(query, true) || it.translatedName.contains(query, true))
     }
         .sortedWith(ClientSetting.moduleSort.comparator())

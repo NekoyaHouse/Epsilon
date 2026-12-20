@@ -23,7 +23,7 @@ internal object ComposeLayout : MeasureScope {
 
     /**
      * Lumin 已按 Render Scale 换算视口。面板、行和文字使用原始逻辑尺寸。
-     * 空间不足时先收紧列间距再换行，手动拖动的位置只受视口边界限制。
+     * 空间不足时先收紧列间距再换行，拖动过的面板只受视口边界限制，不占用自动布局的行列。
      */
     fun windows(
         parent: Bounds,
@@ -35,13 +35,30 @@ internal object ComposeLayout : MeasureScope {
         val widths = heights.indices.map {
             minOf(parent.width, if (it == 0) DropdownTheme.MAIN_PANEL_WIDTH else DropdownTheme.PANEL_WIDTH)
         }
-        val spare = parent.width - widths.sum()
-        val gap = if (widths.size > 1 && spare >= 4f * (widths.size - 1)) {
-            minOf(DropdownTheme.PANEL_GAP, floor(spare * density / (widths.size - 1)) / density)
+        val placed = heights.indices.map { i ->
+            val cell = Bounds(parent.x, parent.y, widths[i], minOf(heights[i], viewport.height))
+            positions[i]?.let { cell.at(it, viewport) } ?: cell
+        }.toMutableList()
+        val automatic = heights.indices.filter { positions[it] == null }
+        if (automatic.isEmpty()) return placed
+        val pinned = positions.indices.filter { positions[it] != null }
+        val autoWidths = automatic.map { widths[it] }
+        val spare = parent.width - autoWidths.sum()
+        val gaps = automatic.size - 1
+        var gap = if (gaps > 0 && spare >= 4f * gaps) {
+            minOf(DropdownTheme.PANEL_GAP, floor(spare * density / gaps) / density)
         } else DropdownTheme.PANEL_GAP
+        // 收紧间距后若会压到浮动面板，保留正常间距并换行。
+        if (gap < DropdownTheme.PANEL_GAP && pinned.isNotEmpty()) {
+            val tracks = row(parent, autoWidths, gap)
+            if (automatic.indices.any { i ->
+                    val cell = tracks[i].copy(height = minOf(parent.height, heights[automatic[i]]))
+                    pinned.any { cell.overlaps(placed[it]) }
+                }) gap = DropdownTheme.PANEL_GAP
+        }
         val lines = mutableListOf<MutableList<Int>>()
         var occupied = 0f
-        for (index in widths.indices) {
+        for (index in automatic) {
             if (lines.isEmpty() || occupied + widths[index] > parent.width) {
                 lines.add(mutableListOf())
                 occupied = 0f
@@ -52,40 +69,36 @@ internal object ComposeLayout : MeasureScope {
         val verticalGap = minOf(DropdownTheme.PANEL_GAP, parent.height / lines.size / 8f)
         val cellHeight = ((parent.height - verticalGap * (lines.size - 1)) / lines.size).coerceAtLeast(0f)
         val rows = column(parent, List(lines.size) { cellHeight }, verticalGap)
-        val cells = lines.flatMapIndexed { line, indices ->
-            val tracks = row(rows[line], indices.map { widths[it].coerceAtMost(parent.width) }, gap)
-            tracks.mapIndexed { column, track ->
-                val size = box(track, track.width, heights[indices[column]], Alignment.TopStart)
-                size.copy(height = minOf(size.height, (parent.bottom() - size.y).coerceAtLeast(0f)))
+        lines.forEachIndexed { line, indices ->
+            val tracks = row(rows[line], indices.map { widths[it] }, gap)
+            indices.forEachIndexed { column, i ->
+                val track = tracks[column]
+                val size = box(track, track.width, heights[i], Alignment.TopStart)
+                placed[i] = size.copy(height = minOf(size.height, (parent.bottom() - size.y).coerceAtLeast(0f)))
             }
         }
-        val placed = cells.mapIndexed { i, cell ->
-            positions[i]?.let {
-                cell.copy(height = minOf(heights[i], viewport.height)).at(it, viewport)
-            } ?: cell
-        }.toMutableList()
-        // 缩放后已保存的浮动面板可能盖住整列标题。只给被遮住的自动列寻找空位。
-        val pinned = positions.indices.filter { positions[it] != null }
+        // 浮动面板可能遮住自动列的标题，优先尝试相邻空位。
         if (pinned.isEmpty()) return placed
-        for (i in cells.indices) {
-            if (positions[i] != null) continue
-            val cell = cells[i]
+        for (i in automatic) {
+            val cell = placed[i]
             val center =
                 Offset(cell.x + cell.width / 2, cell.y + minOf(cell.height, DropdownTheme.PANEL_HEADER_HEIGHT) / 2)
             if (pinned.none { center in placed[it] }) continue
-            val free = pinned.asSequence().map { index ->
-                val slot = cells[index]
-                cell.at(Offset(slot.x, slot.y), parent)
-            }.firstOrNull { candidate ->
-                placed.indices.none { j ->
-                    val overlap = candidate.intersect(placed[j])
-                    i != j && overlap.width > 0f && overlap.height > 0f
-                }
+            val free = placed.asSequence().flatMap { slot ->
+                sequenceOf(
+                    Offset(slot.right() + gap, cell.y),
+                    Offset(slot.x - gap - cell.width, cell.y),
+                    Offset(slot.x, slot.bottom() + verticalGap)
+                )
+            }.map { cell.at(it, parent) }.firstOrNull { candidate ->
+                placed.indices.none { j -> i != j && candidate.overlaps(placed[j]) }
             }
             if (free != null) placed[i] = free
         }
         return placed
     }
+
+    private fun Bounds.overlaps(other: Bounds) = intersect(other).let { it.width > 0f && it.height > 0f }
 
     fun alignVertical(slot: Bounds, height: Float, align: Alignment.Vertical): Bounds {
         val h = height.px()

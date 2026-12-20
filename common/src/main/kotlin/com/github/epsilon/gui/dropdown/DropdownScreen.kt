@@ -14,7 +14,6 @@ import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.AssetManager
-import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.KeyEvent
@@ -39,7 +38,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val searchId = remember { Any() }
         var query by remember { mutableStateOf("") }
         val panels = remember {
-            val ids = listOf("main") + Category.entries.map { "category:$it" } + listOf("friend", "config")
+            val ids = listOf("main") + ModuleGroup.entries.map { it.id } + listOf("friend", "config")
             ids.map { id ->
                 DropdownPanel(id).apply {
                     isOpened = id == "main"
@@ -102,9 +101,9 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val gridProgress =
             motion(if (shouldShowGrid) 1f else 0f, 160L, start = gridInitial, easing = Easing.EASE_OUT_SINE)
         for (panel in visible) key(panel) {
-            val category = panel.category
+            val group = panel.group
             val spacing = when {
-                category != null -> 0f
+                group != null -> 0f
                 panel.id == "main" -> DropdownTheme.SETTING_GAP
                 else -> 4f
             }
@@ -124,9 +123,9 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                     "config" -> rows.DropdownConfigs()
                     else -> {
                         val text = query.trim()
-                        val categoryMatches = category != null &&
-                                (category.getName().contains(text, true) || category.name.contains(text, true))
-                        rows.DropdownModules(panel, filtered(category, if (categoryMatches) "" else text), reaction)
+                        requireNotNull(group)
+                        val queryText = if (observe { group.matchesTitle(text) }) "" else text
+                        rows.DropdownModules(panel, filtered(group, queryText), reaction)
                     }
                 }
             }
@@ -546,20 +545,20 @@ private fun CompanionAndHints(bounds: Bounds, inner: Bounds, search: Bounds, rea
     }
 }
 
-internal val DropdownPanel.category get() = Category.entries.firstOrNull { id == "category:$it" }
-internal val DropdownPanel.isModuleList get() = id == "hud" || category != null
+internal val DropdownPanel.group get() = ModuleGroup.entries.firstOrNull { id == it.id }
+internal val DropdownPanel.isModuleList get() = id == "hud" || group != null
 internal val DropdownPanel.title
     get() = when (id) {
         "main" -> Constants.NAME
         "hud" -> "HUD"
         "friend" -> Tr.Gui.TAB_FRIEND.getTranslatedName()
         "config" -> Tr.Gui.TAB_CONFIG.getTranslatedName()
-        else -> requireNotNull(category).getName()
+        else -> requireNotNull(group).getName()
     }
 internal val DropdownPanel.icon
     get() = when (id) {
         "hud" -> IconChars.WIDGETS
         "friend" -> IconChars.PEOPLE
         "config" -> IconChars.SETTINGS
-        else -> category?.icon
+        else -> group?.icon
     }
