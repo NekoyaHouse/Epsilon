@@ -3,7 +3,9 @@ package com.github.epsilon.gui.lib.compose
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import com.github.epsilon.gui.dropdown.dropdownOutline
+import com.github.epsilon.gui.panel.MIN_MENU_HEIGHT
 import com.github.epsilon.gui.panel.PanelColorPicker
 import com.github.epsilon.gui.panel.PanelEnumMenu
 import com.github.epsilon.gui.panel.enumMenuHeight
@@ -29,17 +31,27 @@ internal fun SettingPopupHost(
     val open = remember { { setting: Setting<*>, anchor: Bounds -> popup = setting to anchor } }
     val active = popup
     val progress = if (active != null) motion(1f, 160L) else 0f
-    val card = active?.let { (setting, anchor) ->
-        val bounds = popupBounds(viewport, panel, setting, anchor, progress)
-        if (setting is EnumSetting<*>) bounds.alignToPixels(pixelScale) else bounds
+    // 每次打开按原锚点定位。首次拖动后以用户调整的窗口为准，允许移出面板查看下方内容。
+    var adjusted by remember(active) { mutableStateOf<Bounds?>(null) }
+    val window = active?.let { (setting, anchor) ->
+        val bounds = adjusted ?: popupBounds(viewport, panel, setting, anchor, progress)
+        val card = if (setting is EnumSetting<*>) bounds.alignToPixels(pixelScale) else bounds
+        val minimum = when (setting) {
+            is StringListSetting -> Size(180f, 120f)
+            is RegistryListSetting<*> -> Size(240f, 140f)
+            is ColorSetting -> Size(128f, if (setting.isAllowAlpha()) 144f else 120f)
+            is EnumSetting<*> -> Size(88f, MIN_MENU_HEIGHT)
+            else -> error("Unsupported popup setting")
+        }
+        FloatingWindow(card, viewport.inset(MD3Theme.PANEL_VIEWPORT_INSET), minimum) { adjusted = it }
     }
-    // 仅屏蔽弹窗下方的悬停，包括内边距和选项间隙。弹窗自身仍读取真实指针。
+    // 拖动条、内边距和选项间隙也遮挡下层悬停，弹窗自身仍读取真实指针。
     CompositionLocalProvider(
         LocalOpenPicker provides open,
         LocalActivePicker provides active?.first,
-        LocalHoverBlocker provides card?.let(LocalEntrance.current::map),
+        LocalHoverBlocker provides window?.bounds?.let(LocalEntrance.current::map),
     ) { content() }
-    if (active == null || card == null) return
+    if (active == null || window == null) return
     val (setting, anchor) = active
     val dismiss = remember { { popup = null } }
     if (setting !is EnumSetting<*>) PopupShortcuts(dismiss)
@@ -47,10 +59,11 @@ internal fun SettingPopupHost(
         Element(viewport, Events(press = { _, _ -> dismiss() }, scroll = {}))
     }
     if (setting is EnumSetting<*>) {
-        PanelEnumMenu(card, anchor, setting, progress, dismiss)
+        PanelEnumMenu(window, anchor, setting, progress, dismiss)
         return
     }
-    PopupCard(card, progress) {
+    PopupCard(window, progress) {
+        val card = window.area
         when (setting) {
             is ColorSetting -> PanelColorPicker(card, setting)
             is StringListSetting -> StringPicker(card.inset(8f), setting, dismiss)
@@ -90,19 +103,25 @@ private fun popupBounds(
 }
 
 @Composable
-internal fun PopupCard(card: Bounds, progress: Float, menu: Boolean = false, content: @Composable () -> Unit) {
+internal fun PopupCard(
+    window: FloatingWindow, progress: Float, menu: Boolean = false, content: @Composable () -> Unit,
+) {
     val radius = if (menu) MD3Theme.SECTION_RADIUS.toFloat() else MD3Theme.CARD_RADIUS.toFloat()
     val blur = MD3Theme.POPUP_SHADOW_BLUR
-    Element(card.inset(-blur), paint = {
-        addShadow(
-            card.x, card.y, card.width, card.height, radius, blur,
-            MD3Theme.withAlpha(MD3Theme.SHADOW, (MD3Theme.POPUP_SHADOW_ALPHA * progress).toInt())
-        )
-        val surface = if (menu) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_LOW
-        fill(card, MD3Theme.withAlpha(surface, 255), radius)
-        if (menu) dropdownOutline(card, radius, 0.5f, MD3Theme.OUTLINE_SOFT)
-    })
-    Element(card, Events(press = { _, _ -> }), content = content)
+    window.Content { frame ->
+        Element(frame.inset(-blur), paint = {
+            addShadow(
+                frame.x, frame.y, frame.width, frame.height, radius, blur,
+                MD3Theme.withAlpha(MD3Theme.SHADOW, (MD3Theme.POPUP_SHADOW_ALPHA * progress).toInt())
+            )
+            val surface = if (menu) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_LOW
+            fill(frame, MD3Theme.withAlpha(surface, 255), radius)
+            if (menu) dropdownOutline(frame, radius, 0.5f, MD3Theme.OUTLINE_SOFT)
+        })
+        // 拖动条只接受左键，其他按键也应留在弹窗内，避免触发外部点击关闭。
+        Element(window.bounds, Events(press = { _, _ -> }))
+        Element(window.area, content = content)
+    }
 }
 
 /** 弹窗独占快捷键和字符输入，关闭时还原宿主的处理器。 */

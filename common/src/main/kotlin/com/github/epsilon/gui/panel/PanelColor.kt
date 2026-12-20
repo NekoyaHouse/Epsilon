@@ -15,7 +15,9 @@ internal fun PanelColorPicker(card: Bounds, setting: ColorSetting) {
     val (preview, body) = ComposeLayout.column(inner, listOf(34f, inner.height - 42f), 8f)
     val color = observe { editor.color }
     ColorPreview(preview, editor.channels, color)
-    val rows = ComposeLayout.column(body, List(editor.channels.size) { 20f }, 4f)
+    val count = editor.channels.size
+    val rowHeight = (body.height / count - 4f).coerceAtLeast(16f)
+    val rows = ComposeLayout.column(body, List(count) { rowHeight }, 4f)
     for ((index, channel) in editor.channels.withIndex()) {
         PanelChannel(rows[index], editor, channel, channel.read(color))
     }
@@ -91,7 +93,7 @@ private fun PanelChannel(row: Bounds, editor: ColorEditor, channel: Channel, val
         }
         fill(track, if (light) MD3Theme.SURFACE_CONTAINER_HIGH else MD3Theme.SURFACE_CONTAINER_HIGHEST)
         if (value > 0) fill(track.copy(width = x - track.x), accent)
-        fill(Bounds(x - 2f, row.y + 4f, 4f, 12f), MD3Theme.ON_PRIMARY_CONTAINER, 2f)
+        fill(Bounds(x - 2f, track.y - 4f, 4f, 12f), MD3Theme.ON_PRIMARY_CONTAINER, 2f)
     }) {
         Element(
             ComposeLayout.box(slider, slider.width, 14f, Alignment.Center),
@@ -111,7 +113,7 @@ private fun PanelChannel(row: Bounds, editor: ColorEditor, channel: Channel, val
         }
     }
     if (indicator > 0.01f) {
-        Element(Bounds(x - 16f, row.y - 18f - (1f - indicator) * 4f, 32f, 16f), paint = {
+        Element(Bounds(x - 16f, track.y - 26f - (1f - indicator) * 4f, 32f, 16f), paint = {
             val bubble =
                 ComposeLayout.box(it, textMetrics.getWidth(value.toString(), 5.7f) + 12f, 16f, Alignment.Center)
             val alpha = (255 * indicator).toInt()

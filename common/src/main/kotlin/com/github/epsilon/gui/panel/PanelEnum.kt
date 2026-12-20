@@ -24,6 +24,7 @@ private const val CHECK_SPACE = 11f
 private const val MENU_PADDING = 6f
 private const val MENU_ROW = 24f
 private const val MENU_GAP = 2f
+internal const val MIN_MENU_HEIGHT = MENU_ROW + 2f * MENU_PADDING
 private const val MENU_STEP = MENU_ROW + MENU_GAP
 private const val MENU_RADIUS = T.SECTION_RADIUS - MENU_PADDING
 private const val CONFIRM_MS = 90L
@@ -203,7 +204,7 @@ private fun EnumField(
         })
 }
 
-/** 仅显示能放在触发控件同一侧的完整行，多余选项通过滚动访问。 */
+/** 初始高度按触发控件同一侧可容纳的完整行计算，手动缩放后至少保留一行。 */
 internal fun enumMenuHeight(frame: Bounds, anchor: Bounds, count: Int): Float {
     val limit = frame.inset(T.PANEL_VIEWPORT_INSET)
     val space = maxOf(anchor.y - limit.y, limit.bottom() - anchor.bottom()) - 4f
@@ -213,10 +214,10 @@ internal fun enumMenuHeight(frame: Bounds, anchor: Bounds, count: Int): Float {
 
 @Composable
 internal fun PanelEnumMenu(
-    card: Bounds, anchor: Bounds, setting: EnumSetting<*>, opening: Float, dismiss: () -> Unit,
+    window: FloatingWindow, anchor: Bounds, setting: EnumSetting<*>, opening: Float, dismiss: () -> Unit,
 ) {
     val scene = LocalScene.current
-    val area = card.inset(MENU_PADDING)
+    val area = window.area.inset(MENU_PADDING)
     val selected = observe { setting.value }
     var cursor by remember { mutableIntStateOf(if (scene.focused?.input?.focusId === setting) 0 else -1) }
     val scroll = remember { mutableFloatStateOf(0f) }
@@ -266,7 +267,7 @@ internal fun PanelEnumMenu(
         parent.alpha * visibility
     )
     CompositionLocalProvider(LocalEntrance provides transform) {
-        PopupCard(card, opening, menu = true) {
+        PopupCard(window, opening, menu = true) {
             EnumOptions(area, setting, selected, scroll, if (confirming) -1 else cursor, confirming) {
                 confirm(it, dismiss)
             }
