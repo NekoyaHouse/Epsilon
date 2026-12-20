@@ -1,16 +1,19 @@
 package com.github.epsilon.gui.screen.accounts
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.github.epsilon.accounts.Account
 import com.github.epsilon.accounts.AccountType
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.assets.resources.ResourceLocationUtils
+import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
-import com.github.epsilon.gui.dropdown.dropdownOutline
-import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.control.UiTextField
 import com.github.epsilon.gui.theme.MD3Theme
@@ -45,92 +48,131 @@ internal enum class AccountButton {
         }
 }
 
-internal fun UiRect.bounds() = Bounds(x, y, width, height)
-
-internal class AccountView(val layout: AccountLayout, val host: ComposeScene, val interactive: Boolean) {
-    val s = layout.scale
+internal class AccountView(val layout: AccountLayout, val interactive: Boolean) {
     private val text = TextMetrics()
-
-    fun hovered(r: UiRect) = interactive && host.pointer in r.bounds()
 
     fun click(action: () -> Unit) = if (interactive) Events(press = { _, _ -> action() }) else null
 
     @Composable
-    fun fill(r: UiRect, color: Color, radius: Int = 10) {
-        Element(r.bounds(), paint = { fill(it, color, radius * s) })
+    fun Fill(modifier: Modifier = Modifier, color: Color, radius: Int = 10) {
+        RoundRect(
+            modifier = modifier,
+            color = color,
+            radius = radius.dp
+        )
     }
 
     @Composable
-    fun outlinedCard(
-        r: UiRect, color: Color, radius: Int, outline: Color = MD3Theme.OUTLINE_SOFT,
-        shadowBlur: Float = 0f, shadowColor: Color = MD3Theme.SHADOW,
+    fun OutlinedCard(
+        modifier: Modifier = Modifier,
+        color: Color,
+        radius: Int,
+        outline: Color = MD3Theme.OUTLINE_SOFT,
+        shadowBlur: Float = 0f,
+        shadowColor: Color = MD3Theme.SHADOW,
     ) {
-        // 外沿与父级裁剪使用相同的像素边界，描边沿填充轮廓向内绘制。
-        val area = r.bounds().alignToPixels(layout.pixelScale)
-        val corner = radius * s
-        Element(area.inset(-shadowBlur), paint = {
-            // Lumin 只绘制轮廓外的阴影，偏移轮廓会在下边缘留下空带。
-            if (shadowBlur > 0f) {
-                addShadow(area.x, area.y, area.width, area.height, corner, shadowBlur, shadowColor)
-            }
+        val corner = radius.toFloat()
+        val bleed = shadowBlur + 1f / (layout.pixelScale * layout.scale).toFloat()
+        Canvas(modifier = modifier.outset(bleed.dp)) {
+            val area = layout.snap(it.inset(bleed))
+            if (shadowBlur > 0f) addShadow(area.x, area.y, area.width, area.height, corner, shadowBlur, shadowColor)
             fill(area, color, corner)
-            dropdownOutline(area, corner, 1.3f * s, outline)
-        })
+            innerOutline(area, corner, 1.3f, outline)
+        }
     }
 
-    @Composable
-    fun label(value: String, r: UiRect, size: Int, color: Color = MD3Theme.TEXT_PRIMARY, centered: Boolean = false) {
-        val font = size * s
+    private fun Canvas2D.drawLabel(value: String, area: Bounds, size: Int, color: Color, centered: Boolean) {
+        val font = size.toFloat()
         val width = text.getWidth(value, font)
-        val actual = if (width > r.width) font * r.width / width else font
-        val x = if (centered) r.centerX() - text.getWidth(value, actual) / 2 else r.x
-        Element(r.bounds(), paint = {
-            addText(value, x, r.centerY() - text.getHeight(actual) / 2, actual, color)
-        })
+        val actual = if (width > area.width) font * area.width / width else font
+        val x = if (centered) area.x + (area.width - text.getWidth(value, actual)) / 2 else area.x
+        addText(value, x, area.y + (area.height - text.getHeight(actual)) / 2, actual, color)
     }
 
     @Composable
-    fun icon(glyph: String, x: Float, y: Float, size: Int, color: Color = MD3Theme.TEXT_PRIMARY) {
+    fun Label(
+        modifier: Modifier = Modifier,
+        value: String,
+        size: Int,
+        color: Color = MD3Theme.TEXT_PRIMARY,
+        centered: Boolean = false
+    ) {
+        Canvas(modifier = modifier) { drawLabel(value, it, size, color, centered) }
+    }
+
+    private fun Canvas2D.drawIcon(glyph: String, x: Float, y: Float, size: Float, color: Color) {
         val font = StaticFontLoader.ICONS
-        val fontSize = size * s
-        val halfWidth = text.getWidth(glyph, fontSize, font) / 2
-        val halfHeight = text.getHeight(fontSize, font) / 2
-        val left = x - halfWidth
-        val top = y - halfHeight
+        addText(glyph, x - text.getWidth(glyph, size, font) / 2, y - text.getHeight(size, font) / 2, size, color, font)
+    }
+
+    @Composable
+    fun Icon(modifier: Modifier = Modifier, glyph: String, size: Int, color: Color = MD3Theme.TEXT_PRIMARY) {
         if (glyph != IconChars.MICROSOFT) {
-            Element(Bounds(left - s, top - s, 2 * (halfWidth + s), 2 * (halfHeight + s)), paint = {
-                addText(glyph, left, top, fontSize, color, font)
-            })
+            Canvas(modifier = modifier) {
+                drawIcon(
+                    glyph,
+                    it.x + it.width / 2,
+                    it.y + it.height / 2,
+                    size.toFloat(),
+                    color
+                )
+            }
             return
         }
-        for ([i, tint] in MICROSOFT_COLORS.withIndex()) {
-            val clipX = if (i % 2 == 0) left else x
-            val clipY = if (i < 2) top else y
-            Element(Bounds(clipX, clipY, halfWidth, halfHeight), paint = {
-                addText(glyph, left, top, fontSize, tint, font)
-            })
+        // 同一个字体图标在四个象限分别着色，分割线始终对齐中心。
+        Box(modifier = modifier) {
+            val corners = listOf(Alignment.TopStart, Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd)
+            for ([i, tint] in MICROSOFT_COLORS.withIndex()) {
+                Canvas(
+                    modifier = Modifier
+                        .align(corners[i])
+                        .fillMaxSize(0.5f)
+                ) {
+                    val x = if (i % 2 == 0) it.right() else it.x
+                    val y = if (i < 2) it.bottom() else it.y
+                    drawIcon(glyph, x, y, size.toFloat(), tint)
+                }
+            }
         }
     }
 
     @Composable
-    fun button(
-        r: UiRect, style: AccountButton, title: String? = null, glyph: String? = null,
-        size: Int = 16, enabled: Boolean = true, action: () -> Unit,
+    fun ActionButton(
+        modifier: Modifier = Modifier,
+        style: AccountButton,
+        title: String? = null,
+        glyph: String? = null,
+        size: Int = 16,
+        enabled: Boolean = true,
+        action: () -> Unit,
     ) {
         val foreground = if (enabled) style.content else MD3Theme.TEXT_MUTED
         val background = if (enabled) style.container else MD3Theme.SURFACE_CONTAINER_HIGH
-        if (background != null) fill(r, background)
-        if (enabled && hovered(r)) fill(r, MD3Theme.hoverLayer(foreground, 1f))
-        if (enabled) Element(r.bounds(), click(action))
-        val gap = if (glyph != null && title != null) 30 * s else 0f
-        val width = if (title == null) 0f else minOf(text.getWidth(title, size * s), r.width - gap - 16 * s)
-        val start = r.centerX() - (gap + width) / 2
-        if (glyph != null) icon(glyph, if (title == null) r.centerX() else start + 10 * s, r.centerY(), 21, foreground)
-        if (title != null) label(title, UiRect(start + gap, r.y, width, r.height), size, foreground, true)
+        val hover = rememberHoverState()
+        val highlighted = interactive && enabled && hover.hovered
+        Control(
+            modifier = modifier.hoverable(hover),
+            events = if (enabled) click(action) else null
+        ) { area ->
+            if (background != null) fill(area, background, 10f)
+            if (highlighted) fill(area, MD3Theme.hoverLayer(foreground, 1f), 10f)
+            val gap = if (glyph != null && title != null) 30f else 0f
+            val width = if (title == null) 0f else minOf(text.getWidth(title, size.toFloat()), area.width - gap - 16f)
+            val center = area.x + area.width / 2
+            val start = center - (gap + width) / 2
+            if (glyph != null) drawIcon(
+                glyph,
+                if (title == null) center else start + 10f,
+                area.y + area.height / 2,
+                21f,
+                foreground
+            )
+            if (title != null) drawLabel(title, area.copy(x = start + gap, width = width), size, foreground, true)
+        }
     }
 
     @Composable
-    fun input(control: UiTextField, r: UiRect, placeholder: String, search: Boolean) {
+    fun Input(modifier: Modifier = Modifier, control: UiTextField, placeholder: String, search: Boolean) {
         val events = if (!interactive) null else Events(
             focusId = control,
             press = { _, _ -> },
@@ -139,47 +181,96 @@ internal class AccountView(val layout: AccountLayout, val host: ComposeScene, va
             text = control::insertText,
         )
         val focused = observe { control.isFocused() }
-        val hover = if (hovered(r)) 1f else 0f
-        val surface = MD3Theme.filledFieldSurface(focused, hover)
-        if (focused) outlinedCard(r, surface, 10, MD3Theme.PRIMARY) else fill(r, surface)
-        Element(r.bounds(), events) {
+        val hover = rememberHoverState()
+        val surface = MD3Theme.filledFieldSurface(focused, if (interactive && hover.hovered) 1f else 0f)
+        Box(
+            modifier = modifier.hoverable(hover),
+            events = events
+        ) {
+            if (focused) OutlinedCard(
+                modifier = Modifier.fillMaxSize(),
+                color = surface,
+                radius = 10,
+                outline = MD3Theme.PRIMARY
+            )
+            else Fill(
+                modifier = Modifier.fillMaxSize(),
+                color = surface
+            )
             if (search) {
                 val tint = if (focused) MD3Theme.PRIMARY else MD3Theme.TEXT_MUTED
-                icon(IconChars.SEARCH, r.x + 23 * s, r.centerY(), 19, tint)
+                Icon(
+                    modifier = Modifier
+                        .width(46.dp)
+                        .fillMaxHeight(),
+                    glyph = IconChars.SEARCH,
+                    size = 19,
+                    color = tint
+                )
             }
-            val left = (if (search) 44 else 16) * s
-            Element(Bounds(r.x + left, r.y, r.width - left - 14 * s, r.height), paint = { box ->
-                val font = (if (search) 15 else 17) * s
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(if (search) 44.dp else 16.dp, 0.dp, 14.dp, 0.dp)
+            ) { box ->
+                val font = if (search) 15f else 17f
                 val height = text.getHeight(font)
-                val y = r.centerY() - height / 2
+                val y = box.y + (box.height - height) / 2
                 val value = control.getText()
                 if (value.isEmpty() && !control.isFocused()) {
                     addText(placeholder, box.x, y, font, MD3Theme.TEXT_MUTED)
                 } else {
                     val caret = text.getWidth(value.take(control.safeCursor()), font)
-                    val x = box.x - (caret + 2 * s - box.width).coerceAtLeast(0f)
+                    val x = box.x - (caret + 2f - box.width).coerceAtLeast(0f)
                     addText(value, x, y, font, MD3Theme.TEXT_PRIMARY)
-                    if (control.isFocused()) addRect(x + caret, y, 1.5f * s, height, MD3Theme.PRIMARY)
+                    if (control.isFocused()) addRect(x + caret, y, 1.5f, height, MD3Theme.PRIMARY)
                 }
-            })
+            }
         }
     }
 
     @Composable
-    fun identity(account: Account<*>, r: UiRect, trailing: Int, selected: Boolean = false) {
-        val head = r.height - 32 * s
-        Element(r.bounds(), paint = {
-            addTexture(
-                Render2DTexture.LuminRef(account.cache.getHeadTexture()), r.x + 16 * s, r.y + 16 * s,
-                head, head, 0f, 0f, 1f, 1f, Color.WHITE
-            )
-        })
-        val x = r.x + head + 34 * s
-        val name = UiRect(x, r.centerY() - 25 * s, r.right() - x - trailing * s, 26 * s)
+    fun Identity(
+        modifier: Modifier = Modifier,
+        account: Account<*>,
+        head: Int,
+        trailing: Int,
+        selected: Boolean = false
+    ) {
         val title = if (selected) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY
         val subtitle = if (selected) MD3Theme.withAlpha(title, 210) else MD3Theme.TEXT_SECONDARY
-        label(account.username, name, 18, title)
-        label(account.type.label(), name.translate(0f, 25 * s), 14, subtitle)
+        Row(
+            modifier = modifier.padding(16.dp, 0.dp, trailing.dp, 0.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(modifier = Modifier.size(head.dp)) {
+                Render2DTexture.LuminRef(account.cache.getHeadTexture())
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(50.dp)
+            ) {
+                Label(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(26.dp),
+                    value = account.username,
+                    size = 18,
+                    color = title
+                )
+                Label(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(26.dp)
+                        .offset(y = 25.dp),
+                    value = account.type.label(),
+                    size = 14,
+                    color = subtitle
+                )
+            }
+        }
     }
 
     companion object {

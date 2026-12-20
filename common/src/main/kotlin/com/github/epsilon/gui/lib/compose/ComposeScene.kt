@@ -2,6 +2,7 @@ package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.render2d.Canvas2D
@@ -40,40 +41,155 @@ internal fun pointerPosition(): Offset {
 }
 
 /** 直接由 Compose 管理的 Lumin 节点，布局、裁剪和输入共享屏幕坐标。 */
-internal class Node {
+internal class Node : Measurable {
+    var parent: Node? = null
+    private var layoutDirty = true
+    var policy: MeasurePolicy = Fill
+    private var refresh = false
+    private var clipBounds: Bounds? = null
+
+    private fun requestRefresh() {
+        if (parent == null) refresh = true else parent?.requestRefresh()
+    }
+
+    fun consumeRefresh(): Boolean = refresh.also { refresh = false }
+    override var modifier: Modifier = Modifier
+    private var decorations: ArrayList<Node>? = null
+    private var foreground = false
+    private var interactions: ArrayList<Node>? = null
+    private var decorationCount = 0
+    private var interactionCount = 0
     val children = ArrayList<Node>()
     var bounds = Bounds(0f, 0f, 0f, 0f)
     var paint: (Canvas2D.(Bounds) -> Unit)? = null
     var input: Events? = null
     var entrance = Entrance.None
 
-    fun draw(canvas: Canvas2D, parent: Bounds) {
-        if (entrance.alpha <= 0f) return
-        val clip = parent.intersect(entrance.map(bounds))
-        if (clip.width <= 0 || clip.height <= 0) return
-        paint?.let {
-            val scissor = LuminRenderSystem.toFramebufferScissor(clip.x, clip.y, clip.width, clip.height)
-            canvas.setState(
-                scissor.x, scissor.y, scissor.width, scissor.height,
-                entrance.scale, entrance.x, entrance.y, entrance.alpha
-            )
-            it(canvas, bounds)
+    /** 只有约束、子项结构和布局属性改变时才向上标记。单独更新 paint 不重新测量。 */
+    fun requestLayout() {
+        if (layoutDirty) return
+        layoutDirty = true
+        parent?.requestLayout()
+    }
+
+    override fun measure(limits: Limits): Measured {
+        layoutDirty = false
+        refresh = false
+        val content = modifier.measureChain(limits, ::addLayer) { inner ->
+            val measured = policy.measure(inner, children)
+            Measured(measured.size) { area ->
+                bounds = area
+                measured.place(area)
+            }
         }
-        for (child in children) child.draw(canvas, clip)
+        return Measured(content.size) {
+            clipBounds = null
+            decorationCount = 0
+            interactionCount = 0
+            content.place(it)
+            decorations?.trimLayers(decorationCount)
+            interactions?.trimLayers(interactionCount)
+        }
+    }
+
+    private fun ArrayList<Node>.trimLayers(count: Int) {
+        while (size > count) removeAt(lastIndex)
+    }
+
+    // 悬停、按下或聚焦可能插入背景层。输入节点单独复用，避免拖动捕获和焦点转移到背景。
+    private fun addLayer(element: Modifier.Element, area: Bounds) {
+        if (element === Clip) {
+            clipBounds = clipBounds?.intersect(area) ?: area
+            return
+        }
+        if (element is Placement) {
+            if (element.update(area)) requestRefresh()
+            return
+        }
+        val layer = when (element) {
+            is Decoration -> {
+                val list = decorations ?: ArrayList<Node>().also { decorations = it }
+                list.layerAt(decorationCount++).also {
+                    it.paint = element.paint
+                    it.foreground = element.foreground
+                }
+            }
+
+            is Interaction -> {
+                val list = interactions ?: ArrayList<Node>().also { interactions = it }
+                list.layerAt(interactionCount++).also { it.input = element.events }
+            }
+
+            else -> error("Unexpected layer $element")
+        }
+        layer.clipBounds = clipBounds
+        layer.bounds = area
+        layer.entrance = entrance
+    }
+
+    private fun ArrayList<Node>.layerAt(index: Int) = getOrNull(index) ?: Node().also { add(it) }
+
+    fun layoutChildren() {
+        if (!layoutDirty) return
+        layoutDirty = false
+        val limits = Limits(bounds.width.coerceAtLeast(0f), bounds.height.coerceAtLeast(0f))
+        for (child in children) {
+            val measured = child.measure(limits)
+            measured.place(Bounds(bounds.x, bounds.y, measured.size.width, measured.size.height))
+        }
+    }
+
+    /** 遍历结果使用屏幕裁剪区，绘制回调仍接收变换前的布局区域。 */
+    fun visitDraw(parent: Bounds, draw: (Node, Bounds) -> Unit) {
+        if (entrance.alpha <= 0f) return
+        decorations?.forEach { if (!it.foreground) it.visitDraw(parent, draw) }
+        val childClip = clipBounds?.let { parent.intersect(entrance.map(it)) } ?: parent
+        if (childClip.width > 0 && childClip.height > 0) {
+            if (paint != null) {
+                val own = childClip.intersect(entrance.map(bounds))
+                if (own.width > 0 && own.height > 0) draw(this, own)
+            }
+            for (child in children) child.visitDraw(childClip, draw)
+        }
+        // 外层描边最后绘制，沿用它在修饰符链中所在位置的裁剪区。
+        decorations?.let { layers ->
+            for (i in layers.indices.reversed()) {
+                val layer = layers[i]
+                if (layer.foreground) layer.visitDraw(parent, draw)
+            }
+        }
+    }
+
+    fun draw(canvas: Canvas2D, parent: Bounds) = visitDraw(parent) { node, clip ->
+        val scissor = LuminRenderSystem.toFramebufferScissor(clip.x, clip.y, clip.width, clip.height)
+        val transform = node.entrance
+        canvas.setState(
+            scissor.x, scissor.y, scissor.width, scissor.height,
+            transform.scale, transform.x, transform.y, transform.alpha
+        )
+        node.paint?.invoke(canvas, node.bounds)
     }
 
     fun hit(point: Offset, accept: (Events) -> Boolean): Node? {
-        if (entrance.alpha <= 0f || entrance.local(point) !in bounds) return null
-        for (i in children.indices.reversed()) children[i].hit(point, accept)?.let { return it }
-        return if (input?.let(accept) == true) this else null
+        if (entrance.alpha <= 0f) return null
+        val local = entrance.local(point)
+        val inside = local in bounds
+        if (clipBounds?.contains(local) != false) {
+            for (i in children.indices.reversed()) children[i].hit(point, accept)?.let { return it }
+            if (inside && input?.let(accept) == true) return this
+        }
+        interactions?.let { for (i in it.indices.reversed()) it[i].hit(point, accept)?.let { hit -> return hit } }
+        return null
     }
 
     fun findFocus(id: Any): Node? {
         if (input?.focusId === id) return this
-        return children.firstNotNullOfOrNull { it.findFocus(id) }
+        return interactions?.firstOrNull { it.input?.focusId === id }
+            ?: children.firstNotNullOfOrNull { it.findFocus(id) }
     }
 
-    fun contains(node: Node): Boolean = this === node || children.any { it.contains(node) }
+    fun contains(node: Node): Boolean =
+        this === node || interactions?.contains(node) == true || children.any { it.contains(node) }
 }
 
 internal class Events(
@@ -90,28 +206,30 @@ internal class Events(
     val acceptsPress: (Int) -> Boolean = { true },
 )
 
-@Composable
-internal fun Element(
-    bounds: Bounds,
-    events: Events? = null,
-    paint: (Canvas2D.(Bounds) -> Unit)? = null,
-    content: @Composable () -> Unit = {},
-) {
-    val entrance = LocalEntrance.current
-    ComposeNode<Node, DrawApplier>(::Node, {
-        set(bounds) { this.bounds = it }
-        set(entrance) { this.entrance = it }
-        set(events) { input = it }
-        set(paint) { this.paint = it }
-    }, content)
-}
+internal class DrawApplier(root: Node) : AbstractApplier<Node>(root) {
+    override fun insertTopDown(index: Int, instance: Node) {
+        instance.parent = current
+        current.children.add(index, instance)
+        current.requestLayout()
+    }
 
-private class DrawApplier(root: Node) : AbstractApplier<Node>(root) {
-    override fun insertTopDown(index: Int, instance: Node) = current.children.add(index, instance)
     override fun insertBottomUp(index: Int, instance: Node) = Unit
-    override fun remove(index: Int, count: Int) = current.children.remove(index, count)
-    override fun move(from: Int, to: Int, count: Int) = current.children.move(from, to, count)
-    override fun onClear() = root.children.clear()
+    override fun remove(index: Int, count: Int) {
+        for (i in index until index + count) current.children[i].parent = null
+        current.children.remove(index, count)
+        current.requestLayout()
+    }
+
+    override fun move(from: Int, to: Int, count: Int) {
+        current.children.move(from, to, count)
+        current.requestLayout()
+    }
+
+    override fun onClear() {
+        root.children.forEach { it.parent = null }
+        root.children.clear()
+        root.requestLayout()
+    }
 }
 
 private class FrameDispatcher : CoroutineDispatcher() {
@@ -165,7 +283,23 @@ internal class ComposeScene : AutoCloseable {
         if (clock.hasAwaiters) clock.sendFrame(time)
         dispatcher.drain()
         failure?.let { throw it }
-        root.bounds = viewport
+        if (root.bounds != viewport) {
+            root.bounds = viewport
+            root.requestLayout()
+        }
+        root.layoutChildren()
+        // 可见区和自适应控件只在测量结果改变时更新。使用同一帧时间，让输入和绘制看到同一棵树。
+        var pass = 0
+        while (root.consumeRefresh()) {
+            check(++pass <= 16) { "Layout did not converge after 16 passes" }
+            Snapshot.sendApplyNotifications()
+            dispatcher.drain()
+            if (!clock.hasAwaiters) break
+            clock.sendFrame(time)
+            dispatcher.drain()
+            failure?.let { throw it }
+            root.layoutChildren()
+        }
         focused?.let { if (!root.contains(it)) focus(null) }
         capture?.let { if (!root.contains(it)) capture = null }
     }

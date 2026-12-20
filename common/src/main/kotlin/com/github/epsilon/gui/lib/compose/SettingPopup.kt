@@ -2,9 +2,10 @@ package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import com.github.epsilon.gui.dropdown.dropdownOutline
+import androidx.compose.ui.unit.dp
 import com.github.epsilon.gui.panel.MIN_MENU_HEIGHT
 import com.github.epsilon.gui.panel.PanelColorPicker
 import com.github.epsilon.gui.panel.PanelEnumMenu
@@ -56,18 +57,36 @@ internal fun SettingPopupHost(
     val dismiss = remember { { popup = null } }
     if (setting !is EnumSetting<*>) PopupShortcuts(dismiss)
     CompositionLocalProvider(LocalEntrance provides Entrance.None) {
-        Element(viewport, Events(press = { _, _ -> dismiss() }, scroll = {}))
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            events = Events(press = { _, _ -> dismiss() }, scroll = {})
+        )
     }
     if (setting is EnumSetting<*>) {
         PanelEnumMenu(window, anchor, setting, progress, dismiss)
         return
     }
     PopupCard(window, progress) {
-        val card = window.area
+        val card = Modifier
+            .fillMaxSize()
+            .padding(8.dp)
         when (setting) {
-            is ColorSetting -> PanelColorPicker(card, setting)
-            is StringListSetting -> StringPicker(card.inset(8f), setting, dismiss)
-            is RegistryListSetting<*> -> RegistryPicker(card.inset(8f), setting, dismiss)
+            is ColorSetting -> PanelColorPicker(
+                modifier = card,
+                setting = setting
+            )
+
+            is StringListSetting -> StringPicker(
+                modifier = card,
+                setting = setting,
+                dismiss = dismiss
+            )
+
+            is RegistryListSetting<*> -> RegistryPicker(
+                modifier = card,
+                setting = setting,
+                dismiss = dismiss
+            )
         }
     }
 }
@@ -81,14 +100,12 @@ private fun popupBounds(
 ): Bounds {
     val frame = panel ?: viewport
     val size = when (setting) {
-        is StringListSetting -> ComposeLayout.box(
-            frame.inset(if (panel == null) 14f else 12f),
-            300f, if (panel == null) 260f else 220f, Alignment.Center
+        is StringListSetting -> frame.inset(if (panel == null) 14f else 12f).box(
+            Modifier.size(300.dp, if (panel == null) 260.dp else 220.dp), Alignment.Center
         )
 
-        is RegistryListSetting<*> -> ComposeLayout.box(
-            frame.inset(if (panel == null) 14f else 12f),
-            360f, if (panel == null) 300f else 246f, Alignment.Center
+        is RegistryListSetting<*> -> frame.inset(if (panel == null) 14f else 12f).box(
+            Modifier.size(360.dp, if (panel == null) 300.dp else 246.dp), Alignment.Center
         )
 
         is ColorSetting -> anchored(frame, anchor, 156f, if (setting.isAllowAlpha()) 154f else 130f)
@@ -108,20 +125,15 @@ internal fun PopupCard(
 ) {
     val radius = if (menu) MD3Theme.SECTION_RADIUS.toFloat() else MD3Theme.CARD_RADIUS.toFloat()
     val blur = MD3Theme.POPUP_SHADOW_BLUR
-    window.Content { frame ->
-        Element(frame.inset(-blur), paint = {
-            addShadow(
-                frame.x, frame.y, frame.width, frame.height, radius, blur,
-                MD3Theme.shadow(MD3Theme.POPUP_SHADOW_ALPHA, progress)
-            )
-            val surface = if (menu) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_LOW
-            fill(frame, surface, radius)
-            if (menu) dropdownOutline(frame, radius, 0.5f, MD3Theme.OUTLINE_SOFT)
-        })
-        // 拖动条只接受左键，其他按键也应留在弹窗内，避免触发外部点击关闭。
-        Element(window.bounds, Events(press = { _, _ -> }))
-        Element(window.area, content = content)
-    }
+    window.Content(blur, background = { frame ->
+        addShadow(
+            frame.x, frame.y, frame.width, frame.height, radius, blur,
+            MD3Theme.shadow(MD3Theme.POPUP_SHADOW_ALPHA, progress)
+        )
+        val surface = if (menu) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_LOW
+        fill(frame, surface, radius)
+        if (menu) innerOutline(frame, radius, 0.5f, MD3Theme.OUTLINE_SOFT)
+    }, modal = true, content = content)
 }
 
 /** 弹窗独占快捷键和字符输入，关闭时还原宿主的处理器。 */
@@ -146,7 +158,7 @@ internal fun PopupShortcuts(dismiss: () -> Unit, onKey: (KeyEvent) -> Unit = {})
 
 private fun anchored(frame: Bounds, anchor: Bounds, width: Float, height: Float): Bounds {
     val limit = frame.inset(MD3Theme.PANEL_VIEWPORT_INSET)
-    val size = ComposeLayout.box(limit, width, height, Alignment.TopStart)
+    val size = limit.box(Modifier.size(width.dp, height.dp))
     val below = anchor.bottom() + 4f
     val top = if (below + size.height <= limit.bottom()) below else anchor.y - size.height - 4f
     return size.at(Offset(anchor.right() - size.width, top), limit)
@@ -158,18 +170,37 @@ internal fun pickerClick(action: () -> Unit) = Events(
 )
 
 @Composable
-internal fun PickerRow(area: Bounds, setting: Setting<*>, name: String, value: String) {
+internal fun PickerRow(modifier: Modifier = Modifier, setting: Setting<*>, name: String, value: String) {
     val open = LocalOpenPicker.current
-    val hover = motion(if (pointerPosition() in area) 1f else 0f, 120L)
-    val line = ComposeLayout.box(area, area.width - MD3Theme.ROW_TRAILING_INSET, area.height, Alignment.CenterStart)
-    val width = (textMetrics.getWidth(value, 6f) + 20f).coerceAtLeast(34f).coerceAtMost(line.width * 0.55f)
-    val (title, end) = ComposeLayout.row(line, listOf(line.width - width, width), 0f)
-    val chip = ComposeLayout.box(end, width, 16f, Alignment.Center)
-    Element(area, pickerClick { open(setting, chip) }, { fill(it, MD3Theme.rowSurface(hover)) }) {
-        Element(title, paint = { label(it, name, MD3Theme.TEXT_PRIMARY, 7.2f) })
-        Element(chip, paint = {
-            fill(it, MD3Theme.SECONDARY_CONTAINER, 8f)
-            caption(it, value, 6f, MD3Theme.ON_SECONDARY_CONTAINER)
-        })
+    val interaction = rememberHoverState()
+    val hover = motion(if (interaction.hovered) 1f else 0f, 120L)
+    val chip = remember { LayoutCoordinates() }
+    val width = (textMetrics.getWidth(value, 6f) + 20f).coerceAtLeast(34f)
+    Row(
+        modifier = modifier
+            .hoverable(interaction)
+            .clickable { open(setting, chip.bounds) }
+            .background(MD3Theme.rowSurface(hover), 5.dp)
+            .padding(0.dp, 0.dp, MD3Theme.ROW_TRAILING_INSET.dp, 0.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ListItemText(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            text = name,
+            size = 7.2f,
+            color = MD3Theme.TEXT_PRIMARY
+        )
+        Text(
+            modifier = Modifier
+                .widthAtMost(width.dp, 0.55f)
+                .height(16.dp)
+                .track(chip)
+                .background(MD3Theme.SECONDARY_CONTAINER, 8.dp),
+            text = value,
+            size = 6f,
+            color = MD3Theme.ON_SECONDARY_CONTAINER
+        )
     }
 }

@@ -1,7 +1,10 @@
 package com.github.epsilon.gui.lib.compose
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.render2d.CanvasItemAtlas
 import com.github.epsilon.graphics.render2d.Render2DBounds
 import com.github.epsilon.graphics.render2d.Render2DCommand
@@ -20,21 +23,38 @@ import java.awt.Color
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
 @Composable
-private fun ListHeader(area: Bounds, title: String, count: Int, registry: Boolean): Pair<Bounds, Bounds> {
-    val (header, field, body) = ComposeLayout.column(area, listOf(14f, 18f, area.height - 44f), 6f)
-    val (name, summary) = header.divide(2f, 1f)
-    Element(name, paint = { caption(it, title, 7f, MD3Theme.TEXT_PRIMARY, Alignment.CenterStart) })
-    Element(summary, paint = {
+private fun ListHeader(title: String, count: Int, registry: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(
+            modifier = Modifier
+                .weight(2f)
+                .fillMaxHeight(),
+            text = title,
+            size = 7f,
+            color = MD3Theme.TEXT_PRIMARY,
+            alignment = Alignment.CenterStart
+        )
         val suffix = if (registry) Tr.Gui.LIST_SELECTED else Tr.Gui.LIST_ENTRIES
-        caption(it, count.toString() + suffix.getTranslatedName(), 5.7f, MD3Theme.TEXT_SECONDARY, Alignment.CenterEnd)
-    })
-    return field to body
+        Text(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            text = observe { count.toString() + suffix.getTranslatedName() },
+            size = 5.7f,
+            color = MD3Theme.TEXT_SECONDARY,
+            alignment = Alignment.CenterEnd
+        )
+    }
 }
 
 @Composable
-internal fun StringPicker(area: Bounds, setting: StringListSetting, dismiss: () -> Unit) {
+internal fun StringPicker(modifier: Modifier = Modifier, setting: StringListSetting, dismiss: () -> Unit) {
     val entries = observe { setting.value }
-    val (field, body) = ListHeader(area, setting.displayName, entries.size, false)
     var input by remember { mutableStateOf("") }
     val submit = {
         if (input.isNotBlank()) {
@@ -42,36 +62,90 @@ internal fun StringPicker(area: Bounds, setting: StringListSetting, dismiss: () 
             input = ""
         }
     }
-    val (editor, add) = ComposeLayout.row(field, listOf(field.width - 21f, 18f), 3f)
-    Field(editor, input, Tr.Gui.LIST_TYPE_TO_ADD.getTranslatedName(), submit = submit, dismiss = dismiss) {
-        if (it.length <= 64) input = it
-    }
-    Action(add, "+", input.isNotBlank(), submit)
     val rows = Rows(spacing = 2f, itemHeight = 18f)
     entries.forEachIndexed { index, entry ->
         rows.item(entry) { row ->
-            val (title, up, down, remove) = ComposeLayout.row(row, listOf(row.width - 51f, 14f, 14f, 14f), 3f)
             fun move(to: Int) {
                 setting.value = entries.toMutableList().apply { add(to, removeAt(index)) }
             }
-            Element(row, paint = { fill(it, MD3Theme.SURFACE_CONTAINER) }) {
-                Element(title, paint = { label(it, entry, MD3Theme.TEXT_PRIMARY, 5.7f) })
-                Action(up, "↑", index > 0) { move(index - 1) }
-                Action(down, "↓", index < entries.lastIndex) { move(index + 1) }
-                Action(remove, "-", true) { setting.remove(entry) }
+            Row(
+                modifier = row.background(MD3Theme.SURFACE_CONTAINER, 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                ListItemText(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    text = entry,
+                    size = 5.7f,
+                    color = MD3Theme.TEXT_PRIMARY
+                )
+                val button = Modifier
+                    .width(14.dp)
+                    .fillMaxHeight()
+                Action(
+                    modifier = button,
+                    text = "↑",
+                    enabled = index > 0
+                ) { move(index - 1) }
+                Action(
+                    modifier = button,
+                    text = "↓",
+                    enabled = index < entries.lastIndex
+                ) { move(index + 1) }
+                Action(
+                    modifier = button,
+                    text = "-",
+                    enabled = true
+                ) { setting.remove(entry) }
             }
         }
     }
-    PlaceRows(body, rows, scrollStep = 24f)
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        ListHeader(setting.displayName, entries.size, false)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Field(
+                modifier = Modifier.weight(1f),
+                value = input,
+                hint = observe { Tr.Gui.LIST_TYPE_TO_ADD.getTranslatedName() },
+                submit = submit,
+                dismiss = dismiss
+            ) { if (it.length <= 64) input = it }
+            Action(
+                modifier = Modifier.size(18.dp),
+                text = "+",
+                enabled = input.isNotBlank(),
+                click = submit
+            )
+        }
+        PlaceRows(
+            modifier = Modifier.weight(1f),
+            rows = rows,
+            scrollStep = 24f
+        )
+    }
 }
 
 @Composable
-private fun Action(area: Bounds, text: String, enabled: Boolean, click: () -> Unit) {
-    val hovered = enabled && pointerPosition() in area
-    Element(area, if (enabled) pickerClick(click) else null, {
-        if (hovered) fill(it, MD3Theme.PRIMARY_CONTAINER, 4f)
-        caption(it, text, 6f, if (enabled) MD3Theme.PRIMARY else MD3Theme.TEXT_MUTED)
-    })
+private fun Action(modifier: Modifier = Modifier, text: String, enabled: Boolean, click: () -> Unit) {
+    val interaction = rememberHoverState()
+    val action = if (enabled) modifier
+        .hoverable(interaction)
+        .clickable(click) else modifier
+    Text(
+        modifier = if (enabled && interaction.hovered) action.background(MD3Theme.PRIMARY_CONTAINER, 4.dp) else action,
+        text = text,
+        size = 6f,
+        color = if (enabled) MD3Theme.PRIMARY else MD3Theme.TEXT_MUTED
+    )
 }
 
 private data class Choice<T>(val entry: T, val id: String, val name: String, val icon: Item?)
@@ -107,15 +181,14 @@ private fun <T : Any> choices(setting: RegistryListSetting<T>): Map<T, Choice<T>
 }
 
 @Composable
-internal fun <T : Any> RegistryPicker(area: Bounds, setting: RegistryListSetting<T>, dismiss: () -> Unit) {
+internal fun <T : Any> RegistryPicker(
+    modifier: Modifier = Modifier,
+    setting: RegistryListSetting<T>,
+    dismiss: () -> Unit
+) {
     val entries = remember(setting) { choices(setting) }
     val selected = observe { setting.value }
     var query by remember { mutableStateOf("") }
-    val (field, body) = ListHeader(area, setting.displayName, selected.size, true)
-    Field(field, query, Tr.Gui.LIST_SEARCH.getTranslatedName(), dismiss = dismiss) {
-        if (it.length <= 64) query = it
-    }
-    val (available, chosen) = body.divide(1f, 1f, gap = 6f)
     val needle = query.trim()
     val matches = remember(entries, needle) {
         entries.filterValues { it.id.contains(needle, true) || it.name.contains(needle, true) }
@@ -126,86 +199,164 @@ internal fun <T : Any> RegistryPicker(area: Bounds, setting: RegistryListSetting
     }
     val previews = remember { PickerPreviews() }
     DisposableEffect(previews) { onDispose { previews.atlas.close() } }
-    Element(body, paint = { previews.prepare() })
-    ChoiceColumn(previews, available, Tr.Gui.LIST_AVAILABLE.getTranslatedName(), remaining, needle, false, setting::add)
-    ChoiceColumn(
-        previews,
-        chosen,
-        Tr.Gui.LIST_SELECTED_HEADER.getTranslatedName(),
-        selected.mapNotNull(matches::get),
-        needle,
-        true,
-        setting::remove
-    )
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        ListHeader(setting.displayName, selected.size, true)
+        Field(
+            modifier = Modifier.height(18.dp),
+            value = query,
+            hint = observe { Tr.Gui.LIST_SEARCH.getTranslatedName() },
+            dismiss = dismiss
+        ) {
+            if (it.length <= 64) query = it
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .drawBehind { previews.prepare() },
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            val column = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+            ChoiceColumn(
+                modifier = column,
+                previews = previews,
+                title = observe { Tr.Gui.LIST_AVAILABLE.getTranslatedName() },
+                choices = remaining,
+                query = needle,
+                selected = false,
+                change = setting::add
+            )
+            ChoiceColumn(
+                modifier = column,
+                previews = previews,
+                title = observe { Tr.Gui.LIST_SELECTED_HEADER.getTranslatedName() },
+                choices = selected.mapNotNull(matches::get),
+                query = needle,
+                selected = true,
+                change = setting::remove
+            )
+        }
+    }
 }
 
 @Composable
 private fun <T> ChoiceColumn(
-    previews: PickerPreviews, area: Bounds, title: String, choices: List<Choice<T>>, query: String,
-    selected: Boolean, change: (T) -> Unit
+    modifier: Modifier = Modifier,
+    previews: PickerPreviews,
+    title: String,
+    choices: List<Choice<T>>,
+    query: String,
+    selected: Boolean,
+    change: (T) -> Unit
 ) {
-    val (header, body) = ComposeLayout.column(area, listOf(14f, area.height - 14f), 0f)
-    Element(header, paint = { caption(it, title, 5.7f, MD3Theme.TEXT_SECONDARY, Alignment.CenterStart) })
     val rows = remember(choices, selected, change) {
         Rows(spacing = 2f, itemHeight = 18f).apply {
             for (choice in choices) item(choice.id) { row ->
-                val hover = pointerPosition() in row
-                val iconWidth = if (choice.icon == null) 0f else 18f
-                val (name, icon, action) = ComposeLayout.row(
-                    row,
-                    listOf(row.width - iconWidth - 16f, iconWidth, 16f),
-                    0f
-                )
-                val preview = choice.icon?.let { item ->
-                    val slot = ComposeLayout.box(icon, 14f, 14f, Alignment.Center)
-                    val command = remember(item, slot) {
-                        Render2DCommand.Item(
-                            0, 0L, Render2DBounds.of(slot.x, slot.y, slot.width, slot.height),
-                            null, item.defaultInstance, Color.WHITE, null, 0, false, null, true
+                val interaction = rememberHoverState()
+                val hover = interaction.hovered
+                val base = if (selected) MD3Theme.SECONDARY_CONTAINER else MD3Theme.SURFACE_CONTAINER
+                Row(
+                    modifier = row
+                        .hoverable(interaction)
+                        .clickable { change(choice.entry) }
+                        .background(if (hover) MD3Theme.PRIMARY_CONTAINER else base, 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ListItemText(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        text = choice.name,
+                        size = 5.7f,
+                        color = MD3Theme.TEXT_PRIMARY
+                    )
+                    if (choice.icon != null) Box(
+                        modifier = Modifier
+                            .width(18.dp)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ItemPreview(
+                            modifier = Modifier.size(14.dp),
+                            previews = previews,
+                            item = choice.icon
                         )
                     }
-                    DisposableEffect(command) {
-                        previews.visible.add(command)
-                        onDispose { previews.visible.remove(command) }
-                    }
-                    command
-                }
-                Element(row, pickerClick { change(choice.entry) }, {
-                    val base = if (selected) MD3Theme.SECONDARY_CONTAINER else MD3Theme.SURFACE_CONTAINER
-                    fill(it, if (hover) MD3Theme.PRIMARY_CONTAINER else base)
-                    caption(action, if (selected) "-" else "+", 6f, MD3Theme.PRIMARY)
-                    previews.images[preview]?.forEach { image ->
-                        if (image is Render2DCommand.Texture) with(image) {
-                            addTexture(
-                                texture,
-                                bounds.x,
-                                bounds.y,
-                                bounds.width,
-                                bounds.height,
-                                u0,
-                                v0,
-                                u1,
-                                v1,
-                                color,
-                                image
-                            )
-                        }
-                    }
-                }) {
-                    Element(name, paint = { label(it, choice.name, MD3Theme.TEXT_PRIMARY, 5.7f) })
+                    Text(
+                        modifier = Modifier
+                            .width(16.dp)
+                            .fillMaxHeight(),
+                        text = if (selected) "-" else "+",
+                        size = 6f,
+                        color = MD3Theme.PRIMARY
+                    )
                 }
             }
         }
     }
-    PlaceRows(body, rows, scrollKey = query, scrollStep = 24f)
+    Column(modifier = modifier) {
+        Text(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(14.dp),
+            text = title,
+            size = 5.7f,
+            color = MD3Theme.TEXT_SECONDARY,
+            alignment = Alignment.CenterStart
+        )
+        PlaceRows(
+            modifier = Modifier.weight(1f),
+            rows = rows,
+            scrollKey = query,
+            scrollStep = 24f
+        )
+    }
+}
+
+@Composable
+private fun ItemPreview(modifier: Modifier = Modifier, previews: PickerPreviews, item: Item) {
+    val position = remember { LayoutCoordinates() }
+    val preview = remember(item) { ItemSlot(item, position) }
+    DisposableEffect(preview) {
+        previews.visible.add(preview)
+        onDispose { previews.visible.remove(preview) }
+    }
+    Canvas(modifier = modifier.track(position)) {
+        previews.images[preview.command]?.forEach { image ->
+            if (image is Render2DCommand.Texture) with(image) {
+                addTexture(texture, bounds.x, bounds.y, bounds.width, bounds.height, u0, v0, u1, v1, color, image)
+            }
+        }
+    }
+}
+
+private class ItemSlot(val item: Item, val position: LayoutCoordinates) {
+    private var previous: Bounds? = null
+    lateinit var command: Render2DCommand.Item
+    fun prepare(): Render2DCommand.Item {
+        val slot = position.bounds
+        if (previous != slot) {
+            previous = slot
+            command = Render2DCommand.Item(
+                0, 0L, Render2DBounds.of(slot.x, slot.y, slot.width, slot.height),
+                null, item.defaultInstance, Color.WHITE, null, 0, false, null, true
+            )
+        }
+        return command
+    }
 }
 
 /** 先批量准备两栏可见物品的图集，再在各行的裁剪区内绘制纹理。 */
 private class PickerPreviews {
     val atlas = CanvasItemAtlas(textMetrics)
-    val visible = mutableListOf<Render2DCommand.Item>()
+    val visible = mutableListOf<ItemSlot>()
     var images = emptyMap<Render2DCommand.Item, List<Render2DCommand>>()
     fun prepare() {
-        images = if (visible.isEmpty()) emptyMap() else atlas.prepare(visible)
+        images = if (visible.isEmpty()) emptyMap() else atlas.prepare(visible.map { it.prepare() })
     }
 }

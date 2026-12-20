@@ -1,8 +1,8 @@
 package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.settings.impl.ColorSetting
 import com.mojang.blaze3d.platform.InputConstants
@@ -64,17 +64,21 @@ internal class ColorEditor(private val setting: ColorSetting) {
         release = { onDrag(false); commit() },
     )
 
-    fun trackEvents(channel: Channel, track: Bounds, onDrag: (Boolean) -> Unit = {}) = dragEvents(onDrag) { point ->
-        preview(channel.replace(color, (track.fractionX(point) * 255).roundToInt()))
-    }
+    fun trackEvents(channel: Channel, track: LayoutCoordinates, onDrag: (Boolean) -> Unit = {}) =
+        dragEvents(onDrag) { point ->
+            preview(channel.replace(color, (track.bounds.fractionX(point) * 255).roundToInt()))
+        }
 }
 
 internal fun Bounds.fractionX(at: Offset) = ((at.x - x) / width.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
 
 @Composable
 internal fun ChannelInput(
-    area: Bounds, editor: ColorEditor, channel: Channel, live: Boolean,
-    draw: Canvas2D.(Bounds, String, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    editor: ColorEditor,
+    channel: Channel,
+    live: Boolean,
+    content: @Composable (text: String, focused: Boolean) -> Unit,
 ) {
     val host = LocalScene.current
     var buffer by remember { mutableStateOf<String?>(null) }
@@ -96,8 +100,9 @@ internal fun ChannelInput(
 
     val actual = observe { channel.read(editor.color) }.toString()
     val display = buffer?.let { it.take(cursor) + "|" + it.drop(cursor) } ?: actual
-    Element(
-        area, Events(
+    Box(
+        modifier = modifier.fillMaxSize(),
+        events = Events(
             acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
             focus = { focused ->
                 if (focused) {
@@ -139,5 +144,6 @@ internal fun ChannelInput(
                 val digits = input.filter { it in '0'..'9' }.take(3 - text.length)
                 if (digits.isNotEmpty()) edit(text.take(cursor) + digits + text.drop(cursor), cursor + digits.length)
             },
-        ), { draw(it, display, buffer != null) })
+        ),
+    ) { content(display, buffer != null) }
 }

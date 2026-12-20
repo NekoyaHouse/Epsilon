@@ -1,6 +1,8 @@
 package com.github.epsilon.gui.screen.accounts
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.github.epsilon.accounts.Account
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.graphics.LuminRenderSystem
@@ -43,7 +45,7 @@ object AccountsScreen : ComposeScreen("") {
         val geometry = remember(bounds, pixelScale) { AccountLayout(bounds.width, bounds.height, pixelScale) }
         // Account metadata and the Minecraft user can change outside Compose.
         val view = remember(geometry, dialog, cursor != null, user, busy, controller.list.contentRevision) {
-            AccountView(geometry, host, dialog == null && cursor == null)
+            AccountView(geometry, dialog == null && cursor == null)
         }
         DisposableEffect(host) {
             host.shortcuts = ::shortcut
@@ -59,16 +61,24 @@ object AccountsScreen : ComposeScreen("") {
             }
         }
         SideEffect { layout = geometry }
-        view.Panel(controller, ::onClose)
+        geometry.Surface { view.Panel(controller, ::onClose) }
         if (cursor != null) {
-            val menu = remember(geometry) { AccountView(geometry, host, true) }
-            menu.SortMenu(bounds, controller, cursor)
+            val menu = remember(geometry) { AccountView(geometry, true) }
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                events = Events(press = { _, _ -> controller.closeSortMenu() }, scroll = {})
+            ) {
+                geometry.Surface { menu.SortMenu(controller, cursor) }
+            }
         } else if (dialog != null) {
-            Element(bounds, Events(press = { _, _ -> }, scroll = {}), {
-                fill(it, MD3Theme.scrim(155), 0f)
-            }) {
-                val popup = remember(geometry, controller.list.contentRevision) { AccountView(geometry, host, true) }
-                popup.Dialog(dialog, controller)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MD3Theme.scrim(155), 0.dp),
+                events = Events(press = { _, _ -> }, scroll = {})
+            ) {
+                val popup = remember(geometry, controller.list.contentRevision) { AccountView(geometry, true) }
+                geometry.Surface { popup.Dialog(dialog, controller) }
             }
         }
         DisposableEffect(dialog) {
@@ -80,7 +90,7 @@ object AccountsScreen : ComposeScreen("") {
     internal override fun overlay(root: Node) = if (controller.dialog != null) root.children.last() else null
 
     internal override fun drawNativeContent(graphics: GuiGraphicsExtractor) {
-        controller.list.selected?.let { preview.draw(graphics, it, layout.model) }
+        if (layout.scale > 0f) controller.list.selected?.let { preview.draw(graphics, it, layout.model) }
     }
 
     private fun shortcut(event: KeyEvent): Boolean {

@@ -1,48 +1,107 @@
 package com.github.epsilon.gui.screen.accounts
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.github.epsilon.accounts.Account
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.graphics.text.IconChars
-import com.github.epsilon.gui.lib.UiRect
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 
 @Composable
-internal fun AccountView.drawAccountRow(
-    account: Account<*>, r: UiRect, current: Boolean, selected: Boolean, busy: Boolean,
+internal fun AccountView.DrawAccountRow(
+    modifier: Modifier = Modifier,
+    account: Account<*>,
+    current: Boolean,
+    selected: Boolean,
+    busy: Boolean,
+    select: () -> Unit
 ) {
-    if (selected) {
-        outlinedCard(r, MD3Theme.PRIMARY_CONTAINER, 12, MD3Theme.PRIMARY)
-    } else if (hovered(r)) {
-        fill(r, MD3Theme.rowSurface(1f), 12)
-    }
-    identity(account, r, if (current || busy) 132 else 60, selected)
-    val end = r.right() - 36 * s
-    when {
-        busy -> label(
-            Gui.ACCOUNTS_BUSY.getTranslatedName(), UiRect(r.right() - 110 * s, r.y, 94 * s, r.height),
-            14, if (selected) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.PRIMARY, true,
+    val hover = rememberHoverState()
+    Box(
+        modifier = modifier.hoverable(hover),
+        events = click(select)
+    ) {
+        if (selected) OutlinedCard(
+            modifier = Modifier.fillMaxSize(),
+            color = MD3Theme.PRIMARY_CONTAINER,
+            radius = 12,
+            outline = MD3Theme.PRIMARY
         )
+        else if (interactive && hover.hovered) Fill(
+            modifier = Modifier.fillMaxSize(),
+            color = MD3Theme.rowSurface(1f),
+            radius = 12
+        )
+        Identity(
+            modifier = Modifier.fillMaxSize(),
+            account = account,
+            head = 48,
+            trailing = if (current || busy) 132 else 60,
+            selected = selected
+        )
+        val end = Modifier
+            .align(Alignment.CenterEnd)
+            .padding(0.dp, 0.dp, 16.dp, 0.dp)
+        when {
+            busy -> Label(
+                modifier = end
+                    .width(94.dp)
+                    .fillMaxHeight(),
+                value = Gui.ACCOUNTS_BUSY.getTranslatedName(),
+                size = 14,
+                color = if (selected) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.PRIMARY,
+                centered = true
+            )
 
-        current -> {
-            val badge = UiRect(r.right() - 108 * s, r.centerY() - 15 * s, 92 * s, 30 * s)
-            val status = if (selected) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.SUCCESS
-            fill(badge, MD3Theme.withAlpha(status, 24), 15)
-            fill(UiRect(badge.x + 12 * s, r.centerY() - 3 * s, 6 * s, 6 * s), status, 3)
-            label(
-                Gui.ACCOUNTS_CURRENT.getTranslatedName(),
-                badge.inset(16 * s, 0f).translate(7 * s, 0f),
-                13,
-                status,
-                true
+            current -> {
+                val status = if (selected) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.SUCCESS
+                Box(
+                    modifier = end
+                        .size(92.dp, 30.dp)
+                        .background(MD3Theme.withAlpha(status, 24), 15.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Fill(
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp)
+                            .size(6.dp),
+                        color = status,
+                        radius = 3
+                    )
+                    Label(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(23.dp, 0.dp, 9.dp, 0.dp),
+                        value = Gui.ACCOUNTS_CURRENT.getTranslatedName(),
+                        size = 13,
+                        color = status,
+                        centered = true
+                    )
+                }
+            }
+
+            selected -> Icon(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(horizontal = 25.dp)
+                    .size(22.dp)
+                    .background(MD3Theme.PRIMARY, 11.dp),
+                glyph = IconChars.CHECK,
+                size = 14,
+                color = MD3Theme.ON_PRIMARY
+            )
+
+            else -> Icon(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .size(72.dp, 40.dp),
+                glyph = IconChars.CHEVRON_RIGHT,
+                size = 19,
+                color = MD3Theme.TEXT_SECONDARY
             )
         }
-
-        selected -> {
-            fill(UiRect(end - 11 * s, r.centerY() - 11 * s, 22 * s, 22 * s), MD3Theme.PRIMARY, 11)
-            icon(IconChars.CHECK, end, r.centerY(), 14, MD3Theme.ON_PRIMARY)
-        }
-
-        else -> icon(IconChars.CHEVRON_RIGHT, end, r.centerY(), 19, MD3Theme.TEXT_SECONDARY)
     }
 }

@@ -1,12 +1,14 @@
 package com.github.epsilon.gui.screen.theme
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import com.github.epsilon.graphics.render2d.Canvas2D
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.text.IconChars
-import com.github.epsilon.gui.dropdown.dropdownOutline
-import com.github.epsilon.gui.dropdown.dropdownText
 import com.github.epsilon.gui.lib.compose.*
+import com.github.epsilon.gui.lib.compose.Stack
 import com.github.epsilon.gui.theme.*
 import com.github.epsilon.gui.theme.ThemeRole.*
 import com.github.epsilon.modules.impl.ClientSetting
@@ -15,7 +17,7 @@ import com.github.epsilon.modules.impl.ClientSetting.ThemePreset
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.screens.Screen
 import java.awt.Color
-import com.github.epsilon.assets.i18n.EpsilonTranslations.ThemeEditor as Text
+import com.github.epsilon.assets.i18n.EpsilonTranslations.ThemeEditor as Tr
 
 internal class ThemeEditorScreen(
     private val parent: Screen?, initial: ThemeProfile, previous: ThemeProfile?,
@@ -57,111 +59,285 @@ internal fun ThemeEditorPanel(
     )
     // 外框始终使用内置配色。即使草稿把文字和背景调成同色，恢复和撤销也清晰可见。
     val chrome = editor.original(editor.key)
-    Element(viewport, paint = { fill(it, MD3Theme.withAlpha(chrome[SCRIM], (progress * 85).toInt()), 0f) })
+    RoundRect(
+        modifier = Modifier.fillMaxSize(),
+        color = MD3Theme.withAlpha(chrome[SCRIM], (progress * 85).toInt()),
+        radius = 0.dp
+    )
     CompositionLocalProvider(LocalEntrance provides entrance) {
-        val panel = Bounds(0f, 0f, WIDTH, HEIGHT)
-        Element(panel.inset(-20f), paint = {
-            addShadow(0f, 0f, WIDTH, HEIGHT, 20f, 20f, chrome[SHADOW])
-            fill(panel, chrome[SURFACE_CONTAINER], 20f)
-            dropdownOutline(panel, 20f, 0.6f, chrome[OUTLINE_VARIANT])
-            val mark = Bounds(14f, 10f, 28f, 28f)
-            fill(mark, chrome[PRIMARY_CONTAINER], 14f)
-            caption(mark, IconChars.PALETTE, 15f, chrome[ON_PRIMARY_CONTAINER], icon = true)
-            dropdownText(Bounds(51f, 9f, 173f, 30f), ClientSetting.themeEditorTitle(), 12f, chrome[ON_SURFACE])
-        })
-        ModePicker(editor, chrome)
-        EditorButton(
-            Bounds(472f, 11f, 70f, 26f), chrome, IconChars.UNDO, Text.UNDO::getTranslatedName,
-            enabled = editor.canUndo, click = editor::undo
-        )
-        EditorButton(
-            Bounds(548f, 11f, 70f, 26f), chrome, IconChars.REDO, Text.REDO::getTranslatedName,
-            enabled = editor.canRedo, click = editor::redo
-        )
+        Layout(measurePolicy = EditorLayout) {
+            Shadow(
+                color = chrome[SHADOW],
+                radius = 20.dp,
+                blur = 20.dp
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(chrome[SURFACE_CONTAINER], 20.dp)
+                    .border(0.6.dp, chrome[OUTLINE_VARIANT], 20.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .background(chrome[PRIMARY_CONTAINER], 14.dp),
+                        glyph = IconChars.PALETTE,
+                        size = 15f,
+                        color = chrome[ON_PRIMARY_CONTAINER]
+                    )
+                    Spacer(modifier = Modifier.width(9.dp))
+                    Text(
+                        modifier = Modifier.size(173.dp, 30.dp),
+                        text = observe { ClientSetting.themeEditorTitle() },
+                        size = 12f,
+                        color = chrome[ON_SURFACE],
+                        alignment = Alignment.CenterStart,
+                        ellipsis = true
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    ModePicker(
+                        modifier = Modifier.size(160.dp, 28.dp),
+                        editor = editor,
+                        chrome = chrome
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    EditorButton(
+                        modifier = Modifier.width(70.dp),
+                        chrome = chrome,
+                        icon = IconChars.UNDO,
+                        label = Tr.UNDO::getTranslatedName,
+                        enabled = editor.canUndo,
+                        click = editor::undo
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    EditorButton(
+                        modifier = Modifier.width(70.dp),
+                        chrome = chrome,
+                        icon = IconChars.REDO,
+                        label = Tr.REDO::getTranslatedName,
+                        enabled = editor.canRedo,
+                        click = editor::redo
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    RoleList(
+                        modifier = Modifier
+                            .width(158.dp)
+                            .fillMaxHeight(),
+                        editor = editor,
+                        chrome = chrome
+                    )
+                    ColorPicker(
+                        modifier = Modifier
+                            .width(264.dp)
+                            .fillMaxHeight(),
+                        editor = editor,
+                        chrome = chrome
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ThemePreview(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(108.dp),
+                            editor = editor,
+                            chrome = chrome
+                        )
+                        Presets(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            editor = editor,
+                            chrome = chrome
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    EditorButton(
+                        modifier = Modifier.width(119.dp),
+                        chrome = chrome,
+                        icon = IconChars.RESTART_ALT,
+                        label = Tr.RESET::getTranslatedName,
+                        enabled = editor.changes.isNotEmpty(),
+                        click = editor::resetPalette
+                    )
+                    Spacer(modifier = Modifier.width(11.dp))
+                    val name = observe { ClientSetting.themePresetSetting.getTranslatedValue(editor.key.preset) }
+                    val count = observe { Tr.CHANGES.getTranslatedName() }.format(editor.changes.size)
+                    Text(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(26.dp),
+                        text = "$name  ·  $count",
+                        size = 7f,
+                        color = chrome[ON_SURFACE_VARIANT],
+                        alignment = Alignment.CenterStart,
+                        ellipsis = true
+                    )
+                    Spacer(modifier = Modifier.width(14.dp))
+                    EditorButton(
+                        modifier = Modifier.width(70.dp),
+                        chrome = chrome,
+                        label = Tr.CANCEL::getTranslatedName,
+                        click = cancel
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    EditorButton(
+                        modifier = Modifier.width(82.dp),
+                        chrome = chrome,
+                        icon = IconChars.CHECK,
+                        label = Tr.APPLY::getTranslatedName,
+                        filled = true
+                    ) {
+                        editor.finish()
+                        apply(editor.draft)
+                    }
+                }
+            }
+        }
+    }
+}
 
-        RoleList(editor, chrome)
-        ColorPicker(editor, chrome)
-        ThemePreview(editor, chrome)
-        Presets(editor, chrome)
+// 子项按设计尺寸测量，入场变换统一缩放绘制、裁剪与命中区域。
+private val EditorLayout = MeasurePolicy { limits, children ->
+    val design = Stack(Alignment.TopStart).measure(Limits(WIDTH, HEIGHT, WIDTH, HEIGHT), children)
+    Measured(limits.size(limits.width, limits.height)) { design.place(Bounds(0f, 0f, WIDTH, HEIGHT)) }
+}
 
-        EditorButton(
-            Bounds(14f, 353f, 119f, 26f), chrome, IconChars.RESTART_ALT, Text.RESET::getTranslatedName,
-            enabled = editor.changes.isNotEmpty(), click = editor::resetPalette
+@Composable
+private fun ModePicker(modifier: Modifier = Modifier, editor: ThemeEditorState, chrome: MD3ColorScheme) {
+    val progress = expansion(editor.key.mode != ThemeMode.Dark, 150L)
+    Box(
+        modifier = modifier
+            .background(chrome[SURFACE_CONTAINER_HIGHEST], 14.dp)
+            .border(0.65.dp, chrome[OUTLINE], 14.dp)
+            .padding(2.dp)
+    ) {
+        RoundRect(
+            modifier = Modifier
+                .fillMaxWidth(0.5f)
+                .fillMaxHeight()
+                .offset(x = (78f * progress).dp),
+            color = chrome[SECONDARY_CONTAINER],
+            radius = 12.dp
         )
-        Element(Bounds(144f, 353f, 300f, 26f), paint = {
-            val name = ClientSetting.themePresetSetting.getTranslatedValue(editor.key.preset)
-            val count = Text.CHANGES.getTranslatedName().format(editor.changes.size)
-            dropdownText(it, "$name  ·  $count", 7f, chrome[ON_SURFACE_VARIANT])
-        })
-        EditorButton(Bounds(458f, 353f, 70f, 26f), chrome, null, Text.CANCEL::getTranslatedName, click = cancel)
-        EditorButton(
-            Bounds(536f, 353f, 82f, 26f), chrome, IconChars.CHECK, Text.APPLY::getTranslatedName,
-            filled = true
-        ) {
-            editor.finish()
-            apply(editor.draft)
+        Row(modifier = Modifier.fillMaxSize()) {
+            for (mode in ThemeMode.entries) {
+                val icon = if (mode == ThemeMode.Dark) IconChars.DARK_MODE else IconChars.LIGHT_MODE
+                val ink = chrome[if (editor.key.mode == mode) ON_SECONDARY_CONTAINER else ON_SURFACE]
+                val interaction = rememberHoverState()
+                ActionLabel(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .hoverable(interaction)
+                        .clickable { editor.select(editor.key.copy(mode = mode)) }
+                        .background(MD3Theme.hoverLayer(ink, editorHover(interaction)), 12.dp),
+                    icon = icon,
+                    title = observe { ClientSetting.themeModeSetting.getTranslatedValue(mode) },
+                    color = ink
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ModePicker(editor: ThemeEditorState, chrome: MD3ColorScheme) {
-    val area = Bounds(236f, 10f, 160f, 28f)
-    val dark = editor.key.mode == ThemeMode.Dark
-    val progress = expansion(!dark, 150L)
-    val slots = area.inset(2f).divide(1f, 1f, gap = 0f)
-    Element(area, paint = {
-        fill(it, chrome[SURFACE_CONTAINER_HIGHEST], 14f)
-        fill(slots[0].copy(x = slots[0].x + slots[0].width * progress), chrome[SECONDARY_CONTAINER], 12f)
-        dropdownOutline(it, 14f, 0.65f, chrome[OUTLINE])
-    }) {
-        ThemeMode.entries.forEachIndexed { index, mode ->
-            val icon = if (mode == ThemeMode.Dark) IconChars.DARK_MODE else IconChars.LIGHT_MODE
-            val ink = chrome[if (editor.key.mode == mode) ON_SECONDARY_CONTAINER else ON_SURFACE]
-            val hover = hoverAt(slots[index])
-            Element(slots[index], pickerClick { editor.select(editor.key.copy(mode = mode)) }, {
-                fill(it, MD3Theme.hoverLayer(ink, hover), 12f)
-                actionLabel(it, icon, ClientSetting.themeModeSetting.getTranslatedValue(mode), ink)
-            })
-        }
-    }
-}
-
-@Composable
-internal fun hoverAt(area: Bounds) = motion(if (pointerPosition() in area) 1f else 0f, 110L)
+internal fun editorHover(interaction: HoverState) = motion(if (interaction.hovered) 1f else 0f, 110L)
 
 @Composable
 internal fun EditorButton(
-    area: Bounds, chrome: MD3ColorScheme, icon: String?, label: () -> String,
-    enabled: Boolean = true, filled: Boolean = false, click: () -> Unit,
+    modifier: Modifier = Modifier,
+    chrome: MD3ColorScheme,
+    icon: String? = null,
+    label: () -> String,
+    enabled: Boolean = true,
+    filled: Boolean = false,
+    height: Dp = 26.dp,
+    click: () -> Unit,
 ) {
-    val hover = hoverAt(area)
+    val interaction = rememberHoverState()
+    val hover = editorHover(interaction)
     val ink = when {
         !enabled -> MD3Theme.withAlpha(chrome[ON_SURFACE], 100)
         filled -> chrome[ON_PRIMARY]
         else -> chrome[PRIMARY]
     }
     val base = chrome[if (filled) PRIMARY else SURFACE_CONTAINER_HIGH]
-    Element(area, if (enabled) pickerClick(click) else null, {
-        fill(it, if (enabled) MD3Theme.hoverSurface(base, ink, hover) else base, it.height / 2)
-        if (!filled) dropdownOutline(it, it.height / 2, 0.6f, chrome[OUTLINE_VARIANT])
-        actionLabel(it, icon, label(), ink)
-    })
-}
-
-private fun Canvas2D.actionLabel(area: Bounds, icon: String?, title: String, color: Color) {
-    val lead = if (icon == null) 0f else 14f
-    val width = minOf(area.width - 6f, textMetrics.getWidth(title, 7.4f) + lead + 1f)
-    val line = ComposeLayout.box(area, width, area.height, Alignment.Center)
-    if (icon != null) caption(line.copy(width = 11f), icon, 10f, color, icon = true)
-    dropdownText(line.copy(x = line.x + lead, width = width - lead), title, 7.4f, color, Alignment.Center)
+    val radius = height / 2
+    ActionLabel(
+        modifier = modifier
+            .height(height)
+            .hoverable(interaction)
+            .then(if (enabled) Modifier.clickable(click) else Modifier)
+            .background(if (enabled) MD3Theme.hoverSurface(base, ink, hover) else base, radius)
+            .then(if (filled) Modifier else Modifier.border(0.6.dp, chrome[OUTLINE_VARIANT], radius)),
+        icon = icon,
+        title = observe(label),
+        color = ink
+    )
 }
 
 @Composable
-private fun Presets(editor: ThemeEditorState, chrome: MD3ColorScheme) {
-    val area = Bounds(450f, 164f, 170f, 178f)
-    val list = Bounds(456f, 192f, 158f, 142f)
-    ListCard(area, chrome, Text.PRESETS::getTranslatedName, ThemePreset.entries.size)
+private fun ActionLabel(modifier: Modifier = Modifier, icon: String?, title: String, color: Color) {
+    val lead = if (icon == null) 0f else 14f
+    val width = observe { textMetrics.getWidth(title, 7.4f) } + lead + 1f
+    Box(
+        modifier = modifier.padding(horizontal = 3.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            modifier = Modifier
+                .width(width.dp)
+                .fillMaxHeight(),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            if (icon != null) Icon(
+                modifier = Modifier
+                    .width(11.dp)
+                    .fillMaxHeight(),
+                glyph = icon,
+                size = 10f,
+                color = color
+            )
+            Text(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                text = title,
+                size = 7.4f,
+                color = color,
+                ellipsis = true
+            )
+        }
+    }
+}
+
+@Composable
+private fun Presets(modifier: Modifier = Modifier, editor: ThemeEditorState, chrome: MD3ColorScheme) {
     val current = editor.key
     val rows = Rows(spacing = 2f)
     for (preset in ThemePreset.entries) {
@@ -170,93 +346,208 @@ private fun Presets(editor: ThemeEditorState, chrome: MD3ColorScheme) {
             val selected = current == key
             val colors =
                 if (selected) editor.preview else editor.original(key).withOverrides(editor.draft.edits[key].orEmpty())
-            val hover = hoverAt(row)
-            Element(row, pickerClick { editor.select(key) }, {
-                val ink = choiceBackground(it, chrome, selected, hover)
-                for ((index, role) in listOf(PRIMARY, SECONDARY, TERTIARY).withIndex()) {
-                    val dot = Bounds(it.x + 7f + 8f * index, it.y + 5f, 12f, 12f)
-                    fill(dot.inset(-0.8f), chrome[SURFACE_CONTAINER_LOW], 7f)
-                    fill(dot, colors[role], 6f)
+            ChoiceRow(
+                modifier = row,
+                chrome = chrome,
+                selected = selected,
+                edited = colors.overrides.isNotEmpty(),
+                click = { editor.select(key) }
+            ) { ink ->
+                Box(
+                    modifier = Modifier
+                        .width(43.dp)
+                        .fillMaxHeight()
+                        .padding(7.dp, 5.dp, 0.dp, 5.dp)
+                ) {
+                    for ((index, role) in listOf(PRIMARY, SECONDARY, TERTIARY).withIndex()) {
+                        RoundRect(
+                            modifier = Modifier
+                                .size(12.dp)
+                                .offset(x = (8 * index).dp)
+                                .outset(0.8.dp)
+                                .background(chrome[SURFACE_CONTAINER_LOW], 7.dp)
+                                .padding(0.8.dp),
+                            color = colors[role],
+                            radius = 6.dp
+                        )
+                    }
                 }
-                val title = ClientSetting.themePresetSetting.getTranslatedValue(preset)
-                dropdownText(it.copy(x = it.x + 43f, width = it.width - 62f), title, 7.6f, ink)
-                marker(it, selected, colors.overrides.isNotEmpty(), ink)
-            })
+                Text(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(0.dp, 0.dp, 3.dp, 0.dp),
+                    text = observe { ClientSetting.themePresetSetting.getTranslatedValue(preset) },
+                    size = 7.6f,
+                    color = ink,
+                    alignment = Alignment.CenterStart,
+                    ellipsis = true
+                )
+            }
         }
     }
-    val scroll = remember { mutableFloatStateOf(0f) }
-    RevealRow(scroll, current.preset.ordinal * 24f, 22f, list.height)
-    PlaceRows(list, rows, scrollState = scroll, scrollStep = 24f, scrollDuration = 110L)
+    ListCard(
+        modifier = modifier,
+        chrome = chrome,
+        title = observe { Tr.PRESETS.getTranslatedName() },
+        count = ThemePreset.entries.size,
+        rows = rows,
+        top = current.preset.ordinal * 24f
+    )
 }
 
 @Composable
-private fun RoleList(editor: ThemeEditorState, chrome: MD3ColorScheme) {
-    val area = Bounds(12f, 48f, 158f, 294f)
-    val list = Bounds(18f, 76f, 146f, 258f)
-    ListCard(area, chrome, Text.ROLES::getTranslatedName, ThemeRole.entries.size)
+private fun RoleList(modifier: Modifier = Modifier, editor: ThemeEditorState, chrome: MD3ColorScheme) {
     val rows = Rows(spacing = 2f)
     var top = 0f
     for (section in ThemeSection.entries) {
         rows.item(section, 16f) { line ->
-            Element(line, paint = {
-                dropdownText(
-                    it.copy(x = it.x + 6f, width = it.width - 12f),
-                    Text.sections.getValue(section).getTranslatedName(), 6.6f, chrome[PRIMARY]
-                )
-            })
+            Text(
+                modifier = line.padding(horizontal = 6.dp),
+                text = observe { Tr.sections.getValue(section).getTranslatedName() },
+                size = 6.6f,
+                color = chrome[PRIMARY],
+                alignment = Alignment.CenterStart,
+                ellipsis = true
+            )
         }
         for (role in ThemeRole.entries.filter { it.section == section }) {
             val selected = role == editor.role
             if (selected) top = rows.height() + rows.spacing
             rows.item(role, 22f) { row ->
-                val hover = hoverAt(row)
-                val color = editor.preview[role]
-                Element(row, pickerClick { editor.selectRole(role) }, {
-                    val ink = choiceBackground(it, chrome, selected, hover)
-                    val swatch = Bounds(it.x + 6f, it.y + 4f, 14f, 14f)
-                    colorSwatch(swatch, color, 5f, chrome)
-                    dropdownOutline(swatch, 5f, 0.6f, chrome[OUTLINE])
-                    dropdownText(
-                        it.copy(x = it.x + 26f, width = it.width - 42f),
-                        Text.roles.getValue(role).getTranslatedName(), 7.2f, ink
+                ChoiceRow(
+                    modifier = row,
+                    chrome = chrome,
+                    selected = selected,
+                    edited = role in editor.changes,
+                    click = { editor.selectRole(role) }
+                ) { ink ->
+                    ColorSwatch(
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .size(14.dp),
+                        color = editor.preview[role],
+                        radius = 5.dp,
+                        chrome = chrome
                     )
-                    marker(it, selected, role in editor.changes, ink)
-                })
+                    Text(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        text = observe { Tr.roles.getValue(role).getTranslatedName() },
+                        size = 7.2f,
+                        color = ink,
+                        alignment = Alignment.CenterStart,
+                        ellipsis = true
+                    )
+                }
             }
         }
     }
-    val scroll = remember { mutableFloatStateOf(0f) }
-    RevealRow(scroll, top, 22f, list.height)
-    PlaceRows(list, rows, scrollState = scroll, scrollStep = 24f, scrollDuration = 110L)
+    ListCard(
+        modifier = modifier,
+        chrome = chrome,
+        title = observe { Tr.ROLES.getTranslatedName() },
+        count = ThemeRole.entries.size,
+        rows = rows,
+        top = top
+    )
 }
 
 @Composable
-private fun RevealRow(scroll: MutableFloatState, top: Float, height: Float, viewport: Float) {
-    LaunchedEffect(top) {
-        scroll.floatValue = scroll.floatValue.coerceIn((top + height - viewport).coerceAtLeast(0f), top)
+private fun ListCard(
+    modifier: Modifier = Modifier,
+    chrome: MD3ColorScheme,
+    title: String,
+    count: Int,
+    rows: Rows,
+    top: Float,
+) {
+    Column(modifier = modifier.background(chrome[SURFACE_CONTAINER_LOW], 14.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                .padding(11.dp, 0.dp, 9.dp, 0.dp),
+            horizontalArrangement = Arrangement.spacedBy(1.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(21.dp),
+                text = title,
+                size = 9.2f,
+                color = chrome[ON_SURFACE],
+                alignment = Alignment.CenterStart,
+                ellipsis = true
+            )
+            Text(
+                modifier = Modifier
+                    .size(21.dp, 14.dp)
+                    .background(chrome[SURFACE_CONTAINER_HIGHEST], 7.dp),
+                text = count.toString(),
+                size = 6.4f,
+                color = chrome[ON_SURFACE_VARIANT]
+            )
+        }
+        val scroll = remember { mutableFloatStateOf(0f) }
+        var height by remember { mutableFloatStateOf(0f) }
+        LaunchedEffect(top, height) {
+            if (height > 0f) scroll.floatValue = scroll.floatValue.coerceIn((top + 22f - height).coerceIn(0f, top), top)
+        }
+        PlaceRows(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(6.dp, 0.dp, 6.dp, 8.dp)
+                .onPlaced { height = it.height },
+            rows = rows,
+            scrollState = scroll,
+            scrollStep = 24f,
+            scrollDuration = 110L
+        )
     }
 }
 
 @Composable
-private fun ListCard(area: Bounds, chrome: MD3ColorScheme, title: () -> String, count: Int) {
-    Element(area, paint = {
-        fill(it, chrome[SURFACE_CONTAINER_LOW], 14f)
-        dropdownText(Bounds(it.x + 11f, it.y + 4f, it.width - 42f, 21f), title(), 9.2f, chrome[ON_SURFACE])
-        val chip = Bounds(it.right() - 30f, it.y + 7f, 21f, 14f)
-        fill(chip, chrome[SURFACE_CONTAINER_HIGHEST], 7f)
-        caption(chip, count.toString(), 6.4f, chrome[ON_SURFACE_VARIANT])
-    })
-}
-
-private fun Canvas2D.choiceBackground(area: Bounds, chrome: MD3ColorScheme, selected: Boolean, hover: Float): Color {
+private fun ChoiceRow(
+    modifier: Modifier = Modifier,
+    chrome: MD3ColorScheme,
+    selected: Boolean,
+    edited: Boolean,
+    click: () -> Unit,
+    content: @Composable (Color) -> Unit
+) {
     val ink = chrome[if (selected) ON_SECONDARY_CONTAINER else ON_SURFACE]
     val base = chrome[if (selected) SECONDARY_CONTAINER else SURFACE_CONTAINER_LOW]
-    fill(area, MD3Theme.hoverSurface(base, ink, hover), area.height / 2)
-    return ink
-}
-
-private fun Canvas2D.marker(area: Bounds, selected: Boolean, edited: Boolean, ink: Color) {
-    val end = area.copy(x = area.right() - 16f, width = 12f)
-    if (selected) caption(end, IconChars.CHECK, 9f, ink, icon = true)
-    else if (edited) fill(ComposeLayout.box(end, 4f, 4f, Alignment.Center), ink, 2f)
+    val interaction = rememberHoverState()
+    Row(
+        modifier = modifier
+            .hoverable(interaction)
+            .clickable(click)
+            .background(MD3Theme.hoverSurface(base, ink, editorHover(interaction)), 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        content(ink)
+        Box(
+            modifier = Modifier
+                .width(16.dp)
+                .fillMaxHeight()
+                .padding(0.dp, 0.dp, 4.dp, 0.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) Icon(
+                modifier = Modifier.fillMaxSize(),
+                glyph = IconChars.CHECK,
+                size = 9f,
+                color = ink
+            )
+            else if (edited) RoundRect(
+                modifier = Modifier.size(4.dp),
+                color = ink,
+                radius = 2.dp
+            )
+        }
+    }
 }

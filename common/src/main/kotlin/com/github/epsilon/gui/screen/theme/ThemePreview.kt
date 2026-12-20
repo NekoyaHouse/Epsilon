@@ -1,15 +1,13 @@
 package com.github.epsilon.gui.screen.theme
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.text.IconChars
-import com.github.epsilon.gui.dropdown.dropdownOutline
-import com.github.epsilon.gui.dropdown.dropdownText
-import com.github.epsilon.gui.lib.compose.Bounds
-import com.github.epsilon.gui.lib.compose.Element
-import com.github.epsilon.gui.lib.compose.caption
-import com.github.epsilon.gui.lib.compose.fill
+import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3ColorScheme
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.theme.ThemeRole
@@ -19,63 +17,189 @@ import com.github.epsilon.modules.impl.ClientSetting
 import java.awt.Color
 import java.util.*
 import kotlin.math.pow
-import com.github.epsilon.assets.i18n.EpsilonTranslations.ThemeEditor as Text
+import com.github.epsilon.assets.i18n.EpsilonTranslations.ThemeEditor as Tr
 
 /** 预览控件只读取草稿，不向全局主题或配置发布中间颜色。 */
 @Composable
-internal fun ThemePreview(editor: ThemeEditorState, chrome: MD3ColorScheme) {
+internal fun ThemePreview(modifier: Modifier = Modifier, editor: ThemeEditorState, chrome: MD3ColorScheme) {
     val colors = editor.preview
     val (background, ink) = colors.samplePair(editor.role)
     val ratio = remember(chrome, background, ink) {
         String.format(Locale.ROOT, "%.2f:1", contrastRatio(chrome[SURFACE_CONTAINER_LOW], background, ink))
     }
-    val card = Bounds(450f, 48f, 170f, 108f)
-    Element(card.inset(-6f), paint = {
-        addShadow(card.x, card.y, card.width, card.height, 14f, 6f, colors[SHADOW])
-        fill(card, colors[WINDOW_SURFACE], 14f)
-        dropdownOutline(card, 14f, 0.7f, colors[OUTLINE_VARIANT])
-        caption(Bounds(459f, 53f, 12f, 16f), IconChars.VISIBILITY, 10f, colors[ON_SURFACE_VARIANT], icon = true)
-        dropdownText(Bounds(475f, 53f, 63f, 16f), Text.PREVIEW.getTranslatedName(), 7.6f, colors[ON_SURFACE_VARIANT])
-        dropdownText(
-            Bounds(540f, 53f, 69f, 16f), ClientSetting.themePresetSetting.getTranslatedValue(editor.key.preset),
-            7f, colors[TEXT_MUTED], Alignment.CenterEnd
+    Box(modifier = modifier) {
+        Shadow(
+            color = colors[SHADOW],
+            radius = 14.dp,
+            blur = 6.dp
         )
-
-        val sample = Bounds(458f, 74f, 154f, 42f)
-        fill(sample, colors[SURFACE_CONTAINER_HIGH], 10f)
-        val icon = Bounds(466f, 82f, 26f, 26f)
-        fill(icon, colors[TERTIARY_CONTAINER], 13f)
-        caption(icon, IconChars.TUNE, 13f, colors[ON_TERTIARY_CONTAINER], icon = true)
-        dropdownText(Bounds(500f, 79f, 70f, 14f), Text.SAMPLE.getTranslatedName(), 8.2f, colors[ON_SURFACE])
-        val chip = Bounds(500f, 96f, 43f, 14f)
-        fill(chip, colors[SECONDARY_CONTAINER], 7f)
-        caption(
-            chip,
-            ClientSetting.themeModeSetting.getTranslatedValue(editor.key.mode),
-            6.5f,
-            colors[ON_SECONDARY_CONTAINER]
-        )
-        val track = Bounds(577f, 87f, 26f, 16f)
-        fill(track, colors[PRIMARY], 8f)
-        fill(Bounds(589f, 89f, 12f, 12f), colors[ON_PRIMARY], 6f)
-
-        // 允许把正文调成全透明，对比度读数仍使用编辑器的内置配色。
-        fill(Bounds(458f, 122f, 89f, 26f), chrome[SURFACE_CONTAINER_LOW], 9f)
-        val swatch = Bounds(459f, 123f, 27f, 24f)
-        fill(swatch, background, 8f)
-        caption(swatch, Text.SAMPLE_TEXT.getTranslatedName(), 10f, ink)
-        dropdownText(Bounds(492f, 122f, 50f, 12f), Text.CONTRAST.getTranslatedName(), 6.5f, chrome[ON_SURFACE_VARIANT])
-        caption(Bounds(492f, 134f, 50f, 14f), ratio, 8f, chrome[ON_SURFACE], Alignment.CenterStart)
-        val button = Bounds(555f, 123f, 56f, 24f)
-        fill(button, colors[PRIMARY_CONTAINER], 12f)
-        dropdownText(
-            button,
-            Text.SAMPLE_ACTION.getTranslatedName(),
-            7.4f,
-            colors[ON_PRIMARY_CONTAINER],
-            Alignment.Center
-        )
-    })
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors[WINDOW_SURFACE], 14.dp)
+                .border(0.7.dp, colors[OUTLINE_VARIANT], 14.dp)
+                .padding(8.dp, 5.dp, 8.dp, 8.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp)
+                    .padding(1.dp, 0.dp, 3.dp, 0.dp)
+            ) {
+                Icon(
+                    modifier = Modifier
+                        .width(12.dp)
+                        .fillMaxHeight(),
+                    glyph = IconChars.VISIBILITY,
+                    size = 10f,
+                    color = colors[ON_SURFACE_VARIANT]
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    text = observe { Tr.PREVIEW.getTranslatedName() },
+                    size = 7.6f,
+                    color = colors[ON_SURFACE_VARIANT],
+                    alignment = Alignment.CenterStart,
+                    ellipsis = true
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                Text(
+                    modifier = Modifier
+                        .width(69.dp)
+                        .fillMaxHeight(),
+                    text = observe { ClientSetting.themePresetSetting.getTranslatedValue(editor.key.preset) },
+                    size = 7f,
+                    color = colors[TEXT_MUTED],
+                    alignment = Alignment.CenterEnd,
+                    ellipsis = true
+                )
+            }
+            Spacer(modifier = Modifier.height(5.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(42.dp)
+                    .background(colors[SURFACE_CONTAINER_HIGH], 10.dp)
+                    .padding(8.dp, 0.dp, 9.dp, 0.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .background(colors[TERTIARY_CONTAINER], 13.dp),
+                    glyph = IconChars.TUNE,
+                    size = 13f,
+                    color = colors[ON_TERTIARY_CONTAINER]
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(0.dp, 5.dp, 0.dp, 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(14.dp),
+                        text = observe { Tr.SAMPLE.getTranslatedName() },
+                        size = 8.2f,
+                        color = colors[ON_SURFACE],
+                        alignment = Alignment.CenterStart,
+                        ellipsis = true
+                    )
+                    Text(
+                        modifier = Modifier
+                            .size(43.dp, 14.dp)
+                            .background(colors[SECONDARY_CONTAINER], 7.dp),
+                        text = observe { ClientSetting.themeModeSetting.getTranslatedValue(editor.key.mode) },
+                        size = 6.5f,
+                        color = colors[ON_SECONDARY_CONTAINER]
+                    )
+                }
+                Spacer(modifier = Modifier.width(7.dp))
+                Box(
+                    modifier = Modifier
+                        .size(26.dp, 16.dp)
+                        .background(colors[PRIMARY], 8.dp)
+                        .padding(2.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    RoundRect(
+                        modifier = Modifier.size(12.dp),
+                        color = colors[ON_PRIMARY],
+                        radius = 6.dp
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            // 允许把正文调成全透明，对比度读数仍使用编辑器的内置配色。
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(26.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .width(89.dp)
+                        .fillMaxHeight()
+                        .background(chrome[SURFACE_CONTAINER_LOW], 9.dp)
+                        .padding(1.dp, 0.dp, 5.dp, 0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        modifier = Modifier
+                            .size(27.dp, 24.dp)
+                            .background(background, 8.dp),
+                        text = observe { Tr.SAMPLE_TEXT.getTranslatedName() },
+                        size = 10f,
+                        color = ink
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    ) {
+                        Text(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(12.dp),
+                            text = observe { Tr.CONTRAST.getTranslatedName() },
+                            size = 6.5f,
+                            color = chrome[ON_SURFACE_VARIANT],
+                            alignment = Alignment.CenterStart,
+                            ellipsis = true
+                        )
+                        Text(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(14.dp),
+                            text = ratio,
+                            size = 8f,
+                            color = chrome[ON_SURFACE],
+                            alignment = Alignment.CenterStart
+                        )
+                    }
+                }
+                Text(
+                    modifier = Modifier
+                        .size(56.dp, 24.dp)
+                        .background(colors[PRIMARY_CONTAINER], 12.dp),
+                    text = observe { Tr.SAMPLE_ACTION.getTranslatedName() },
+                    size = 7.4f,
+                    color = colors[ON_PRIMARY_CONTAINER],
+                    ellipsis = true
+                )
+            }
+        }
+    }
 }
 
 private val pairs = listOf(

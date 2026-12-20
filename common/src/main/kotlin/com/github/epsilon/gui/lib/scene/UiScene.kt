@@ -10,8 +10,8 @@ import java.util.*
 /**
  * 跨帧持有组合、局部绘制记录和 GPU 几何的 GUI 渲染场景。
  *
- * 一个 scene 拥有一个 [LayerQueue2D]。Panel、Dropdown、popup 只向 scene
- * 提交 UI 树，最后由 scene 统一 flush，从而减少 scheduler/buffer 的创建和帧内 draw 次数。
+ * 主菜单和模态对话框各自持有一个 [LayerQueue2D]，按层提交 UI 树并统一 flush。
+ * 使用 ComposeScreen 的面板、下拉菜单和账户页由 ComposeScene 负责测量与绘制。
  */
 class UiScene(theme: UiTheme) : AutoCloseable {
 
