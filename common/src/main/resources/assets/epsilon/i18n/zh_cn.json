@@ -756,6 +756,7 @@
       "crystal macro": {
         "_value": "水晶宏",
         "trigger key": "触发按键",
+        "first place delay ms": "长按首次放置延迟 (ms)",
         "switchable items": "可切换物品",
         "advanced": "防误触保护",
         "crystal box keep ms": "水晶碰撞箱保留 (ms)"

@@ -12,6 +12,7 @@ import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.KeyMapping
 import net.minecraft.core.BlockPos
+import net.minecraft.util.Util
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal
 import net.minecraft.world.item.BlockItem
@@ -26,6 +27,7 @@ import net.minecraft.world.phys.HitResult
 object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
 
     private val triggerKey by keybindSetting("Trigger Key", KeybindUtils.NONE)
+    private val firstPlaceDelayMs by intSetting("First Place Delay MS", 0, 0..2000, 10)
     private val switchableItems by itemListSetting(
         "Switchable Items",
         listOf(
@@ -48,6 +50,8 @@ object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
     private val cachedCrystalTimer = TickTimer()
     private var pendingPress = false
     private var waitingForTarget = false
+    private var firstPlaceTarget: BlockPos? = null
+    private var firstPlaceStartedAt = 0L
     private var crystalWaitTicks = 0
 
     private const val MAX_CRYSTAL_WAIT_TICKS = 5
@@ -109,27 +113,25 @@ object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
 
             // 两个 tick 之间完成的短按也检查一次，之后只有仍按住的触发键可以继续等
             pendingPress = false
-            if (hit == null || !isSwitchable(player.mainHandItem)) return@safeEventHandler
-
-            val box = cachedCrystalBox
-            if (advanced && box != null && !cachedCrystalTimer.tick(crystalBoxKeepMs) && isLookingAtCachedCrystalBox(box)) {
+            val placement = hit?.let { findFirstPlacement(it) }
+            if (placement == null) {
+                firstPlaceTarget = null
                 return@safeEventHandler
             }
 
-            val crystal = InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL)
-            val obsidian = InvUtils.findInHotbarNoOffhand(Items.OBSIDIAN)
-            if (!crystal.found() || !obsidian.found()) return@safeEventHandler
-
-            val hasBase = isCrystalBase(hit.blockPos)
-            if (hasBase) {
-                if (!hasCrystalSpace(hit.blockPos)) return@safeEventHandler
-            } else if (!canPlaceObsidian(hit, player.inventory.getItem(obsidian.slot))) {
-                return@safeEventHandler
+            // 长按时只累计连续瞄准同一可放置底座的时间，后续补水晶不再等待
+            if (waitingForTarget && firstPlaceDelayMs > 0) {
+                val now = Util.getMillis()
+                if (firstPlaceTarget != placement.base) {
+                    firstPlaceTarget = placement.base
+                    firstPlaceStartedAt = now
+                }
+                if (now - firstPlaceStartedAt < firstPlaceDelayMs) return@safeEventHandler
             }
 
-            waitingForTarget = false
-            if (!hasBase) crystalWaitTicks = MAX_CRYSTAL_WAIT_TICKS
-            useHotbarItem(if (hasBase) crystal.slot else obsidian.slot)
+            resetMacro()
+            if (placement.placeObsidian) crystalWaitTicks = MAX_CRYSTAL_WAIT_TICKS
+            useHotbarItem(placement.slot)
         }
 
         safeEventHandler<UseItemOnEvent> { event ->
@@ -160,13 +162,17 @@ object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
                 waitingForTarget = true
             }
 
-            InputConstants.RELEASE -> waitingForTarget = false
+            InputConstants.RELEASE -> {
+                waitingForTarget = false
+                firstPlaceTarget = null
+            }
         }
     }
 
     private fun resetMacro() {
         pendingPress = false
         waitingForTarget = false
+        firstPlaceTarget = null
         crystalWaitTicks = 0
     }
 
@@ -192,12 +198,30 @@ object CrystalMacro : Module("Crystal Macro", Category.COMBAT) {
         return level.isEmptyBlock(above) && level.getEntities(null, AABB(above).expandTowards(0.0, 1.0, 0.0)).isEmpty()
     }
 
-    private fun NonNullContext.canPlaceObsidian(hit: BlockHitResult, stack: ItemStack): Boolean {
+    private data class FirstPlacement(val base: BlockPos, val slot: Int, val placeObsidian: Boolean)
+
+    private fun NonNullContext.findFirstPlacement(hit: BlockHitResult): FirstPlacement? {
+        if (!isSwitchable(player.mainHandItem)) return null
+        val box = cachedCrystalBox
+        if (advanced && box != null && !cachedCrystalTimer.tick(crystalBoxKeepMs) && isLookingAtCachedCrystalBox(box)) {
+            return null
+        }
+
+        val crystal = InvUtils.findInHotbarNoOffhand(Items.END_CRYSTAL)
+        val obsidian = InvUtils.findInHotbarNoOffhand(Items.OBSIDIAN)
+        if (!crystal.found() || !obsidian.found()) return null
+
+        if (isCrystalBase(hit.blockPos)) {
+            if (!hasCrystalSpace(hit.blockPos)) return null
+            return FirstPlacement(hit.blockPos, crystal.slot, placeObsidian = false)
+        }
+
+        val stack = player.inventory.getItem(obsidian.slot)
         val context = BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit)
         val pos = context.clickedPos
-        return !level.isOutsideBuildHeight(pos) && context.canPlace() && (stack.item as BlockItem).getPlacementState(
-            context
-        ) != null && hasCrystalSpace(pos)
+        if (level.isOutsideBuildHeight(pos) || !context.canPlace()) return null
+        if ((stack.item as BlockItem).getPlacementState(context) == null || !hasCrystalSpace(pos)) return null
+        return FirstPlacement(pos, obsidian.slot, placeObsidian = true)
     }
 
     private fun isSwitchable(stack: ItemStack): Boolean = stack.isEmpty || stack.item in switchableItems

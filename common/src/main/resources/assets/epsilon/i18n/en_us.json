@@ -756,6 +756,7 @@
       "crystal macro": {
         "_value": "Crystal Macro",
         "trigger key": "Trigger Key",
+        "first place delay ms": "First Placement Delay on Hold (ms)",
         "switchable items": "Switchable Items",
         "advanced": "Advanced",
         "crystal box keep ms": "Crystal Box Keep MS"
