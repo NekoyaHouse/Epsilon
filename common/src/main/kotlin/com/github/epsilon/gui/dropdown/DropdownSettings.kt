@@ -236,8 +236,8 @@ private fun Rows.dropdownSections(
                             MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.PRIMARY_CONTAINER, hover * 0.6f),
                             radius
                         )
-                        addOutline(
-                            it.x, it.y, it.width, it.height, radius, 0.7f * scale,
+                        dropdownOutline(
+                            it, radius, 0.7f * scale,
                             MD3Theme.lerp(MD3Theme.withAlpha(MD3Theme.OUTLINE, 90), MD3Theme.PRIMARY, hover)
                         )
                         val line = it.padSides(6f * scale)
