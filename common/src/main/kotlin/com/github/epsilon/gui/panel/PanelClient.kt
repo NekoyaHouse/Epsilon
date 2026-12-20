@@ -137,7 +137,7 @@ private fun Configs(area: Bounds) {
     if (pending != null || status.isNotEmpty()) {
         val card = ComposeLayout.box(area, 280f, 94f, Alignment.Center)
         Element(area, Events(press = { _, _ -> deleting = null; status = "" }, scroll = {}), {
-            fill(it, T.withAlpha(T.SHADOW, 90))
+            fill(it, T.scrim(90))
             fill(card, T.SURFACE_CONTAINER_HIGH, 10f)
         }) {
             val (message, buttons) = ComposeLayout.column(card.inset(10f), listOf(42f, 26f), 6f)

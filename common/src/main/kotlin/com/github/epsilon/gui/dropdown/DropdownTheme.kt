@@ -70,7 +70,7 @@ object DropdownTheme {
     }
 
     fun panelShadow(): Color {
-        return MD3Theme.withAlpha(MD3Theme.SHADOW, PANEL_SHADOW_ALPHA)
+        return MD3Theme.shadow(PANEL_SHADOW_ALPHA)
     }
 
     fun moduleDivider(): Color {
@@ -149,9 +149,9 @@ object DropdownTheme {
         return MD3Theme.lerp(scrollbar(), MD3Theme.withAlpha(MD3Theme.PRIMARY, 190), hoverProgress)
     }
 
-    fun scrim(): Color {
-        return MD3Theme.withAlpha(MD3Theme.SCRIM, 50)
-    }
+    /** 在保留主题遮罩颜色和透明度的基础上应用入场进度。 */
+    @JvmOverloads
+    fun scrim(progress: Float = 1f) = MD3Theme.scrim(50, progress)
 
     fun groupText(): Color {
         return MD3Theme.TEXT_PRIMARY

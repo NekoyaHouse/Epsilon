@@ -205,6 +205,6 @@ internal fun Canvas2D.restrictedLabel(
     val [title, trailing] = ComposeLayout.row(area, listOf(area.width - width - gap, width), gap)
     val chip = ComposeLayout.box(trailing, width, badgeHeight * scale, Alignment.Center)
     dropdownText(title, name, font, MD3Theme.TEXT_MUTED)
-    fill(chip, MD3Theme.withAlpha(MD3Theme.TERTIARY_CONTAINER, 255), chip.height / 2)
+    fill(chip, MD3Theme.TERTIARY_CONTAINER, chip.height / 2)
     dropdownText(chip.padSides(2f * scale), requirement, size, MD3Theme.ON_TERTIARY_CONTAINER, Alignment.Center)
 }

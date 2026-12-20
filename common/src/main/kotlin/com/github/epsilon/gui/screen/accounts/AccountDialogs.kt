@@ -21,7 +21,7 @@ internal fun AccountView.Dialog(dialog: AccountDialog, controller: AccountContro
     fun box(x: Int, y: Int, w: Int, h: Int) = UiRect(card.x + x * s, card.y + y * s, w * s, h * s)
     outlinedCard(
         card, MD3Theme.SURFACE_CONTAINER_HIGH, 19, shadowBlur = MD3Theme.POPUP_SHADOW_BLUR,
-        shadowColor = MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.POPUP_SHADOW_ALPHA),
+        shadowColor = MD3Theme.shadow(MD3Theme.POPUP_SHADOW_ALPHA),
     )
     val back = dialog !is AccountDialog.Remove && dialog != AccountDialog.Choose
     if (back) {

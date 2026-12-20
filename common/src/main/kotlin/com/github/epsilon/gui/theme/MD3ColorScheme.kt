@@ -1,5 +1,6 @@
 package com.github.epsilon.gui.theme
 
+import com.github.epsilon.gui.theme.ThemeRole.*
 import com.github.epsilon.modules.impl.ClientSetting.ThemeMode
 import com.github.epsilon.modules.impl.ClientSetting.ThemePreset
 import com.materialkolor.dynamiccolor.ColorSpec.SpecVersion
@@ -8,52 +9,26 @@ import com.materialkolor.hct.Hct
 import com.materialkolor.palettes.TonalPalette
 import com.materialkolor.scheme.*
 import java.awt.Color
+import java.util.EnumMap
 
-/**
- * 按 [Material 3 颜色角色](https://m3.material.io/styles/color/roles) 将 HCT 色板映射为明暗配色。
- * 每个预设只定义种子色和配色算法。生成后只保留不可变的 AWT 颜色，绘制时无需计算 HCT。
- */
+/** 按 [M3 颜色角色](https://m3.material.io/styles/color/roles) 生成色板，预览和应用都使用同一组角色。 */
 internal class MD3ColorScheme private constructor(
     val preset: ThemePreset,
     val mode: ThemeMode,
-    scheme: DynamicScheme,
+    private val defaults: RoleColors,
+    val overrides: RoleColors = emptyMap(),
 ) {
-    private val dark = mode == ThemeMode.Dark
+    operator fun get(role: ThemeRole): Color = if (role == WINDOW_SURFACE) window else overrides[role] ?: defaults.getValue(role)
 
-    /** 按 Compose Material 3 的标准色阶配对背景和内容，避免浅色模式沿用深色文字。 */
-    class Accent(palette: TonalPalette, dark: Boolean) {
-        val color = Color(palette.tone(if (dark) 80 else 40))
-        val onColor = Color(palette.tone(if (dark) 20 else 100))
-        val container = Color(palette.tone(if (dark) 30 else 90))
-        val onContainer = Color(palette.tone(if (dark) 90 else 10))
+    // 拖动取色时复用 HCT 色板。窗口默认跟随表面色，也可以单独调整。
+    fun withOverrides(colors: RoleColors): MD3ColorScheme {
+        if (overrides == colors) return this
+        return MD3ColorScheme(preset, mode, defaults, colors)
     }
 
-    val primary = Accent(scheme.primaryPalette, dark)
-    val secondary = Accent(scheme.secondaryPalette, dark)
-    val tertiary = Accent(scheme.tertiaryPalette, dark)
-    val error = Accent(scheme.errorPalette, dark)
-
-    val surface = Color(scheme.surface)
-    val surfaceDim = Color(scheme.surfaceDim)
-    val surfaceBright = Color(scheme.surfaceBright)
-    val surfaceContainerLowest = Color(scheme.surfaceContainerLowest)
-    val surfaceContainerLow = Color(scheme.surfaceContainerLow)
-    val surfaceContainer = Color(scheme.surfaceContainer)
-    val surfaceContainerHigh = Color(scheme.surfaceContainerHigh)
-    val surfaceContainerHighest = Color(scheme.surfaceContainerHighest)
-    val onSurface = Color(scheme.onSurface)
-    val onSurfaceVariant = Color(scheme.onSurfaceVariant)
-    val inverseSurface = Color(scheme.inverseSurface)
-    val inverseOnSurface = Color(scheme.inverseOnSurface)
-    val outline = Color(scheme.outline)
-    val outlineVariant = Color(scheme.outlineVariant)
-    val scrim = Color(scheme.scrim)
-
-    // 游戏窗口保留少量透景。内部容器使用实色，避免叠加后改变文字和背景的对比度。
-    val window = Color(surface.red, surface.green, surface.blue, if (dark) 238 else 242)
-    val shadow = Color(0, 0, 0, if (dark) 96 else 80)
-    val muted = Color(scheme.neutralVariantPalette.tone(if (dark) 72 else 36))
-    val success = Color(successPalette.tone(if (dark) 80 else 40))
+    val window: Color = overrides[WINDOW_SURFACE] ?: this[SURFACE].let {
+        Color(it.red, it.green, it.blue, if (mode == ThemeMode.Dark) 238 else 242)
+    }
 
     companion object {
         private val successPalette = TonalPalette.fromInt(0xFF286A4C.toInt())
@@ -87,8 +62,37 @@ internal class MD3ColorScheme private constructor(
                 ThemePreset.Mocha -> palette(0x946B52, ::SchemeContent)
                 ThemePreset.Slate -> palette(0x416477, ::SchemeNeutral)
             }
-            return MD3ColorScheme(preset, mode, scheme)
+            val dark = mode == ThemeMode.Dark
+            val colors = EnumMap<ThemeRole, Color>(ThemeRole::class.java)
+            fun accent(palette: TonalPalette, main: ThemeRole, on: ThemeRole, container: ThemeRole, content: ThemeRole) {
+                colors[main] = Color(palette.tone(if (dark) 80 else 40))
+                colors[on] = Color(palette.tone(if (dark) 20 else 100))
+                colors[container] = Color(palette.tone(if (dark) 30 else 90))
+                colors[content] = Color(palette.tone(if (dark) 90 else 10))
+            }
+            accent(scheme.primaryPalette, PRIMARY, ON_PRIMARY, PRIMARY_CONTAINER, ON_PRIMARY_CONTAINER)
+            accent(scheme.secondaryPalette, SECONDARY, ON_SECONDARY, SECONDARY_CONTAINER, ON_SECONDARY_CONTAINER)
+            accent(scheme.tertiaryPalette, TERTIARY, ON_TERTIARY, TERTIARY_CONTAINER, ON_TERTIARY_CONTAINER)
+            accent(scheme.errorPalette, ERROR, ON_ERROR, ERROR_CONTAINER, ON_ERROR_CONTAINER)
+            colors[SURFACE] = Color(scheme.surface)
+            colors[SURFACE_DIM] = Color(scheme.surfaceDim)
+            colors[SURFACE_BRIGHT] = Color(scheme.surfaceBright)
+            colors[SURFACE_CONTAINER_LOWEST] = Color(scheme.surfaceContainerLowest)
+            colors[SURFACE_CONTAINER_LOW] = Color(scheme.surfaceContainerLow)
+            colors[SURFACE_CONTAINER] = Color(scheme.surfaceContainer)
+            colors[SURFACE_CONTAINER_HIGH] = Color(scheme.surfaceContainerHigh)
+            colors[SURFACE_CONTAINER_HIGHEST] = Color(scheme.surfaceContainerHighest)
+            colors[ON_SURFACE] = Color(scheme.onSurface)
+            colors[ON_SURFACE_VARIANT] = Color(scheme.onSurfaceVariant)
+            colors[INVERSE_SURFACE] = Color(scheme.inverseSurface)
+            colors[INVERSE_ON_SURFACE] = Color(scheme.inverseOnSurface)
+            colors[OUTLINE] = Color(scheme.outline)
+            colors[OUTLINE_VARIANT] = Color(scheme.outlineVariant)
+            colors[SCRIM] = Color(scheme.scrim)
+            colors[SHADOW] = Color(0, 0, 0, if (dark) 96 else 80)
+            colors[TEXT_MUTED] = Color(scheme.neutralVariantPalette.tone(if (dark) 72 else 36))
+            colors[SUCCESS] = Color(successPalette.tone(if (dark) 80 else 40))
+            return MD3ColorScheme(preset, mode, colors)
         }
     }
-
 }

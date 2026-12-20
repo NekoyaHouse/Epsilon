@@ -75,7 +75,7 @@ object PanelScreen : ComposeScreen("PanelGui") {
                     Element(frame.inset(-blur), paint = {
                         addShadow(
                             frame.x, frame.y, frame.width, frame.height, T.PANEL_RADIUS.toFloat(), blur,
-                            T.withAlpha(T.SHADOW, T.PANEL_SHADOW_ALPHA)
+                            T.shadow(T.PANEL_SHADOW_ALPHA)
                         )
                         fill(frame, T.WINDOW_SURFACE, T.PANEL_RADIUS.toFloat())
                     })

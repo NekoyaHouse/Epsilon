@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.gui.theme.ThemeRole
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
@@ -30,8 +31,8 @@ internal fun Canvas2D.label(area: Bounds, value: String, color: Color, size: Flo
 @Composable
 internal fun Button(area: Bounds, title: String, active: Boolean = false, click: (Int) -> Unit) {
     val colors = LocalColorScheme.current
-    val bg = if (active) colors.primary.color else colors.surfaceContainer
-    val fg = if (active) colors.primary.onColor else colors.onSurface
+    val bg = if (active) colors[ThemeRole.PRIMARY] else colors[ThemeRole.SURFACE_CONTAINER]
+    val fg = if (active) colors[ThemeRole.ON_PRIMARY] else colors[ThemeRole.ON_SURFACE]
     Element(area, Events(press = { _, button -> click(button) }), { fill(it, bg); label(it, title, fg) })
 }
 
@@ -48,7 +49,7 @@ internal fun Field(
     var cursor by remember { mutableIntStateOf(value.length) }
     val index = cursor.coerceIn(0, value.length)
     val colors = LocalColorScheme.current
-    val color = if (focused) colors.primary.color else colors.onSurface
+    val color = if (focused) colors[ThemeRole.PRIMARY] else colors[ThemeRole.ON_SURFACE]
     Element(
         area, Events(
             focusId = focusId,
@@ -101,7 +102,7 @@ internal fun Binding(
     var listening by remember { mutableStateOf(false) }
     val text = if (listening) "…" else KeybindUtils.format(code)
     val colors = LocalColorScheme.current
-    val color = if (listening) colors.primary.color else colors.onSurface
+    val color = if (listening) colors[ThemeRole.PRIMARY] else colors[ThemeRole.ON_SURFACE]
     Element(
         area, Events(
             acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || (toggleMode != null && it == InputConstants.MOUSE_BUTTON_MIDDLE) },
@@ -145,8 +146,8 @@ internal fun Slider(
     }
     val fill = pending ?: progress.coerceIn(0f, 1f)
     val colors = LocalColorScheme.current
-    val accent = colors.primary.color
-    val text = colors.onSurface
+    val accent = colors[ThemeRole.PRIMARY]
+    val text = colors[ThemeRole.ON_SURFACE]
     Element(
         area, Events(
             press = { point, _ -> onDragChange?.invoke(true); apply(point) },

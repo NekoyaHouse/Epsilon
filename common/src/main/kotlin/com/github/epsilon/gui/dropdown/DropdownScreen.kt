@@ -139,7 +139,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         }
         val placements = ComposeLayout.windows(workspace, heights, visible.map { it.position }, viewport = bounds)
         val scrim = entrance.scrim(time)
-        Element(bounds, paint = { fill(it, Color(0, 0, 0, (DropdownTheme.scrim().alpha * scrim).toInt()), 0f) })
+        Element(bounds, paint = { fill(it, DropdownTheme.scrim(scrim), 0f) })
         DropdownGridOverlay(bounds, gridSize, gridProgress * scrim)
         CompositionLocalProvider(LocalEntrance provides overlay) { CompanionAndHints(bounds, inner, search, reaction) }
         for (panel in order.filter { it.isVisible }) key(panel) {

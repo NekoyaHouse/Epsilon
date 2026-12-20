@@ -119,7 +119,7 @@ object DownloadJobOverlay : AutoCloseable {
 
             Shadow(
                 0.0f, 0.0f, cardBounds.width, cardBounds.height, radius,
-                MD3Theme.POPUP_SHADOW_BLUR, MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.POPUP_SHADOW_ALPHA)
+                MD3Theme.POPUP_SHADOW_BLUR, MD3Theme.shadow(MD3Theme.POPUP_SHADOW_ALPHA)
             )
             RoundRect(
                 0.0f, 0.0f, cardBounds.width, cardBounds.height, radius,

@@ -10,7 +10,8 @@ import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.panel.PanelScreen
 import com.github.epsilon.gui.screen.ConfirmDialogScreen
 import com.github.epsilon.gui.screen.MainMenuScreen
-import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.gui.screen.theme.ThemeEditorScreen
+import com.github.epsilon.gui.theme.*
 import com.github.epsilon.kernel.client.platform.PlatformRequirement
 import com.github.epsilon.kernel.gameplay.inventory.CommonKit
 import com.github.epsilon.managers.AssetManager
@@ -20,6 +21,7 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.applyWhenRelease
 import com.github.epsilon.settings.group
+import com.google.gson.JsonObject
 import com.mojang.blaze3d.Blaze3D
 import com.mojang.blaze3d.platform.IconSet
 import com.mojang.blaze3d.platform.InputConstants
@@ -315,17 +317,62 @@ object ClientSetting : Module("Client Setting", null) {
     val hideMode by enumSetting("Hide Mode", HideMode.None).group(sgAntiCheat)
 
     // Appearance
-    val themeMode by enumSetting(
+    @Volatile
+    internal var themeEdits: ThemeEdits = emptyMap()
+        private set
+
+    // 仅在当前配置内保留上一次应用前的快照，重新打开编辑器仍能撤销。
+    private var previousTheme: ThemeProfile? = null
+
+    internal val themeModeSetting = enumSetting(
         "Theme Mode",
         ThemeMode.Dark,
-        onChanged = { MD3Theme.syncFromSettings() }
+        onChanged = { themeSelectionChanged() }
     ).group(sgAppearance)
+    val themeMode by themeModeSetting
 
-    val themePreset by enumSetting(
+    internal val themePresetSetting = enumSetting(
         "Theme Preset",
         ThemePreset.TonalSpot,
-        onChanged = { MD3Theme.syncFromSettings() }
+        onChanged = { themeSelectionChanged() }
     ).group(sgAppearance)
+    val themePreset by themePresetSetting
+
+    private val customizeTheme = buttonSetting(
+        "Customize Theme",
+        { mc.gui.setScreen(ThemeEditorScreen(mc.gui.screen(), currentTheme(), previousTheme)) }
+    ).group(sgAppearance)
+
+    internal fun themeEditorTitle() = customizeTheme.displayName
+
+    private fun currentTheme() = ThemeProfile(ThemeKey(themePreset, themeMode), themeEdits)
+
+    private fun themeSelectionChanged() {
+        previousTheme = null
+        MD3Theme.syncFromSettings()
+    }
+
+    internal fun applyTheme(profile: ThemeProfile) {
+        val previous = currentTheme()
+        if (profile == previous) return
+        previousTheme = previous
+        themeEdits = profile.edits
+        themeModeSetting.setValueSilently(profile.key.mode)
+        themePresetSetting.setValueSilently(profile.key.preset)
+        MD3Theme.syncFromSettings()
+    }
+
+    override fun saveCustomState(): JsonObject? = themeEdits.toThemeState()
+
+    override fun loadCustomState(state: JsonObject) {
+        themeEdits = readThemeEdits(state)
+        themeSelectionChanged()
+    }
+
+    override fun resetCustomState() {
+        themeEdits = emptyMap()
+        themeSelectionChanged()
+    }
 
     val customIcon by enumSetting(
         "Custom Icon",

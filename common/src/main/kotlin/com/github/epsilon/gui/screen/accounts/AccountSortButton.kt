@@ -24,8 +24,8 @@ internal fun AccountView.SortMenu(bounds: Bounds, controller: AccountController,
     val card = layout.rect(404, 170, 148, 12 + 40 * modes.size)
     Element(bounds, Events(press = { _, _ -> controller.closeSortMenu() }, scroll = {})) {
         outlinedCard(
-            card, MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_HIGH, 255), 12, shadowBlur = MD3Theme.POPUP_SHADOW_BLUR,
-            shadowColor = MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.POPUP_SHADOW_ALPHA),
+            card, MD3Theme.SURFACE_CONTAINER_HIGH, 12, shadowBlur = MD3Theme.POPUP_SHADOW_BLUR,
+            shadowColor = MD3Theme.shadow(MD3Theme.POPUP_SHADOW_ALPHA),
         )
         for (mode in modes) {
             val row = layout.rect(410, 176 + mode.ordinal * 40, 136, 40)

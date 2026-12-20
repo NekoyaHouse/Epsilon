@@ -112,10 +112,10 @@ internal fun PopupCard(
         Element(frame.inset(-blur), paint = {
             addShadow(
                 frame.x, frame.y, frame.width, frame.height, radius, blur,
-                MD3Theme.withAlpha(MD3Theme.SHADOW, (MD3Theme.POPUP_SHADOW_ALPHA * progress).toInt())
+                MD3Theme.shadow(MD3Theme.POPUP_SHADOW_ALPHA, progress)
             )
             val surface = if (menu) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_LOW
-            fill(frame, MD3Theme.withAlpha(surface, 255), radius)
+            fill(frame, surface, radius)
             if (menu) dropdownOutline(frame, radius, 0.5f, MD3Theme.OUTLINE_SOFT)
         })
         // 拖动条只接受左键，其他按键也应留在弹窗内，避免触发外部点击关闭。
