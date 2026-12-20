@@ -26,7 +26,10 @@ internal object ComposeLayout : MeasureScope {
      * 空间不足时先收紧列间距再换行，手动拖动的位置只受视口边界限制。
      */
     fun windows(
-        parent: Bounds, heights: List<Float>, positions: List<Offset?>,
+        parent: Bounds,
+        heights: List<Float>,
+        positions: List<Offset?>,
+        viewport: Bounds = parent,
     ): List<Bounds> {
         if (heights.isEmpty()) return emptyList()
         val widths = heights.indices.map {
@@ -56,7 +59,11 @@ internal object ComposeLayout : MeasureScope {
                 size.copy(height = minOf(size.height, (parent.bottom() - size.y).coerceAtLeast(0f)))
             }
         }
-        val placed = cells.mapIndexed { i, cell -> positions[i]?.let { cell.at(it, parent) } ?: cell }.toMutableList()
+        val placed = cells.mapIndexed { i, cell ->
+            positions[i]?.let {
+                cell.copy(height = minOf(heights[i], viewport.height)).at(it, viewport)
+            } ?: cell
+        }.toMutableList()
         // 缩放后已保存的浮动面板可能盖住整列标题。只给被遮住的自动列寻找空位。
         val pinned = positions.indices.filter { positions[it] != null }
         if (pinned.isEmpty()) return placed

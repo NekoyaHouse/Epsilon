@@ -1390,21 +1390,21 @@
         "bypass": "绕过",
         "require mouse down": "需按住左键",
         "tps sync": "TPS 同步",
-        "vanilla cooldown": "原版攻击冷却",
-        "cooldown": "冷却进度",
+        "mode": {
+          "_value": "模式",
+          "onepointnineplus": "1.9+",
+          "onepointeight": "1.8"
+        },
         "allow attribute swap": "允许属性切刀",
-        "random range": "随机攻击距离",
-        "min range": "最小攻击距离",
-        "max range": "最大攻击距离",
         "min delay": "最小攻击延迟",
         "max delay": "最大攻击延迟",
+        "range": "攻击距离",
         "lock target": "锁定目标",
         "lock target range": "锁定目标距离",
-        "attack mode": {
-          "_value": "攻击模式",
+        "attack packet mode": {
+          "_value": "攻击发包模式",
           "packet": "发包",
-          "key": "按键",
-          "simulate": "模拟"
+          "click": "模拟点击"
         },
         "raytrace mode": {
           "_value": "目标检测模式",
@@ -1420,8 +1420,6 @@
         "ignore walls": "穿墙攻击",
         "ignore teams": "忽略队友",
         "pause while eating": "进食时暂停",
-        "min press duration": "最小按键时长 (ms)",
-        "max press duration": "最大按键时长 (ms)",
         "fast break": "快速破盾",
         "break shield": "自动破盾",
         "shield break mode": {

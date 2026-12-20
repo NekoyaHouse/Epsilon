@@ -4,16 +4,20 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.Constants
+import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.kernel.client.KeybindUtils
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.AssetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.KeyEvent
 import java.awt.Color
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
 object DropdownScreen : ComposeScreen("DropdownGui") {
@@ -77,6 +81,23 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val heights = ArrayList<Float>()
         val opening = ArrayList<Float>()
         val reaction = remember { CompanionState() }
+        var draggingPanel by remember { mutableStateOf<DropdownPanel?>(null) }
+        var currentSnap by remember { mutableStateOf(DropdownGridSnap.SnapResult.none()) }
+        val activeDragging = draggingPanel?.takeIf { it.isVisible }
+        val gridMode = observe { ClientSetting.dropdownGrid }
+        val gridSize = observe { ClientSetting.dropdownGridSize }.coerceIn(4, 40).toFloat()
+        val snapEnabled = observe { ClientSetting.dropdownSnap }
+        val snapDistance = observe { ClientSetting.dropdownSnapDistance }.coerceIn(2, 16).toFloat()
+        val shouldShowGrid = when (gridMode) {
+            ClientSetting.DropdownGridMode.Off -> false
+            ClientSetting.DropdownGridMode.Drag -> activeDragging != null
+            ClientSetting.DropdownGridMode.Always -> true
+        }
+        val gridInitial = remember {
+            if (ClientSetting.dropdownGrid == ClientSetting.DropdownGridMode.Always) 1f else 0f
+        }
+        val gridProgress =
+            motion(if (shouldShowGrid) 1f else 0f, 160L, start = gridInitial, easing = Easing.EASE_OUT_SINE)
         for (panel in visible) key(panel) {
             val category = panel.category
             val spacing = when {
@@ -116,9 +137,10 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             lists[panel] = rows
             heights.add(rows.dropdownHeight(panel, minOf(limit.toFloat(), maxHeight), progress))
         }
-        val placements = ComposeLayout.windows(workspace, heights, visible.map { it.position })
+        val placements = ComposeLayout.windows(workspace, heights, visible.map { it.position }, viewport = bounds)
         val scrim = entrance.scrim(time)
         Element(bounds, paint = { fill(it, Color(0, 0, 0, (DropdownTheme.scrim().alpha * scrim).toInt()), 0f) })
+        DropdownGridOverlay(bounds, gridSize, gridProgress * scrim)
         CompositionLocalProvider(LocalEntrance provides overlay) { CompanionAndHints(bounds, inner, search, reaction) }
         for (panel in order.filter { it.isVisible }) key(panel) {
             val index = visible.indexOf(panel)
@@ -126,14 +148,55 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             val t = entrance.progress(time, panel)
             val reveal = entrance.reveal(t)
             val area = slot.copy(y = slot.y - (1f - reveal) * 10f, height = slot.height * reveal)
-            val events = panel.headerEvents(area, workspace, reaction) {
-                if (order.last() !== panel) {
-                    order.remove(panel); order.add(panel)
-                }
-            }
+            val events = panel.headerEvents(
+                area = area,
+                workspace = bounds,
+                reaction = reaction,
+                raise = {
+                    if (order.last() !== panel) {
+                        order.remove(panel); order.add(panel)
+                    }
+                },
+                onDragStart = {
+                    draggingPanel = panel
+                    currentSnap = DropdownGridSnap.SnapResult(slot.x, slot.y, null, null)
+                },
+                resolveDrag = { raw ->
+                    val clamped = slot.at(raw, bounds)
+                    val result = if (snapEnabled && !isSnapBypassed()) {
+                        val otherRects = visible.indices.mapNotNull { i ->
+                            if (visible[i] !== panel) placements[i] else null
+                        }
+                        DropdownGridSnap.compute(
+                            draggingRect = clamped,
+                            otherRects = otherRects,
+                            viewport = bounds,
+                            gridSize = gridSize,
+                            snapDistance = snapDistance,
+                        )
+                    } else {
+                        DropdownGridSnap.SnapResult(clamped.x, clamped.y, null, null)
+                    }
+                    draggingPanel = panel
+                    currentSnap = result
+                    Offset(result.x, result.y)
+                },
+                onDragEnd = {
+                    if (draggingPanel === panel) {
+                        draggingPanel = null
+                        currentSnap = DropdownGridSnap.SnapResult.none()
+                    }
+                },
+            )
             CompositionLocalProvider(LocalEntrance provides entrance.transform(slot, t)) {
                 DropdownCard(area, panel, lists.getValue(panel), query, events, opening[index])
             }
+        }
+        val draggingSlot = activeDragging?.let { panel ->
+            visible.indexOf(panel).takeIf { it >= 0 }?.let { placements[it] }
+        }
+        if (draggingSlot != null) {
+            DropdownSnapOverlay(bounds, draggingSlot, currentSnap)
         }
         CompositionLocalProvider(LocalEntrance provides overlay) {
             DropdownField(search, query, Tr.Gui.SEARCH.getTranslatedName(), 1f, searchId) {
@@ -165,12 +228,26 @@ internal fun DropdownMouseShortcut(
 
 @Composable
 internal fun DropdownPanel.headerEvents(
-    area: Bounds, workspace: Bounds, reaction: CompanionState, raise: () -> Unit = {},
+    area: Bounds,
+    workspace: Bounds,
+    reaction: CompanionState,
+    raise: () -> Unit = {},
+    onDragStart: () -> Unit = {},
+    resolveDrag: (Offset) -> Offset = { raw ->
+        val moved = area.at(raw, workspace)
+        Offset(moved.x, moved.y)
+    },
+    onDragEnd: () -> Unit = {},
 ): Events {
     var grab by remember(this) { mutableStateOf<Offset?>(null) }
     return Events(
         press = { point, button ->
-            grab = if (button == InputConstants.MOUSE_BUTTON_LEFT) point - Offset(area.x, area.y) else null
+            if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+                grab = point - Offset(area.x, area.y)
+                onDragStart()
+            } else {
+                grab = null
+            }
             if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
                 isOpened = !isOpened
                 reaction.show(if (isOpened) "00" else "04")
@@ -179,13 +256,176 @@ internal fun DropdownPanel.headerEvents(
         },
         drag = { point, _ ->
             grab?.let {
-                val moved = area.at(point - it, workspace)
-                position = Offset(moved.x, moved.y)
+                position = resolveDrag(point - it)
                 reaction.show("16")
             }
         },
-        release = { grab = null }
+        release = {
+            if (grab != null) {
+                grab = null
+                onDragEnd()
+            }
+        }
     )
+}
+
+private fun isSnapBypassed(): Boolean =
+    InputConstants.isKeyDown(InputConstants.KEY_LALT) || InputConstants.isKeyDown(InputConstants.KEY_RALT)
+
+private fun Canvas2D.sharpRect(x: Float, y: Float, width: Float, height: Float, color: Color) {
+    addRectGradient(x, y, width, height, color, color, color, color, antialias = false)
+}
+
+@Composable
+private fun DropdownGridOverlay(bounds: Bounds, step: Float, alpha: Float) {
+    if (alpha <= 0.01f) return
+    Element(bounds, paint = { area ->
+        val minorColor = DropdownTheme.gridLine(alpha)
+        val majorColor = DropdownTheme.gridMajorLine(alpha)
+        val majorInterval = DropdownGridSnap.GRID_MAJOR_INTERVAL
+
+        var col = 1
+        while (true) {
+            val x = col * step
+            if (x >= area.width) break
+            val color = if (col % majorInterval == 0) majorColor else minorColor
+            sharpRect(x - 0.5f, 0f, 1f, area.height, color)
+            col++
+        }
+
+        var row = 1
+        while (true) {
+            val y = row * step
+            if (y >= area.height) break
+            val color = if (row % majorInterval == 0) majorColor else minorColor
+            sharpRect(0f, y - 0.5f, area.width, 1f, color)
+            row++
+        }
+    })
+}
+
+@Composable
+private fun DropdownSnapOverlay(bounds: Bounds, panelSlot: Bounds, snap: DropdownGridSnap.SnapResult) {
+    Element(bounds, paint = { area ->
+        val screenW = area.width
+        val screenH = area.height
+        val guideColor = DropdownTheme.snapGuide()
+        val subtleColor = DropdownTheme.snapGuideSubtle()
+        val gapColor = DropdownTheme.snapGapGuide()
+        val gridHighlight = DropdownTheme.snapGridHighlight()
+
+        val vertical = snap.verticalGuide
+        if (vertical != null) {
+            when (vertical.kind) {
+                DropdownGridSnap.SnapKind.PANEL_ALIGN -> {
+                    sharpRect(vertical.position - 0.5f, 0f, 1f, screenH, subtleColor)
+                    sharpRect(
+                        vertical.position - 0.5f,
+                        vertical.spanStart,
+                        1f,
+                        maxOf(1f, vertical.spanEnd - vertical.spanStart),
+                        guideColor,
+                    )
+                }
+
+                DropdownGridSnap.SnapKind.PANEL_GAP -> {
+                    sharpRect(
+                        vertical.position - 0.5f,
+                        vertical.spanStart,
+                        1f,
+                        maxOf(1f, vertical.spanEnd - vertical.spanStart),
+                        subtleColor,
+                    )
+                    if (vertical.hasGapIndicator) {
+                        val gx = minOf(vertical.gapStart, vertical.gapEnd)
+                        val gw = abs(vertical.gapEnd - vertical.gapStart)
+                        val gy = vertical.gapCrossCenter
+                        sharpRect(gx, gy - 0.5f, gw, 1f, gapColor)
+                        sharpRect(gx - 0.5f, gy - 3.5f, 1f, 7f, gapColor)
+                        sharpRect(gx + gw - 0.5f, gy - 3.5f, 1f, 7f, gapColor)
+                    }
+                }
+
+                DropdownGridSnap.SnapKind.SCREEN -> {
+                    sharpRect(vertical.position - 0.5f, 0f, 1f, screenH, guideColor)
+                }
+
+                DropdownGridSnap.SnapKind.GRID -> {
+                    sharpRect(vertical.position - 0.5f, 0f, 1f, screenH, gridHighlight)
+                }
+            }
+        }
+
+        val horizontal = snap.horizontalGuide
+        if (horizontal != null) {
+            when (horizontal.kind) {
+                DropdownGridSnap.SnapKind.PANEL_ALIGN -> {
+                    sharpRect(0f, horizontal.position - 0.5f, screenW, 1f, subtleColor)
+                    sharpRect(
+                        horizontal.spanStart,
+                        horizontal.position - 0.5f,
+                        maxOf(1f, horizontal.spanEnd - horizontal.spanStart),
+                        1f,
+                        guideColor,
+                    )
+                }
+
+                DropdownGridSnap.SnapKind.PANEL_GAP -> {
+                    sharpRect(
+                        horizontal.spanStart,
+                        horizontal.position - 0.5f,
+                        maxOf(1f, horizontal.spanEnd - horizontal.spanStart),
+                        1f,
+                        subtleColor,
+                    )
+                    if (horizontal.hasGapIndicator) {
+                        val gy = minOf(horizontal.gapStart, horizontal.gapEnd)
+                        val gh = abs(horizontal.gapEnd - horizontal.gapStart)
+                        val gx = horizontal.gapCrossCenter
+                        sharpRect(gx - 0.5f, gy, 1f, gh, gapColor)
+                        sharpRect(gx - 3.5f, gy - 0.5f, 7f, 1f, gapColor)
+                        sharpRect(gx - 3.5f, gy + gh - 0.5f, 7f, 1f, gapColor)
+                    }
+                }
+
+                DropdownGridSnap.SnapKind.SCREEN -> {
+                    sharpRect(0f, horizontal.position - 0.5f, screenW, 1f, guideColor)
+                }
+
+                DropdownGridSnap.SnapKind.GRID -> {
+                    sharpRect(0f, horizontal.position - 0.5f, screenW, 1f, gridHighlight)
+                }
+            }
+        }
+
+        val px = if (snap.x.isNaN()) panelSlot.x else snap.x
+        val py = if (snap.y.isNaN()) panelSlot.y else snap.y
+        if (vertical?.kind == DropdownGridSnap.SnapKind.GRID || horizontal?.kind == DropdownGridSnap.SnapKind.GRID) {
+            sharpRect(px - 3f, py - 0.5f, 6f, 1f, guideColor)
+            sharpRect(px - 0.5f, py - 3f, 1f, 6f, guideColor)
+        }
+
+        val label = "${px.roundToInt()}, ${py.roundToInt()}"
+        val textScale = 5.4f
+        val textW = textMetrics.getWidth(label, textScale)
+        val pillW = textW + 10f
+        val pillH = 13f
+        val pillRadius = pillH * 0.5f
+        val pillX = (px + panelSlot.width - pillW).coerceIn(4f, maxOf(4f, screenW - pillW - 4f))
+        val pillY = if (py - pillH - 4f >= 4f) py - pillH - 4f else py + DropdownTheme.PANEL_HEADER_HEIGHT + 4f
+        val pill = Bounds(pillX, pillY, pillW, pillH)
+        fill(pill, DropdownTheme.snapCoordSurface(), pillRadius)
+        addOutline(
+            pill.x,
+            pill.y,
+            pill.width,
+            pill.height,
+            pillRadius,
+            0.8f,
+            DropdownTheme.snapCoordOutline(snap.hasAny())
+        )
+        caption(pill, label, textScale, DropdownTheme.snapCoordText())
+    })
 }
 
 internal class CompanionState {
@@ -226,10 +466,17 @@ private fun CompanionAndHints(bounds: Bounds, inner: Bounds, search: Bounds, rea
         right = portrait.x - 8f
     }
     if (observe { ClientSetting.dropdownHints } && right - search.right() >= 120f && inner.height >= 220f) {
-        val hints = listOf(Tr.Gui.DROPDOWN_HINT_SEARCH, Tr.Gui.DROPDOWN_HINT_PANELS, Tr.Gui.DROPDOWN_HINT_DRAG)
+        val snapHint = observe { ClientSetting.dropdownSnap }
+        val hints = buildList {
+            add(Tr.Gui.DROPDOWN_HINT_SEARCH)
+            add(Tr.Gui.DROPDOWN_HINT_PANELS)
+            add(Tr.Gui.DROPDOWN_HINT_DRAG)
+            if (snapHint) add(Tr.Gui.DROPDOWN_HINT_SNAP)
+        }
+        val blockHeight = hints.size * 8f + (hints.size - 1) * 5f
         val block = ComposeLayout.box(
             inner.copy(x = search.right(), width = right - search.right()),
-            inner.width, 34f, Alignment.BottomEnd
+            inner.width, blockHeight, Alignment.BottomEnd
         )
         val lines = ComposeLayout.column(block, List(hints.size) { 8f }, 5f)
         hints.forEachIndexed { i, hint ->

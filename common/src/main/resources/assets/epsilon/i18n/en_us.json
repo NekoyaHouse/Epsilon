@@ -1390,21 +1390,21 @@
         "bypass": "Bypass",
         "require mouse down": "Require Mouse Down",
         "tps sync": "TPS Sync",
-        "vanilla cooldown": "Vanilla Cooldown",
-        "cooldown": "Cooldown",
+        "mode": {
+          "_value": "Mode",
+          "onepointnineplus": "1.9+",
+          "onepointeight": "1.8"
+        },
         "allow attribute swap": "Allow Attribute Swap",
-        "random range": "Random Range",
-        "min range": "Min Range",
-        "max range": "Max Range",
         "min delay": "Min Delay",
         "max delay": "Max Delay",
+        "range": "Range",
         "lock target": "Lock Target",
         "lock target range": "Lock Target Range",
-        "attack mode": {
-          "_value": "Attack Mode",
+        "attack packet mode": {
+          "_value": "Attack Packet Mode",
           "packet": "Packet",
-          "key": "Key",
-          "simulate": "Simulate"
+          "click": "Click"
         },
         "raytrace mode": {
           "_value": "Raytrace Mode",
@@ -1420,8 +1420,6 @@
         "ignore walls": "Ignore Walls",
         "ignore teams": "Ignore Teams",
         "pause while eating": "Pause While Eating",
-        "min press duration": "Min Press Duration",
-        "max press duration": "Max Press Duration",
         "fast break": "Fast Break",
         "break shield": "Break Shield",
         "shield break mode": {
