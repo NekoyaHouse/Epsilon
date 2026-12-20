@@ -26,7 +26,7 @@ internal fun PanelIcon(area: Bounds, icon: String, active: Boolean, click: () ->
     val hover = panelHover(area)
     val selection = expansion(active, 140L)
     Element(area, pickerClick(click), {
-        fill(it, T.stateLayer(T.TEXT_PRIMARY, hover, 20), 8f)
+        fill(it, T.hoverLayer(T.ON_SURFACE, hover), 8f)
         val color = T.lerp(T.TEXT_SECONDARY, T.TERTIARY, selection)
         caption(it, icon, minOf(12f, it.height * 0.55f), color, icon = true)
     })
@@ -48,10 +48,10 @@ internal fun PanelSwitch(line: Bounds, enabled: Boolean, click: () -> Unit) {
         val handle = knob.copy(x = knob.x + (inner.width - size) * t)
         if (hover > 0f) fill(
             handle.inset((size - T.SWITCH_STATE_LAYER_SIZE) / 2),
-            T.stateLayer(T.TEXT_PRIMARY, hover, 20),
+            T.switchHoverLayer(t, hover),
             10f
         )
-        fill(handle, T.switchKnob(t), size / 2)
+        fill(handle, T.switchKnob(t, hover), size / 2)
     })
 }
 
@@ -212,7 +212,7 @@ internal fun ModuleDetail(area: Bounds, module: Module?, pixelScale: Double) {
                 box,
                 T.CONTROL_RADIUS,
                 if (listening) 1f else 0.6f,
-                T.filledFieldIndicator(listening, hover)
+                if (listening) T.PRIMARY else T.controlOutline(hover)
             )
             dropdownText(
                 box.padSides(5f),
@@ -244,7 +244,7 @@ private fun Segment(area: Bounds, first: String, second: String, selected: Boole
     Element(area, Events(press = { p, _ -> update(p.x >= right.x) }), {
         fill(it, T.segmentedControlSurface(), T.CONTROL_RADIUS)
         fill(left.copy(x = left.x + (right.x - left.x) * t), T.segmentedControlIndicator(), T.CONTROL_RADIUS - 1f)
-        dropdownOutline(it, T.CONTROL_RADIUS, 0.6f, T.filledFieldIndicator(false, hover))
+        dropdownOutline(it, T.CONTROL_RADIUS, 0.6f, T.controlOutline(hover))
         val off = T.segmentedControlInactiveLabel()
         val on = T.segmentedControlActiveLabel()
         dropdownText(left, first, 5.8f, T.lerp(on, off, t), Alignment.Center)

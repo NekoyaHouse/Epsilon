@@ -145,7 +145,7 @@ private fun EnumButtons(
                 val base = T.lerp(T.SURFACE_CONTAINER_HIGHEST, T.PRIMARY, active)
                 addRoundRect(
                     box.x, box.y, box.width, box.height, left, right, right, left,
-                    T.lerp(base, ink, hover * 0.08f + press * 0.04f)
+                    T.lerp(base, ink, maxOf(hover * T.HOVER_OPACITY, press * T.PRESSED_OPACITY))
                 )
                 if (i == cursor) dropdownOutline(box.inset(1.25f), (left + right) / 2f, 1f, ink)
                 val text = labels[i]
@@ -295,7 +295,7 @@ private fun EnumOptions(
         Element(row, pickerClick { select(index) }, {
             val ink = if (selection >= 0.5f) T.ON_PRIMARY else T.TEXT_PRIMARY
             val surface = T.lerp(T.SURFACE_CONTAINER_HIGHEST, T.PRIMARY, selection)
-            fill(it, T.lerp(surface, ink, hover * 0.1f), MENU_RADIUS)
+            fill(it, T.hoverSurface(surface, ink, hover), MENU_RADIUS)
             if (cursor == index) dropdownOutline(it.inset(1f), MENU_RADIUS - 1f, 1f, if (active) ink else T.PRIMARY)
             val line = it.padSides(6f)
             val check = ComposeLayout.box(line, 12f, line.height, Alignment.CenterStart)

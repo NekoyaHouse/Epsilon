@@ -42,11 +42,17 @@ internal fun Canvas2D.dropdownText(
 internal fun DropdownField(
     area: Bounds, value: String, hint: String, scale: Float, focusId: Any? = null, change: (String) -> Unit,
 ) {
+    val hover = motion(if (pointerPosition() in area) 1f else 0f, DropdownTheme.ANIM_HOVER)
     Field(area, value, hint, focusId, paint = { box, display, cursor ->
         val focused = cursor != null
         val radius = DropdownTheme.INPUT_RADIUS * scale
-        fill(box, DropdownTheme.inputSurface(focused), radius)
-        dropdownOutline(box, radius, 0.65f * scale, DropdownTheme.inputIndicator(focused))
+        fill(box, MD3Theme.filledFieldSurface(focused, hover), radius)
+        dropdownOutline(
+            box,
+            radius,
+            (if (focused) 1f else 0.65f) * scale,
+            MD3Theme.filledFieldIndicator(focused, hover)
+        )
         val line = box.padSides(5f * scale)
         val color = if (!focused && value.isBlank()) MD3Theme.TEXT_MUTED else DropdownTheme.inputText()
         val size = 6.7f * scale
@@ -71,7 +77,7 @@ internal fun DropdownButton(
     val hover = motion(if (pointerPosition() in area) 1f else 0f, DropdownTheme.ANIM_HOVER)
     Element(area, Events(press = { _, button -> click(button) }), {
         val bg = if (active) DropdownTheme.moduleEnabled(hover)
-        else MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER_HIGH, MD3Theme.TEXT_PRIMARY, hover * 0.08f)
+        else MD3Theme.hoverSurface(MD3Theme.SURFACE_CONTAINER_HIGH, MD3Theme.ON_SURFACE, hover)
         fill(it, bg, DropdownTheme.BUTTON_RADIUS * scale)
         val ink = if (active) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY
         dropdownText(it.padSides(4f * scale), title, size * scale, ink, align)

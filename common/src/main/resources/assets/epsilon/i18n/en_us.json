@@ -578,7 +578,19 @@
           "content": "Content",
           "rainbow": "Rainbow",
           "fruitsalad": "Fruit Salad",
-          "monochrome": "Monochrome"
+          "monochrome": "Monochrome",
+          "sakura": "Sakura",
+          "ruby": "Ruby",
+          "tangerine": "Tangerine",
+          "amber": "Amber",
+          "matcha": "Matcha",
+          "jade": "Jade",
+          "mint": "Mint",
+          "glacier": "Glacier",
+          "cobalt": "Cobalt",
+          "wisteria": "Wisteria",
+          "mocha": "Mocha",
+          "slate": "Slate"
         },
         "custom icon": {
           "_value": "Custom Icon",

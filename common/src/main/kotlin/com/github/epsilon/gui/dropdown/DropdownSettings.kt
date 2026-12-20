@@ -201,9 +201,9 @@ private fun Rows.dropdownSections(
                         if (hover > 0.02f) {
                             val halo =
                                 ComposeLayout.box(knob.inset(-8f * scale), 16f * scale, 16f * scale, Alignment.Center)
-                            fill(halo, MD3Theme.stateLayer(MD3Theme.TEXT_PRIMARY, hover, 18), halo.height / 2)
+                            fill(halo, MD3Theme.switchHoverLayer(progress, hover), halo.height / 2)
                         }
-                        fill(knob, MD3Theme.switchKnob(progress), size / 2)
+                        fill(knob, MD3Theme.switchKnob(progress, hover), size / 2)
                     }) {
                         Element(label, paint = { dropdownText(it, name, font, DropdownTheme.settingLabel()) })
                     }

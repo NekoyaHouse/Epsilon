@@ -578,7 +578,19 @@
           "content": "内容型",
           "rainbow": "彩虹",
           "fruitsalad": "水果沙拉",
-          "monochrome": "单色"
+          "monochrome": "单色",
+          "sakura": "樱花",
+          "ruby": "红宝石",
+          "tangerine": "柑橘",
+          "amber": "琥珀",
+          "matcha": "抹茶",
+          "jade": "翡翠",
+          "mint": "薄荷",
+          "glacier": "冰川",
+          "cobalt": "钴蓝",
+          "wisteria": "紫藤",
+          "mocha": "摩卡",
+          "slate": "青岩"
         },
         "custom icon": {
           "_value": "自定义图标",

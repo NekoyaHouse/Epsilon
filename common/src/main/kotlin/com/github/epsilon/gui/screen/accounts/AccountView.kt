@@ -41,7 +41,7 @@ internal enum class AccountButton {
             TONAL -> MD3Theme.ON_SECONDARY_CONTAINER
             NEUTRAL -> MD3Theme.TEXT_PRIMARY
             ICON -> MD3Theme.TEXT_SECONDARY
-            DESTRUCTIVE -> MD3Theme.INVERSE_ON_SURFACE
+            DESTRUCTIVE -> MD3Theme.ON_ERROR
         }
 }
 
@@ -120,7 +120,7 @@ internal class AccountView(val layout: AccountLayout, val host: ComposeScene, va
         val foreground = if (enabled) style.content else MD3Theme.TEXT_MUTED
         val background = if (enabled) style.container else MD3Theme.SURFACE_CONTAINER_HIGH
         if (background != null) fill(r, background)
-        if (enabled && hovered(r)) fill(r, MD3Theme.withAlpha(foreground, 24))
+        if (enabled && hovered(r)) fill(r, MD3Theme.hoverLayer(foreground, 1f))
         if (enabled) Element(r.bounds(), click(action))
         val gap = if (glyph != null && title != null) 30 * s else 0f
         val width = if (title == null) 0f else minOf(text.getWidth(title, size * s), r.width - gap - 16 * s)
@@ -140,12 +140,8 @@ internal class AccountView(val layout: AccountLayout, val host: ComposeScene, va
         )
         val focused = observe { control.isFocused() }
         val hover = if (hovered(r)) 1f else 0f
-        fill(r, MD3Theme.filledFieldSurface(focused, hover))
-        if (focused) {
-            Element(r.bounds().inset(-1f), paint = {
-                fill(it, MD3Theme.withAlpha(MD3Theme.PRIMARY, 48), 10 * s + 1f)
-            })
-        }
+        val surface = MD3Theme.filledFieldSurface(focused, hover)
+        if (focused) outlinedCard(r, surface, 10, MD3Theme.PRIMARY) else fill(r, surface)
         Element(r.bounds(), events) {
             if (search) {
                 val tint = if (focused) MD3Theme.PRIMARY else MD3Theme.TEXT_MUTED

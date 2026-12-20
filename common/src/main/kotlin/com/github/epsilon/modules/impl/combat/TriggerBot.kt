@@ -44,10 +44,14 @@ import kotlin.math.sqrt
 
 object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
 
-    private enum class TriggerAttackMode {
+    private enum class Mode {
+        OnePointNinePlus,
+        OnePointEight
+    }
+
+    private enum class AttackPacketMode {
         Packet,
-        Key,
-        Simulate,
+        Click
     }
 
     private enum class RaytraceMode {
@@ -84,19 +88,19 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     // General
     private val requireMouseDown by boolSetting("Require Mouse Down", false).group(sgGeneral)
     private val tpsSync by boolSetting("TPS Sync", true).group(sgGeneral)
-    private val vanillaCooldown by boolSetting("Vanilla Cooldown", false).group(sgGeneral)
-    private val cooldown by doubleSetting("Cooldown", 0.9, 0.0..1.0, 0.05, { vanillaCooldown }).group(sgGeneral)
-    private val allowAttributeSwap by boolSetting("Allow Attribute Swap", false, { vanillaCooldown }).group(sgGeneral)
-    private val randomRange by boolSetting("Random Range", true).group(sgGeneral)
-    private val minRange by doubleSetting("Min Range", 3.0, 0.0..7.0, 0.1, { randomRange }).group(sgGeneral)
-    private val maxRange by doubleSetting("Max Range", 3.0, 0.0..7.0, 0.1).group(sgGeneral)
-    private val minDelay by intSetting("Min Delay", 10, 0..100, 1).group(sgGeneral)
-    private val maxDelay by intSetting("Max Delay", 10, 0..100, 1).group(sgGeneral)
+    private val mode by enumSetting("Mode", Mode.OnePointNinePlus).group(sgGeneral)
+    private val allowAttributeSwap by boolSetting(
+        "Allow Attribute Swap",
+        false,
+        { mode == Mode.OnePointNinePlus }).group(sgGeneral)
+    private val minDelay by intSetting("Min Delay", 10, 0..100, 1, { mode == Mode.OnePointEight }).group(sgGeneral)
+    private val maxDelay by intSetting("Max Delay", 10, 0..100, 1, { mode == Mode.OnePointEight }).group(sgGeneral)
+    private val range by doubleSetting("Range", 4.0, 0.0..7.0, 0.1).group(sgGeneral)
     private val lockTarget by boolSetting("Lock Target", false).group(sgGeneral)
     private val lockTargetRange by doubleSetting("Lock Target Range", 6.0, 0.0..10.0, 0.1, { lockTarget }).group(
         sgGeneral
     )
-    private val attackMode by enumSetting("Attack Mode", TriggerAttackMode.Packet).group(sgGeneral)
+    private val attackMode by enumSetting("Attack Packet Mode", AttackPacketMode.Packet).group(sgGeneral)
     private val raytraceMode by enumSetting("Raytrace Mode", RaytraceMode.CrosshairTarget).group(sgGeneral)
     private val optimizedCrit by boolSetting("Optimized Crit", false).group(sgGeneral)
     private val stunSlamDelayMs by intSetting(
@@ -117,8 +121,6 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     private val pauseEating by boolSetting("Pause While Eating", false).group(sgAttack)
 
     // Weapons
-    private val minPressDuration by intSetting("Min Press Duration", 40, 0..1000, 5).group(sgWeapons)
-    private val maxPressDuration by intSetting("Max Press Duration", 55, 0..1000, 5).group(sgWeapons)
     private val fastBreak by boolSetting("Fast Break", true).group(sgWeapons)
     private val breakShield by boolSetting("Break Shield", true).group(sgWeapons)
     private val shieldBreakMode by enumSetting(
@@ -219,7 +221,6 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     private var killCheckTargetId = -1
     private var killCheckCentredTicks = 0
     private var delay = 0
-    private var pendingLegitReleaseTicks = -1
     private var pendingResetDelayTicks = -1
     private var pendingStunSlamTicks = -1
     private var pendingStunSlamTargetId = -1
@@ -248,9 +249,6 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
         }
 
         onDisable {
-            if (pendingLegitReleaseTicks > 0) {
-                mc.options.keyAttack.isDown = false
-            }
             resetState()
         }
 
@@ -326,7 +324,7 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
                 player.jumpFromGround()
             }
 
-            val range = rollRange()
+            val range = range.toFloat()
             val ent = findAimedEntity(range)
 
             if (lockTarget && lockedEntity != null) {
@@ -354,10 +352,6 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
             if (!shouldAttack(ent)) return@safeEventHandler
             if (player.distanceTo(ent) > range) return@safeEventHandler
 
-            if (ent is Player && onlyWeapon && !isWeapon(player.mainHandItem.item)) {
-                return@safeEventHandler
-            }
-
             if (killCheckBlocked(ent)) return@safeEventHandler
             if (scheduleBypass(ent)) return@safeEventHandler
 
@@ -375,7 +369,6 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
         killCheckTargetId = -1
         killCheckCentredTicks = 0
         delay = 0
-        pendingLegitReleaseTicks = -1
         pendingResetDelayTicks = -1
         pendingStunSlamTicks = -1
         pendingStunSlamTargetId = -1
@@ -407,17 +400,11 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     }
 
     private fun shouldResetForManualSlotChange(): Boolean =
-        vanillaCooldown && allowAttributeSwap && mc.gui.screen() == null
+        mode == Mode.OnePointNinePlus && allowAttributeSwap && mc.gui.screen() == null
 
     private fun resetCooldownForManualAttributeSwap() {
         delay = 0
         manualAttributeSwapReady = true
-    }
-
-    private fun rollRange(): Float = if (randomRange) {
-        MathUtils.getRandom(minOf(minRange, maxRange), maxOf(minRange, maxRange)).toFloat()
-    } else {
-        maxRange.toFloat()
     }
 
     private fun NonNullContext.findAimedEntity(range: Float): Entity? = when (raytraceMode) {
@@ -452,7 +439,7 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     private fun NonNullContext.rotationHits(target: Entity, rotation: Rotation): Boolean {
         val eye = player.eyePosition
         val dir = Vec3.directionFromRotation(rotation.pitch, rotation.yaw)
-        val reach = maxOf(player.distanceTo(target).toDouble() + 1.0, maxRange)
+        val reach = maxOf(player.distanceTo(target).toDouble() + 1.0, range)
         return target.boundingBox.inflate(0.05)
             .clip(eye, eye.add(dir.scale(reach)))
             .isPresent
@@ -501,14 +488,12 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
 
     private fun NonNullContext.attack(entity: Entity) {
         when (attackMode) {
-            TriggerAttackMode.Packet -> {
+            AttackPacketMode.Packet -> {
                 gameMode.attack(player, entity)
                 SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
             }
 
-            TriggerAttackMode.Key -> KeyMapping.click(mc.options.keyAttack.key)
-
-            TriggerAttackMode.Simulate -> {
+            AttackPacketMode.Click -> {
                 if (mc.missTime == 10000) {
                     mc.missTime = 0
                 }
@@ -519,9 +504,11 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
 
     private fun NonNullContext.missSwing() {
         when (attackMode) {
-            TriggerAttackMode.Packet -> SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
-            TriggerAttackMode.Key -> KeyMapping.click(mc.options.keyAttack.key)
-            TriggerAttackMode.Simulate -> {
+            AttackPacketMode.Packet -> {
+                SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
+            }
+
+            AttackPacketMode.Click -> {
                 if (mc.missTime == 10000) {
                     mc.missTime = 0
                 }
@@ -548,11 +535,11 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
         pendingBypassDelayMs = -1
         pendingBypassTargetId = -1
 
-        val range = rollRange()
+        val range = range.toFloat()
         val onHitbox = target != null && isStillValidTarget(target, range)
         if (bypassRaytrace && !onHitbox) {
             missSwing()
-            delay = getDelay()
+            delay = nextDelay()
             return true
         }
 
@@ -603,7 +590,7 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
                                 attack(ent)
                                 if (axe.found()) InvUtils.swap(axe.slot, false)
                                 attack(ent)
-                                delay = getDelay()
+                                delay = nextDelay()
                             } else {
                                 if (axe.found()) InvUtils.swap(axe.slot, false)
                                 attack(ent)
@@ -622,7 +609,7 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
                     }
                 }
             } else {
-                if (breachSwap && shouldBreachSwap()) {
+                if (breachSwap && player.fallDistance <= 1.5 && (!keybindSwap || doBreachSwap)) {
                     val breachItem = InvUtils.findInHotbarNoOffhand {
                         EnchantmentUtils.hasEnchantment(it, Enchantments.BREACH)
                     }
@@ -674,7 +661,7 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
             lockedEntity = ent
         }
 
-        delay = getDelay()
+        delay = nextDelay()
     }
 
     private fun holdBreakerBack(target: LivingEntity): Boolean {
@@ -750,9 +737,7 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
         }
         val raw = InvUtils.findInHotbarNoOffhand { it.item is MaceItem }
 
-        if (!smartMace) {
-            return if (raw.found()) raw else FindItemResult(-1, 0, 0)
-        }
+        if (!smartMace) return raw
 
         if (isBlocking(target)) {
             if (windBurst.found()) return windBurst
@@ -827,14 +812,6 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
             }
         }
 
-        if (pendingLegitReleaseTicks > 0) {
-            pendingLegitReleaseTicks--
-            if (pendingLegitReleaseTicks == 0) {
-                mc.options.keyAttack.isDown = false
-                pendingLegitReleaseTicks = -1
-            }
-        }
-
         if (pendingStunSlamTicks > 0) {
             pendingStunSlamTicks--
             if (pendingStunSlamTicks == 0) {
@@ -890,28 +867,23 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
         return isUsingShield || (hasShieldInHand && entity.isUsingItem)
     }
 
-    private fun NonNullContext.shouldBreachSwap(): Boolean {
-        val breach = InvUtils.findInHotbarNoOffhand {
-            EnchantmentUtils.hasEnchantment(it, Enchantments.BREACH)
+    private fun NonNullContext.isAttackCooldownReady(target: Entity?): Boolean = when (mode) {
+        Mode.OnePointNinePlus -> {
+            val maceFall = player.fallDistance > 1.5
+            val shieldBreak = target is LivingEntity && breakShield && isBlocking(target)
+            if (maceFall || shieldBreak) {
+                delay <= 0
+            } else if (allowAttributeSwap && manualAttributeSwapReady) {
+                true
+            } else {
+                player.getAttackStrengthScale(0.0f) >= 1.0f
+            }
         }
-        if (player.fallDistance > 1.5) return false
-        if (keybindSwap) return doBreachSwap && breach.found()
-        return breachSwap && breach.found()
+
+        Mode.OnePointEight -> delay <= 0
     }
 
-    private fun NonNullContext.isAttackCooldownReady(target: Entity?): Boolean {
-        if (!vanillaCooldown) return delay <= 0
-
-        val maceFall = player.fallDistance > 1.5
-        val shieldBreak = target is LivingEntity && breakShield && isBlocking(target)
-        if (maceFall || shieldBreak) return delay <= 0
-
-        if (allowAttributeSwap && manualAttributeSwapReady) return true
-
-        return player.getAttackStrengthScale(0.0f) >= cooldown.toFloat()
-    }
-
-    private fun NonNullContext.getDelay(): Int {
+    private fun NonNullContext.nextDelay(): Int {
         val d1 = scaleDelay(minDelay)
         val d2 = scaleDelay(maxDelay)
         return MathUtils.getRandom(minOf(d1, d2), maxOf(d1, d2))

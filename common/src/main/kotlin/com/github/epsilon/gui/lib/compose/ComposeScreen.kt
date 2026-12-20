@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.render2d.Renderer2D
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
+import com.github.epsilon.gui.theme.MD3Theme
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.IMEPreeditOverlay
 import net.minecraft.client.gui.screens.Screen
@@ -36,13 +37,18 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
     internal open fun drawNativeContent(graphics: GuiGraphicsExtractor) {}
 
     final override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        MD3Theme.syncFromSettings()
         beforeUi(graphics)
         val window = minecraft.window
         val area = Bounds(0f, 0f, LuminRenderSystem.getScaledWidth(), LuminRenderSystem.getScaledHeight())
         val host = scene ?: ComposeScene().also { host ->
             scene = host
             host.viewport = area
-            host.setContent { CompositionLocalProvider(LocalScene provides host) { Content(host.viewport) } }
+            host.setContent {
+                CompositionLocalProvider(LocalScene provides host) {
+                    ProvideTheme { Content(host.viewport) }
+                }
+            }
         }
         host.viewport = area
         host.pointer = position(graphics.mouseX().toDouble(), graphics.mouseY().toDouble())

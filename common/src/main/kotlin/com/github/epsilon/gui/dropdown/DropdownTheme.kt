@@ -77,17 +77,10 @@ object DropdownTheme {
         return MD3Theme.withAlpha(MD3Theme.OUTLINE, 24)
     }
 
-    fun moduleEnabled(hoverProgress: Float): Color {
-        return MD3Theme.lerp(
-            MD3Theme.PRIMARY_CONTAINER,
-            MD3Theme.lerp(MD3Theme.PRIMARY_CONTAINER, MD3Theme.PRIMARY, 0.15f),
-            hoverProgress
-        )
-    }
+    fun moduleEnabled(hoverProgress: Float) =
+        MD3Theme.hoverSurface(MD3Theme.PRIMARY_CONTAINER, MD3Theme.ON_PRIMARY_CONTAINER, hoverProgress)
 
-    fun moduleDisabled(hoverProgress: Float): Color {
-        return MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER, MD3Theme.SURFACE_CONTAINER_HIGH, hoverProgress)
-    }
+    fun moduleDisabled(hoverProgress: Float) = MD3Theme.rowSurface(hoverProgress)
 
     fun moduleTextEnabled(): Color {
         return MD3Theme.ON_PRIMARY_CONTAINER
@@ -129,29 +122,16 @@ object DropdownTheme {
         return if (listening) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY
     }
 
-    fun inputSurface(focused: Boolean): Color {
-        return if (focused) MD3Theme.lerp(
-            MD3Theme.SURFACE_CONTAINER_HIGH,
-            MD3Theme.PRIMARY_CONTAINER,
-            0.3f
-        ) else MD3Theme.SURFACE_CONTAINER_HIGH
-    }
+    fun inputSurface(focused: Boolean) = MD3Theme.filledFieldSurface(focused, 0f)
 
     fun inputText(): Color {
         return MD3Theme.TEXT_PRIMARY
     }
 
-    fun inputIndicator(focused: Boolean): Color {
-        return if (focused) MD3Theme.PRIMARY else MD3Theme.withAlpha(MD3Theme.OUTLINE, 96)
-    }
+    fun inputIndicator(focused: Boolean) = MD3Theme.filledFieldIndicator(focused, 0f)
 
-    fun buttonSurface(hoverProgress: Float): Color {
-        return MD3Theme.lerp(
-            MD3Theme.SECONDARY_CONTAINER,
-            MD3Theme.lerp(MD3Theme.SECONDARY_CONTAINER, MD3Theme.SECONDARY, 0.12f),
-            hoverProgress
-        )
-    }
+    fun buttonSurface(hoverProgress: Float) =
+        MD3Theme.hoverSurface(MD3Theme.SECONDARY_CONTAINER, MD3Theme.ON_SECONDARY_CONTAINER, hoverProgress)
 
     fun buttonText(): Color {
         return MD3Theme.ON_SECONDARY_CONTAINER
@@ -170,7 +150,7 @@ object DropdownTheme {
     }
 
     fun scrim(): Color {
-        return Color(0, 0, 0, 50)
+        return MD3Theme.withAlpha(MD3Theme.SCRIM, 50)
     }
 
     fun groupText(): Color {
@@ -190,7 +170,7 @@ object DropdownTheme {
     }
 
     /**
-     * 展开分组的整块卡片背景；层级越深表面色越浅，用于说明 Setting 属于该分组。
+     * 展开分组随深度提升表面层级，明暗模式使用相同的容器角色。
      */
     fun groupCardBackground(depth: Int): Color {
         val ratio = depthRatio(depth)
@@ -214,7 +194,7 @@ object DropdownTheme {
      * 分组标题行的悬浮叠加层。
      */
     fun groupHeaderHover(hoverProgress: Float): Color {
-        return MD3Theme.stateLayer(MD3Theme.TEXT_PRIMARY, hoverProgress, if (MD3Theme.isLightTheme()) 10 else 14)
+        return MD3Theme.hoverLayer(MD3Theme.ON_SURFACE, hoverProgress)
     }
 
     /**

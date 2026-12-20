@@ -100,6 +100,18 @@ object ClientSetting : Module("Client Setting", null) {
         Rainbow,
         FruitSalad,
         Monochrome,
+        Sakura,
+        Ruby,
+        Tangerine,
+        Amber,
+        Matcha,
+        Jade,
+        Mint,
+        Glacier,
+        Cobalt,
+        Wisteria,
+        Mocha,
+        Slate,
     }
 
     enum class ThemeMode {

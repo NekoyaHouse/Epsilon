@@ -8,6 +8,7 @@ val modId = project.property("mod_id").toString()
 dependencies {
     libs.bundles.layout.get().map { it.copy().apply { isTransitive = false } }.forEach { implementation(include(it)!!) }
     implementation(include(libs.msdfgen.get())!!)
+    implementation(include(libs.material.color.utilities.get())!!)
     minecraft(libs.minecraft)
     implementation(libs.fabric.loader)
     implementation(libs.fabric.api)

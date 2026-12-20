@@ -14,7 +14,7 @@ import java.awt.Color
 
 @Composable
 internal fun AccountView.Panel(controller: AccountController, close: () -> Unit) {
-    outlinedCard(layout.panel, MD3Theme.SURFACE, 24, shadowBlur = MD3Theme.PANEL_SHADOW_BLUR * s)
+    outlinedCard(layout.panel, MD3Theme.WINDOW_SURFACE, 24, shadowBlur = MD3Theme.PANEL_SHADOW_BLUR * s)
     drawHeader(controller, close)
     drawList(controller)
     drawPreview(controller)

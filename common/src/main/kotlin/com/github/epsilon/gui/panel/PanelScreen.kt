@@ -77,7 +77,7 @@ object PanelScreen : ComposeScreen("PanelGui") {
                             frame.x, frame.y, frame.width, frame.height, T.PANEL_RADIUS.toFloat(), blur,
                             T.withAlpha(T.SHADOW, T.PANEL_SHADOW_ALPHA)
                         )
-                        fill(frame, T.SURFACE, T.PANEL_RADIUS.toFloat())
+                        fill(frame, T.WINDOW_SURFACE, T.PANEL_RADIUS.toFloat())
                     })
                     val reveal = expansion(expanded, 240L)
                     val current = category
@@ -85,7 +85,7 @@ object PanelScreen : ComposeScreen("PanelGui") {
                     columns.forEach { slot ->
                         Element(
                             slot,
-                            paint = { fill(it, T.SURFACE_DIM, T.SECTION_RADIUS.toFloat()) })
+                            paint = { fill(it, T.SURFACE_CONTAINER_LOWEST, T.SECTION_RADIUS.toFloat()) })
                     }
                     Rail(columns.first(), current, reveal, {
                         expanded = !expanded
@@ -159,7 +159,7 @@ private fun Rail(area: Bounds, category: Category?, progress: Float, toggle: () 
             } else 0
             Element(slot, pickerClick { choose(item) }, {
                 val color = if (category == item) T.ON_SECONDARY_CONTAINER else T.TEXT_SECONDARY
-                fill(it, T.stateLayer(T.TEXT_PRIMARY, hover, 18), itemRadius)
+                fill(it, T.hoverLayer(T.ON_SURFACE, hover), itemRadius)
                 val icon = ComposeLayout.box(it, 32f, it.height, Alignment.CenterStart)
                 caption(icon, item?.icon ?: IconChars.SETTINGS, 11.9f, color, icon = true)
                 if (progress > 0f) {

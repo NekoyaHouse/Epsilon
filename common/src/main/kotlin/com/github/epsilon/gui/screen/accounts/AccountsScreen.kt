@@ -29,7 +29,6 @@ object AccountsScreen : ComposeScreen("") {
     }
 
     override fun beforeUi(graphics: GuiGraphicsExtractor) {
-        MD3Theme.syncFromSettings()
         controller.refresh()
         busy = controller.busyAccount
         user = minecraft.user
@@ -66,7 +65,7 @@ object AccountsScreen : ComposeScreen("") {
             menu.SortMenu(bounds, controller, cursor)
         } else if (dialog != null) {
             Element(bounds, Events(press = { _, _ -> }, scroll = {}), {
-                fill(it, MD3Theme.withAlpha(MD3Theme.SHADOW, 155), 0f)
+                fill(it, MD3Theme.withAlpha(MD3Theme.SCRIM, 155), 0f)
             }) {
                 val popup = remember(geometry, controller.list.contentRevision) { AccountView(geometry, host, true) }
                 popup.Dialog(dialog, controller)

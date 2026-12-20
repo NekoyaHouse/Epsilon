@@ -42,6 +42,7 @@ val extractedSodiumNeoForgeModJar = files(
 dependencies {
     libs.bundles.layout.get().map { it.copy().apply { isTransitive = false } }.forEach { implementation(jarJar(it)!!) }
     implementation(jarJar(libs.msdfgen.get())!!)
+    implementation(jarJar(libs.material.color.utilities.get())!!)
     compileOnly(libs.sodium.neoforge)
     sodiumNeoForgeOuterJar(libs.sodium.neoforge)
     compileOnly(extractedSodiumNeoForgeModJar)
