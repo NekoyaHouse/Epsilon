@@ -1,5 +1,7 @@
 package com.github.epsilon.assets.i18n
 
+import com.github.epsilon.gui.theme.ThemeRole
+import com.github.epsilon.gui.theme.ThemeSection
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import java.util.*
@@ -216,9 +218,39 @@ object EpsilonTranslations {
         Via.FORCE_VERSION_TITLE,
         Via.JAVA_FAILED_TO_VERIFY_SESSION,
         Via.PACKET_ERROR,
-    )
+    ) + ThemeEditor.all()
 
     fun all(): List<TranslateComponent> = ALL
+
+    internal object ThemeEditor {
+        private val labels = mutableListOf<TranslateComponent>()
+        private fun label(key: String) = create("gui", "theme.$key").also { labels.add(it) }
+        fun all(): List<TranslateComponent> = labels
+
+        val PRESETS = label("presets")
+        val ROLES = label("roles")
+        val PREVIEW = label("preview")
+        val UNDO = label("undo")
+        val REDO = label("redo")
+        val RESET = label("reset")
+        val RESET_COLOR = label("reset_color")
+        val CANCEL = label("cancel")
+        val APPLY = label("apply")
+        val OPACITY = label("opacity")
+        val HEX = label("hex")
+        val RED = label("channels.red")
+        val GREEN = label("channels.green")
+        val BLUE = label("channels.blue")
+        val ALPHA = label("channels.alpha")
+        val CHANGES = label("changes")
+        val INVALID = label("invalid")
+        val SAMPLE = label("sample")
+        val SAMPLE_TEXT = label("sample_text")
+        val SAMPLE_ACTION = label("sample_action")
+        val CONTRAST = label("contrast")
+        val sections = ThemeSection.entries.associateWith { label("sections.${it.name.lowercase()}") }
+        val roles = ThemeRole.entries.associateWith { label("roles.${it.name.lowercase()}") }
+    }
 
     object Keybind {
         val NONE: TranslateComponent = create("keybind", "none")

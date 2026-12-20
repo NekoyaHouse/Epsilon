@@ -318,9 +318,10 @@ float edgeCoverage(float d, vec2 gradient) {
 }
 
 float chevron() {
-    vec2 ab = params.xy - rect.xy;
-    vec2 ac = params.zw - rect.xy;
-    vec2 ap = position - rect.xy;
+    vec2 a = material.z > 0.5 ? detail.xy : rect.xy;
+    vec2 ab = params.xy - a;
+    vec2 ac = params.zw - a;
+    vec2 ap = position - a;
     float det = ab.x * ac.y - ab.y * ac.x;
     if (abs(det) < 0.000001) discard;
     float v = (ap.x * ac.y - ap.y * ac.x) / det;

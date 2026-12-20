@@ -13,7 +13,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
-import java.awt.Color
 
 /**
  * Epsilon 模态对话框共用的卡片渲染和输入处理。
@@ -29,7 +28,6 @@ internal object DialogCard {
     private const val TITLE_SCALE = 10.1f
     private const val BUTTON_GAP = 6.0f
     private const val BUTTON_MIN_WIDTH = 78.0f
-    private val SCRIM = Color(0, 0, 0, 150)
 
     /**
      * 对话框按钮描述。
@@ -130,12 +128,12 @@ internal object DialogCard {
         scene.beginFrame()
         val tree =
             scene.LuminUITree(UiRect(0f, 0f, width.toFloat(), height.toFloat()), "dialog", immediate = true) { scope ->
-                scope.rect(0.0f, 0.0f, width.toFloat(), height.toFloat(), SCRIM)
+                scope.rect(0.0f, 0.0f, width.toFloat(), height.toFloat(), MD3Theme.scrim(150))
                 scope.layer(DialogZ.Card) { card ->
                     card.shadow(
                         cardArea.x, cardArea.y, cardArea.width, cardArea.height,
                         MD3Theme.CARD_RADIUS.toFloat(), MD3Theme.POPUP_SHADOW_BLUR,
-                        MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.POPUP_SHADOW_ALPHA)
+                        MD3Theme.shadow(MD3Theme.POPUP_SHADOW_ALPHA)
                     )
                     card.roundRect(
                         cardArea.x, cardArea.y, cardArea.width, cardArea.height,

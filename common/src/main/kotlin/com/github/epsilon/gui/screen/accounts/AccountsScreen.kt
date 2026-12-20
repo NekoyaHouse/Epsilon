@@ -74,7 +74,7 @@ object AccountsScreen : ComposeScreen("") {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MD3Theme.withAlpha(MD3Theme.SCRIM, 155), 0.dp),
+                    .background(MD3Theme.scrim(155), 0.dp),
                 events = Events(press = { _, _ -> }, scroll = {})
             ) {
                 val popup = remember(geometry, controller.list.contentRevision) { AccountView(geometry, true) }

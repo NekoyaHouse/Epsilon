@@ -144,7 +144,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val scrim = entrance.scrim(time)
         RoundRect(
             modifier = Modifier.fillMaxSize(),
-            color = Color(0, 0, 0, (DropdownTheme.scrim().alpha * scrim).toInt()),
+            color = DropdownTheme.scrim(scrim),
             radius = 0.dp
         )
         DropdownGridOverlay(gridSize, gridProgress * scrim)

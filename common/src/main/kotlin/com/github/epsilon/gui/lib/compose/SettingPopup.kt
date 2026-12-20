@@ -128,10 +128,10 @@ internal fun PopupCard(
     window.Content(blur, background = { frame ->
         addShadow(
             frame.x, frame.y, frame.width, frame.height, radius, blur,
-            MD3Theme.withAlpha(MD3Theme.SHADOW, (MD3Theme.POPUP_SHADOW_ALPHA * progress).toInt())
+            MD3Theme.shadow(MD3Theme.POPUP_SHADOW_ALPHA, progress)
         )
         val surface = if (menu) MD3Theme.SURFACE_CONTAINER else MD3Theme.SURFACE_CONTAINER_LOW
-        fill(frame, MD3Theme.withAlpha(surface, 255), radius)
+        fill(frame, surface, radius)
         if (menu) innerOutline(frame, radius, 0.5f, MD3Theme.OUTLINE_SOFT)
     }, modal = true, content = content)
 }

@@ -180,6 +180,17 @@ class LayerQueue2D : AutoCloseable {
             centerY = centerY - oy
         )
 
+        is Render2DCommand.FilledTriangle -> copy(
+            bounds = bounds.copy(x = bounds.x - ox, y = bounds.y - oy),
+            scissor = null,
+            x1 = x1 - ox,
+            y1 = y1 - oy,
+            x2 = x2 - ox,
+            y2 = y2 - oy,
+            x3 = x3 - ox,
+            y3 = y3 - oy
+        )
+
         is Render2DCommand.Arc -> copy(
             bounds = bounds.copy(x = bounds.x - ox, y = bounds.y - oy),
             scissor = null,
@@ -455,6 +466,27 @@ class LayerQueue2D : AutoCloseable {
                     layerIndex, scheduler.nextSequence(),
                     Render2DBounds.of(centerX - size, centerY - size, size * 2.0f, size * 2.0f), currentScissor,
                     centerX, centerY, size, progress, color
+                )
+            )
+        }
+
+        fun addTriangle(
+            x1: Float, y1: Float,
+            x2: Float, y2: Float,
+            x3: Float, y3: Float,
+            color: Color,
+        ) {
+            if (color.alpha == 0) return
+            val minX = minOf(x1, minOf(x2, x3))
+            val minY = minOf(y1, minOf(y2, y3))
+            val maxX = maxOf(x1, maxOf(x2, x3))
+            val maxY = maxOf(y1, maxOf(y2, y3))
+            if (maxX <= minX || maxY <= minY) return
+            scheduler.add(
+                Render2DCommand.FilledTriangle(
+                    layerIndex, scheduler.nextSequence(),
+                    Render2DBounds.of(minX, minY, maxX - minX, maxY - minY), currentScissor,
+                    x1, y1, x2, y2, x3, y3, color
                 )
             )
         }

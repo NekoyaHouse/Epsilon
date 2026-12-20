@@ -98,6 +98,20 @@ internal sealed interface Render2DCommand {
         val color: Color,
     ) : Render2DCommand
 
+    data class FilledTriangle(
+        override val layer: Int,
+        override val sequence: Long,
+        override val bounds: Render2DBounds,
+        override val scissor: Render2DScissor?,
+        val x1: Float,
+        val y1: Float,
+        val x2: Float,
+        val y2: Float,
+        val x3: Float,
+        val y3: Float,
+        val color: Color,
+    ) : Render2DCommand
+
     data class Arc(
         override val layer: Int,
         override val sequence: Long,

@@ -16,58 +16,64 @@ object MD3Theme {
         private set
 
     fun syncFromSettings() {
-        applyTheme(ClientSetting.themePreset, ClientSetting.themeMode)
+        val preset = ClientSetting.themePreset
+        val mode = ClientSetting.themeMode
+        val edits = ClientSetting.themeEdits
+        applyTheme(preset, mode, if (edits.isEmpty()) emptyMap() else edits[ThemeKey(preset, mode)].orEmpty())
     }
 
     @Synchronized
-    internal fun applyTheme(preset: ThemePreset, mode: ThemeMode) {
+    internal fun applyTheme(preset: ThemePreset, mode: ThemeMode, overrides: RoleColors = emptyMap()) {
         val current = colors
-        if (current.preset == preset && current.mode == mode) return
-        colors = MD3ColorScheme.create(preset, mode)
+        val base =
+            if (current.preset == preset && current.mode == mode) current else MD3ColorScheme.create(preset, mode)
+        val next = base.withOverrides(overrides)
+        if (next === current) return
+        colors = next
         Render2DResources.invalidate()
     }
 
     fun isLightTheme() = colors.mode == ThemeMode.Light
 
-    val PRIMARY get() = colors.primary.color
-    val ON_PRIMARY get() = colors.primary.onColor
-    val PRIMARY_CONTAINER get() = colors.primary.container
-    val ON_PRIMARY_CONTAINER get() = colors.primary.onContainer
-    val SECONDARY get() = colors.secondary.color
-    val ON_SECONDARY get() = colors.secondary.onColor
-    val SECONDARY_CONTAINER get() = colors.secondary.container
-    val ON_SECONDARY_CONTAINER get() = colors.secondary.onContainer
-    val TERTIARY get() = colors.tertiary.color
-    val ON_TERTIARY get() = colors.tertiary.onColor
-    val TERTIARY_CONTAINER get() = colors.tertiary.container
-    val ON_TERTIARY_CONTAINER get() = colors.tertiary.onContainer
-    val ERROR get() = colors.error.color
-    val ON_ERROR get() = colors.error.onColor
-    val ERROR_CONTAINER get() = colors.error.container
-    val ON_ERROR_CONTAINER get() = colors.error.onContainer
-    val SUCCESS get() = colors.success
+    val PRIMARY get() = colors[ThemeRole.PRIMARY]
+    val ON_PRIMARY get() = colors[ThemeRole.ON_PRIMARY]
+    val PRIMARY_CONTAINER get() = colors[ThemeRole.PRIMARY_CONTAINER]
+    val ON_PRIMARY_CONTAINER get() = colors[ThemeRole.ON_PRIMARY_CONTAINER]
+    val SECONDARY get() = colors[ThemeRole.SECONDARY]
+    val ON_SECONDARY get() = colors[ThemeRole.ON_SECONDARY]
+    val SECONDARY_CONTAINER get() = colors[ThemeRole.SECONDARY_CONTAINER]
+    val ON_SECONDARY_CONTAINER get() = colors[ThemeRole.ON_SECONDARY_CONTAINER]
+    val TERTIARY get() = colors[ThemeRole.TERTIARY]
+    val ON_TERTIARY get() = colors[ThemeRole.ON_TERTIARY]
+    val TERTIARY_CONTAINER get() = colors[ThemeRole.TERTIARY_CONTAINER]
+    val ON_TERTIARY_CONTAINER get() = colors[ThemeRole.ON_TERTIARY_CONTAINER]
+    val ERROR get() = colors[ThemeRole.ERROR]
+    val ON_ERROR get() = colors[ThemeRole.ON_ERROR]
+    val ERROR_CONTAINER get() = colors[ThemeRole.ERROR_CONTAINER]
+    val ON_ERROR_CONTAINER get() = colors[ThemeRole.ON_ERROR_CONTAINER]
+    val SUCCESS get() = colors[ThemeRole.SUCCESS]
 
-    val SURFACE get() = colors.surface
-    val SURFACE_DIM get() = colors.surfaceDim
-    val SURFACE_BRIGHT get() = colors.surfaceBright
-    val SURFACE_CONTAINER_LOWEST get() = colors.surfaceContainerLowest
-    val SURFACE_CONTAINER_LOW get() = colors.surfaceContainerLow
-    val SURFACE_CONTAINER get() = colors.surfaceContainer
-    val SURFACE_CONTAINER_HIGH get() = colors.surfaceContainerHigh
-    val SURFACE_CONTAINER_HIGHEST get() = colors.surfaceContainerHighest
-    val ON_SURFACE get() = colors.onSurface
-    val ON_SURFACE_VARIANT get() = colors.onSurfaceVariant
-    val INVERSE_SURFACE get() = colors.inverseSurface
-    val INVERSE_ON_SURFACE get() = colors.inverseOnSurface
-    val OUTLINE get() = colors.outline
-    val OUTLINE_VARIANT get() = colors.outlineVariant
-    val SCRIM get() = colors.scrim
-    val SHADOW get() = colors.shadow
+    val SURFACE get() = colors[ThemeRole.SURFACE]
+    val SURFACE_DIM get() = colors[ThemeRole.SURFACE_DIM]
+    val SURFACE_BRIGHT get() = colors[ThemeRole.SURFACE_BRIGHT]
+    val SURFACE_CONTAINER_LOWEST get() = colors[ThemeRole.SURFACE_CONTAINER_LOWEST]
+    val SURFACE_CONTAINER_LOW get() = colors[ThemeRole.SURFACE_CONTAINER_LOW]
+    val SURFACE_CONTAINER get() = colors[ThemeRole.SURFACE_CONTAINER]
+    val SURFACE_CONTAINER_HIGH get() = colors[ThemeRole.SURFACE_CONTAINER_HIGH]
+    val SURFACE_CONTAINER_HIGHEST get() = colors[ThemeRole.SURFACE_CONTAINER_HIGHEST]
+    val ON_SURFACE get() = colors[ThemeRole.ON_SURFACE]
+    val ON_SURFACE_VARIANT get() = colors[ThemeRole.ON_SURFACE_VARIANT]
+    val INVERSE_SURFACE get() = colors[ThemeRole.INVERSE_SURFACE]
+    val INVERSE_ON_SURFACE get() = colors[ThemeRole.INVERSE_ON_SURFACE]
+    val OUTLINE get() = colors[ThemeRole.OUTLINE]
+    val OUTLINE_VARIANT get() = colors[ThemeRole.OUTLINE_VARIANT]
+    val SCRIM get() = colors[ThemeRole.SCRIM]
+    val SHADOW get() = colors[ThemeRole.SHADOW]
 
-    val WINDOW_SURFACE get() = colors.window
+    val WINDOW_SURFACE get() = colors[ThemeRole.WINDOW_SURFACE]
     val TEXT_PRIMARY get() = ON_SURFACE
     val TEXT_SECONDARY get() = ON_SURFACE_VARIANT
-    val TEXT_MUTED get() = colors.muted
+    val TEXT_MUTED get() = colors[ThemeRole.TEXT_MUTED]
     val OUTLINE_SOFT get() = OUTLINE_VARIANT
 
     const val PANEL_RADIUS = 16
@@ -125,6 +131,14 @@ object MD3Theme {
 
     fun hoverLayer(color: Color, progress: Float): Color =
         stateLayer(color, progress, (255 * HOVER_OPACITY).roundToInt())
+
+    /** 手动指定阴影后使用自定义透明度，再叠加入场进度。其余情况保留组件原有的阴影强度。 */
+    internal fun shadow(defaultAlpha: Int, progress: Float = 1f): Color =
+        stateLayer(SHADOW, progress, colors.overrides[ThemeRole.SHADOW]?.alpha ?: defaultAlpha)
+
+    /** 遮罩角色本身默认为不透明色，组件决定遮盖背景的比例。 */
+    internal fun scrim(alpha: Int, progress: Float = 1f): Color =
+        stateLayer(SCRIM, progress, (SCRIM.alpha * alpha / 255f).roundToInt())
 
     fun hoverSurface(base: Color, content: Color, progress: Float): Color =
         lerp(base, content, progress.coerceIn(0f, 1f) * HOVER_OPACITY)

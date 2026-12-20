@@ -234,6 +234,74 @@
         "current": "Current platform: %s",
         "hint": "This feature is unavailable on the current platform.",
         "confirm": "Got it"
+      },
+      "theme": {
+        "presets": "Presets",
+        "roles": {
+          "_value": "Color roles",
+          "primary": "Primary",
+          "on_primary": "On primary",
+          "primary_container": "Primary container",
+          "on_primary_container": "On primary container",
+          "secondary": "Secondary",
+          "on_secondary": "On secondary",
+          "secondary_container": "Secondary container",
+          "on_secondary_container": "On secondary container",
+          "tertiary": "Tertiary",
+          "on_tertiary": "On tertiary",
+          "tertiary_container": "Tertiary container",
+          "on_tertiary_container": "On tertiary container",
+          "window_surface": "Window",
+          "surface": "Surface",
+          "surface_dim": "Dim surface",
+          "surface_bright": "Bright surface",
+          "surface_container_lowest": "Lowest container",
+          "surface_container_low": "Low container",
+          "surface_container": "Container",
+          "surface_container_high": "High container",
+          "surface_container_highest": "Highest container",
+          "inverse_surface": "Inverse surface",
+          "on_surface": "On surface",
+          "on_surface_variant": "On surface variant",
+          "text_muted": "Muted text",
+          "inverse_on_surface": "Inverse text",
+          "outline": "Outline",
+          "outline_variant": "Subtle outline",
+          "success": "Success",
+          "error": "Error",
+          "on_error": "On error",
+          "error_container": "Error container",
+          "on_error_container": "On error container",
+          "scrim": "Scrim",
+          "shadow": "Shadow"
+        },
+        "preview": "Live preview",
+        "undo": "Undo",
+        "redo": "Redo",
+        "reset": "Reset this palette",
+        "reset_color": "Reset color",
+        "cancel": "Cancel",
+        "apply": "Apply",
+        "opacity": "Opacity",
+        "hex": "HEX",
+        "channels": {
+          "red": "R",
+          "green": "G",
+          "blue": "B",
+          "alpha": "A"
+        },
+        "changes": "%d edited",
+        "invalid": "Use #RRGGBB or #RRGGBBAA",
+        "sample": "Appearance",
+        "sample_text": "Aa",
+        "sample_action": "Done",
+        "contrast": "Contrast",
+        "sections": {
+          "accents": "Accents",
+          "surfaces": "Surfaces",
+          "content": "Content & outlines",
+          "feedback": "Status & effects"
+        }
       }
     },
     "modules": {
@@ -592,6 +660,7 @@
           "mocha": "Mocha",
           "slate": "Slate"
         },
+        "customize theme": "Customize Theme",
         "custom icon": {
           "_value": "Custom Icon",
           "vanilla": "Vanilla",
@@ -1224,6 +1293,47 @@
         "render debug": "Render Debug",
         "pearl color": "Pearl Color",
         "intercept color": "Intercept Color",
+        "box color": "Box Color"
+      },
+      "pearl wind": {
+        "_value": "Pearl Wind",
+        "general": "General",
+        "solver": "Solver",
+        "render": "Render",
+        "mode": {
+          "_value": "Mode",
+          "free": "Free",
+          "lookup": "Look Up"
+        },
+        "pearl aim": {
+          "_value": "Pearl Aim",
+          "crosshair": "Crosshair",
+          "viewangle": "View Angle"
+        },
+        "contact mode": {
+          "_value": "Contact Mode",
+          "nearlanding": "Near Landing",
+          "distance": "Distance",
+          "early": "Early"
+        },
+        "target distance": "Target Distance",
+        "max range": "Max Range",
+        "min wind delay": "Min Wind Delay",
+        "max wait ticks": "Max Wait Ticks",
+        "pre aim": {
+          "_value": "Pre Aim",
+          "auto": "Auto",
+          "always": "Always",
+          "off": "Off"
+        },
+        "swap back": "Swap Back",
+        "auto disable": "Auto Disable",
+        "ping sync": "Ping Sync",
+        "ping offset ticks": "Ping Offset Ticks",
+        "min block clearance": "Min Block Clearance",
+        "render debug": "Render Debug",
+        "pearl color": "Pearl Color",
+        "wind color": "Wind Color",
         "box color": "Box Color"
       },
       "safe anchor": {
@@ -2657,6 +2767,44 @@
           "roll": "Roll"
         },
         "speed": "Speed"
+      },
+      "tracers": {
+        "_value": "Tracers",
+        "general": "General",
+        "appearance": "Appearance",
+        "colors": "Colors",
+        "entities": "Entities",
+        "ignore self": "Ignore Self",
+        "ignore friends": "Ignore Friends",
+        "show invisible": "Show Invisible",
+        "style": {
+          "_value": "Style",
+          "lines": "Lines",
+          "offscreen": "Offscreen"
+        },
+        "target": {
+          "_value": "Target",
+          "head": "Head",
+          "body": "Body",
+          "feet": "Feet"
+        },
+        "stem": "Stem",
+        "line width": "Line Width",
+        "show offscreen": "Show Offscreen",
+        "max distance": "Max Distance",
+        "distance offscreen": "Distance Offscreen",
+        "size offscreen": "Size Offscreen",
+        "blink offscreen": "Blink Offscreen",
+        "blink offscreen speed": "Blink Offscreen Speed",
+        "distance colors": "Distance Colors",
+        "show friend colors": "Show Friend Colors",
+        "friend color": "Friend Color",
+        "players color": "Players Color",
+        "animals color": "Animals Color",
+        "water animals color": "Water Animals Color",
+        "monsters color": "Monsters Color",
+        "ambient color": "Ambient Color",
+        "misc color": "Misc Color"
       },
       "trajectories": {
         "_value": "Trajectories",

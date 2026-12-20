@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.gui.theme.ThemeRole
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.mojang.blaze3d.platform.InputConstants
 
@@ -28,8 +29,8 @@ internal fun Button(
     click: (Int) -> Unit
 ) {
     val colors = LocalColorScheme.current
-    val bg = if (active) colors.primary.color else colors.surfaceContainer
-    val fg = if (active) colors.primary.onColor else colors.onSurface
+    val bg = if (active) colors[ThemeRole.PRIMARY] else colors[ThemeRole.SURFACE_CONTAINER]
+    val fg = if (active) colors[ThemeRole.ON_PRIMARY] else colors[ThemeRole.ON_SURFACE]
     ListItemText(
         modifier = modifier
             .events(Events(press = { _, button -> click(button) }))
@@ -57,7 +58,7 @@ internal fun Field(
     var cursor by remember { mutableIntStateOf(value.length) }
     val index = cursor.coerceIn(0, value.length)
     val colors = LocalColorScheme.current
-    val color = if (focused) colors.primary.color else colors.onSurface
+    val color = if (focused) colors[ThemeRole.PRIMARY] else colors[ThemeRole.ON_SURFACE]
     Box(
         modifier = modifier.fillMaxSize(),
         events = Events(
@@ -120,7 +121,7 @@ internal fun Binding(
     var listening by remember { mutableStateOf(false) }
     val text = if (listening) "…" else KeybindUtils.format(code)
     val colors = LocalColorScheme.current
-    val color = if (listening) colors.primary.color else colors.onSurface
+    val color = if (listening) colors[ThemeRole.PRIMARY] else colors[ThemeRole.ON_SURFACE]
     Box(
         modifier = modifier.fillMaxSize(),
         events = Events(

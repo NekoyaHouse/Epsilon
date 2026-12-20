@@ -361,7 +361,7 @@ internal fun SettingLabel(
             modifier = Modifier
                 .widthAtMost(width.dp, 0.65f)
                 .height((badgeHeight * scale).dp)
-                .background(MD3Theme.withAlpha(MD3Theme.TERTIARY_CONTAINER, 255), (badgeHeight * scale / 2).dp),
+                .background(MD3Theme.TERTIARY_CONTAINER, (badgeHeight * scale / 2).dp),
             text = requirement,
             size = font,
             color = MD3Theme.ON_TERTIARY_CONTAINER,

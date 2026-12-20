@@ -66,10 +66,10 @@ internal fun AccountView.SortMenu(controller: AccountController, cursor: Account
         ) {
             OutlinedCard(
                 modifier = Modifier.fillMaxSize(),
-                color = MD3Theme.withAlpha(MD3Theme.SURFACE_CONTAINER_HIGH, 255),
+                color = MD3Theme.SURFACE_CONTAINER_HIGH,
                 radius = 12,
                 shadowBlur = MD3Theme.POPUP_SHADOW_BLUR / layout.scale,
-                shadowColor = MD3Theme.withAlpha(MD3Theme.SHADOW, MD3Theme.POPUP_SHADOW_ALPHA)
+                shadowColor = MD3Theme.shadow(MD3Theme.POPUP_SHADOW_ALPHA)
             )
             Column(
                 modifier = Modifier

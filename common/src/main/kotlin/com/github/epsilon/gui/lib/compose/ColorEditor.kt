@@ -3,6 +3,7 @@ package com.github.epsilon.gui.lib.compose
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.settings.impl.ColorSetting
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
@@ -107,7 +108,11 @@ internal fun ChannelInput(
                 if (focused) {
                     buffer = channel.read(editor.color).toString()
                     cursor = buffer!!.length
-                } else finish(live)
+                    IMEFocusHelper.activate()
+                } else {
+                    finish(live)
+                    IMEFocusHelper.deactivate()
+                }
             },
             press = { _, _ -> cursor = buffer?.length ?: 0 },
             key = { event ->

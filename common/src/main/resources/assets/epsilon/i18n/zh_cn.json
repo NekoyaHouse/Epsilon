@@ -234,6 +234,74 @@
         "current": "当前平台：%s",
         "hint": "该功能在当前平台上不可用。",
         "confirm": "知道了"
+      },
+      "theme": {
+        "presets": "预设",
+        "roles": {
+          "_value": "颜色角色",
+          "primary": "主色",
+          "on_primary": "主色上的内容",
+          "primary_container": "主色容器",
+          "on_primary_container": "主色容器上的内容",
+          "secondary": "次色",
+          "on_secondary": "次色上的内容",
+          "secondary_container": "次色容器",
+          "on_secondary_container": "次色容器上的内容",
+          "tertiary": "第三色",
+          "on_tertiary": "第三色上的内容",
+          "tertiary_container": "第三色容器",
+          "on_tertiary_container": "第三色容器上的内容",
+          "window_surface": "窗口背景",
+          "surface": "表面",
+          "surface_dim": "暗表面",
+          "surface_bright": "亮表面",
+          "surface_container_lowest": "最低层容器",
+          "surface_container_low": "低层容器",
+          "surface_container": "容器",
+          "surface_container_high": "高层容器",
+          "surface_container_highest": "最高层容器",
+          "inverse_surface": "反色表面",
+          "on_surface": "主要文字",
+          "on_surface_variant": "次要文字",
+          "text_muted": "弱化文字",
+          "inverse_on_surface": "反色文字",
+          "outline": "描边",
+          "outline_variant": "弱化描边",
+          "success": "成功",
+          "error": "错误",
+          "on_error": "错误色上的内容",
+          "error_container": "错误色容器",
+          "on_error_container": "错误容器上的内容",
+          "scrim": "遮罩",
+          "shadow": "阴影"
+        },
+        "preview": "实时预览",
+        "undo": "撤销",
+        "redo": "重做",
+        "reset": "恢复当前配色",
+        "reset_color": "恢复此色",
+        "cancel": "取消",
+        "apply": "应用",
+        "opacity": "不透明度",
+        "hex": "HEX",
+        "channels": {
+          "red": "R",
+          "green": "G",
+          "blue": "B",
+          "alpha": "A"
+        },
+        "changes": "已改动 %d 项",
+        "invalid": "请输入 #RRGGBB 或 #RRGGBBAA",
+        "sample": "外观",
+        "sample_text": "字",
+        "sample_action": "完成",
+        "contrast": "对比度",
+        "sections": {
+          "accents": "强调色",
+          "surfaces": "表面与容器",
+          "content": "文字与描边",
+          "feedback": "状态与效果"
+        }
       }
     },
     "modules": {
@@ -592,6 +660,7 @@
           "mocha": "摩卡",
           "slate": "青岩"
         },
+        "customize theme": "自定义主题",
         "custom icon": {
           "_value": "自定义图标",
           "vanilla": "原版",
@@ -1224,6 +1293,47 @@
         "render debug": "调试渲染",
         "pearl color": "珍珠轨迹颜色",
         "intercept color": "拦截轨迹颜色",
+        "box color": "碰撞盒颜色"
+      },
+      "pearl wind": {
+        "_value": "珍珠接风弹",
+        "general": "常规",
+        "solver": "弹道求解",
+        "render": "渲染",
+        "mode": {
+          "_value": "模式",
+          "free": "自由",
+          "lookup": "往上看"
+        },
+        "pearl aim": {
+          "_value": "珍珠瞄准",
+          "crosshair": "准星落点",
+          "viewangle": "视角方向"
+        },
+        "contact mode": {
+          "_value": "接触时机",
+          "nearlanding": "靠近落点",
+          "distance": "指定距离",
+          "early": "尽早接触"
+        },
+        "target distance": "目标传送距离",
+        "max range": "最大射程",
+        "min wind delay": "风弹最小延迟",
+        "max wait ticks": "最大等待刻数",
+        "pre aim": {
+          "_value": "提前预瞄",
+          "auto": "自动",
+          "always": "始终",
+          "off": "关闭"
+        },
+        "swap back": "切换回来",
+        "auto disable": "自动关闭",
+        "ping sync": "延迟同步",
+        "ping offset ticks": "延迟偏移刻",
+        "min block clearance": "方块安全间距",
+        "render debug": "调试渲染",
+        "pearl color": "珍珠轨迹颜色",
+        "wind color": "风弹轨迹颜色",
         "box color": "碰撞盒颜色"
       },
       "safe anchor": {
@@ -2657,6 +2767,44 @@
           "roll": "翻滚"
         },
         "speed": "速度"
+      },
+      "tracers": {
+        "_value": "追踪线",
+        "general": "常规",
+        "appearance": "外观",
+        "colors": "颜色",
+        "entities": "实体",
+        "ignore self": "忽略自己",
+        "ignore friends": "忽略好友",
+        "show invisible": "显示隐身实体",
+        "style": {
+          "_value": "样式",
+          "lines": "线条",
+          "offscreen": "屏幕外指示"
+        },
+        "target": {
+          "_value": "目标部位",
+          "head": "头部",
+          "body": "身体",
+          "feet": "脚部"
+        },
+        "stem": "竖线",
+        "line width": "线条宽度",
+        "show offscreen": "显示视角外",
+        "max distance": "最大距离",
+        "distance offscreen": "屏幕外距离",
+        "size offscreen": "屏幕外大小",
+        "blink offscreen": "屏幕外闪烁",
+        "blink offscreen speed": "闪烁速度",
+        "distance colors": "距离着色",
+        "show friend colors": "显示好友颜色",
+        "friend color": "好友颜色",
+        "players color": "玩家颜色",
+        "animals color": "动物颜色",
+        "water animals color": "水生动物颜色",
+        "monsters color": "怪物颜色",
+        "ambient color": "环境生物颜色",
+        "misc color": "杂项颜色"
       },
       "trajectories": {
         "_value": "弹道预测",

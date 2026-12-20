@@ -312,7 +312,7 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
             resetCooldownForManualAttributeSwap()
         }
 
-        safeEventHandler<ClientTickEvent.Pre> {
+        safeEventHandler<PlayerTickEvent.Pre> {
             tickTimers()
             handleShieldSwapBack()
 
@@ -917,15 +917,15 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
     }
 
     private fun NonNullContext.getRtxTarget(yaw: Float, pitch: Float, distance: Float, ignoreWalls: Boolean): Entity? {
-        val blockHit = if (ignoreWalls) null else rayTrace(distance.toDouble(), yaw, pitch)
         val eyePos = player.eyePosition
+        val look = Vec3.directionFromRotation(pitch, yaw)
+        val end = eyePos.add(look.scale(distance.toDouble()))
+        val blockHit = if (ignoreWalls) null else rayTrace(eyePos, end)
         var maxDistSq = distance.toDouble() * distance.toDouble()
         if (blockHit != null && blockHit.type != HitResult.Type.MISS) {
             maxDistSq = blockHit.location.distanceToSqr(eyePos)
         }
 
-        val look = Vec3.directionFromRotation(pitch, yaw)
-        val end = eyePos.add(look.scale(distance.toDouble()))
         val box = player.boundingBox.expandTowards(look.scale(distance.toDouble())).inflate(1.0, 1.0, 1.0)
 
         val entityHit = ProjectileUtil.getEntityHitResult(
@@ -941,11 +941,7 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
         return if (hitDistSq < maxDistSq || blockHit == null) entityHit.entity else null
     }
 
-    private fun NonNullContext.rayTrace(distance: Double, yaw: Float, pitch: Float): HitResult {
-        val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
-        val eyePos = player.getEyePosition(partialTick)
-        val look = Vec3.directionFromRotation(pitch, yaw)
-        val end = eyePos.add(look.scale(distance))
+    private fun NonNullContext.rayTrace(eyePos: Vec3, end: Vec3): HitResult {
         return level.clip(ClipContext(eyePos, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player))
     }
 

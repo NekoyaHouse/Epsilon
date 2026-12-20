@@ -264,7 +264,7 @@ private fun Configs(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxSize()
                     .events(Events(press = { _, _ -> deleting = null; status = "" }, scroll = {}))
-                    .background(T.withAlpha(T.SHADOW, 90), 5.dp),
+                    .background(T.scrim(90), 5.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
