@@ -9,7 +9,6 @@ import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.kernel.jvm.NonNullContext
-import com.github.epsilon.kernel.render.RenderUtils
 import com.github.epsilon.kernel.render.WorldToScreen
 import com.github.epsilon.kernel.render.animation.Animation
 import com.github.epsilon.kernel.render.animation.Easing
@@ -145,7 +144,6 @@ object NameTags : Module("Name Tags", Category.RENDER) {
     context(nn: NonNullContext)
     private fun shouldRender(player: Player, maxDistanceSquared: Double): Boolean {
         if (!player.isAlive || player.isRemoved) return false
-        if (!RenderUtils.isEntityInRenderView(player)) return false
         if (player.name.string.startsWith("CIT-")) return false
         val self = nn.player
         if (player === self) {
