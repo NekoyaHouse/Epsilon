@@ -10,6 +10,8 @@ import com.github.epsilon.graphics.text.IconChars
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.WorldToScreen
+import com.github.epsilon.kernel.render.animation.Animation
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.CombatManager
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.HealthManager
@@ -21,12 +23,15 @@ import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import java.awt.Color
+import java.util.UUID
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 object NameTags : Module("Name Tags", Category.RENDER) {
 
     private val range by doubleSetting("Range", 128.0, 8.0..256.0, 1.0)
     private val scale by doubleSetting("Scale", 0.35, 0.3..1.4, 0.05)
+    private val roundRadius by doubleSetting("Round Radius", 4.25, 0.0..12.0, 0.25)
     private val limitMinScale by boolSetting("Limit Min Scale", false)
     private val minScale by doubleSetting(
         "Min Scale", 0.3, 0.1..1.4, 0.05,
@@ -37,9 +42,9 @@ object NameTags : Module("Name Tags", Category.RENDER) {
     private val friendStatus by boolSetting("Friend Status", true)
     private val teamStatus by boolSetting("Team Status", true)
     private val showHealth by boolSetting("Show Health", true)
+    private val showDistance by boolSetting("Show Distance", true)
     private val showPopCount by boolSetting("Show Pop Count", true)
     private val showEquipment by boolSetting("Show Equipment", true)
-    private val outline by boolSetting("Outline", true)
     private val nameColor by colorSetting("Name Color", Color(247, 249, 252, 245))
     private val friendColor by colorSetting(
         "Friend Color", Color(105, 229, 166, 245),
@@ -49,19 +54,11 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         "Team Color", Color(116, 210, 150, 245),
         visible = { teamStatus }
     )
-    private val healthColor by colorSetting(
-        "Health Color", Color(215, 220, 228, 245),
-        visible = { showHealth }
-    )
-    private val heartColor by colorSetting(
-        "Heart Color", Color(255, 91, 105, 250),
-        visible = { showHealth }
+    private val distanceColor by colorSetting(
+        "Distance Color", Color(70, 70, 70, 245),
+        visible = { showDistance }
     )
     private val backgroundColor by colorSetting("Background Color", Color(13, 16, 20, 165))
-    private val outlineColor by colorSetting(
-        "Outline Color", Color(255, 255, 255, 28),
-        visible = { outline }
-    )
     private val backgroundBlur by boolSetting("Background Blur", true)
     private val blurStrength by intSetting(
         "Blur Strength", 6, 1..16, 1,
@@ -82,8 +79,14 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND
     )
     private val popIconColor = Color(255, 195, 91, 250)
+    private val emptyHealthColor = Color(0xFF5050)
+    private val halfHealthColor = Color(0xF1FF32)
+    private val fullHealthColor = Color(0x9BFF54)
+    private val healthAnimations = HashMap<UUID, Animation>()
 
     init {
+        onDisable { healthAnimations.clear() }
+
         safeEventHandler<Render2DEvent.Level> { event ->
             val tags = collectTags(event.textMetrics)
             if (tags.isEmpty()) return@safeEventHandler
@@ -106,6 +109,8 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         val screenHeight = LuminRenderSystem.getScaledHeight()
         val maxDistanceSquared = Mth.square(range)
         val tags = ArrayList<TagLayout>()
+        val now = System.currentTimeMillis()
+        healthAnimations.values.removeIf { now - it.millis > it.duration }
 
         for (entity in nn.level.entitiesForRendering()) {
             if (entity !is Player || !shouldRender(entity, maxDistanceSquared)) continue
@@ -155,23 +160,29 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         val paddingY = 3.0f * renderScale
         val segmentGap = 3.0f * renderScale
         val iconGap = 2.25f * renderScale
-        val radius = 4.25f * renderScale
+        val radius = roundRadius.toFloat() * renderScale
 
-        val contents = ArrayList<Segment>(5)
+        val contents = ArrayList<Segment>(6)
         if (friendStatus && FriendManager.isFriend(player)) {
             contents.add(Segment(IconChars.HANDSHAKE, "Friend", true, friendColor, friendColor))
         }
         if (teamStatus && TargetManager.isSameTeam(player)) {
             contents.add(Segment(IconChars.GROUPS, "Team", true, teamColor, teamColor))
         }
-        contents.add(Segment(null, player.name.string, true, nameColor, nameColor))
         if (showHealth) {
-            contents.add(
-                Segment(
-                    IconChars.FAVORITE, HealthManager.getHealth(player).roundToInt().toString(), false,
-                    heartColor, healthColor
-                )
-            )
+            val health = HealthManager.getHealth(player)
+            val ratio = (health / player.maxHealth.coerceAtLeast(1f)).coerceIn(0f, 1f)
+            val animation = healthAnimations.getOrPut(player.uuid) {
+                Animation(Easing.DECELERATE, 250L).apply { startValue = ratio }
+            }
+            animation.run(ratio)
+            val color = healthTint(animation.value)
+            contents.add(Segment(IconChars.FAVORITE_FILL, health.roundToInt().toString(), true, color, color))
+        }
+        contents.add(Segment(null, player.name.string, true, nameColor, nameColor))
+        if (showDistance) {
+            val distance = sqrt(player.distanceToSqr(nn.player)).roundToInt()
+            contents.add(Segment(null, "${distance}m", true, distanceColor, distanceColor))
         }
 
         if (showPopCount) {
@@ -207,10 +218,18 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         val segments = ArrayList<SegmentLayout>(measured.size)
         for (segment in measured) {
             val y = startY + (tagHeight - segment.height) * 0.5f
+            val iconY = segment.content.icon?.let { icon ->
+                val bounds = metrics.getGlyphInkBounds(icon, iconFontSize, StaticFontLoader.ICONS)
+                if (bounds != null) {
+                    y + (segment.height - bounds.height) * 0.5f - bounds.top
+                } else {
+                    y + (segment.height - segment.iconHeight) * 0.5f
+                }
+            } ?: 0.0f
             segments.add(
                 SegmentLayout(
                     segment.content, currentX, y, segment.width, segment.height, radius, paddingX,
-                    iconGap, segment.textWidth, segment.textHeight, segment.iconWidth, segment.iconHeight
+                    iconGap, segment.textWidth, segment.textHeight, segment.iconWidth, segment.iconHeight, iconY
                 )
             )
             currentX += segment.width + segmentGap
@@ -268,12 +287,6 @@ object NameTags : Module("Name Tags", Category.RENDER) {
                 segment.radius, segment.radius, segment.radius, segment.radius,
                 top, bottom, bottom, top
             )
-            if (outline) {
-                layer.addOutline(
-                    segment.x, segment.y, segment.width, segment.height, segment.radius,
-                    maxOf(0.45f, 0.55f * tag.scale), outlineColor
-                )
-            }
             renderSegmentContent(layer, segment, tag.scale)
         }
 
@@ -295,7 +308,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         val textFontSize = renderScale * 10.6f
         val iconFontSize = renderScale * 11.7f
         val textY = segment.y + (segment.height - segment.textHeight) * 0.5f
-        val iconY = segment.y + (segment.height - segment.iconHeight) * 0.5f + renderScale
+        val iconY = segment.iconY
 
         if (content.icon != null && content.iconFirst) {
             layer.addText(content.icon, cursorX, iconY, iconFontSize, content.iconColor, StaticFontLoader.ICONS)
@@ -370,6 +383,14 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         return values
     }
 
+    private fun healthTint(ratio: Float): Color = when {
+        ratio <= 0f -> emptyHealthColor
+        ratio < 0.5f -> mix(emptyHealthColor, halfHealthColor, ratio * 2f)
+        ratio == 0.5f -> halfHealthColor
+        ratio < 1f -> mix(halfHealthColor, fullHealthColor, ratio * 2f - 1f)
+        else -> fullHealthColor
+    }
+
     private fun mix(first: Color, second: Color, amount: Float): Color {
         val clamped = amount.coerceIn(0.0f, 1.0f)
         val inverse = 1.0f - clamped
@@ -412,6 +433,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         val textHeight: Float,
         val iconWidth: Float,
         val iconHeight: Float,
+        val iconY: Float,
     )
 
     private data class TagLayout(

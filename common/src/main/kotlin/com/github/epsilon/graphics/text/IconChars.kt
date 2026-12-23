@@ -1148,6 +1148,7 @@ object IconChars {
     const val FAUCET = "\ue278"
     const val FAVORITE = "\ue87e"
     const val FAVORITE_BORDER = "\ue87e"
+    const val FAVORITE_FILL = "\ue005"
     const val FAX = "\uead8"
     const val FEATURE_SEARCH = "\ue9a9"
     const val FEATURED_PLAY_LIST = "\ue06d"

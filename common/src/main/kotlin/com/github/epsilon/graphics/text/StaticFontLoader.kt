@@ -19,6 +19,7 @@ object StaticFontLoader {
     private val FONT_FILE_EXTENSIONS = arrayOf(".ttf", ".otf", ".ttc")
     private const val SIZE_REFERENCE_SAMPLE =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789简体中文字体设置默认自定义战斗移动玩家渲染"
+    private const val ICONS_FAVORITE_FILL_GLYPH_INDEX = 3310
     private val DEFAULT_FONT_ID: Identifier = ResourceLocationUtils.getIdentifier("fonts/font_regular.ttf")
     private var builtinDefault: TtfFontLoader? = TtfFontLoader(DEFAULT_FONT_ID)
     private val DEFAULT_VISUAL_HEIGHT: Float = builtinDefault!!.fontFile.getVisualHeight(SIZE_REFERENCE_SAMPLE)
@@ -30,7 +31,9 @@ object StaticFontLoader {
 
     val DEFAULT_BOLD: TtfFontLoader = TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/font_bold.ttf"))
 
-    val ICONS: TtfFontLoader = TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/icons.ttf"))
+    val ICONS: TtfFontLoader = TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/icons.ttf")).also {
+        it.registerGlyphAlias(IconChars.FAVORITE_FILL[0].code, ICONS_FAVORITE_FILL_GLYPH_INDEX)
+    }
 
     val JURA_LIGHT: TtfFontLoader = TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/jura-light.ttf"))
 
