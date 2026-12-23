@@ -46,11 +46,13 @@ an item form produce no icon. This is not an arbitrary world BlockState renderer
 
 Commands snapshot the stack when recorded. Persistent UI must recompose when the stack/components/count change. Every
 flush resolves `ItemModelResolver` in GUI display context, then uses vanilla `GuiItemAtlas` or
-`OversizedItemRenderer` to prepare textures before opening the Canvas pass. Foil and animated models retain vanilla
-rendering behavior. Atlas UVs are never stored in retained geometry. The shader converts premultiplied atlas samples to
-straight alpha, including Canvas tint/fade. Resource reloads and GUI-scale changes invalidate item textures; the
-scheduler closes them at shutdown. Inventory HUD, Target HUD equipment, registry item/block previews and the island
-scaffold icon use this path instead of deferred `GuiGraphicsExtractor` item overlays.
+`OversizedItemRenderer` to prepare textures before opening the Canvas pass. Raster resolution follows the largest
+requested item size in each batch, so enlarged Canvas items are not stretched from a fixed 16px render. Foil and
+animated models retain vanilla rendering behavior. Atlas UVs are never stored in retained geometry. The shader converts
+premultiplied atlas samples to straight alpha, including Canvas tint/fade. Resource reloads, GUI-scale changes and
+requested raster-size changes invalidate item textures; the scheduler closes them at shutdown. Inventory HUD, Target
+HUD equipment, registry item/block previews and the island scaffold icon use this path instead of deferred
+`GuiGraphicsExtractor` item overlays.
 
 ### Deferred properties and geometry
 

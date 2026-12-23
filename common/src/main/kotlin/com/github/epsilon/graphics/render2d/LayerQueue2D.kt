@@ -8,6 +8,8 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.Block
 import java.awt.Color
+import java.util.IdentityHashMap
+import kotlin.math.abs
 
 /** CPU layer ordering and display lists. Each scene owns independent instance pages. */
 class LayerQueue2D : AutoCloseable {
@@ -119,10 +121,17 @@ class LayerQueue2D : AutoCloseable {
         val selected = pending.consume(layer)
         if (selected.isEmpty()) return
         val items = ArrayList<Render2DCommand.Item>()
-        for (entry in selected) entry.commands.filterIsInstanceTo(items)
+        val targetSizes = IdentityHashMap<Render2DCommand.Item, Float>()
+        for (entry in selected) for (command in entry.commands) if (command is Render2DCommand.Item) {
+            items.add(command)
+            val transform = entry.properties.transform
+            val width = abs(transform.m00 * command.bounds.width) + abs(transform.m01 * command.bounds.height)
+            val height = abs(transform.m10 * command.bounds.width) + abs(transform.m11 * command.bounds.height)
+            targetSizes[command] = maxOf(targetSizes[command] ?: 0f, width, height)
+        }
         val expanded = if (items.isEmpty()) emptyMap() else {
             val atlas = itemAtlas ?: CanvasItemAtlas(metrics).also { itemAtlas = it }
-            atlas.prepare(items)
+            atlas.prepare(items, targetSizes)
         }
         val backend = renderer ?: Renderer2D().also { renderer = it }
         backend.render(LuminRenderSystem.getActiveTarget()) {

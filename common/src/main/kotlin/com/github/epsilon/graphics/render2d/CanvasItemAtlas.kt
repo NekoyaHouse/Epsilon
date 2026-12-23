@@ -22,15 +22,24 @@ import kotlin.math.floor
 
 /**
  * Canvas 的原版物品模型桥接。普通模型使用 GuiItemAtlas，超大模型使用原版 PIP；
+ * 图集槽位与 PIP 纹理分辨率按本批次最大的 Canvas 目标尺寸选择，避免放大物品被低分辨率纹理拉伸；
  * 这里只准备纹理，最终合成仍进入 Canvas 的有序队列。所有 GPU 操作在渲染线程执行。
  */
 internal class CanvasItemAtlas(private val metrics: TextMetrics) : AutoCloseable {
     private var atlas: GuiItemAtlas? = null
+    private var atlasSlotSize = 0
     private var generation = Long.MIN_VALUE
     private var frame = Long.MIN_VALUE
     private var guiScale = Double.NaN
     private val identities = HashSet<Any>()
-    private val oversized = HashMap<Any, LargeItem>()
+    private val oversized = HashMap<OversizedKey, LargeItem>()
+
+    private data class OversizedKey(
+        val modelIdentity: Any,
+        val resolutionScale: Int,
+        val boundsWidth: Int,
+        val boundsHeight: Int,
+    )
 
     private class LargeItem(val renderer: OversizedItemRenderer, var frame: Long)
 
@@ -38,7 +47,10 @@ internal class CanvasItemAtlas(private val metrics: TextMetrics) : AutoCloseable
         override fun isAnimated(): Boolean = false
     }
 
-    fun prepare(items: List<Render2DCommand.Item>): Map<Render2DCommand.Item, List<Render2DCommand>> {
+    fun prepare(
+        items: List<Render2DCommand.Item>,
+        targetSizes: Map<Render2DCommand.Item, Float> = emptyMap(),
+    ): Map<Render2DCommand.Item, List<Render2DCommand>> {
         val nextFrame = LuminRenderSystem.getRenderFrameId()
         val scale = LuminRenderSystem.getGuiScale()
         if (generation != Render2DResources.generation || guiScale != scale) {
@@ -89,7 +101,15 @@ internal class CanvasItemAtlas(private val metrics: TextMetrics) : AutoCloseable
         val modelView = RenderSystem.getModelViewStack()
         modelView.pushMatrix().identity()
         try {
-            val slotSize = maxOf(1, ceil(16 * scale).toInt())
+            // 原版按 slotTextureSize 栅格化每个图集槽位；按本批次最大的 Canvas 目标尺寸取分辨率，
+            // 避免放大后的物品从固定 16px 槽位拉伸。
+            val largestItem = states.asSequence()
+                .filter { (_, state) -> state.oversizedItemBounds() == null }
+                .maxOfOrNull { (command, _) ->
+                    targetSizes[command] ?: maxOf(command.bounds.width, command.bounds.height)
+                }
+                ?: 16f
+            val slotSize = maxOf(1, ceil(maxOf(16f, largestItem) * scale).toInt())
             if (identities.isNotEmpty()) prepareAtlas(slotSize)
             for ((command, state) in states) {
                 val commands = ArrayList<Render2DCommand>()
@@ -109,9 +129,25 @@ internal class CanvasItemAtlas(private val metrics: TextMetrics) : AutoCloseable
                         )
                     }
                 } else {
-                    val entry = oversized.getOrPut(state.itemStackRenderState().modelIdentity) {
-                        LargeItem(OversizedItemRenderer(), frame)
-                    }
+                    // PIP 纹理尺寸由模型边界决定，同样按 Canvas 目标尺寸提升分辨率；
+                    // 不同目标尺寸使用独立渲染器，避免复用已被当前批次引用的纹理后重新调整大小。
+                    val resolutionScale = maxOf(
+                        1,
+                        ceil(
+                            scale * maxOf(
+                                16f,
+                                targetSizes[command] ?: maxOf(command.bounds.width, command.bounds.height)
+                            ) / 16f
+                        ).toInt()
+                    )
+                    val entry = oversized.getOrPut(
+                        OversizedKey(
+                            state.itemStackRenderState().modelIdentity,
+                            resolutionScale,
+                            bounds.right() - bounds.left(),
+                            bounds.bottom() - bounds.top(),
+                        )
+                    ) { LargeItem(OversizedItemRenderer(), frame) }
                     entry.frame = frame
                     val gui = GuiRenderState()
                     val pip =
@@ -120,7 +156,7 @@ internal class CanvasItemAtlas(private val metrics: TextMetrics) : AutoCloseable
                         pip,
                         gui,
                         mc.gameRenderer.featureRenderDispatcher(),
-                        maxOf(1, ceil(scale).toInt())
+                        resolutionScale
                     )
                     gui.forEachElement({ element ->
                         if (element is BlitRenderState) {
@@ -150,11 +186,13 @@ internal class CanvasItemAtlas(private val metrics: TextMetrics) : AutoCloseable
 
     private fun prepareAtlas(slotSize: Int) {
         val existing = atlas
-        if (existing != null && existing.tryPrepareFor(identities)) return
         val size = GuiItemAtlas.computeTextureSizeFor(slotSize, identities.size)
-        if (existing != null && existing.textureSize() == size) return
+        if (existing != null && atlasSlotSize == slotSize) {
+            if (existing.tryPrepareFor(identities) || existing.textureSize() == size) return
+        }
         existing?.close()
         atlas = GuiItemAtlas(mc.gameRenderer.featureRenderDispatcher(), size, slotSize)
+        atlasSlotSize = slotSize
     }
 
     private fun texture(
@@ -217,6 +255,7 @@ internal class CanvasItemAtlas(private val metrics: TextMetrics) : AutoCloseable
     override fun close() {
         atlas?.close()
         atlas = null
+        atlasSlotSize = 0
         oversized.values.forEach { it.renderer.close() }
         oversized.clear()
         identities.clear()
