@@ -101,7 +101,7 @@ object KeybindUtils {
             return EpsilonTranslations.Keybind.NONE.getTranslatedName()
         }
         if (isMouseButton(keyBind)) {
-            return "Mouse " + (decodeMouseButton(keyBind) + 1)
+            return "${EpsilonTranslations.Keybind.MOUSE.getTranslatedName()} ${decodeMouseButton(keyBind)}"
         }
         return InputConstants.Type.KEYBOARD.getOrCreate(keyBind).displayName.string
     }

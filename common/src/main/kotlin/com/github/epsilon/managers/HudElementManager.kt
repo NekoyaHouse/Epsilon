@@ -28,7 +28,7 @@ object HudElementManager : AlwaysListening {
     fun initElements() {
         addElement(Armor)
         addElement(Health)
-        addElement(Hotkey)
+        addElement(Keybinds)
         addElement(Inventory)
         addElement(Island)
         addElement(ModuleList)

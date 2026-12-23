@@ -101,7 +101,7 @@ internal fun DropdownBinding(
             else MD3Theme.lerp(base, MD3Theme.TEXT_PRIMARY, 0.1f * hover)
             val outline =
                 if (listening) MD3Theme.PRIMARY else MD3Theme.withAlpha(MD3Theme.OUTLINE, 38 + (92 * hover).toInt())
-            val key = if (!listening && KeybindUtils.isMouseButton(code)) "M${KeybindUtils.decodeMouseButton(code) + 1}"
+            val key = if (!listening && KeybindUtils.isMouseButton(code)) "M${KeybindUtils.decodeMouseButton(code)}"
             else text.uppercase()
             val font = (if (key.length >= 3) 4.9f else 5.5f) * scale
             val color = DropdownTheme.keybindText(listening)

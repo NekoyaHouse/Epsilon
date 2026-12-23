@@ -10,7 +10,8 @@
     "keybind": {
       "none": "无",
       "toggle": "切换",
-      "hold": "长按"
+      "hold": "长按",
+      "mouse": "鼠标"
     },
     "module": {
       "visible": "可见",
@@ -2957,22 +2958,23 @@
           "right": "靠右"
         }
       },
-      "hotkey": {
-        "_value": "Hotkey",
-        "color mode": {
-          "_value": "颜色模式",
-          "single": "单色",
-          "double": "双色"
+      "keybinds": {
+        "_value": "按键绑定",
+        "scale": "缩放",
+        "background color": "背景颜色",
+        "keybind color": "按键文字颜色",
+        "lowercase": "全小写",
+        "auto hidden": "自动隐藏",
+        "anim mode": {
+          "_value": "动画模式",
+          "slide": "滑动",
+          "fade": "淡入淡出",
+          "both": "滑动与淡入淡出"
         },
-        "color": "颜色",
-        "color 1": "颜色 1",
-        "color 2": "颜色 2",
-        "shadow color": {
-          "_value": "阴影颜色",
-          "black": "黑色",
-          "follow": "跟随"
-        },
-        "show suffix": "显示后缀"
+        "corner radius": "圆角",
+        "shadow color": "阴影颜色",
+        "shadow blur": "阴影模糊",
+        "blur strength": "模糊强度"
       },
       "inventory hud": {
         "_value": "背包 HUD",

@@ -1643,6 +1643,7 @@ object IconChars {
     const val KEYBOARD_DOUBLE_ARROW_RIGHT = "\ueac9"
     const val KEYBOARD_DOUBLE_ARROW_UP = "\ueacf"
     const val KEYBOARD_EXTERNAL_INPUT = "\uf7dd"
+    const val KEYBOARD_FILL = "\ue319"
     const val KEYBOARD_FULL = "\uf7dc"
     const val KEYBOARD_HIDE = "\ue31a"
     const val KEYBOARD_KEYS = "\uf67b"

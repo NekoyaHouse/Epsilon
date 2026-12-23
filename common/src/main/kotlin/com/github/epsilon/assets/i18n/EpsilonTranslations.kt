@@ -18,6 +18,7 @@ object EpsilonTranslations {
         Keybind.NONE,
         Keybind.TOGGLE,
         Keybind.HOLD,
+        Keybind.MOUSE,
         Module.VISIBLE,
         Module.HIDDEN,
         Module.FAVORITE,
@@ -261,6 +262,7 @@ object EpsilonTranslations {
         val NONE: TranslateComponent = create("keybind", "none")
         val TOGGLE: TranslateComponent = create("keybind", "toggle")
         val HOLD: TranslateComponent = create("keybind", "hold")
+        val MOUSE: TranslateComponent = create("keybind", "mouse")
     }
 
     object Module {

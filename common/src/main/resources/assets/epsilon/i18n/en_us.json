@@ -10,7 +10,8 @@
     "keybind": {
       "none": "None",
       "toggle": "Toggle",
-      "hold": "Hold"
+      "hold": "Hold",
+      "mouse": "Mouse"
     },
     "module": {
       "visible": "Visible",
@@ -2957,22 +2958,23 @@
           "right": "Right"
         }
       },
-      "hotkey": {
-        "_value": "Hotkey",
-        "color mode": {
-          "_value": "Color Mode",
-          "single": "Single",
-          "double": "Double"
+      "keybinds": {
+        "_value": "Keybinds",
+        "scale": "Scale",
+        "background color": "Background Color",
+        "keybind color": "Keybind Color",
+        "lowercase": "Lowercase",
+        "auto hidden": "Auto Hidden",
+        "anim mode": {
+          "_value": "Animation Mode",
+          "slide": "Slide",
+          "fade": "Fade",
+          "both": "Both"
         },
-        "color": "Color",
-        "color 1": "Color 1",
-        "color 2": "Color 2",
-        "shadow color": {
-          "_value": "Shadow Color",
-          "black": "Black",
-          "follow": "Follow"
-        },
-        "show suffix": "Show Suffix"
+        "corner radius": "Corner Radius",
+        "shadow color": "Shadow Color",
+        "shadow blur": "Shadow Blur",
+        "blur strength": "Blur Strength"
       },
       "inventory hud": {
         "_value": "Inventory HUD",
