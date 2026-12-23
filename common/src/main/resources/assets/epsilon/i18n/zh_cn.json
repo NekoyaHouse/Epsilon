@@ -2440,7 +2440,7 @@
         "_value": "名字标签",
         "range": "范围",
         "scale": "缩放",
-        "round radius": "圆角半径",
+        "corner radius": "圆角半径",
         "limit min scale": "限制最小缩放",
         "min scale": "最小缩放",
         "height offset": "高度偏移",

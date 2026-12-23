@@ -2440,7 +2440,7 @@
         "_value": "Name Tags",
         "range": "Range",
         "scale": "Scale",
-        "round radius": "Round Radius",
+        "corner radius": "Corner Radius",
         "limit min scale": "Limit Min Scale",
         "min scale": "Min Scale",
         "height offset": "Height Offset",

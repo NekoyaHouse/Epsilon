@@ -31,7 +31,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
 
     private val range by doubleSetting("Range", 128.0, 8.0..256.0, 1.0)
     private val scale by doubleSetting("Scale", 0.35, 0.3..1.4, 0.05)
-    private val roundRadius by doubleSetting("Round Radius", 4.25, 0.0..12.0, 0.25)
+    private val cornerRadius by doubleSetting("Corner Radius", 4.25, 0.0..12.0, 0.25)
     private val limitMinScale by boolSetting("Limit Min Scale", false)
     private val minScale by doubleSetting(
         "Min Scale", 0.3, 0.1..1.4, 0.05,
@@ -160,7 +160,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         val paddingY = 3.0f * renderScale
         val segmentGap = 3.0f * renderScale
         val iconGap = 2.25f * renderScale
-        val radius = roundRadius.toFloat() * renderScale
+        val radius = cornerRadius.toFloat() * renderScale
 
         val contents = ArrayList<Segment>(6)
         if (friendStatus && FriendManager.isFriend(player)) {
