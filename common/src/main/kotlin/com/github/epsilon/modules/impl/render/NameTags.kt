@@ -278,14 +278,10 @@ object NameTags : Module("Name Tags", Category.RENDER) {
             )
         }
 
-        val base = backgroundColor
-        val top = mix(base, Color.WHITE, 0.065f)
-        val bottom = mix(base, Color.BLACK, 0.055f)
         for (segment in tag.segments) {
-            layer.addRoundRectGradient(
+            layer.addRoundRect(
                 segment.x, segment.y, segment.width, segment.height,
-                segment.radius, segment.radius, segment.radius, segment.radius,
-                top, bottom, bottom, top
+                segment.radius, backgroundColor
             )
             renderSegmentContent(layer, segment, tag.scale)
         }
