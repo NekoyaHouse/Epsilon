@@ -8,9 +8,10 @@ import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.StaticFontLoader
+import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import java.awt.Color
 
-/** 单行文字。未指定尺寸时按字形测量，溢出时默认裁剪，可选末尾省略。 */
+/** 单行文字。按实际字体测量，溢出时默认裁剪，可选末尾省略。 */
 @Composable
 internal fun Text(
     text: String,
@@ -21,14 +22,15 @@ internal fun Text(
     shadow: Boolean = false,
     ellipsis: Boolean = false,
     horizontalInset: Dp = 0.dp,
+    fontLoader: TtfFontLoader? = null,
 ) {
     Layout(
         modifier = modifier,
-        measurePolicy = Glyphs(text, size, horizontalInset.value),
+        measurePolicy = Glyphs(text, size, horizontalInset.value, fontLoader = fontLoader),
         paint = { area ->
             val line = if (horizontalInset == 0.dp) area else area.padSides(horizontalInset.value)
-            if (ellipsis) ellipsizedText(line, text, size, color, alignment, shadow)
-            else caption(line, text, size, color, alignment, shadow = shadow)
+            if (ellipsis) ellipsizedText(line, text, size, color, alignment, shadow, fontLoader)
+            else caption(line, text, size, color, alignment, shadow = shadow, fontLoader = fontLoader)
         }
     )
 }
@@ -58,17 +60,18 @@ private data class Glyphs(
     val size: Float,
     val inset: Float = 0f,
     val icon: Boolean = false,
+    val fontLoader: TtfFontLoader? = null,
 ) : MeasurePolicy {
     override fun measure(limits: Limits, children: List<Measurable>): Measured {
         val width = when {
             limits.minWidth == limits.width -> limits.width
             icon -> textMetrics.getWidth(value, size, StaticFontLoader.ICONS)
-            else -> textMetrics.getWidth(value, size) + inset * 2
+            else -> textMetrics.getWidth(value, size, fontLoader ?: StaticFontLoader.defaultFont()) + inset * 2
         }
         val height = when {
             limits.minHeight == limits.height -> limits.height
             icon -> textMetrics.getHeight(size, StaticFontLoader.ICONS)
-            else -> textMetrics.getHeight(size)
+            else -> textMetrics.getHeight(size, fontLoader ?: StaticFontLoader.defaultFont())
         }
         return Measured(limits.size(width, height)) {}
     }
@@ -210,10 +213,14 @@ internal fun ellipsize(text: String, width: Float, measure: (String) -> Float): 
 
 private fun Canvas2D.ellipsizedText(
     area: Bounds, text: String, size: Float, color: Color, align: Alignment = Alignment.CenterStart,
-    shadow: Boolean = false,
+    shadow: Boolean = false, fontLoader: TtfFontLoader? = null,
 ) {
-    val visible = ellipsize(text, area.width) { textMetrics.getWidth(it, size) }
-    if (visible.isNotEmpty()) caption(area, visible, size, color, align, shadow = shadow)
+    val visible = ellipsize(text, area.width) {
+        textMetrics.getWidth(it, size, fontLoader ?: StaticFontLoader.defaultFont())
+    }
+    if (visible.isNotEmpty()) {
+        caption(area, visible, size, color, align, shadow = shadow, fontLoader = fontLoader)
+    }
 }
 
 internal fun Canvas2D.fill(area: Bounds, color: Color, radius: Float = 5f) {

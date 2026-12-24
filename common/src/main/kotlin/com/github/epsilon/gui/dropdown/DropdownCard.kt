@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import com.github.epsilon.Constants
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.modules.Module
@@ -94,10 +95,13 @@ internal fun DropdownCard(
                             text = title,
                             size = size,
                             color = MD3Theme.TEXT_PRIMARY,
+                            fontLoader = StaticFontLoader.DEFAULT_BOLD,
                             horizontalInset = (2f * scale).dp,
                             alignment = Alignment.CenterStart
                         )
-                        val leading = observe { textMetrics.getWidth(title, size) } + 5f * scale
+                        val leading = observe {
+                            textMetrics.getWidth(title, size, StaticFontLoader.DEFAULT_BOLD)
+                        } + 5f * scale
                         Text(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
@@ -114,6 +118,7 @@ internal fun DropdownCard(
                         text = title,
                         size = size,
                         color = MD3Theme.TEXT_PRIMARY,
+                        fontLoader = StaticFontLoader.DEFAULT_BOLD,
                         alignment = Alignment.CenterStart,
                         ellipsis = true
                     )

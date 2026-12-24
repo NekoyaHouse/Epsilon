@@ -5,6 +5,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.graphics.text.StaticFontLoader
+import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.kernel.render.animation.Easing
 import java.awt.Color
 
@@ -13,8 +14,9 @@ internal val textMetrics by lazy { com.github.epsilon.graphics.render2d.TextMetr
 internal fun Canvas2D.caption(
     area: Bounds, text: String, size: Float, color: Color,
     alignment: Alignment = Alignment.Center, icon: Boolean = false, shadow: Boolean = false,
+    fontLoader: TtfFontLoader? = null,
 ) {
-    val font = if (icon) StaticFontLoader.ICONS else null
+    val font = if (icon) StaticFontLoader.ICONS else fontLoader
     val width = if (font == null) textMetrics.getWidth(text, size) else textMetrics.getWidth(text, size, font)
     val height = if (font == null) textMetrics.getHeight(size) else textMetrics.getHeight(size, font)
     val line = ComposeLayout.box(area, width, height, alignment)
