@@ -45,9 +45,7 @@
         "multiplayer": "Multiplayer",
         "options": "Options",
         "quit": "Quit",
-        "accounts": "Accounts",
-        "reisa_greeting": "Hi, Sensei! Reisa reporting in!",
-        "reisa_farewell": "Goodbye, Sensei! Reisa signing off!"
+        "accounts": "Accounts"
       },
       "accounts": {
         "title": "Accounts",
@@ -188,7 +186,6 @@
       "resource": {
         "video": "Main Menu Video",
         "light_trails": "Main Menu Light Trails",
-        "reisa": "Reisa Artwork",
         "ffmpeg": "FFmpeg Runtime",
         "title": "Resource Download",
         "status": {
@@ -562,10 +559,7 @@
           "scoreboard": "Scoreboard"
         },
         "anti cheat": "Anti Cheat",
-        "appearance": {
-          "_value": "Appearance",
-          "uzawa reisa": "Uzawa Reisa"
-        },
+        "appearance": "Appearance",
         "notification": "Notification",
         "resources": "Resources",
         "utility": {
@@ -704,10 +698,6 @@
           "black_hole": "Black Hole",
           "minecraft": "Minecraft"
         },
-        "show reisa in dropdown": "Show Reisa In Dropdown",
-        "show reisa on startup": "Show Reisa On Startup",
-        "show reisa on shutdown": "Show Reisa On Shutdown",
-        "reisa volume": "Reisa Volume",
         "resource base url": "Resource Base URL",
         "ffmpeg download url": "FFmpeg Download URL",
         "download assets": "Download Assets",

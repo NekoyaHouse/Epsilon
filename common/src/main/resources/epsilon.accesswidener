@@ -116,3 +116,4 @@ accessible field net/minecraft/network/protocol/game/ClientboundEntityEventPacke
 accessible field net/minecraft/client/Minecraft missTime I
 accessible field net/minecraft/world/entity/LivingEntity attackStrengthTicker I
 accessible field net/minecraft/world/entity/projectile/FireworkRocketEntity attachedToEntity Lnet/minecraft/world/entity/LivingEntity;
+accessible method net/minecraft/world/item/CrossbowItem getShootingPower (Lnet/minecraft/world/item/component/ChargedProjectiles;)F

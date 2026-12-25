@@ -45,9 +45,7 @@
         "multiplayer": "多人游戏",
         "options": "选项",
         "quit": "退出游戏",
-        "accounts": "账号",
-        "reisa_greeting": "嗨，老师！玲纱前来报到！",
-        "reisa_farewell": "再见，老师！玲纱先行告退！"
+        "accounts": "账号"
       },
       "accounts": {
         "title": "账号管理",
@@ -188,7 +186,6 @@
       "resource": {
         "video": "主菜单视频",
         "light_trails": "主菜单背景光效",
-        "reisa": "玲纱立绘",
         "ffmpeg": "FFmpeg 运行库",
         "title": "资源下载",
         "status": {
@@ -562,10 +559,7 @@
           "scoreboard": "计分板"
         },
         "anti cheat": "反作弊",
-        "appearance": {
-          "_value": "外观",
-          "uzawa reisa": "宇泽玲纱"
-        },
+        "appearance": "外观",
         "notification": "通知",
         "resources": "资源",
         "utility": {
@@ -704,10 +698,6 @@
           "black_hole": "黑洞",
           "minecraft": "Minecraft"
         },
-        "show reisa in dropdown": "在瀑布式界面显示玲纱",
-        "show reisa on startup": "启动游戏时显示玲纱",
-        "show reisa on shutdown": "关闭游戏时显示玲纱",
-        "reisa volume": "玲纱音量",
         "resource base url": "资源下载地址",
         "ffmpeg download url": "FFmpeg 下载地址",
         "download assets": "下载资源",

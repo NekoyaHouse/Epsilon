@@ -74,17 +74,13 @@ abstract class AbstractContext {
     abstract val player: LocalPlayer?
     abstract val connection: ClientPacketListener?
     abstract val gameMode: MultiPlayerGameMode?
-    abstract val hitResult: HitResult?
-    abstract val cameraEntity: Entity?
 }
 
 open class NonNullContext internal constructor(
     override val level: ClientLevel,
     override val player: LocalPlayer,
     override val connection: ClientPacketListener,
-    override val gameMode: MultiPlayerGameMode,
-    override val hitResult: HitResult,
-    override val cameraEntity: Entity
+    override val gameMode: MultiPlayerGameMode
 ) : AbstractContext() {
     inline operator fun <T> invoke(block: NonNullContext.() -> T) = run(block)
 
@@ -98,15 +94,11 @@ open class NonNullContext internal constructor(
             val player = MinecraftWrapper.player ?: return reset()
             val connection = MinecraftWrapper.connection ?: return reset()
             val gameMode = MinecraftWrapper.gameMode ?: return reset()
-            val hitResult = MinecraftWrapper.hitResult ?: return
-            val cameraEntity = MinecraftWrapper.cameraEntity ?: return
             instance = NonNullContext(
                 level,
                 player,
                 connection,
-                gameMode,
-                hitResult,
-                cameraEntity
+                gameMode
             )
         }
 

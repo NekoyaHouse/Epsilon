@@ -16,8 +16,6 @@ import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.AssetManager
 import com.github.epsilon.managers.VideoManager
-import com.github.epsilon.managers.sound.SoundKey
-import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.impl.ClientSetting
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -26,15 +24,11 @@ import net.minecraft.client.gui.screens.multiplayer.SafetyScreen
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 import net.minecraft.util.Util
 import java.awt.Color
-import kotlin.math.PI
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
 
@@ -57,31 +51,6 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
     private const val COLUMBINA_ITEM_DURATION_MS = 560L
     private const val COLUMBINA_ITEM_ENTER_OFFSET = 28.0f
     private const val COLUMBINA_ITEM_ENTER_RISE = 10.0f
-    private const val REISA_ASPECT_RATIO = 710.0f / 1280.0f
-    private const val REISA_PAGE_SLICES = 12
-    private const val REISA_ENTRANCE_DURATION_MS = 900L
-    private const val REISA_BUBBLE_DELAY_MS = 620L
-    private const val REISA_FALLBACK_VISIBLE_MS = 3_800L
-    private const val REISA_EXIT_POSE_DELAY_MS = 60L
-    private const val REISA_EXIT_POSE_DURATION_MS = 240L
-    private const val REISA_EXIT_MOVE_DELAY_MS = 180L
-    private const val REISA_EXIT_MOVE_DURATION_MS = 670L
-    private const val REISA_EXIT_DURATION_MS = 900L
-
-    private const val REISA_SHUTDOWN_ENTRANCE_DELAY_MS = 220L
-    private const val REISA_SHUTDOWN_ENTRANCE_DURATION_MS = 760L
-    private const val REISA_SHUTDOWN_BUBBLE_DELAY_MS = 1_150L
-    private const val REISA_SHUTDOWN_SOUND_FALLBACK_DURATION_MS = 7_666L
-    private const val REISA_SHUTDOWN_EXIT_DURATION_MS = 900L
-    private const val REISA_SHUTDOWN_MENU_FADE_DURATION_MS = 2_200L
-    private const val REISA_BUBBLE_SHADOW_BLUR = 21.7f
-    private const val REISA_SHUTDOWN_BUBBLE_SHADOW_ALPHA = 0.60f
-    private const val REISA_GREETING_BUBBLE_SHADOW_ALPHA = 0.58f
-
-    private const val REISA_WELCOME_SUFFIX = "00"
-    private const val REISA_EXIT_SUFFIX = "09"
-    private const val REISA_SHUTDOWN_ENTRANCE_SUFFIX = "10"
-    private const val REISA_SHUTDOWN_FINAL_SUFFIX = "18"
 
     private val scene = UiScene(EpsilonUiTheme)
 
@@ -92,27 +61,6 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
 
     private var introStartMs: Long = 0L
     private var initialized: Boolean = false
-    private var reisaGreetingQueued: Boolean = false
-    private var reisaGreetingStartMs: Long = -1L
-    private var reisaExitStartMs: Long = -1L
-    private var reisaWelcomeSound: SoundInstance? = null
-    private var reisaShutdownStartMs: Long = -1L
-    private var reisaShutdownExitStartMs: Long = -1L
-    private var reisaShutdownSound: SoundInstance? = null
-    private var reisaShutdownCommitted: Boolean = false
-    private var reisaShutdownTexturesPrewarmed: Boolean = false
-
-    /**
-     * 玲纱立绘改为按需下载，纹理标识在渲染线程上惰性注册；未下载时返回 null。
-     */
-    private fun reisaWelcomeTexture(): Identifier? = AssetManager.reisaTexture(REISA_WELCOME_SUFFIX)
-
-    private fun reisaExitTexture(): Identifier? = AssetManager.reisaTexture(REISA_EXIT_SUFFIX)
-
-    private fun reisaShutdownEntranceTexture(): Identifier? =
-        AssetManager.reisaTexture(REISA_SHUTDOWN_ENTRANCE_SUFFIX)
-
-    private fun reisaShutdownFinalTexture(): Identifier? = AssetManager.reisaTexture(REISA_SHUTDOWN_FINAL_SUFFIX)
 
     init {
         entries.add(MenuEntry("Singleplayer") { minecraft.gui.setScreen(SelectWorldScreen(this)) })
@@ -136,7 +84,7 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         )
         entries.add(
             MenuEntry("Quit") {
-                if (!requestShutdown()) minecraft.stop()
+                minecraft.stop()
             }
         )
     }
@@ -156,7 +104,6 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                 )
             )
         }
-        requestReisaAssetsIfNeeded()
         if (!initialized) {
             initialized = true
             introStartMs = Util.getMillis()
@@ -165,9 +112,6 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                 entry.hoverProgress = 0.0f
                 entry.setBounds(0.0f, 0.0f, 0.0f, 0.0f)
             }
-        }
-        if (reisaGreetingQueued) {
-            startReisaGreeting()
         }
     }
 
@@ -209,102 +153,9 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         }
     }
 
-    fun queueReisaGreeting() {
-        if (!ClientSetting.showReisaOnStartup || !AssetManager.isReisaReady()) {
-            reisaGreetingQueued = false
-            return
-        }
-        reisaGreetingQueued = true
-        if (initialized && minecraft.gui.screen() === this) {
-            startReisaGreeting()
-        }
-    }
-
-    /**
-     * 玲纱立绘缺失时提示下载，仅在启用了启动问候或关机动画时需要。
-     */
-    private fun requestReisaAssetsIfNeeded() {
-        val assets = AssetManager
-        if (assets.isReisaReady()) {
-            return
-        }
-        val needed = ClientSetting.showReisaOnStartup || ClientSetting.showReisaOnShutdown
-        if (needed) {
-            assets.requestDownload(listOf(AssetManager.Asset.REISA))
-        }
-    }
-
-    private fun startReisaGreeting() {
-        if (!ClientSetting.showReisaOnStartup || !AssetManager.isReisaReady()) {
-            clearReisaGreeting()
-            return
-        }
-        reisaGreetingQueued = false
-        reisaGreetingStartMs = Util.getMillis()
-        reisaExitStartMs = -1L
-        reisaWelcomeSound = SoundManager.playTracked(
-            SoundKey.REISA_WELCOME,
-            ClientSetting.reisaVolume.toFloat()
-        ).orElse(null)
-    }
-
-    fun requestShutdown(): Boolean {
-        if (!ClientSetting.showReisaOnShutdown || !AssetManager.isReisaReady()) return false
-        val minecraft = this.minecraft
-        if (!initialized || minecraft.gui.screen() !== this || reisaShutdownCommitted) return false
-        if (reisaShutdownStartMs >= 0L) return true
-
-        reisaWelcomeSound?.let { minecraft.soundManager.stop(it) }
-        clearReisaGreeting()
-        minecraft.soundManager.stop()
-        reisaShutdownStartMs = Util.getMillis()
-        reisaShutdownExitStartMs = -1L
-        reisaShutdownSound = SoundManager.playTracked(
-            SoundKey.REISA_BYE,
-            ClientSetting.reisaVolume.toFloat()
-        ).orElse(null)
-        return true
-    }
-
     override fun tick() {
         super.tick()
-        val minecraft = this.minecraft
-        if (reisaShutdownStartMs >= 0L) {
-            val now = Util.getMillis()
-            if (reisaShutdownExitStartMs < 0L) {
-                val soundFinished = reisaShutdownSound != null && !minecraft.soundManager.isActive(reisaShutdownSound!!)
-                val fallbackFinished = reisaShutdownSound == null &&
-                        now - reisaShutdownStartMs >= REISA_SHUTDOWN_SOUND_FALLBACK_DURATION_MS
-                if (soundFinished || fallbackFinished) {
-                    reisaShutdownSound = null
-                    reisaShutdownExitStartMs = now
-                }
-                return
-            }
-
-            if (now - reisaShutdownExitStartMs >= REISA_SHUTDOWN_EXIT_DURATION_MS) {
-                reisaShutdownCommitted = true
-                minecraft.stop()
-            }
-            return
-        }
         updateBackgroundVideo()
-        if (reisaGreetingStartMs < 0L) return
-
-        val now = Util.getMillis()
-        if (reisaExitStartMs >= 0L) {
-            if (now - reisaExitStartMs >= REISA_EXIT_DURATION_MS) {
-                clearReisaGreeting()
-            }
-            return
-        }
-
-        val welcomeFinished = reisaWelcomeSound != null && !minecraft.soundManager.isActive(reisaWelcomeSound!!)
-        val fallbackFinished = reisaWelcomeSound == null && now - reisaGreetingStartMs >= REISA_FALLBACK_VISIBLE_MS
-        if (welcomeFinished || fallbackFinished) {
-            reisaWelcomeSound = null
-            reisaExitStartMs = now
-        }
     }
 
     override fun extractBackground(graphics: GuiGraphicsExtractor) {
@@ -499,34 +350,24 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                 1.0f
             )
         )
-        val shutdownElapsed = if (reisaShutdownStartMs < 0L) 0.0f else (now - reisaShutdownStartMs).toFloat()
-        val exit = Easing.EASE_IN_OUT_CUBIC.function.apply(
-            (shutdownElapsed / REISA_SHUTDOWN_MENU_FADE_DURATION_MS.toFloat()).coerceIn(0.0f, 1.0f)
-        )
-        val menuVisibility = 1.0f - exit
-        val titleVisibility = titleProgress * menuVisibility
-        val subtitleVisibility = subtitleProgress * menuVisibility
-
         val rightMargin = maxOf(46.5f * scaleX, layoutWidth * 0.055f)
         val menuWidth = (layoutWidth * 0.25f).coerceIn(294.5f * scaleX, 418.5f * scaleX)
-        val restingMenuX = layoutWidth - rightMargin - menuWidth
-        val menuX = restingMenuX + exit * 34.1f * scaleX
-        val titleCenterX = restingMenuX + menuWidth * 0.53f
+        val menuX = layoutWidth - rightMargin - menuWidth
+        val titleCenterX = menuX + menuWidth * 0.53f
         val titleBlurBase = 8.6025f * scale
         val titleFontSize = 89.3f * scale
         val metrics = scene.scheduler().textMetrics()
         val titleWidth = metrics.getWidth(clientName, titleFontSize, StaticFontLoader.CINZEL_DECORATIVE)
         val titleHeight = metrics.getHeight(titleFontSize, StaticFontLoader.CINZEL_DECORATIVE)
         val referenceTitleHeight = metrics.getHeight(89.3f * scaleY, StaticFontLoader.CINZEL_DECORATIVE)
-        val titleX = titleCenterX - titleWidth * 0.5f + (1.0f - titleProgress) * 18.6f * scaleX + exit * 27.9f * scaleX
+        val titleX = titleCenterX - titleWidth * 0.5f + (1.0f - titleProgress) * 18.6f * scaleX
         val titleBaseY = maxOf(37.2f * scaleY, layoutHeight * 0.095f) + (referenceTitleHeight - titleHeight) * 0.5f
         val titleY = titleBaseY + (1.0f - titleProgress) * 4.65f * scaleY
         val subtitleBlurBase = 1.705f * scale
         val subtitleFontSize = 18.1f * scale
         val subtitle = "COLUMBINA / " + Constants.VERSION
         val subtitleWidth = metrics.getWidth(subtitle, subtitleFontSize)
-        val subtitleX =
-            titleCenterX - subtitleWidth * 0.5f + (1.0f - subtitleProgress) * 18.6f * scaleX + exit * 27.9f * scaleX
+        val subtitleX = titleCenterX - subtitleWidth * 0.5f + (1.0f - subtitleProgress) * 18.6f * scaleX
         val subtitleBaseY = titleBaseY + titleHeight - 6.2f * scale
         val subtitleY = subtitleBaseY + (1.0f - subtitleProgress) * 4.65f * scaleY
         val menuTop = maxOf(layoutHeight * 0.315f, subtitleBaseY + 52.7f * scale)
@@ -539,36 +380,14 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val tree =
             scene.LuminUITree(UiRect(0f, 0f, width.toFloat(), height.toFloat()), "menu", immediate = true) { scope ->
                 scope.pushAbsolute(layoutX, layoutY) { content ->
-                    if (AssetManager.isReisaReady()) {
-                        if (!reisaShutdownTexturesPrewarmed) {
-                            prewarmReisaShutdownTextures(content)
-                            reisaShutdownTexturesPrewarmed = true
-                        }
-                        if (reisaShutdownStartMs >= 0L) {
-                            drawReisaShutdown(
-                                content,
-                                layoutWidth,
-                                layoutHeight,
-                                scale,
-                                now,
-                                -layoutX,
-                                -layoutY,
-                                width,
-                                height
-                            )
-                        } else {
-                            drawReisaGreeting(content, layoutWidth, layoutHeight, scale)
-                        }
-                    }
-
-                    val titleStart = applyAlpha(Color(158, 181, 222), titleVisibility * 0.98f)
-                    val titleEnd = applyAlpha(Color(242, 247, 255), titleVisibility)
-                    val titleOuterGlow = applyAlpha(Color(112, 158, 235), titleVisibility * 0.66f)
-                    val titleInnerGlow = applyAlpha(Color(205, 226, 255), titleVisibility * 0.90f)
-                    val subtitleStart = applyAlpha(Color(180, 198, 226), subtitleVisibility * 0.92f)
-                    val subtitleEnd = applyAlpha(Color(224, 233, 246), subtitleVisibility * 0.96f)
-                    val subtitleGlow = applyAlpha(Color(184, 207, 239), subtitleVisibility * 0.52f)
-                    val secondary = applyAlpha(Color(178, 197, 224), subtitleVisibility * 0.88f)
+                    val titleStart = applyAlpha(Color(158, 181, 222), titleProgress * 0.98f)
+                    val titleEnd = applyAlpha(Color(242, 247, 255), titleProgress)
+                    val titleOuterGlow = applyAlpha(Color(112, 158, 235), titleProgress * 0.66f)
+                    val titleInnerGlow = applyAlpha(Color(205, 226, 255), titleProgress * 0.90f)
+                    val subtitleStart = applyAlpha(Color(180, 198, 226), subtitleProgress * 0.92f)
+                    val subtitleEnd = applyAlpha(Color(224, 233, 246), subtitleProgress * 0.96f)
+                    val subtitleGlow = applyAlpha(Color(184, 207, 239), subtitleProgress * 0.52f)
+                    val secondary = applyAlpha(Color(178, 197, 224), subtitleProgress * 0.88f)
 
                     content.layer(MenuZ.Glow) { layer ->
                         layer.blurredText(
@@ -606,13 +425,13 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                         val itemProgress = Easing.EASE_OUT_CUBIC.function.apply(
                             ((introElapsed - itemDelay) / COLUMBINA_ITEM_DURATION_MS.toFloat()).coerceIn(0.0f, 1.0f)
                         )
-                        val itemVisibility = itemProgress * menuVisibility
+                        val itemVisibility = itemProgress
                         val rowY =
                             menuTop + index * rowStride + (1.0f - itemProgress) * COLUMBINA_ITEM_ENTER_RISE * scaleY
                         val offsets = floatArrayOf(-31.0f, 57.35f, 90.0f, 80.0f, 48.0f, -15.0f)
                         val rowX = menuX + menuWidth * 0.20f + offsets[index] * scaleX +
                                 (1.0f - itemProgress) * COLUMBINA_ITEM_ENTER_OFFSET * scaleX
-                        if (itemProgress <= 0.001f || menuVisibility <= 0.001f) {
+                        if (itemProgress <= 0.001f) {
                             entry.setBounds(0.0f, 0.0f, 0.0f, 0.0f)
                         } else {
                             entry.setBounds(
@@ -620,7 +439,7 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                             )
                         }
                         content.asUiScope(metrics).Interaction(entry, entry.bounds()) {
-                            onClick { if (reisaShutdownStartMs < 0L) entry.action.run(); true }
+                            onClick { entry.action.run(); true }
                         }
                         val hovered = entry.isHovered(layoutMouseX.toDouble(), layoutMouseY.toDouble())
                         entry.hoverProgress =
@@ -737,10 +556,6 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val introProgress = Easing.EASE_OUT_CUBIC.function.apply(((now - introStartMs) / 650.0f).coerceIn(0.0f, 1.0f))
         val width = LuminRenderSystem.getScaledWidthInt()
         val height = LuminRenderSystem.getScaledHeightInt()
-        val shutdownElapsed = if (reisaShutdownStartMs < 0L) 0.0f else (now - reisaShutdownStartMs).toFloat()
-        val menuVisibility = 1.0f - Easing.EASE_OUT_CUBIC.function.apply(
-            (shutdownElapsed / REISA_SHUTDOWN_MENU_FADE_DURATION_MS.toFloat()).coerceIn(0.0f, 1.0f)
-        )
         val scale = resolutionScale(width, height)
         val layoutWidth = (MENU_REFERENCE_WIDTH * scale).roundToInt()
         val layoutHeight = (MENU_REFERENCE_HEIGHT * scale).roundToInt()
@@ -760,9 +575,9 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val titleAccentWidth = 105.4f * logoScale * scale
         val titleAccentHeight = maxOf(1.6f, 2.79f * logoScale * scale)
 
-        val titleColor = applyAlpha(Color(230, 224, 233), 0.96f * menuVisibility)
-        val subtitleColor = applyAlpha(Color(202, 196, 208), 0.90f * menuVisibility)
-        val accentColor = applyAlpha(Color(208, 188, 255), 0.95f * menuVisibility)
+        val titleColor = applyAlpha(Color(230, 224, 233), 0.96f)
+        val subtitleColor = applyAlpha(Color(202, 196, 208), 0.90f)
+        val accentColor = applyAlpha(Color(208, 188, 255), 0.95f)
 
         val title = Constants.NAME.uppercase()
         val subtitle = Constants.VERSION
@@ -790,25 +605,6 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val tree =
             scene.LuminUITree(UiRect(0f, 0f, width.toFloat(), height.toFloat()), "menu", immediate = true) { scope ->
                 scope.pushAbsolute(layoutX, layoutY) { content ->
-                    if (!reisaShutdownTexturesPrewarmed) {
-                        prewarmReisaShutdownTextures(content)
-                        reisaShutdownTexturesPrewarmed = true
-                    }
-                    if (reisaShutdownStartMs >= 0L) {
-                        drawReisaShutdown(
-                            content,
-                            layoutWidth,
-                            layoutHeight,
-                            scale,
-                            now,
-                            -layoutX,
-                            -layoutY,
-                            width,
-                            height
-                        )
-                    } else {
-                        drawReisaGreeting(content, layoutWidth, layoutHeight, scale)
-                    }
                     content.layer(MenuZ.Surface) { layer ->
                         layer.rect(
                             titleX,
@@ -825,7 +621,7 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                     for (index in entries.indices) {
                         val entry = entries[index]
                         val staged = ((introProgress - index * 0.08f) / 0.52f).coerceIn(0.0f, 1.0f)
-                        val appear = Easing.EASE_OUT_CUBIC.function.apply(staged) * menuVisibility
+                        val appear = Easing.EASE_OUT_CUBIC.function.apply(staged)
                         if (appear <= 0.001f) {
                             entry.setBounds(0.0f, 0.0f, 0.0f, 0.0f)
                             continue
@@ -847,7 +643,7 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                         )
 
                         content.asUiScope(metrics).Interaction(entry, entry.bounds()) {
-                            onClick { if (reisaShutdownStartMs < 0L) entry.action.run(); true }
+                            onClick { entry.action.run(); true }
                         }
                         val lineBase = applyAlpha(Color(147, 143, 153), 0.70f * appear)
                         val lineHover = applyAlpha(Color(208, 188, 255), 0.98f * appear)
@@ -895,480 +691,8 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         scene.submit(UiLayer.CONTENT, tree)
     }
 
-    private fun drawReisaGreeting(scope: UiTree.Scope, width: Int, height: Int, scale: Float) {
-        if (reisaGreetingStartMs < 0L) return
-
-        val now = Util.getMillis()
-        val elapsed = maxOf(0L, now - reisaGreetingStartMs)
-        val exitElapsed = if (reisaExitStartMs < 0L) -1L else maxOf(0L, now - reisaExitStartMs)
-        val entrance = (elapsed / REISA_ENTRANCE_DURATION_MS.toFloat()).coerceIn(0.0f, 1.0f)
-        val slide = Easing.EASE_OUT_BACK.function.apply(entrance)
-        val entranceUnfold = 0.04f + 0.96f * Easing.EASE_OUT_CUBIC.function.apply(
-            ((elapsed - 60.0f) / 760.0f).coerceIn(0.0f, 1.0f)
-        )
-        val poseProgress = if (exitElapsed < 0L) 0.0f
-        else ((exitElapsed - REISA_EXIT_POSE_DELAY_MS) / REISA_EXIT_POSE_DURATION_MS.toFloat()).coerceIn(0.0f, 1.0f)
-        val poseEase = Easing.EASE_IN_OUT_CUBIC.function.apply(poseProgress)
-        val moveProgress = if (exitElapsed < 0L) 0.0f
-        else ((exitElapsed - REISA_EXIT_MOVE_DELAY_MS) / REISA_EXIT_MOVE_DURATION_MS.toFloat()).coerceIn(0.0f, 1.0f)
-        val moveEase = Easing.EASE_IN_CUBIC.function.apply(moveProgress)
-        val liftEase = Easing.EASE_IN_OUT_CUBIC.function.apply(moveProgress)
-        val fadeProgress = ((moveProgress - 0.25f) / 0.75f).coerceIn(0.0f, 1.0f)
-        val fadeEase = Easing.EASE_OUT_CUBIC.function.apply(fadeProgress)
-        val imageHeight = minOf(height * 0.78f, width * 0.58f)
-        val imageWidth = imageHeight * REISA_ASPECT_RATIO
-        val targetX = width - imageWidth - maxOf(4.0f, 15.5f * scale)
-        val entranceX = Mth.lerp(slide, width + imageWidth * 0.08f, targetX)
-        val exitDistance = maxOf(111.6f * scale, imageWidth * 0.34f)
-        val imageX = entranceX + exitDistance * moveEase
-        val bob = if (entrance >= 1.0f && exitElapsed < 0L) {
-            sin(((elapsed - REISA_ENTRANCE_DURATION_MS) * 0.0024f).toDouble()).toFloat() * 2.17f * scale
-        } else {
-            0.0f
-        }
-        val baseImageY = height - imageHeight + 6.2f * scale
-        val imageY = baseImageY + bob - 18.6f * scale * liftEase
-        val entranceAlpha = Easing.EASE_OUT_CUBIC.function.apply((elapsed / 240.0f).coerceIn(0.0f, 1.0f))
-        val imageAlpha = entranceAlpha * (1.0f - fadeEase)
-        val uniformScale = Mth.lerp(liftEase, 1.0f, 0.97f)
-        val drawWidth = imageWidth * uniformScale
-        val drawHeight = imageHeight * uniformScale
-        val drawX = imageX + (imageWidth - drawWidth) * 0.5f
-        val drawY = imageY + (imageHeight - drawHeight) * 0.5f
-
-        if (exitElapsed >= 0L) {
-            drawReisaExitAfterimages(
-                scope,
-                drawX,
-                drawY,
-                drawWidth,
-                drawHeight,
-                imageAlpha,
-                poseEase,
-                moveProgress,
-                scale
-            )
-            if (poseEase < 0.999f) {
-                drawReisa(scope, reisaWelcomeTexture(), drawX, drawY, drawWidth, drawHeight, imageAlpha)
-                if (poseEase > 0.001f) {
-                    drawReisaPoseOverlay(scope, drawX, drawY, drawWidth, drawHeight, imageAlpha * poseEase)
-                }
-            } else {
-                drawReisa(scope, reisaExitTexture(), drawX, drawY, drawWidth, drawHeight, imageAlpha)
-            }
-        } else {
-            if (elapsed <= REISA_ENTRANCE_DURATION_MS) {
-                prewarmReisaExitTexture(scope)
-            }
-            drawReisaFoldedPage(scope, imageX, imageY, imageWidth, imageHeight, entranceUnfold, imageAlpha, scale)
-        }
-
-        drawReisaGreetingBubble(scope, elapsed, exitElapsed, width, drawX, drawY, drawHeight, scale)
-    }
-
-    private fun drawReisaShutdown(
-        scope: UiTree.Scope,
-        width: Int,
-        height: Int,
-        scale: Float,
-        now: Long,
-        maskX: Float,
-        maskY: Float,
-        maskWidth: Int,
-        maskHeight: Int,
-    ) {
-        val elapsed = maxOf(0L, now - reisaShutdownStartMs)
-        val exitElapsed = if (reisaShutdownExitStartMs < 0L) -1L else maxOf(0L, now - reisaShutdownExitStartMs)
-        val entranceProgress =
-            ((elapsed - REISA_SHUTDOWN_ENTRANCE_DELAY_MS) / REISA_SHUTDOWN_ENTRANCE_DURATION_MS.toFloat()).coerceIn(
-                0.0f,
-                1.0f
-            )
-        val entranceEase = Easing.EASE_OUT_BACK.function.apply(entranceProgress)
-        val exitProgress = if (exitElapsed < 0L) 0.0f
-        else (exitElapsed / REISA_SHUTDOWN_EXIT_DURATION_MS.toFloat()).coerceIn(0.0f, 1.0f)
-        val exitEase = Easing.EASE_IN_CUBIC.function.apply(exitProgress)
-        val imageHeight = minOf(height * 0.80f, width * 0.60f)
-        val imageWidth = imageHeight * REISA_ASPECT_RATIO
-        val targetX = width - imageWidth - maxOf(4.0f, 15.5f * scale)
-        val imageX = Mth.lerp(
-            entranceEase,
-            width + imageWidth * 0.12f,
-            targetX
-        ) + exitEase * (imageWidth * 0.56f + 65.1f * scale)
-        val bob = if (entranceProgress >= 1.0f && exitProgress <= 0.0f) {
-            sin(((elapsed - REISA_SHUTDOWN_ENTRANCE_DURATION_MS) * 0.0031f).toDouble()).toFloat() * 2.48f * scale
-        } else {
-            0.0f
-        }
-        val imageY = height - imageHeight + 6.2f * scale + bob - exitEase * 43.4f * scale
-        val imageScale = Mth.lerp(exitEase, 1.0f, 0.94f)
-        val drawWidth = imageWidth * imageScale
-        val drawHeight = imageHeight * imageScale
-        val drawX = imageX + (imageWidth - drawWidth) * 0.5f
-        val drawY = imageY + (imageHeight - drawHeight) * 0.5f
-        val imageAlpha = Easing.EASE_OUT_CUBIC.function.apply(entranceProgress) * (1.0f - exitEase)
-
-        scope.layer(ReisaZ.Mask) { layer ->
-            layer.rect(
-                maskX,
-                maskY,
-                maskWidth.toFloat(),
-                maskHeight.toFloat(),
-                applyAlpha(Color(8, 9, 16), imageAlpha * 0.62f)
-            )
-        }
-
-        drawReisaShutdownTrails(scope, drawX, drawY, drawWidth, drawHeight, exitProgress, scale)
-        drawReisa(
-            scope,
-            reisaShutdownTexture(elapsed, exitElapsed >= 0L),
-            drawX,
-            drawY,
-            drawWidth,
-            drawHeight,
-            imageAlpha
-        )
-        drawReisaShutdownBubble(scope, elapsed, exitElapsed, width, drawX, drawY, drawHeight, scale)
-    }
-
-    private fun drawReisaShutdownTrails(
-        scope: UiTree.Scope,
-        imageX: Float,
-        imageY: Float,
-        imageWidth: Float,
-        imageHeight: Float,
-        exitProgress: Float,
-        scale: Float,
-    ) {
-        val trailEnvelope = sin((exitProgress * PI)).toFloat()
-        if (trailEnvelope <= 0.001f) return
-        val startX = imageX + imageWidth * 0.34f
-        val maxWidth = maxOf(0.0f, LuminRenderSystem.getScaledWidth() - startX)
-        val bright = applyAlpha(Color(235, 211, 255), trailEnvelope * 0.62f)
-        val soft = applyAlpha(Color(183, 146, 245), 0.0f)
-        scope.layer(ReisaZ.Trail) { layer ->
-            layer.rectHorizontalGradient(
-                startX,
-                imageY + imageHeight * 0.24f,
-                maxWidth,
-                maxOf(1.0f, 2.325f * scale),
-                bright,
-                soft
-            )
-            layer.rectHorizontalGradient(
-                startX + imageWidth * 0.08f, imageY + imageHeight * 0.49f, maxWidth * 0.78f,
-                maxOf(1.0f, 1.55f * scale), applyAlpha(bright, 0.68f), soft
-            )
-            layer.rectHorizontalGradient(
-                startX - imageWidth * 0.03f, imageY + imageHeight * 0.71f, maxWidth * 0.88f,
-                maxOf(1.0f, 1.86f * scale), applyAlpha(bright, 0.48f), soft
-            )
-        }
-    }
-
-    private fun drawReisaShutdownBubble(
-        scope: UiTree.Scope,
-        elapsed: Long,
-        exitElapsed: Long,
-        width: Int,
-        imageX: Float,
-        imageY: Float,
-        imageHeight: Float,
-        scale: Float,
-    ) {
-        val bubbleIn = Easing.EASE_OUT_CUBIC.function.apply(
-            ((elapsed - REISA_SHUTDOWN_BUBBLE_DELAY_MS) / 320.0f).coerceIn(0.0f, 1.0f)
-        )
-        val bubbleOut = if (exitElapsed < 0L) 1.0f
-        else 1.0f - Easing.EASE_OUT_CUBIC.function.apply((exitElapsed / 300.0f).coerceIn(0.0f, 1.0f))
-        val visibility = minOf(bubbleIn, bubbleOut)
-        if (visibility <= 0.001f) return
-
-        val name = "UZAWA REISA"
-        val farewell = EpsilonTranslations.Gui.MAINMENU_REISA_FAREWELL.getTranslatedName()
-        val metrics = scene.scheduler().textMetrics()
-        val contentInset = 20.15f * scale
-        val maxBubbleWidth = (348.75f * scale).coerceIn(161.2f * scale, width * 0.44f)
-        val availableTextWidth = maxOf(1.0f, maxBubbleWidth - contentInset * 2.0f)
-        val nameFontSize = 11.4f * scale
-        val messageFontSize = fitFontSize(farewell, 11.2f * scale, availableTextWidth)
-        val bubbleWidth = minOf(
-            maxBubbleWidth,
-            maxOf(
-                metrics.getWidth(name, nameFontSize, StaticFontLoader.DEFAULT_BOLD),
-                metrics.getWidth(farewell, messageFontSize)
-            ) + contentInset * 2.0f
-        )
-        val topPadding = 11.625f * scale
-        val rowGap = 3.875f * scale
-        val bottomPadding = 13.95f * scale
-        val nameHeight = metrics.getHeight(nameFontSize, StaticFontLoader.DEFAULT_BOLD)
-        val messageHeight = metrics.getHeight(messageFontSize)
-        val bubbleHeight = topPadding + nameHeight + rowGap + messageHeight + bottomPadding
-        val bubbleX = (imageX - bubbleWidth * 0.72f).coerceIn(18.6f * scale, width - bubbleWidth - 18.6f * scale)
-        val bubbleY = imageY + imageHeight * 0.22f + (1.0f - bubbleIn) * 18.6f * scale
-        val radius = 9.3f * scale
-        val speechProgress = ((elapsed - REISA_SHUTDOWN_BUBBLE_DELAY_MS) /
-                (REISA_SHUTDOWN_SOUND_FALLBACK_DURATION_MS - REISA_SHUTDOWN_BUBBLE_DELAY_MS).toFloat()).coerceIn(
-            0.0f,
-            1.0f
-        )
-
-        val surface = applyAlpha(Color(29, 31, 42), visibility * 0.97f)
-        val outline = applyAlpha(Color(229, 194, 255), visibility * 0.54f)
-        val nameColor = applyAlpha(Color(252, 224, 255), visibility)
-        val accentColor = applyAlpha(Color(222, 169, 255), visibility * 0.98f)
-        val textColor = applyAlpha(Color(244, 241, 250), visibility)
-        val textX = bubbleX + contentInset
-        val contentOffsetY = -3.1f * scale
-        val nameY = bubbleY + topPadding + contentOffsetY
-        val messageY = nameY + nameHeight + rowGap
-        val progressBarHeight = maxOf(3.0f, 4.65f * scale)
-        val progressBarY = bubbleY + bubbleHeight - 12.4f * scale
-
-        scope.layer(ReisaZ.BubbleShadow) { layer ->
-            layer.shadow(
-                bubbleX, bubbleY, bubbleWidth, bubbleHeight, radius, REISA_BUBBLE_SHADOW_BLUR * scale,
-                applyAlpha(Color(0, 0, 0), visibility * REISA_SHUTDOWN_BUBBLE_SHADOW_ALPHA)
-            )
-            layer.roundRect(bubbleX, bubbleY, bubbleWidth, bubbleHeight, radius, surface)
-            layer.outline(bubbleX, bubbleY, bubbleWidth, bubbleHeight, radius, maxOf(1.0f, 1.55f * scale), outline)
-            layer.roundRect(bubbleX + 10.075f * scale, nameY, 3.1f * scale, nameHeight, 1.55f * scale, accentColor)
-            layer.roundRect(
-                bubbleX + contentInset, progressBarY, (bubbleWidth - contentInset * 2.0f) * speechProgress,
-                progressBarHeight, progressBarHeight * 0.5f, applyAlpha(accentColor, 0.62f)
-            )
-        }
-        scope.layer(ReisaZ.BubbleText) { layer ->
-            layer.text(name, textX, nameY, nameFontSize, nameColor, StaticFontLoader.DEFAULT_BOLD)
-            layer.text(farewell, textX, messageY, messageFontSize, textColor)
-        }
-    }
-
-    private fun reisaShutdownTexture(elapsed: Long, exiting: Boolean): Identifier? {
-        if (exiting) return reisaShutdownFinalTexture()
-        if (elapsed < REISA_SHUTDOWN_BUBBLE_DELAY_MS) return reisaShutdownEntranceTexture()
-
-        val speechElapsed = elapsed - REISA_SHUTDOWN_BUBBLE_DELAY_MS
-        return if ((speechElapsed / 145L and 1L) == 0L) reisaWelcomeTexture() else reisaExitTexture()
-    }
-
-    private fun prewarmReisaShutdownTextures(scope: UiTree.Scope) {
-        val transparent = applyAlpha(Color.WHITE, 0.0f)
-        val entrance = reisaShutdownEntranceTexture()
-        val last = reisaShutdownFinalTexture()
-        scope.layer(ReisaZ.PrewarmEntrance) { layer ->
-            if (entrance != null) {
-                layer.texture(entrance, -1.0f, -1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, transparent, true)
-            }
-            if (last != null) {
-                layer.texture(last, -1.0f, -1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, transparent, true)
-            }
-        }
-    }
-
-    private fun drawReisaExitAfterimages(
-        scope: UiTree.Scope,
-        imageX: Float,
-        imageY: Float,
-        imageWidth: Float,
-        imageHeight: Float,
-        alpha: Float,
-        poseProgress: Float,
-        moveProgress: Float,
-        scale: Float,
-    ) {
-        val trailEnvelope = sin((moveProgress * PI)).toFloat()
-        val trailAlpha = alpha * poseProgress * trailEnvelope
-        if (trailAlpha <= 0.001f) return
-
-        val farTrail = applyAlpha(Color(216, 185, 255), trailAlpha * 0.08f)
-        val nearTrail = applyAlpha(Color(228, 205, 255), trailAlpha * 0.14f)
-        val exit = reisaExitTexture() ?: return
-        scope.layer(ReisaZ.Trail) { layer ->
-            layer.texture(
-                exit, imageX - 24.8f * scale, imageY + 2.325f * scale, imageWidth, imageHeight,
-                0.0f, 0.0f, 1.0f, 1.0f, farTrail, true
-            )
-            layer.texture(
-                exit, imageX - 12.4f * scale, imageY + 1.1625f * scale, imageWidth, imageHeight,
-                0.0f, 0.0f, 1.0f, 1.0f, nearTrail, true
-            )
-        }
-    }
-
-    private fun drawReisaPoseOverlay(
-        scope: UiTree.Scope,
-        imageX: Float,
-        imageY: Float,
-        imageWidth: Float,
-        imageHeight: Float,
-        alpha: Float
-    ) {
-        val exit = reisaExitTexture() ?: return
-        scope.layer(ReisaZ.Pose) { layer ->
-            layer.texture(
-                exit, imageX, imageY, imageWidth, imageHeight, 0.0f, 0.0f, 1.0f, 1.0f,
-                applyAlpha(Color.WHITE, alpha), true
-            )
-        }
-    }
-
-    private fun prewarmReisaExitTexture(scope: UiTree.Scope) {
-        val exit = reisaExitTexture() ?: return
-        scope.layer(ReisaZ.PrewarmExit) { layer ->
-            layer.texture(exit, -1.0f, -1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, applyAlpha(Color.WHITE, 0.0f), true)
-        }
-    }
-
-    private fun drawReisa(
-        scope: UiTree.Scope,
-        texture: Identifier?,
-        imageX: Float,
-        imageY: Float,
-        imageWidth: Float,
-        imageHeight: Float,
-        alpha: Float
-    ) {
-        if (texture == null) return
-        scope.layer(ReisaZ.Body) { layer ->
-            layer.texture(
-                texture,
-                imageX,
-                imageY,
-                imageWidth,
-                imageHeight,
-                0.0f,
-                0.0f,
-                1.0f,
-                1.0f,
-                applyAlpha(Color.WHITE, alpha),
-                true
-            )
-        }
-    }
-
-    private fun drawReisaFoldedPage(
-        scope: UiTree.Scope,
-        imageX: Float,
-        imageY: Float,
-        imageWidth: Float,
-        imageHeight: Float,
-        unfold: Float,
-        alpha: Float,
-        scale: Float,
-    ) {
-        val welcome = reisaWelcomeTexture() ?: return
-        if (unfold >= 0.999f) {
-            drawReisa(scope, welcome, imageX, imageY, imageWidth, imageHeight, alpha)
-            return
-        }
-
-        val hingeX = imageX + imageWidth
-        for (index in 0 until REISA_PAGE_SLICES) {
-            val u0 = index / REISA_PAGE_SLICES.toFloat()
-            val u1 = (index + 1.0f) / REISA_PAGE_SLICES
-            val center = (u0 + u1) * 0.5f
-            val sliceX = hingeX - imageWidth * (1.0f - u0) * unfold
-            val sliceRight = hingeX - imageWidth * (1.0f - u1) * unfold
-            val curl = sin((center * PI)).toFloat() * (1.0f - unfold) * 20.15f * scale
-            val shade = 1.0f - (1.0f - unfold) *
-                    (0.18f + 0.38f * sin((center * PI)).toFloat())
-            val sliceColor = applyAlpha(Color.WHITE, alpha * shade)
-            scope.layer(ReisaZ.Pose) { layer ->
-                layer.texture(
-                    welcome, sliceX, imageY + curl,
-                    maxOf(0.5f, sliceRight - sliceX + 0.35f), imageHeight - curl * 0.25f,
-                    u0, 0.0f, u1, 1.0f, sliceColor, true
-                )
-            }
-        }
-
-        val foldEdgeX = hingeX - imageWidth * unfold
-        val edgeAlpha = alpha * (1.0f - unfold) * 0.72f
-        scope.layer(ReisaZ.Fold) { layer ->
-            layer.rect(
-                foldEdgeX, imageY + imageHeight * 0.05f, maxOf(1.0f, 3.875f * scale), imageHeight * 0.90f,
-                applyAlpha(Color(245, 224, 255), edgeAlpha)
-            )
-        }
-    }
-
-    private fun drawReisaGreetingBubble(
-        scope: UiTree.Scope,
-        elapsed: Long,
-        exitElapsed: Long,
-        width: Int,
-        imageX: Float,
-        imageY: Float,
-        imageHeight: Float,
-        scale: Float,
-    ) {
-        val bubbleIn =
-            Easing.EASE_OUT_CUBIC.function.apply(((elapsed - REISA_BUBBLE_DELAY_MS) / 380.0f).coerceIn(0.0f, 1.0f))
-        val bubbleExit = if (exitElapsed < 0L) 0.0f
-        else Easing.EASE_OUT_CUBIC.function.apply((exitElapsed / 260.0f).coerceIn(0.0f, 1.0f))
-        val bubbleOut = 1.0f - bubbleExit
-        val visibility = minOf(bubbleIn, bubbleOut)
-        if (visibility <= 0.001f) return
-
-        val name = "UZAWA REISA"
-        val greeting = EpsilonTranslations.Gui.MAINMENU_REISA_GREETING.getTranslatedName()
-        val metrics = scene.scheduler().textMetrics()
-        val contentInset = 20.15f * scale
-        val maxBubbleWidth = (317.75f * scale).coerceIn(148.8f * scale, width * 0.40f)
-        val minBubbleWidth = minOf(224.75f * scale, maxBubbleWidth)
-        val availableTextWidth = maxOf(1.0f, maxBubbleWidth - contentInset * 2.0f)
-        val nameFontSize = 11.4f * scale
-        val messageFontSize = fitFontSize(greeting, 11.2f * scale, availableTextWidth)
-        val nameWidth = metrics.getWidth(name, nameFontSize, StaticFontLoader.DEFAULT_BOLD)
-        val messageWidth = metrics.getWidth(greeting, messageFontSize)
-        val bubbleWidth =
-            (maxOf(nameWidth, messageWidth) + contentInset * 2.0f).coerceIn(minBubbleWidth, maxBubbleWidth)
-        val topPadding = 11.625f * scale
-        val rowGap = 3.875f * scale
-        val bottomPadding = 12.4f * scale
-        val nameHeight = metrics.getHeight(nameFontSize, StaticFontLoader.DEFAULT_BOLD)
-        val messageHeight = metrics.getHeight(messageFontSize)
-        val bubbleHeight = topPadding + nameHeight + rowGap + messageHeight + bottomPadding
-        val bubbleX = (imageX - bubbleWidth * 0.72f).coerceIn(18.6f * scale, width - bubbleWidth - 18.6f * scale)
-        val bubbleY = imageY + imageHeight * 0.23f + (1.0f - bubbleIn) * 18.6f * scale - bubbleExit * 15.5f * scale
-        val radius = 9.3f * scale
-        val alpha = visibility * 0.96f
-
-        val surface = applyAlpha(Color(29, 31, 42), alpha)
-        val outline = applyAlpha(Color(229, 194, 255), visibility * 0.48f)
-        val nameColor = applyAlpha(Color(252, 224, 255), visibility)
-        val accentColor = applyAlpha(Color(222, 169, 255), visibility * 0.96f)
-        val textColor = applyAlpha(Color(244, 241, 250), visibility)
-
-        val textX = bubbleX + contentInset
-        val nameY = bubbleY + topPadding
-        val messageY = nameY + nameHeight + rowGap
-
-        scope.layer(ReisaZ.BubbleShadow) { layer ->
-            layer.shadow(
-                bubbleX, bubbleY, bubbleWidth, bubbleHeight, radius, REISA_BUBBLE_SHADOW_BLUR * scale,
-                applyAlpha(Color(0, 0, 0), visibility * REISA_GREETING_BUBBLE_SHADOW_ALPHA)
-            )
-            layer.roundRect(bubbleX, bubbleY, bubbleWidth, bubbleHeight, radius, surface)
-            layer.outline(bubbleX, bubbleY, bubbleWidth, bubbleHeight, radius, maxOf(1.0f, 1.55f * scale), outline)
-            layer.roundRect(bubbleX + 10.075f * scale, nameY, 3.1f * scale, nameHeight, 1.55f * scale, accentColor)
-        }
-        scope.layer(ReisaZ.BubbleText) { layer ->
-            layer.text(name, textX, nameY, nameFontSize, nameColor, StaticFontLoader.DEFAULT_BOLD)
-            layer.text(greeting, textX, messageY, messageFontSize, textColor)
-        }
-    }
-
-    private fun fitFontSize(text: String, preferredFontSize: Float, maxWidth: Float): Float {
-        val textWidth = scene.scheduler().textMetrics().getWidth(text, preferredFontSize)
-        return if (textWidth > maxWidth && textWidth > 0.0f) preferredFontSize * maxWidth / textWidth else preferredFontSize
-    }
-
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-        return reisaShutdownStartMs >= 0L || scene.input.mouseClicked(
+        return scene.input.mouseClicked(
             LuminRenderSystem.toEpsilonMouseEvent(event),
             doubleClick
         )
@@ -1378,19 +702,10 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         scene.resetComposition()
 
         super.removed()
-        val minecraft = this.minecraft
         if (!VideoPlayer.isStopped()) {
             VideoPlayer.pause()
         }
         initialized = false
-        if (reisaWelcomeSound != null) {
-            minecraft.soundManager.stop(reisaWelcomeSound!!)
-        }
-        if (reisaShutdownSound != null) {
-            minecraft.soundManager.stop(reisaShutdownSound!!)
-        }
-        clearReisaGreeting()
-        clearReisaShutdown()
         if (backgroundRenderTarget != null) {
             backgroundRenderTarget!!.close()
             backgroundRenderTarget = null
@@ -1400,20 +715,6 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
             uiRenderTarget = null
         }
         scene.close()
-    }
-
-    private fun clearReisaGreeting() {
-        reisaGreetingStartMs = -1L
-        reisaExitStartMs = -1L
-        reisaWelcomeSound = null
-    }
-
-    private fun clearReisaShutdown() {
-        reisaShutdownStartMs = -1L
-        reisaShutdownExitStartMs = -1L
-        reisaShutdownSound = null
-        reisaShutdownCommitted = false
-        reisaShutdownTexturesPrewarmed = false
     }
 
     override fun shouldCloseOnEsc(): Boolean {
@@ -1491,41 +792,5 @@ private object MenuZ {
 
     /** 压在装饰之上的正文文字。 */
     val Content = LayerOffset(10)
-
-}
-
-/**
- * Reisa 立绘的 z 序栈。
- *
- * 负值全部位于菜单内容之下，正值是气泡。
- */
-private object ReisaZ {
-
-    /** 入场贴图预热，位于所有可见层之下。 */
-    val PrewarmEntrance = LayerOffset(-60)
-
-    /** 离场贴图预热。 */
-    val PrewarmExit = LayerOffset(-30)
-
-    /** 立绘区域遮罩。 */
-    val Mask = LayerOffset(-40)
-
-    /** 拖影（离场残影与横向光带）。 */
-    val Trail = LayerOffset(-22)
-
-    /** 立绘本体。 */
-    val Body = LayerOffset(-21)
-
-    /** 姿态切片与近端拖影。 */
-    val Pose = LayerOffset(-20)
-
-    /** 折边高光。 */
-    val Fold = LayerOffset(-19)
-
-    /** 气泡投影。 */
-    val BubbleShadow = LayerOffset(20)
-
-    /** 气泡文字。 */
-    val BubbleText = LayerOffset(21)
 
 }

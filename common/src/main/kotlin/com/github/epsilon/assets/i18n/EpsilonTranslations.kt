@@ -42,8 +42,6 @@ object EpsilonTranslations {
         Gui.MAINMENU_OPTIONS,
         Gui.MAINMENU_QUIT,
         Gui.MAINMENU_ACCOUNTS,
-        Gui.MAINMENU_REISA_GREETING,
-        Gui.MAINMENU_REISA_FAREWELL,
         Gui.ACCOUNTS_TITLE,
         Gui.ACCOUNTS_EMPTY,
         Gui.ACCOUNTS_CURRENT,
@@ -130,7 +128,6 @@ object EpsilonTranslations {
         Gui.LIST_SELECTED_HEADER,
         Resources.VIDEO,
         Resources.LIGHT_TRAILS,
-        Resources.REISA,
         Resources.FFMPEG,
         Resources.TITLE,
         Resources.STATUS_READY,
@@ -294,8 +291,6 @@ object EpsilonTranslations {
         val MAINMENU_OPTIONS: TranslateComponent = create("gui", "mainmenu.options")
         val MAINMENU_QUIT: TranslateComponent = create("gui", "mainmenu.quit")
         val MAINMENU_ACCOUNTS: TranslateComponent = create("gui", "mainmenu.accounts")
-        val MAINMENU_REISA_GREETING: TranslateComponent = create("gui", "mainmenu.reisa_greeting")
-        val MAINMENU_REISA_FAREWELL: TranslateComponent = create("gui", "mainmenu.reisa_farewell")
         val ACCOUNTS_TITLE: TranslateComponent = create("gui", "accounts.title")
         val ACCOUNTS_EMPTY: TranslateComponent = create("gui", "accounts.empty")
         val ACCOUNTS_CURRENT: TranslateComponent = create("gui", "accounts.current")
@@ -385,7 +380,6 @@ object EpsilonTranslations {
     object Resources {
         val VIDEO: TranslateComponent = create("gui", "resource.video")
         val LIGHT_TRAILS: TranslateComponent = create("gui", "resource.light_trails")
-        val REISA: TranslateComponent = create("gui", "resource.reisa")
         val FFMPEG: TranslateComponent = create("gui", "resource.ffmpeg")
         val TITLE: TranslateComponent = create("gui", "resource.title")
         val STATUS_READY: TranslateComponent = create("gui", "resource.status.ready")
