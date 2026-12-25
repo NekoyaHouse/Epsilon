@@ -127,7 +127,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
         )
     )
     private val toggleOnTeleport by boolSetting("Toggle On Teleport", false)
-    private val selfRescue by boolSetting("Self Rescue", true, { rotationMode != RotationMode.Packet })
+    private val autoClutch by boolSetting("Auto Clutch", true, { rotationMode != RotationMode.Packet })
     private val mode by enumSetting("Mode", Mode.TellyBridge)
     private val swapMode by enumSetting("Swap Mode", SwapMode.Normal)
     private val swapBack by boolSetting("Swap Back", true, { swapMode == SwapMode.Normal })
@@ -259,7 +259,7 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
 
             getBlockInfo()
 
-            if (selfRescue && rotationMode != RotationMode.Packet) {
+            if (autoClutch && rotationMode != RotationMode.Packet) {
                 var reachable = true
                 if (player.deltaMovement.y < -0.1 && blockPos != null) {
                     val fallingPlayer = with(FallingPlayer(player)) { calculate(2) }

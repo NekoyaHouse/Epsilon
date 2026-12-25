@@ -10,14 +10,12 @@ import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.jvm.runSafe
-import com.github.epsilon.modules.impl.render.ACSpoof
 import net.minecraft.client.gui.components.PlayerTabOverlay
 import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.resources.Identifier
-import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.level.GameType
 import net.minecraft.world.scores.*
 import net.minecraft.world.scores.criteria.ObjectiveCriteria
@@ -462,30 +460,10 @@ class TabListInstance(
     private fun mergeSegments(raw: List<TextSegment>, scale: Float, renderer: TextMetrics): List<TextSegment> {
         if (raw.isEmpty()) return emptyList()
 
-        var segments = raw
-        if (ACSpoof.isEnabled) {
-            val original = FormattedCharSequence.composite(
-                segments.map { FormattedCharSequence.forward(it.text, Style.EMPTY.withColor(it.color.rgb)) }
-            )
-            val replacement = ACSpoof.text(original, TEXT_DEFAULT.rgb)
-            if (replacement !== original) {
-                val spoofed: MutableList<TextSegment> = ArrayList()
-                replacement.accept { _, style, codePoint ->
-                    spoofed.add(
-                        TextSegment(
-                            String(Character.toChars(codePoint)), resolveStyleColor(style, TEXT_DEFAULT), 0f
-                        )
-                    )
-                    true
-                }
-                segments = spoofed
-            }
-        }
-
         val merged: MutableList<TextSegment> = ArrayList()
         val builder = StringBuilder()
-        var color = segments.first().color
-        for (segment in segments) {
+        var color = raw.first().color
+        for (segment in raw) {
             if (color == segment.color) {
                 builder.append(segment.text)
                 continue

@@ -8,7 +8,7 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.Block
 import java.awt.Color
-import java.util.IdentityHashMap
+import java.util.*
 import kotlin.math.abs
 
 /** CPU layer ordering and display lists. Each scene owns independent instance pages. */

@@ -45,9 +45,7 @@
         "multiplayer": "Multiplayer",
         "options": "Options",
         "quit": "Quit",
-        "accounts": "Accounts",
-        "reisa_greeting": "Hi, Sensei! Reisa reporting in!",
-        "reisa_farewell": "Goodbye, Sensei! Reisa signing off!"
+        "accounts": "Accounts"
       },
       "accounts": {
         "title": "Accounts",
@@ -188,7 +186,6 @@
       "resource": {
         "video": "Main Menu Video",
         "light_trails": "Main Menu Light Trails",
-        "reisa": "Reisa Artwork",
         "ffmpeg": "FFmpeg Runtime",
         "title": "Resource Download",
         "status": {
@@ -562,10 +559,7 @@
           "scoreboard": "Scoreboard"
         },
         "anti cheat": "Anti Cheat",
-        "appearance": {
-          "_value": "Appearance",
-          "uzawa reisa": "Uzawa Reisa"
-        },
+        "appearance": "Appearance",
         "notification": "Notification",
         "resources": "Resources",
         "utility": {
@@ -704,10 +698,6 @@
           "black_hole": "Black Hole",
           "minecraft": "Minecraft"
         },
-        "show reisa in dropdown": "Show Reisa In Dropdown",
-        "show reisa on startup": "Show Reisa On Startup",
-        "show reisa on shutdown": "Show Reisa On Shutdown",
-        "reisa volume": "Reisa Volume",
         "resource base url": "Resource Base URL",
         "ffmpeg download url": "FFmpeg Download URL",
         "download assets": "Download Assets",
@@ -745,35 +735,6 @@
         "bow fov": "Bow FOV",
         "bow range": "Bow Range",
         "bow smooth": "Bow Smooth"
-      },
-      "auto crystal": {
-        "_value": "Auto Crystal",
-        "general": "General",
-        "attack": "Attack",
-        "swing fix": "Swing Fix",
-        "on crystal": "On Crystal",
-        "on totem": "On Totem",
-        "on sword": "On Sword",
-        "anti weakness": "Anti Weakness",
-        "anti weakness mode": {
-          "_value": "Anti Weakness Mode",
-          "legit": "Legit",
-          "silent": "Silent",
-          "fast": "Fast"
-        },
-        "swap back ms": "Swap Back MS",
-        "on right click": "On Right Click",
-        "range": "Range",
-        "light speed crystal": "Light Speed Crystal",
-        "min attack delay": "Min Attack Delay",
-        "max attack delay": "Max Attack Delay",
-        "min place delay": "Min Place Delay",
-        "max place delay": "Max Place Delay",
-        "break delay": "Break Delay",
-        "place delay": "Place Delay",
-        "ignore walls": "Ignore Walls",
-        "pause on eat": "Pause On Eat",
-        "pause on death": "Pause On Death"
       },
       "auto hit crystal": {
         "_value": "Auto Hit Crystal",
@@ -846,14 +807,6 @@
         "animals": "Animals",
         "hostiles": "Hostiles",
         "neutrals": "Neutrals"
-      },
-      "crystal macro": {
-        "_value": "Crystal Macro",
-        "trigger key": "Trigger Key",
-        "first place delay ms": "First Placement Delay on Hold (ms)",
-        "switchable items": "Switchable Items",
-        "advanced": "Advanced",
-        "crystal box keep ms": "Crystal Box Keep MS"
       },
       "crystal optimizer": {
         "_value": "Crystal Optimizer",
@@ -1194,6 +1147,11 @@
         "deobf fly height": "Deobf Fly Height",
         "esp main": "ESP Main Color",
         "esp second": "ESP Second Color",
+        "esp position": {
+          "_value": "ESP Position",
+          "body": "Body",
+          "head": "Head"
+        },
         "esp size": "ESP Size",
         "rot speed": "Rot Speed",
         "wave speed": "Wave Speed",
@@ -1221,9 +1179,7 @@
       "key pearl": {
         "_value": "Key Pearl",
         "activate key": "Activate Key",
-        "free activate key": "Free Activate Key",
         "pause on eat": "Pause On Eat",
-        "degree": "Degree",
         "delay": "Delay",
         "switch back": "Switch Back",
         "switch delay": "Switch Delay",
@@ -1235,119 +1191,6 @@
         "hotbar totem": "Hotbar Totem",
         "hotbar slot": "Hotbar Slot",
         "tick delay": "Tick Delay"
-      },
-      "pearl chaser": {
-        "_value": "Pearl Chaser",
-        "general": "General",
-        "targeting": "Targeting",
-        "solver": "Solver",
-        "pause on low health": "Pause On Low Health",
-        "pause on eat": "Pause On Eat",
-        "ignore friends": "Ignore Friends",
-        "silent swap": "Silent Swap",
-        "swap back delay": "Swap Back Delay",
-        "rotate delay ticks": "Rotate Delay Ticks",
-        "min follow distance": "Min Follow Distance",
-        "prefer last landing pearl": "Prefer Last Landing Pearl",
-        "last landing tick margin": "Last Landing Tick Margin",
-        "switch threshold": "Switch Threshold",
-        "retarget interval": "Retarget Interval",
-        "max pending ticks": "Max Pending Ticks",
-        "repredict threshold": "Repredict Threshold",
-        "simulation steps": "Simulation Steps",
-        "max error": "Max Error",
-        "time weight": "Time Weight",
-        "inherit motion": {
-          "_value": "Inherit Motion",
-          "none": "None",
-          "horizontal": "Horizontal",
-          "full": "Full"
-        },
-        "avoid early player collision": "Avoid Early Player Collision",
-        "early collision ticks": "Early Collision Ticks",
-        "latency compensation": "Latency Compensation",
-        "tps compensation": "TPS Compensation"
-      },
-      "pearl intercept": {
-        "_value": "Pearl Intercept",
-        "general": "General",
-        "fireball": "Fireball",
-        "solver": "Solver",
-        "render": "Render",
-        "weapon": {
-          "_value": "Weapon",
-          "auto": "Auto",
-          "windcharge": "Wind Charge",
-          "fireball": "Fireball"
-        },
-        "detect range": "Detect Range",
-        "max intercept range": "Max Intercept Range",
-        "ignore self": "Ignore Self",
-        "only incoming": "Only Incoming",
-        "cooldown ticks": "Cooldown Ticks",
-        "pre aim": {
-          "_value": "Pre Aim",
-          "auto": "Auto",
-          "always": "Always",
-          "off": "Off"
-        },
-        "swap back": "Swap Back",
-        "fireball physics": {
-          "_value": "Fireball Physics",
-          "constantspeed": "Constant Speed",
-          "vanillaaccelerating": "Vanilla Accelerating"
-        },
-        "fireball speed": "Fireball Speed",
-        "fireball spawn offset": "Fireball Spawn Offset",
-        "fireball inherit velocity": "Fireball Inherit Velocity",
-        "max wait ticks": "Max Wait Ticks",
-        "ping sync": "Ping Sync",
-        "ping offset ticks": "Ping Offset Ticks",
-        "render debug": "Render Debug",
-        "pearl color": "Pearl Color",
-        "intercept color": "Intercept Color",
-        "box color": "Box Color"
-      },
-      "pearl wind": {
-        "_value": "Pearl Wind",
-        "general": "General",
-        "solver": "Solver",
-        "render": "Render",
-        "mode": {
-          "_value": "Mode",
-          "free": "Free",
-          "lookup": "Look Up"
-        },
-        "pearl aim": {
-          "_value": "Pearl Aim",
-          "crosshair": "Crosshair",
-          "viewangle": "View Angle"
-        },
-        "contact mode": {
-          "_value": "Contact Mode",
-          "nearlanding": "Near Landing",
-          "distance": "Distance",
-          "early": "Early"
-        },
-        "target distance": "Target Distance",
-        "max range": "Max Range",
-        "min wind delay": "Min Wind Delay",
-        "max wait ticks": "Max Wait Ticks",
-        "pre aim": {
-          "_value": "Pre Aim",
-          "auto": "Auto",
-          "always": "Always",
-          "off": "Off"
-        },
-        "swap back": "Swap Back",
-        "auto disable": "Auto Disable",
-        "ping sync": "Ping Sync",
-        "ping offset ticks": "Ping Offset Ticks",
-        "min block clearance": "Min Block Clearance",
-        "render debug": "Render Debug",
-        "pearl color": "Pearl Color",
-        "wind color": "Wind Color",
-        "box color": "Box Color"
       },
       "safe anchor": {
         "_value": "Safe Anchor",
@@ -1953,7 +1796,7 @@
         "_value": "Scaffold",
         "blacklisted blocks": "Blacklisted Blocks",
         "toggle on teleport": "Toggle On Teleport",
-        "self rescue": "Self Rescue",
+        "auto clutch": "",
         "mode": {
           "_value": "Mode",
           "tellybridge": "Telly Bridge",
@@ -2056,7 +1899,6 @@
         },
         "color": "Color"
       },
-      "ac spoof": "AC Spoof",
       "kill effect": {
         "_value": "Kill Effect",
         "only players": "Only Players",
@@ -2831,7 +2673,6 @@
         "ignore first ticks": "Ignore First Ticks",
         "side color": "Side Color",
         "line color": "Line Color",
-        "line width": "Line Width",
         "render position boxes": "Render Position Boxes",
         "position box size": "Position Box Size",
         "position side color": "Position Side Color",

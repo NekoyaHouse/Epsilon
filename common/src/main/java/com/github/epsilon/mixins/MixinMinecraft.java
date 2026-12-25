@@ -4,10 +4,7 @@ import com.github.epsilon.Constants;
 import com.github.epsilon.events.impl.*;
 import com.github.epsilon.graphics.LuminRenderSystem;
 import com.github.epsilon.graphics.video.VideoPlayer;
-import com.github.epsilon.gui.screen.MainMenuScreen;
 import com.github.epsilon.kernel.jvm.NonNullContext;
-import com.github.epsilon.managers.sound.SoundKey;
-import com.github.epsilon.managers.sound.SoundManager;
 import com.github.epsilon.modules.impl.ClientSetting;
 import com.github.epsilon.modules.impl.combat.CrystalOptimizer;
 import com.github.epsilon.modules.impl.player.MultiTask;
@@ -56,20 +53,6 @@ public abstract class MixinMinecraft {
 
     @Unique
     private boolean epsilon$freeCameraSet = false;
-
-    @Inject(method = "onGameLoadFinished", at = @At("TAIL"))
-    private void onGameLoadFinished(CallbackInfo ci) {
-        if (!ClientSetting.INSTANCE.getShowReisaOnStartup()) return;
-
-        if (ClientSetting.INSTANCE.getUseMainMenu()) {
-            MainMenuScreen.INSTANCE.queueReisaGreeting();
-        } else {
-            SoundManager.INSTANCE.playSound(
-                    SoundKey.REISA_WELCOME,
-                    (float) ClientSetting.INSTANCE.getReisaVolume()
-            );
-        }
-    }
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void onPreTick(CallbackInfo info) {

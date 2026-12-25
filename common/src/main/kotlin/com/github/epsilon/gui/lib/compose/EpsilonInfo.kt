@@ -9,7 +9,7 @@ import com.github.epsilon.BuildConfig
 import com.github.epsilon.Constants
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.assets.i18n.TranslateComponent
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.panel.PanelIcon
 import com.github.epsilon.managers.ModuleManager
 import com.mojang.blaze3d.Blaze3D
@@ -23,7 +23,7 @@ internal fun EpsilonInfo(modifier: Modifier, dismiss: () -> Unit) {
     Box(modifier = modifier.clipToBounds().padding(8.dp)) {
         PanelIcon(
             modifier = Modifier.align(Alignment.TopEnd).size(22.dp),
-            icon = IconChars.CLOSE, active = false, click = dismiss
+            icon = IconMapping.CLOSE, active = false, click = dismiss
         )
         Column(
             modifier = Modifier.align(Alignment.Center).sizeIn(maxWidth = 310.dp, maxHeight = 194.dp).fillMaxSize(),
@@ -87,7 +87,7 @@ internal fun RepositoryLink(open: (URI) -> Unit) {
         )
         Icon(
             modifier = Modifier.width(12.dp).fillMaxHeight(),
-            glyph = IconChars.OPEN_IN_NEW, size = 9f, color = color
+            glyph = IconMapping.OPEN_IN_NEW, size = 9f, color = color
         )
     }
 }

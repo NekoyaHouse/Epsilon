@@ -63,7 +63,7 @@ object CrystalOptimizer : Module("Crystal Optimizer", Category.COMBAT) {
             val lookBlock = level.getBlockState(generalLookPos().blockPos)
             if (!lookBlock.`is`(Blocks.OBSIDIAN) && !lookBlock.`is`(Blocks.BEDROCK)) return@safeEventHandler
 
-            (hitResult as? BlockHitResult)?.let {
+            (mc.hitResult as? BlockHitResult)?.let {
                 if (canPlaceCrystalServer(it.blockPos)) {
                     event.context.itemInHand.shrink(-1)
                 }

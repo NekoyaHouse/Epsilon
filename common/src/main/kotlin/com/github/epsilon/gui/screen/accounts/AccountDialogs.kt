@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.accounts.AccountType
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 import java.awt.Color
@@ -46,10 +46,10 @@ internal fun AccountView.Dialog(dialog: AccountDialog, controller: AccountContro
                         .padding(24.dp, 14.dp, 24.dp, 0.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Provider(controller, AccountType.Microsoft, IconChars.MICROSOFT, MD3Theme.PRIMARY)
-                    Provider(controller, AccountType.Cracked, IconChars.PERSON, MD3Theme.PRIMARY)
-                    Provider(controller, AccountType.TheAltening, IconChars.LAYERS, MD3Theme.SECONDARY)
-                    Provider(controller, AccountType.Session, IconChars.SCHEDULE, MD3Theme.TERTIARY)
+                    Provider(controller, AccountType.Microsoft, IconMapping.MICROSOFT, MD3Theme.PRIMARY)
+                    Provider(controller, AccountType.Cracked, IconMapping.PERSON, MD3Theme.PRIMARY)
+                    Provider(controller, AccountType.TheAltening, IconMapping.LAYERS, MD3Theme.SECONDARY)
+                    Provider(controller, AccountType.Session, IconMapping.SCHEDULE, MD3Theme.TERTIARY)
                 }
             } else {
                 DialogBody(
@@ -94,7 +94,7 @@ private fun AccountView.DialogHeader(
             ActionButton(
                 modifier = Modifier.size(42.dp),
                 style = AccountButton.ICON,
-                glyph = IconChars.ARROW_BACK,
+                glyph = IconMapping.ARROW_BACK,
                 action = controller::chooseProvider
             )
             Spacer(modifier = Modifier.width(4.dp))
@@ -110,7 +110,7 @@ private fun AccountView.DialogHeader(
         ActionButton(
             modifier = Modifier.size(42.dp),
             style = AccountButton.ICON,
-            glyph = IconChars.CLOSE,
+            glyph = IconMapping.CLOSE,
             action = controller::dismiss
         )
     }
@@ -275,7 +275,7 @@ private fun AccountView.Provider(controller: AccountController, type: AccountTyp
                 .align(Alignment.CenterEnd)
                 .width(52.dp)
                 .fillMaxHeight(),
-            glyph = IconChars.CHEVRON_RIGHT,
+            glyph = IconMapping.CHEVRON_RIGHT,
             size = 18,
             color = MD3Theme.TEXT_SECONDARY
         )

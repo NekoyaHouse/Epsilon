@@ -25,7 +25,6 @@ class TtfFontLoader : IFontLoader {
     private val asciiPendingGlyphs = BooleanArray(ASCII_LIMIT)
     private val glyphMap = HashMap<Int, GlyphDescriptor>()
     private val advanceMap = HashMap<Int, Float>()
-    private val glyphAliases = HashMap<Int, Int>()
     private val pendingGlyphs = HashMap<Int, CompletableFuture<TtfGlyph>>()
     private val deferredReadyGlyphs = LinkedHashSet<Int>()
     private val atlases = ArrayList<TtfGlyphAtlas>()
@@ -69,17 +68,6 @@ class TtfFontLoader : IFontLoader {
         }
     }
 
-    fun registerGlyphAlias(codepoint: Int, glyphIndex: Int) {
-        require(codepoint >= ASCII_LIMIT) { "Glyph alias codepoint must not be ASCII: $codepoint" }
-        require(glyphIndex > 0) { "Glyph alias index must be positive: $glyphIndex" }
-        glyphAliases[codepoint] = glyphIndex
-        glyphMap.remove(codepoint)
-        advanceMap.remove(codepoint)
-        deferredReadyGlyphs.remove(codepoint)
-        pendingGlyphs.remove(codepoint)?.cancel(false)
-        glyphRevision++
-    }
-
     override fun checkAndLoadChar(ch: Char) {
         loadCharImmediately(ch)
     }
@@ -102,9 +90,9 @@ class TtfFontLoader : IFontLoader {
                     codepoint.toString(16),
                     failure
                 )
-                generateGlyphFor(codepoint)
+                fontFile.generateGlyph(codepoint)
             }
-        } else generateGlyphFor(codepoint)
+        } else fontFile.generateGlyph(codepoint)
         appendGlyph(codepoint, glyph)
     }
 
@@ -113,7 +101,6 @@ class TtfFontLoader : IFontLoader {
     }
 
     fun getAdvance(codepoint: Int): Float {
-        glyphAliases[codepoint]?.let { return fontFile.getAdvanceByIndex(it) }
         val glyph = getGlyph(codepoint)
         if (glyph != null) {
             return glyph.advance
@@ -166,21 +153,12 @@ class TtfFontLoader : IFontLoader {
         }
     }
 
-    private fun generateGlyphFor(codepoint: Int): TtfGlyph {
-        val glyphIndex = glyphAliases[codepoint]
-        return if (glyphIndex != null) {
-            fontFile.generateGlyphByIndex(glyphIndex)
-        } else {
-            fontFile.generateGlyph(codepoint)
-        }
-    }
-
     private fun generateGlyphAsync(codepoint: Int): CompletableFuture<TtfGlyph> {
         val future = CompletableFuture<TtfGlyph>()
         GLYPH_WORKER.execute {
             if (!future.isCancelled) {
                 try {
-                    val glyph = generateGlyphFor(codepoint)
+                    val glyph = fontFile.generateGlyph(codepoint)
                     // cancel(false) 不会打断已运行的原生调用，完成时仍须接管并释放生成结果。
                     if (!future.complete(glyph)) freeGlyph(glyph)
                 } catch (failure: Throwable) {
@@ -367,7 +345,6 @@ class TtfFontLoader : IFontLoader {
         currentAtlas = null
         glyphMap.clear()
         advanceMap.clear()
-        glyphAliases.clear()
         asciiGlyphMap.fill(null)
         asciiAdvanceMap.fill(Float.NaN)
         asciiPendingGlyphs.fill(false)

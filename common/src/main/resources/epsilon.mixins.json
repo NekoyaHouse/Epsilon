@@ -50,7 +50,6 @@
     "MixinGlRenderPipeline",
     "MixinGlyphRenderState",
     "MixinGui",
-    "MixinGuiGraphicsExtractor",
     "MixinGuiRenderer",
     "MixinHud",
     "MixinHumanoidArmorLayer",

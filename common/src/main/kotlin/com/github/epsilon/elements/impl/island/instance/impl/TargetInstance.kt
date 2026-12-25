@@ -5,7 +5,7 @@ import com.github.epsilon.elements.impl.island.instance.LandInstance
 import com.github.epsilon.elements.impl.island.pattern.LCPattern
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.render2d.TextMetrics
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.*
@@ -56,7 +56,7 @@ class TargetInstance(
         val distanceWidth = if (distanceText.isEmpty()) {
             0f
         } else {
-            textRenderer.getWidth(IconChars.MY_LOCATION, ICON_SCALE, StaticFontLoader.ICONS) +
+            textRenderer.getWidth(IconMapping.MY_LOCATION, ICON_SCALE, StaticFontLoader.ICONS) +
                     ICON_GAP + textRenderer.getWidth(distanceText, META_SCALE, regularFont)
         }
         val topRowWidth = nameWidth + if (distanceWidth > 0f) NAME_META_GAP + distanceWidth else 0f
@@ -94,10 +94,10 @@ class TargetInstance(
             scope.PlayerHead(skin, headX, headY, HEAD_SIZE, HEAD_RADIUS, fade(Color.WHITE))
         } else {
             val placeholderSize = 18f
-            val iconW = textRenderer.getWidth(IconChars.PERSON, placeholderSize, StaticFontLoader.ICONS)
+            val iconW = textRenderer.getWidth(IconMapping.PERSON, placeholderSize, StaticFontLoader.ICONS)
             val iconH = textRenderer.getHeight(placeholderSize, StaticFontLoader.ICONS)
             scope.Text(
-                IconChars.PERSON,
+                IconMapping.PERSON,
                 headX + (HEAD_SIZE - iconW) * 0.5f,
                 headY + (HEAD_SIZE - iconH) * 0.5f,
                 placeholderSize,
@@ -115,7 +115,7 @@ class TargetInstance(
         val nameHeight = textRenderer.getHeight(NAME_SCALE, boldFont)
         val topRowY = headY + 0.5f
         val distanceText = formatDistance()
-        val distanceIconW = textRenderer.getWidth(IconChars.MY_LOCATION, ICON_SCALE, StaticFontLoader.ICONS)
+        val distanceIconW = textRenderer.getWidth(IconMapping.MY_LOCATION, ICON_SCALE, StaticFontLoader.ICONS)
         val distanceIconH = textRenderer.getHeight(ICON_SCALE, StaticFontLoader.ICONS)
         val distanceTextW = textRenderer.getWidth(distanceText, META_SCALE, regularFont)
         val distanceTextH = textRenderer.getHeight(META_SCALE, regularFont)
@@ -130,7 +130,7 @@ class TargetInstance(
             val badgeX = contentRight - distanceBlockW
             val topCenterY = topRowY + nameHeight * 0.5f
             scope.Text(
-                IconChars.MY_LOCATION,
+                IconMapping.MY_LOCATION,
                 badgeX,
                 topCenterY - distanceIconH * 0.5f,
                 ICON_SCALE,

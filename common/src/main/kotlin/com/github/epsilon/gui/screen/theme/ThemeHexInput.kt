@@ -5,7 +5,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3ColorScheme
@@ -213,7 +213,7 @@ internal fun ColorInput(
                         .clickable { textInput.clipboard = editor.currentColor.toHex() }
                         .padding(2.dp)
                         .background(MD3Theme.hoverLayer(chrome[ON_SURFACE], copyHover), 10.dp),
-                    glyph = IconChars.CONTENT_COPY,
+                    glyph = IconMapping.CONTENT_COPY,
                     size = 10f,
                     color = chrome[PRIMARY]
                 )

@@ -197,7 +197,6 @@ object AssetDownloadScreen : Screen(Component.literal("Assets")) {
         return when (asset) {
             AssetManager.Asset.VIDEO -> EpsilonTranslations.Resources.VIDEO.getTranslatedName()
             AssetManager.Asset.LIGHT_TRAILS -> EpsilonTranslations.Resources.LIGHT_TRAILS.getTranslatedName()
-            AssetManager.Asset.REISA -> EpsilonTranslations.Resources.REISA.getTranslatedName()
             AssetManager.Asset.FFMPEG -> EpsilonTranslations.Resources.FFMPEG.getTranslatedName()
         }
     }

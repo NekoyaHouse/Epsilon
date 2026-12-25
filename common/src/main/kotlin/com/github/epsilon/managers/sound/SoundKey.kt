@@ -10,8 +10,6 @@ enum class SoundKey(private val path: String) {
     SETTINGS_OPEN("settings_open"),
     SETTINGS_CLOSE("settings_close"),
     SHUTDOWN("shutdown"),
-    REISA_WELCOME("reisa_welcome"),
-    REISA_BYE("reisa_bye"),
     UWU("uwu"),
     NYA("nya"),
     MOAN1("moan1"),

@@ -6,7 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3ColorScheme
 import com.github.epsilon.gui.theme.MD3Theme
@@ -50,7 +50,7 @@ internal fun ThemePreview(modifier: Modifier = Modifier, editor: ThemeEditorStat
                     modifier = Modifier
                         .width(12.dp)
                         .fillMaxHeight(),
-                    glyph = IconChars.VISIBILITY,
+                    glyph = IconMapping.VISIBILITY,
                     size = 10f,
                     color = colors[ON_SURFACE_VARIANT]
                 )
@@ -90,7 +90,7 @@ internal fun ThemePreview(modifier: Modifier = Modifier, editor: ThemeEditorStat
                     modifier = Modifier
                         .size(26.dp)
                         .background(colors[TERTIARY_CONTAINER], 13.dp),
-                    glyph = IconChars.TUNE,
+                    glyph = IconMapping.TUNE,
                     size = 13f,
                     color = colors[ON_TERTIARY_CONTAINER]
                 )

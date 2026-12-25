@@ -108,18 +108,11 @@ class TtfFontFile private constructor(
     }
 
     fun generateGlyph(codepoint: Int): TtfGlyph {
-        val glyphIndex = synchronized(this) {
-            check(!destroyed) { "TTF font has been destroyed" }
-            STBTruetype.stbtt_FindGlyphIndex(fontInfo, codepoint)
-        }
-        return generateGlyphByIndex(glyphIndex)
-    }
-
-    fun generateGlyphByIndex(glyphIndex: Int): TtfGlyph {
         // STB uses the shared fontInfo, so copy its outline and alpha bitmap while holding the
         // font lock. MSDF rasterization only uses the copied Java shape and can run independently.
         val work = synchronized(this) {
             check(!destroyed) { "TTF font has been destroyed" }
+            val glyphIndex = STBTruetype.stbtt_FindGlyphIndex(fontInfo, codepoint)
             val stack = MemoryStack.stackPush()
             try {
                 val x0 = stack.callocInt(1)
@@ -269,16 +262,8 @@ class TtfFontFile private constructor(
     @Synchronized
     fun getAdvance(codepoint: Int): Float {
         check(!destroyed) { "TTF font has been destroyed" }
-        return getAdvanceLocked(STBTruetype.stbtt_FindGlyphIndex(fontInfo, codepoint))
-    }
+        val glyphIndex = STBTruetype.stbtt_FindGlyphIndex(fontInfo, codepoint)
 
-    @Synchronized
-    fun getAdvanceByIndex(glyphIndex: Int): Float {
-        check(!destroyed) { "TTF font has been destroyed" }
-        return getAdvanceLocked(glyphIndex)
-    }
-
-    private fun getAdvanceLocked(glyphIndex: Int): Float {
         val stack = MemoryStack.stackPush()
         try {
             val advance = stack.callocInt(1)

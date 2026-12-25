@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.graphics.render2d.Render2DTexture
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 
@@ -70,7 +70,7 @@ private fun AccountView.DrawHeader(
                 modifier = Modifier.size(130.dp, 42.dp),
                 style = AccountButton.TONAL,
                 title = Gui.ACCOUNTS_ADD_TITLE.getTranslatedName(),
-                glyph = IconChars.ADD,
+                glyph = IconMapping.ADD,
                 enabled = controller.busyAccount == null,
                 action = controller::chooseProvider
             )
@@ -84,7 +84,7 @@ private fun AccountView.DrawHeader(
             ActionButton(
                 modifier = Modifier.size(42.dp),
                 style = AccountButton.ICON,
-                glyph = IconChars.CLOSE,
+                glyph = IconMapping.CLOSE,
                 action = close
             )
         }
@@ -247,7 +247,7 @@ private fun AccountView.DrawActions(controller: AccountController) {
             .fillMaxHeight(),
         style = AccountButton.PRIMARY,
         title = caption.getTranslatedName(),
-        glyph = IconChars.LOGIN,
+        glyph = IconMapping.LOGIN,
         size = 18,
         enabled = !busy && !current
     ) { controller.login(account) }
@@ -256,7 +256,7 @@ private fun AccountView.DrawActions(controller: AccountController) {
             .width(52.dp)
             .fillMaxHeight(),
         style = AccountButton.NEUTRAL,
-        glyph = IconChars.DELETE,
+        glyph = IconMapping.DELETE,
         enabled = !busy
     ) { controller.requestRemoval(account) }
 }

@@ -3,7 +3,7 @@ package com.github.epsilon.elements.impl
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.lib.RoundRect
@@ -16,7 +16,7 @@ import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.modules.Module
 import net.minecraft.client.DeltaTracker
 import java.awt.Color
-import java.util.Locale
+import java.util.*
 import kotlin.math.roundToInt
 
 object Keybinds : HudModule("Keybinds", 148.0f, 44.0f) {
@@ -55,7 +55,7 @@ object Keybinds : HudModule("Keybinds", 148.0f, 44.0f) {
             .asSequence()
             .filter { module ->
                 module.isEnabled && !module.isHidden && module.keyBind != KeybindUtils.NONE
-                    && module.category != null && module.name.isNotBlank()
+                        && module.category != null && module.name.isNotBlank()
             }
             .map { module ->
                 val moduleName = displayText(module.translatedName)
@@ -150,15 +150,10 @@ object Keybinds : HudModule("Keybinds", 148.0f, 44.0f) {
                 uiScale,
             )
 
-            val iconWidth = textMetrics.getWidth(IconChars.KEYBOARD_FILL, headerIconFontSize, StaticFontLoader.ICONS)
-            val iconBounds = textMetrics.getGlyphInkBounds(IconChars.KEYBOARD_FILL, headerIconFontSize, StaticFontLoader.ICONS)
-            val iconY = if (iconBounds != null) {
-                (headerHeight - iconBounds.height) * 0.5f - iconBounds.top
-            } else {
-                (headerHeight - textMetrics.getHeight(headerIconFontSize, StaticFontLoader.ICONS)) * 0.5f
-            }
+            val iconWidth = textMetrics.getWidth(IconMapping.KEYBOARD_FILL, headerIconFontSize, StaticFontLoader.ICONS)
+            val iconY = (headerHeight - textMetrics.getHeight(headerIconFontSize, StaticFontLoader.ICONS)) * 0.5f
             Text(
-                IconChars.KEYBOARD_FILL,
+                IconMapping.KEYBOARD_FILL,
                 headerX + (iconPillWidth - iconWidth) * 0.5f,
                 iconY,
                 headerIconFontSize,
@@ -170,7 +165,10 @@ object Keybinds : HudModule("Keybinds", 148.0f, 44.0f) {
             val titleHeight = textMetrics.getHeight(headerFontSize)
             Text(
                 title,
-                headerX + iconPillWidth + headerGap + (headerTitleWidth - textMetrics.getWidth(title, headerFontSize)) * 0.5f,
+                headerX + iconPillWidth + headerGap + (headerTitleWidth - textMetrics.getWidth(
+                    title,
+                    headerFontSize
+                )) * 0.5f,
                 (headerHeight - titleHeight) * 0.5f,
                 headerFontSize,
                 withOpacity(HEADER_TEXT_COLOR, headerOpacity),

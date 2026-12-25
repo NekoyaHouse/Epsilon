@@ -1,14 +1,17 @@
 package com.github.epsilon.gui.dropdown
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.Constants
 import com.github.epsilon.elements.HudModule
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
@@ -168,7 +171,7 @@ internal fun Rows.MainDivider(id: String) {
 
 @Composable
 @NonRestartableComposable
-internal fun Rows.Shortcuts(panels: List<DropdownPanel>, reaction: CompanionState) {
+internal fun Rows.Shortcuts(panels: List<DropdownPanel>) {
     val targets = panels.drop(1)
     (targets + listOf(null)).chunked(4).forEachIndexed { index, group ->
         item("shortcuts-$index", 34f) { area ->
@@ -199,10 +202,9 @@ internal fun Rows.Shortcuts(panels: List<DropdownPanel>, reaction: CompanionStat
                                     else {
                                         target.isVisible = !target.isVisible; target.isOpened = false
                                     }
-                                    reaction.show(if (target?.isVisible == true) "00" else "04")
                                 }))
                                 .background(bg, (DropdownTheme.BUTTON_RADIUS * unit).dp),
-                            glyph = target?.icon ?: IconChars.CLOSE,
+                            glyph = target?.icon ?: IconMapping.CLOSE,
                             size = 10.3f * unit,
                             color = if (active) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY
                         )
@@ -230,17 +232,16 @@ internal fun Rows.Shortcuts(panels: List<DropdownPanel>, reaction: CompanionStat
 
 @Composable
 @NonRestartableComposable
-internal fun Rows.DropdownModules(panel: DropdownPanel, modules: List<Module>, reaction: CompanionState) {
+internal fun Rows.DropdownModules(panel: DropdownPanel, modules: List<Module>) {
     val expanded = panel.expandedModules
     for (module in modules) key(module) {
         item(module) { area ->
             ModuleRow(
                 modifier = area,
                 module = module,
-                scale = scale,
-                reaction = reaction
+                scale = scale
             ) {
-                reaction.show(if (panel.toggleModule(module)) "00" else "04")
+                panel.toggleModule(module)
             }
         }
         val progress = expansion(module in expanded, DropdownTheme.ANIM_EXPAND)
@@ -257,7 +258,6 @@ private fun ModuleRow(
     modifier: Modifier = Modifier,
     module: Module,
     scale: Float,
-    reaction: CompanionState,
     expand: () -> Unit
 ) {
     val enabled = observe { module.isEnabled }
@@ -284,7 +284,6 @@ private fun ModuleRow(
             .clipToBounds()
             .events(moduleRowEvents(expand) {
                 module.toggle()
-                reaction.show(if (module.isEnabled) "07" else "08")
             })
             .drawBehind {
                 val bg = MD3Theme.lerp(
@@ -330,9 +329,8 @@ private fun ModuleRow(
                         .hoverable(visibility)
                         .clickable {
                             module.isHidden = !hidden
-                            reaction.show("05")
                         },
-                    glyph = if (hidden) IconChars.VISIBILITY_OFF else IconChars.VISIBILITY,
+                    glyph = if (hidden) IconMapping.VISIBILITY_OFF else IconMapping.VISIBILITY,
                     size = 6.8f * scale,
                     color = if (visibility.hovered) MD3Theme.PRIMARY else MD3Theme.TEXT_SECONDARY
                 )
@@ -351,7 +349,6 @@ private fun ModuleRow(
                 clearOnEscape = module !is HudModule,
             ) {
                 module.keyBind = it
-                reaction.show("11")
             }
         }
         if (reveal > 0.01f) {
@@ -374,7 +371,7 @@ private fun ModuleRow(
                     .offset(x = (-(1f - reveal) * 4f * scale).dp)
                     .clickable { module.isFavorite = !favorite }
                     .then(background),
-                glyph = IconChars.STAR,
+                glyph = IconMapping.STAR,
                 size = (7.1f + starHover * 0.5f) * scale,
                 color = MD3Theme.withAlpha(baseColor, (baseColor.alpha * alphaFactor).toInt().coerceIn(0, 255))
             )

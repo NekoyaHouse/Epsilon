@@ -39,8 +39,10 @@ internal fun PanelColorPicker(modifier: Modifier = Modifier, setting: ColorSetti
                 .clipToBounds(),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            RainbowControls(setting, rainbow, 1f, MD3Theme.TEXT_PRIMARY,
-                MD3Theme.SURFACE_CONTAINER_HIGHEST, MD3Theme.PRIMARY)
+            RainbowControls(
+                setting, rainbow, 1f, MD3Theme.TEXT_PRIMARY,
+                MD3Theme.SURFACE_CONTAINER_HIGHEST, MD3Theme.PRIMARY
+            )
             for (channel in editor.channels) {
                 if (rainbow && channel != Channel.A) continue
                 key(channel) {

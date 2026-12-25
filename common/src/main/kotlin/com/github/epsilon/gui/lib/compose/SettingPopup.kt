@@ -6,11 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.gui.panel.MIN_MENU_HEIGHT
-import com.github.epsilon.gui.panel.PanelColorPicker
-import com.github.epsilon.gui.panel.PanelEnumMenu
-import com.github.epsilon.gui.panel.enumMenuHeight
-import com.github.epsilon.gui.panel.panelPickerHeight
+import com.github.epsilon.gui.panel.*
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.ColorSetting

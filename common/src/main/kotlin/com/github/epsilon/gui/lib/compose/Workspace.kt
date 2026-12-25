@@ -1,17 +1,17 @@
 package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.Composable
-import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
+import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
 /** 收藏是跨分类的动态列表，模块仍归属原分类。 */
 internal class ModuleGroup private constructor(private val category: Category?) {
     val id = if (category == null) "favorites" else "category:$category"
-    val icon = category?.icon ?: IconChars.STAR
+    val icon = category?.icon ?: IconMapping.STAR
 
     fun getName() = category?.getName() ?: Tr.Module.FAVORITE.getTranslatedName()
 

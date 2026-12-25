@@ -49,11 +49,9 @@ object ModuleManager : AlwaysListening {
 
         // Combat
         addModule(AimBot)
-        addModule(AutoCrystal)
         addModule(AutoHitCrystal)
         addModule(SpearLunge)
         addModule(AutoMace)
-        addModule(CrystalMacro)
         addModule(CrystalOptimizer)
         addModule(SelfTrap)
         addModule(AutoMend)
@@ -66,9 +64,6 @@ object ModuleManager : AlwaysListening {
         addModule(KillAura)
         addModule(KeyPearl)
         addModule(LegitTotem)
-        addModule(PearlChaser)
-        addModule(PearlIntercept)
-        addModule(PearlWind)
         addModule(SafeAnchor)
         addModule(SilentAim)
         addModule(SpeedMine)
@@ -126,7 +121,6 @@ object ModuleManager : AlwaysListening {
 
         // Render
         addModule(Absorption)
-        addModule(ACSpoof)
         addModule(KillEffect)
         addModule(AntiAlias)
         addModule(AspectRatio)

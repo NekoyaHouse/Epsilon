@@ -4,7 +4,7 @@ import com.github.epsilon.elements.impl.island.IslandPalette
 import com.github.epsilon.elements.impl.island.instance.LandInstance
 import com.github.epsilon.elements.impl.island.pattern.LCPattern
 import com.github.epsilon.graphics.render2d.TextMetrics
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.RoundRect
@@ -33,7 +33,7 @@ class BalanceInstance(
         val boldFont = resolveBoldFont()
         val regularFont = StaticFontLoader.defaultFont()
 
-        val iconWidth = textRenderer.getWidth(IconChars.TIMER, ICON_SCALE, StaticFontLoader.ICONS)
+        val iconWidth = textRenderer.getWidth(IconMapping.TIMER, ICON_SCALE, StaticFontLoader.ICONS)
         val iconHeight = textRenderer.getHeight(ICON_SCALE, StaticFontLoader.ICONS)
         val titleWidth = textRenderer.getWidth(TITLE, TEXT_SCALE, boldFont)
         val valueWidth = textRenderer.getWidth("${balance}ms", TEXT_SCALE, regularFont)
@@ -56,7 +56,7 @@ class BalanceInstance(
         val balance = maxOf(0L, balanceSupplier.get())
         val valueText = "${balance}ms"
 
-        val iconWidth = textRenderer.getWidth(IconChars.TIMER, ICON_SCALE, StaticFontLoader.ICONS)
+        val iconWidth = textRenderer.getWidth(IconMapping.TIMER, ICON_SCALE, StaticFontLoader.ICONS)
         val iconHeight = textRenderer.getHeight(ICON_SCALE, StaticFontLoader.ICONS)
         val titleHeight = textRenderer.getHeight(TEXT_SCALE, boldFont)
         val valueWidth = textRenderer.getWidth(valueText, TEXT_SCALE, regularFont)
@@ -68,7 +68,7 @@ class BalanceInstance(
         val headerCenterY = PADDING_Y + rowHeight * 0.5f
 
         scope.Text(
-            IconChars.TIMER,
+            IconMapping.TIMER,
             PADDING_X,
             headerCenterY - iconHeight * 0.5f,
             ICON_SCALE,

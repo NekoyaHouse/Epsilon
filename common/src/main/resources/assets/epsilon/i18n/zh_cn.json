@@ -45,9 +45,7 @@
         "multiplayer": "多人游戏",
         "options": "选项",
         "quit": "退出游戏",
-        "accounts": "账号",
-        "reisa_greeting": "嗨，老师！玲纱前来报到！",
-        "reisa_farewell": "再见，老师！玲纱先行告退！"
+        "accounts": "账号"
       },
       "accounts": {
         "title": "账号管理",
@@ -188,7 +186,6 @@
       "resource": {
         "video": "主菜单视频",
         "light_trails": "主菜单背景光效",
-        "reisa": "玲纱立绘",
         "ffmpeg": "FFmpeg 运行库",
         "title": "资源下载",
         "status": {
@@ -562,10 +559,7 @@
           "scoreboard": "计分板"
         },
         "anti cheat": "反作弊",
-        "appearance": {
-          "_value": "外观",
-          "uzawa reisa": "宇泽玲纱"
-        },
+        "appearance": "外观",
         "notification": "通知",
         "resources": "资源",
         "utility": {
@@ -704,10 +698,6 @@
           "black_hole": "黑洞",
           "minecraft": "Minecraft"
         },
-        "show reisa in dropdown": "在瀑布式界面显示玲纱",
-        "show reisa on startup": "启动游戏时显示玲纱",
-        "show reisa on shutdown": "关闭游戏时显示玲纱",
-        "reisa volume": "玲纱音量",
         "resource base url": "资源下载地址",
         "ffmpeg download url": "FFmpeg 下载地址",
         "download assets": "下载资源",
@@ -745,35 +735,6 @@
         "bow fov": "弓瞄准视野",
         "bow range": "弓瞄准距离",
         "bow smooth": "弓瞄平滑"
-      },
-      "auto crystal": {
-        "_value": "自动水晶",
-        "general": "通用",
-        "attack": "攻击",
-        "swing fix": "挥手修复",
-        "on crystal": "手持水晶触发",
-        "on totem": "手持图腾触发",
-        "on sword": "手持剑触发",
-        "anti weakness": "防虚弱",
-        "anti weakness mode": {
-          "_value": "防虚弱模式",
-          "legit": "合法",
-          "silent": "静默",
-          "fast": "快速"
-        },
-        "swap back ms": "切回延迟 (ms)",
-        "on right click": "按住右键触发",
-        "range": "攻击范围",
-        "light speed crystal": "光速水晶",
-        "min attack delay": "最小攻击延迟",
-        "max attack delay": "最大攻击延迟",
-        "min place delay": "最小放置延迟",
-        "max place delay": "最大放置延迟",
-        "break delay": "破坏延迟 (ms)",
-        "place delay": "放置延迟 (ms)",
-        "ignore walls": "穿墙检测",
-        "pause on eat": "进食时暂停",
-        "pause on death": "目标死亡暂停"
       },
       "auto hit crystal": {
         "_value": "自动引爆水晶",
@@ -846,14 +807,6 @@
         "animals": "动物",
         "hostiles": "敌对生物",
         "neutrals": "中立生物"
-      },
-      "crystal macro": {
-        "_value": "水晶宏",
-        "trigger key": "触发按键",
-        "first place delay ms": "长按首次放置延迟 (ms)",
-        "switchable items": "可切换物品",
-        "advanced": "防误触保护",
-        "crystal box keep ms": "水晶碰撞箱保留 (ms)"
       },
       "crystal optimizer": {
         "_value": "水晶优化",
@@ -1194,6 +1147,11 @@
         "deobf fly height": "击杀飞行高度",
         "esp main": "ESP主色",
         "esp second": "ESP副色",
+        "esp position": {
+          "_value": "ESP位置",
+          "body": "身体",
+          "head": "头部"
+        },
         "esp size": "ESP大小",
         "rot speed": "旋转速度",
         "wave speed": "波动速度",
@@ -1221,9 +1179,7 @@
       "key pearl": {
         "_value": "按键珍珠",
         "activate key": "激活按键",
-        "free activate key": "自由投掷按键",
         "pause on eat": "进食时暂停",
-        "degree": "角度",
         "delay": "延迟",
         "switch back": "切换回来",
         "switch delay": "切换延迟",
@@ -1235,119 +1191,6 @@
         "hotbar totem": "快捷栏补图腾",
         "hotbar slot": "快捷栏槽位",
         "tick delay": "刻延迟"
-      },
-      "pearl chaser": {
-        "_value": "自动追珠",
-        "general": "常规",
-        "targeting": "目标选择",
-        "solver": "弹道求解",
-        "pause on low health": "低血量时暂停",
-        "pause on eat": "进食时暂停",
-        "ignore friends": "忽略好友",
-        "silent swap": "静默切换",
-        "swap back delay": "切回延迟",
-        "rotate delay ticks": "转头延迟刻",
-        "min follow distance": "最小追踪距离",
-        "prefer last landing pearl": "优先最晚落地珍珠",
-        "last landing tick margin": "最晚落地刻差",
-        "switch threshold": "切换目标阈值",
-        "retarget interval": "重选目标间隔",
-        "max pending ticks": "最大等待刻数",
-        "repredict threshold": "落点重算阈值",
-        "simulation steps": "模拟步数",
-        "max error": "最大落点误差",
-        "time weight": "飞行时间权重",
-        "inherit motion": {
-          "_value": "速度继承",
-          "none": "无",
-          "horizontal": "仅水平",
-          "full": "完整"
-        },
-        "avoid early player collision": "避开初期玩家碰撞",
-        "early collision ticks": "初期碰撞检测刻数",
-        "latency compensation": "延迟补偿",
-        "tps compensation": "TPS 补偿"
-      },
-      "pearl intercept": {
-        "_value": "珍珠拦截",
-        "general": "常规",
-        "fireball": "火焰弹",
-        "solver": "弹道求解",
-        "render": "渲染",
-        "weapon": {
-          "_value": "拦截武器",
-          "auto": "自动",
-          "windcharge": "风弹",
-          "fireball": "火焰弹"
-        },
-        "detect range": "检测范围",
-        "max intercept range": "最大拦截距离",
-        "ignore self": "忽略自己",
-        "only incoming": "仅拦截来袭珍珠",
-        "cooldown ticks": "冷却刻数",
-        "pre aim": {
-          "_value": "提前预瞄",
-          "auto": "自动",
-          "always": "始终",
-          "off": "关闭"
-        },
-        "swap back": "切换回来",
-        "fireball physics": {
-          "_value": "火焰弹物理",
-          "constantspeed": "匀速",
-          "vanillaaccelerating": "原版加速"
-        },
-        "fireball speed": "火焰弹速度",
-        "fireball spawn offset": "火焰弹生成偏移",
-        "fireball inherit velocity": "火焰弹继承速度",
-        "max wait ticks": "最大等待刻数",
-        "ping sync": "延迟同步",
-        "ping offset ticks": "延迟偏移刻",
-        "render debug": "调试渲染",
-        "pearl color": "珍珠轨迹颜色",
-        "intercept color": "拦截轨迹颜色",
-        "box color": "碰撞盒颜色"
-      },
-      "pearl wind": {
-        "_value": "珍珠接风弹",
-        "general": "常规",
-        "solver": "弹道求解",
-        "render": "渲染",
-        "mode": {
-          "_value": "模式",
-          "free": "自由",
-          "lookup": "往上看"
-        },
-        "pearl aim": {
-          "_value": "珍珠瞄准",
-          "crosshair": "准星落点",
-          "viewangle": "视角方向"
-        },
-        "contact mode": {
-          "_value": "接触时机",
-          "nearlanding": "靠近落点",
-          "distance": "指定距离",
-          "early": "尽早接触"
-        },
-        "target distance": "目标传送距离",
-        "max range": "最大射程",
-        "min wind delay": "风弹最小延迟",
-        "max wait ticks": "最大等待刻数",
-        "pre aim": {
-          "_value": "提前预瞄",
-          "auto": "自动",
-          "always": "始终",
-          "off": "关闭"
-        },
-        "swap back": "切换回来",
-        "auto disable": "自动关闭",
-        "ping sync": "延迟同步",
-        "ping offset ticks": "延迟偏移刻",
-        "min block clearance": "方块安全间距",
-        "render debug": "调试渲染",
-        "pearl color": "珍珠轨迹颜色",
-        "wind color": "风弹轨迹颜色",
-        "box color": "碰撞盒颜色"
       },
       "safe anchor": {
         "_value": "安全重生锚",
@@ -1953,7 +1796,7 @@
         "_value": "自动搭路",
         "blacklisted blocks": "黑名单方块",
         "toggle on teleport": "传送时切换",
-        "self rescue": "自救",
+        "auto clutch": "",
         "mode": {
           "_value": "模式",
           "tellybridge": "Telly桥",
@@ -2056,7 +1899,6 @@
         },
         "color": "颜色"
       },
-      "ac spoof": "反作弊伪装",
       "kill effect": {
         "_value": "击杀特效",
         "only players": "仅限玩家",
@@ -2824,18 +2666,17 @@
         "render": "渲染",
         "items": "物品",
         "other players": "其他玩家",
-        "fired projectiles": "已发射投射物",
+        "fired projectiles": "已发射投掷物",
         "ignore wither skulls": "忽略凋灵之首",
-        "accurate": "精确速度继承",
+        "accurate": "精准计算",
         "simulation steps": "模拟步数",
-        "ignore first ticks": "忽略起始刻",
+        "ignore first ticks": "忽略初始刻数",
         "side color": "填充颜色",
-        "line color": "轨迹颜色",
-        "line width": "线条宽度",
-        "render position boxes": "显示逐刻位置",
-        "position box size": "位置方框大小",
-        "position side color": "位置填充颜色",
-        "position line color": "位置线条颜色"
+        "line color": "线条颜色",
+        "render position boxes": "渲染位置框",
+        "position box size": "位置框大小",
+        "position side color": "位置框填充色",
+        "position line color": "位置框线条色"
       },
       "world tweaks": {
         "_value": "世界调整",

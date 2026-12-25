@@ -83,11 +83,10 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
         val elements = HudElementManager.getElements()
         val accent = MD3Theme.PRIMARY
         val panel = remember { DropdownPanel("hud") }
-        val reaction = remember { CompanionState() }
         val rows = Rows(spacing = 0f, itemHeight = DropdownTheme.MODULE_HEIGHT)
         val progress = expansion(panel.isOpened, DropdownTheme.ANIM_OPEN)
         val intro = motion(1f, 120L, easing = Easing.EASE_OUT_SINE)
-        if (progress > 0f) rows.DropdownModules(panel, elements, reaction)
+        if (progress > 0f) rows.DropdownModules(panel, elements)
         val workspace = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))
         val limit = minOf(bounds.height * 0.72f, 350f)
         val slot = workspace.box(
@@ -176,7 +175,7 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                 panel = panel,
                 rows = rows,
                 query = "",
-                events = panel.headerEvents(area, workspace, reaction),
+                events = panel.headerEvents(area, workspace),
                 openProgress = progress
             )
         }
