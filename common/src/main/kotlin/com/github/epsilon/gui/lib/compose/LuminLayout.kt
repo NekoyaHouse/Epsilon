@@ -33,6 +33,9 @@ internal interface Measurable {
 }
 
 internal fun interface MeasurePolicy {
+    // 锚点可能位于兄弟分支，父区域不变时也要重新读取它的位置。
+    val dependsOnAnchor: Boolean get() = false
+
     fun measure(limits: Limits, children: List<Measurable>): Measured
 }
 
@@ -50,6 +53,8 @@ private data class Snap(val scale: Double) : Modifier.Element
 private data class Translation(val x: Float, val y: Float) : Modifier.Element
 internal class Decoration(val paint: Canvas2D.(Bounds) -> Unit, val foreground: Boolean = false) : Modifier.Element
 internal class Interaction(val events: Events) : Modifier.Element
+internal object DrawLayer : Modifier.Element
+internal object InputLayer : Modifier.Element
 
 internal fun Modifier.width(width: Dp) = then(Dimension(width.value, null, false))
 internal fun Modifier.height(height: Dp) = then(Dimension(null, height.value, false))
@@ -197,7 +202,7 @@ internal fun Modifier.measureChain(
             Measured(inner.size) { area -> inner.place(area.copy(x = area.x + element.x, y = area.y + element.y)) }
         }
 
-        is Decoration, is Interaction, is Placement, Clip -> { outer ->
+        DrawLayer, InputLayer, is Placement, Clip -> { outer ->
             val inner = next(outer)
             Measured(inner.size) { area -> onLayer(element, area); inner.place(area) }
         }

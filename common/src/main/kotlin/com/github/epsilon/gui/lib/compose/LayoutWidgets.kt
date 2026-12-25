@@ -23,18 +23,12 @@ internal fun Layout(
 ) {
     val entrance = LocalEntrance.current
     ComposeNode<Node, DrawApplier>(::Node, {
-        set(modifier) {
-            this.modifier = it
-            requestLayout()
-        }
+        set(modifier) { updateModifier(it) }
         set(measurePolicy) {
             policy = it
             requestLayout()
         }
-        set(entrance) {
-            this.entrance = it
-            requestLayout()
-        }
+        set(entrance) { this.entrance = it }
         set(paint) { this.paint = it }
         set(events) { input = it }
     }, content)
@@ -165,13 +159,18 @@ internal fun BelowAnchor(
 ) {
     Layout(
         modifier = modifier.fillMaxSize(),
-        measurePolicy = MeasurePolicy { limits, children ->
-            Measured(Size(limits.width, limits.height)) {
-                val origin = anchor.bounds
-                val child = children.single().measure(limits.loose().fixedWidth(origin.width))
-                child.place(Bounds(origin.x, origin.bottom() + gap.value, child.size.width, child.size.height))
-            }
-        },
+        measurePolicy = AnchorPolicy(anchor, gap),
         content = content
     )
+}
+
+private data class AnchorPolicy(val anchor: LayoutCoordinates, val gap: Dp) : MeasurePolicy {
+    override val dependsOnAnchor = true
+
+    override fun measure(limits: Limits, children: List<Measurable>) =
+        Measured(Size(limits.width, limits.height)) {
+            val origin = anchor.bounds
+            val child = children.single().measure(limits.loose().fixedWidth(origin.width))
+            child.place(Bounds(origin.x, origin.bottom() + gap.value, child.size.width, child.size.height))
+        }
 }

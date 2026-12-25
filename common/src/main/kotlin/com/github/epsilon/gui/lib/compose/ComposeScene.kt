@@ -44,6 +44,10 @@ internal fun pointerPosition(): Offset {
 internal class Node : Measurable {
     var parent: Node? = null
     private var layoutDirty = true
+    private var lastLimits: Limits? = null
+    private var lastMeasured: Measured? = null
+    private var lastArea: Bounds? = null
+    private var dependsOnAnchor = false
     var policy: MeasurePolicy = Fill
     private var refresh = false
     private var clipBounds: Bounds? = null
@@ -54,6 +58,7 @@ internal class Node : Measurable {
 
     fun consumeRefresh(): Boolean = refresh.also { refresh = false }
     override var modifier: Modifier = Modifier
+        private set
     private var decorations: ArrayList<Node>? = null
     private var foreground = false
     private var interactions: ArrayList<Node>? = null
@@ -64,6 +69,42 @@ internal class Node : Measurable {
     var paint: (Canvas2D.(Bounds) -> Unit)? = null
     var input: Events? = null
     var entrance = Entrance.None
+        set(value) {
+            field = value
+            decorations?.forEach { it.entrance = value }
+            interactions?.forEach { it.entrance = value }
+        }
+
+    /** 缓存的放置闭包只持有层标记。原地更换回调，保留层相对 padding 和 clip 的位置与拖动捕获。 */
+    fun updateModifier(value: Modifier) {
+        var draws = 0
+        var inputs = 0
+        val geometry = if (value.any { it is Decoration || it is Interaction }) {
+            value.foldIn<Modifier>(Modifier) { chain, element ->
+                when (element) {
+                    is Decoration -> {
+                        val list = decorations ?: ArrayList<Node>().also { decorations = it }
+                        val layer = list.layerAt(draws++)
+                        layer.paint = element.paint
+                        layer.foreground = element.foreground
+                        chain.then(DrawLayer)
+                    }
+                    is Interaction -> {
+                        val list = interactions ?: ArrayList<Node>().also { interactions = it }
+                        list.layerAt(inputs++).input = element.events
+                        chain.then(InputLayer)
+                    }
+                    else -> chain.then(element)
+                }
+            }
+        } else value
+        decorations?.trimLayers(draws)
+        interactions?.trimLayers(inputs)
+        if (modifier != geometry) {
+            modifier = geometry
+            requestLayout()
+        }
+    }
 
     /** 只有约束、子项结构和布局属性改变时才向上标记。单独更新 paint 不重新测量。 */
     fun requestLayout() {
@@ -73,7 +114,9 @@ internal class Node : Measurable {
     }
 
     override fun measure(limits: Limits): Measured {
+        if (!layoutDirty && limits == lastLimits) return checkNotNull(lastMeasured)
         layoutDirty = false
+        lastArea = null
         refresh = false
         val content = modifier.measureChain(limits, ::addLayer) { inner ->
             val measured = policy.measure(inner, children)
@@ -82,14 +125,18 @@ internal class Node : Measurable {
                 measured.place(area)
             }
         }
-        return Measured(content.size) {
+        dependsOnAnchor = policy.dependsOnAnchor || children.any { it.dependsOnAnchor }
+        lastLimits = limits
+        val measured = Measured(content.size) { area ->
+            if (!dependsOnAnchor && lastArea == area) return@Measured
+            lastArea = area
             clipBounds = null
             decorationCount = 0
             interactionCount = 0
-            content.place(it)
-            decorations?.trimLayers(decorationCount)
-            interactions?.trimLayers(interactionCount)
+            content.place(area)
         }
+        lastMeasured = measured
+        return measured
     }
 
     private fun ArrayList<Node>.trimLayers(count: Int) {
@@ -107,19 +154,8 @@ internal class Node : Measurable {
             return
         }
         val layer = when (element) {
-            is Decoration -> {
-                val list = decorations ?: ArrayList<Node>().also { decorations = it }
-                list.layerAt(decorationCount++).also {
-                    it.paint = element.paint
-                    it.foreground = element.foreground
-                }
-            }
-
-            is Interaction -> {
-                val list = interactions ?: ArrayList<Node>().also { interactions = it }
-                list.layerAt(interactionCount++).also { it.input = element.events }
-            }
-
+            DrawLayer -> checkNotNull(decorations)[decorationCount++]
+            InputLayer -> checkNotNull(interactions)[interactionCount++]
             else -> error("Unexpected layer $element")
         }
         layer.clipBounds = clipBounds
