@@ -47,6 +47,7 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
     private val ignoreFirstTicks by intSetting("Ignore First Ticks", 3, 0..10, 1).group(sgRender)
     private val sideColor by colorSetting("Side Color", Color(255, 150, 0, 35)).group(sgRender)
     private val lineColor by colorSetting("Line Color", Color(255, 150, 0)).group(sgRender)
+    private val lineWidth by doubleSetting("Line Width", 2.0, 1.0..3.0, 0.5).group(sgRender)
     private val renderPositionBox by boolSetting("Render Position Boxes", false).group(sgRender)
     private val positionBoxSize by doubleSetting(
         "Position Box Size",
@@ -305,6 +306,7 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
         fun render(renderer: Renderer3D, tickDelta: Float) {
             // Render path
             val pathLineColor = lineColor
+            val width = lineWidth.toFloat()
             val boxSize = positionBoxSize
             val posSideColor = positionSideColor
             val posLineColor = positionLineColor
@@ -314,13 +316,14 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
                 val prev = lastPoint
 
                 if (prev != null) {
-                    renderer.line(prev.x, prev.y, prev.z, point.x, point.y, point.z, pathLineColor)
+                    renderer.line(prev.x, prev.y, prev.z, point.x, point.y, point.z, pathLineColor, width)
                     if (renderPositionBox) {
                         renderer.box(
                             point.x - boxSize, point.y - boxSize, point.z - boxSize,
                             point.x + boxSize, point.y + boxSize, point.z + boxSize,
                             posSideColor,
-                            posLineColor
+                            posLineColor,
+                            width
                         )
                     }
                 }
@@ -336,14 +339,16 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
                         hitQuadX1, hitQuadY1, hitQuadZ1,
                         hitQuadX1 + 0.5, hitQuadZ1 + 0.5,
                         quadSideColor,
-                        pathLineColor
+                        pathLineColor,
+                        width
                     )
                 } else {
                     renderer.sideVertical(
                         hitQuadX1, hitQuadY1, hitQuadZ1,
                         hitQuadX2, hitQuadY2, hitQuadZ2,
                         quadSideColor,
-                        pathLineColor
+                        pathLineColor,
+                        width
                     )
                 }
             }
@@ -356,7 +361,8 @@ object Trajectories : Module("Trajectories", Category.RENDER) {
                     box.minX, box.minY, box.minZ,
                     box.maxX, box.maxY, box.maxZ,
                     entitySideColor,
-                    pathLineColor
+                    pathLineColor,
+                    width
                 )
             }
         }

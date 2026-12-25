@@ -2678,6 +2678,7 @@
         "ignore first ticks": "Ignore First Ticks",
         "side color": "Side Color",
         "line color": "Line Color",
+        "line width": "Line Width",
         "render position boxes": "Render Position Boxes",
         "position box size": "Position Box Size",
         "position side color": "Position Side Color",
@@ -2726,6 +2727,15 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
+      },
+      "pearl interceptor": {
+        "_value": "Pearl Interceptor",
+        "detect range": "Detect Range",
+        "intercept range": "Intercept Range",
+        "max flight ticks": "Max Flight Ticks",
+        "ping sync": "Ping Sync",
+        "ignore friends": "Ignore Friends",
+        "cooldown ticks": "Cooldown Ticks"
       }
     },
     "elements": {
