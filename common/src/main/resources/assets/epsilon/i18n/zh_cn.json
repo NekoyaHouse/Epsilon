@@ -2220,6 +2220,10 @@
       "item physics": "物品物理",
       "item tags": {
         "_value": "物品标签",
+        "range": "范围",
+        "scale": "缩放",
+        "limit min scale": "限制最小缩放",
+        "min scale": "最小缩放",
         "highlight": {
           "_value": "高亮",
           "box": "方框",
@@ -2228,6 +2232,7 @@
           "off": "关闭"
         },
         "merge": "合并",
+        "merge range": "合并范围",
         "one plate": "单底板",
         "shulkers": "潜影盒预览",
         "fill": "填充",

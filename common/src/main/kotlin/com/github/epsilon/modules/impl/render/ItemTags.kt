@@ -13,6 +13,7 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.client.Camera
 import net.minecraft.core.component.DataComponents
+import net.minecraft.util.Mth
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.ItemStack
@@ -38,8 +39,13 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
         Blacklist,
     }
 
+    private val range by doubleSetting("Range", 64.0, 4.0..256.0, 1.0)
+    private val scale by doubleSetting("Scale", 0.35, 0.3..1.4, 0.05)
+    private val limitMinScale by boolSetting("Limit Min Scale", true)
+    private val minScale by doubleSetting("Min Scale", 0.3, 0.1..1.4, 0.05, { limitMinScale })
     private val highlight by enumSetting("Highlight", HighlightMode.Off)
     private val merge by boolSetting("Merge", true)
+    private val mergeRange by doubleSetting("Merge Range", 3.0, 0.5..16.0, 0.5, { merge })
     private val onePlate by boolSetting("One Plate", true, { merge })
     private val shulkerLoot by boolSetting("Shulkers", true)
     private val fillColor by colorSetting("Fill", Color(20, 20, 24, 155))
@@ -68,14 +74,13 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
         intArrayOf(0, 4), intArrayOf(1, 5), intArrayOf(2, 6), intArrayOf(3, 7),
     )
 
-    private const val TAG_FONT_SIZE = 7.5f
-    private const val ROW_HEIGHT = 12.0f
-    private const val PLATE_PAD_X = 3.0f
-    private const val PLATE_RADIUS = 3.0f
+    private const val TAG_FONT_SIZE = 10.0f
+    private const val ROW_HEIGHT = 16.0f
+    private const val PLATE_PAD_X = 4.0f
+    private const val PLATE_RADIUS = 4.0f
     private const val PLATE_OUTLINE_WIDTH = 0.75f
-    private const val MERGE_DISTANCE_SQR = 9.0
 
-    private const val SHULKER_SCALE = 0.6f
+    private const val SHULKER_SCALE = 0.8f
     private const val SHULKER_PANEL_WIDTH = 169.0f * SHULKER_SCALE
     private const val SHULKER_PANEL_HEIGHT = 60.0f * SHULKER_SCALE
     private const val SHULKER_PAD = 4.0f * SHULKER_SCALE
@@ -132,9 +137,13 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
     }
 
     private fun NonNullContext.collectFilteredItems(): List<ItemEntity> {
+        val maxDistanceSquared = Mth.square(range)
         val result = ArrayList<ItemEntity>()
         for (entity in level.entitiesForRendering()) {
-            if (entity is ItemEntity && matchesFilter(entity.item)) {
+            if (entity is ItemEntity &&
+                player.distanceToSqr(entity) <= maxDistanceSquared &&
+                matchesFilter(entity.item)
+            ) {
                 result.add(entity)
             }
         }
@@ -150,7 +159,7 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
     private fun NonNullContext.buildClusters(filteredItems: List<ItemEntity>, partialTick: Float): List<ItemCluster> {
         val clusters = ArrayList<ItemCluster>()
         val visited = HashSet<ItemEntity>(filteredItems.size)
-        val mergeThreshold = if (merge) MERGE_DISTANCE_SQR else 0.0
+        val mergeThreshold = if (merge) Mth.square(mergeRange) else 0.0
 
         for (item in filteredItems) {
             if (!visited.add(item)) continue
@@ -160,7 +169,7 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
             if (mergeThreshold > 0.0) {
                 for (other in filteredItems) {
                     if (other === item || visited.contains(other)) continue
-                    if (item.distanceToSqr(other) < mergeThreshold) {
+                    if (item.distanceToSqr(other) <= mergeThreshold) {
                         group.add(other)
                         visited.add(other)
                     }
@@ -212,13 +221,22 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
         screenHeight: Float,
         partialTick: Float,
     ): List<TagLayout> {
-        val textHeight = metrics.getHeight(TAG_FONT_SIZE)
         val useSinglePlate = !merge || onePlate
         val layouts = ArrayList<TagLayout>(clusters.size)
+        val baseScale = scale.toFloat()
+        val minRenderScale = minScale.toFloat()
 
         for (cluster in clusters) {
             val projected = WorldToScreen.calcWorld2Screen(cluster.center) ?: continue
             if (!projected.x.isFinite() || !projected.y.isFinite()) continue
+
+            val perspectiveScale = WorldToScreen.calcScale(cluster.center)
+            if (!perspectiveScale.isFinite() || perspectiveScale <= 0.0f) continue
+
+            var renderScale = perspectiveScale * baseScale
+            if (limitMinScale) {
+                renderScale = maxOf(renderScale, minRenderScale)
+            }
 
             val firstTicks = cluster.items.first().tickCount
             val alpha = ((firstTicks + partialTick) / 15.0f).coerceIn(0.0f, 1.0f)
@@ -227,38 +245,45 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
             val lines = buildLines(cluster.items)
             if (lines.isEmpty()) continue
 
+            val fontSize = TAG_FONT_SIZE * renderScale
+            val rowHeight = ROW_HEIGHT * renderScale
+            val platePadX = PLATE_PAD_X * renderScale
+            val plateRadius = PLATE_RADIUS * renderScale
+            val outlineWidth = PLATE_OUTLINE_WIDTH * renderScale
+            val textHeight = metrics.getHeight(fontSize)
+
             val lineWidths = FloatArray(lines.size)
             var maxWidth = 0.0f
             for (i in lines.indices) {
-                val w = metrics.getWidth(lines[i], TAG_FONT_SIZE)
+                val w = metrics.getWidth(lines[i], fontSize)
                 lineWidths[i] = w
                 if (w > maxWidth) maxWidth = w
             }
 
             val plates = ArrayList<PlateRect>(if (useSinglePlate) 1 else lines.size)
-            val tagBottomY = projected.y - 1.0f
-            val tagTopY = tagBottomY - ROW_HEIGHT * lines.size
+            val tagBottomY = projected.y - 1.0f * renderScale
+            val tagTopY = tagBottomY - rowHeight * lines.size
 
             if (useSinglePlate) {
-                val plateW = maxWidth + PLATE_PAD_X * 2.0f
-                val plateH = ROW_HEIGHT * lines.size
-                plates.add(PlateRect(projected.x - plateW * 0.5f, tagTopY, plateW, plateH, PLATE_RADIUS))
+                val plateW = maxWidth + platePadX * 2.0f
+                val plateH = rowHeight * lines.size
+                plates.add(PlateRect(projected.x - plateW * 0.5f, tagTopY, plateW, plateH, plateRadius))
             } else {
                 for (i in lines.indices) {
-                    val plateW = lineWidths[i] + PLATE_PAD_X * 2.0f
-                    val plateY = tagBottomY - ROW_HEIGHT * (i + 1)
-                    plates.add(PlateRect(projected.x - plateW * 0.5f, plateY, plateW, ROW_HEIGHT, PLATE_RADIUS))
+                    val plateW = lineWidths[i] + platePadX * 2.0f
+                    val plateY = tagBottomY - rowHeight * (i + 1)
+                    plates.add(PlateRect(projected.x - plateW * 0.5f, plateY, plateW, rowHeight, plateRadius))
                 }
             }
 
             val textEntries = ArrayList<TextLine>(lines.size)
             for (i in lines.indices) {
-                val lineY = tagBottomY - ROW_HEIGHT * (i + 1) + (ROW_HEIGHT - textHeight) * 0.5f
+                val lineY = tagBottomY - rowHeight * (i + 1) + (rowHeight - textHeight) * 0.5f
                 textEntries.add(TextLine(lines[i], projected.x - lineWidths[i] * 0.5f, lineY))
             }
 
             val shulkerPanels = if (shulkerLoot) {
-                collectShulkerPanels(cluster.items, projected.x, tagTopY)
+                collectShulkerPanels(cluster.items, projected.x, tagTopY, renderScale)
             } else {
                 emptyList()
             }
@@ -282,7 +307,7 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
 
             if (maxX < 0.0f || maxY < 0.0f || minX > screenWidth || minY > screenHeight) continue
 
-            layouts.add(TagLayout(plates, textEntries, shulkerPanels, alpha))
+            layouts.add(TagLayout(plates, textEntries, shulkerPanels, fontSize, outlineWidth, alpha))
         }
 
         return layouts
@@ -292,9 +317,14 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
         clusterItems: List<ItemEntity>,
         centerX: Float,
         tagTopY: Float,
+        renderScale: Float,
     ): List<ShulkerPanel> {
         val panels = ArrayList<ShulkerPanel>()
-        var panelTopCursor = tagTopY - 3.0f
+        val panelWidth = SHULKER_PANEL_WIDTH * renderScale
+        val panelHeight = SHULKER_PANEL_HEIGHT * renderScale
+        val panelRadius = SHULKER_RADIUS * renderScale
+        val panelGap = 3.0f * renderScale
+        var panelTopCursor = tagTopY - panelGap
 
         for (entity in clusterItems) {
             val stack = entity.item
@@ -305,14 +335,15 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
             val slotStacks = contents.itemCopies().toList()
             if (slotStacks.isEmpty() || slotStacks.all { it.isEmpty }) continue
 
-            val panelX = centerX - SHULKER_PANEL_WIDTH * 0.5f
-            val panelY = panelTopCursor - SHULKER_PANEL_HEIGHT
-            panelTopCursor = panelY - 3.0f
+            val panelX = centerX - panelWidth * 0.5f
+            val panelY = panelTopCursor - panelHeight
+            panelTopCursor = panelY - panelGap
 
             panels.add(
                 ShulkerPanel(
-                    plate = PlateRect(panelX, panelY, SHULKER_PANEL_WIDTH, SHULKER_PANEL_HEIGHT, SHULKER_RADIUS),
+                    plate = PlateRect(panelX, panelY, panelWidth, panelHeight, panelRadius),
                     slots = slotStacks,
+                    scale = renderScale,
                 )
             )
         }
@@ -369,22 +400,25 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
             if (outline && plateOutline.alpha > 0) {
                 canvas.addOutline(
                     plate.x, plate.y, plate.width, plate.height,
-                    plate.radius, PLATE_OUTLINE_WIDTH, plateOutline,
+                    plate.radius, layout.outlineWidth, plateOutline,
                 )
             }
         }
 
         for (line in layout.lines) {
-            canvas.addText(line.text, line.x, line.y, TAG_FONT_SIZE, textColor)
+            canvas.addText(line.text, line.x, line.y, layout.fontSize, textColor)
         }
 
         for (panel in layout.shulkerPanels) {
             val plate = panel.plate
+            val panelPad = SHULKER_PAD * panel.scale
+            val panelCellStep = SHULKER_CELL_STEP * panel.scale
+            val panelItemSize = SHULKER_ITEM_SIZE * panel.scale
             canvas.addRoundRect(plate.x, plate.y, plate.width, plate.height, plate.radius, plateFill)
             if (outline && plateOutline.alpha > 0) {
                 canvas.addOutline(
                     plate.x, plate.y, plate.width, plate.height,
-                    plate.radius, PLATE_OUTLINE_WIDTH, plateOutline,
+                    plate.radius, layout.outlineWidth, plateOutline,
                 )
             }
 
@@ -394,13 +428,13 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
                 if (stack.isEmpty) continue
                 val col = slotIndex % 9
                 val row = slotIndex / 9
-                val itemX = plate.x + SHULKER_PAD + col * SHULKER_CELL_STEP
-                val itemY = plate.y + SHULKER_PAD + row * SHULKER_CELL_STEP
+                val itemX = plate.x + panelPad + col * panelCellStep
+                val itemY = plate.y + panelPad + row * panelCellStep
                 canvas.addItem(
                     stack,
                     itemX,
                     itemY,
-                    SHULKER_ITEM_SIZE,
+                    panelItemSize,
                     decorations = true,
                     animated = false,
                 )
@@ -529,12 +563,15 @@ object ItemTags : Module("Item Tags", Category.RENDER) {
     private data class ShulkerPanel(
         val plate: PlateRect,
         val slots: List<ItemStack>,
+        val scale: Float,
     )
 
     private data class TagLayout(
         val plates: List<PlateRect>,
         val lines: List<TextLine>,
         val shulkerPanels: List<ShulkerPanel>,
+        val fontSize: Float,
+        val outlineWidth: Float,
         val alpha: Float,
     )
 

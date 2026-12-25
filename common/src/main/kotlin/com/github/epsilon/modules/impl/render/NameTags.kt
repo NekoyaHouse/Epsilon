@@ -32,11 +32,8 @@ object NameTags : Module("Name Tags", Category.RENDER) {
     private val range by doubleSetting("Range", 128.0, 8.0..256.0, 1.0)
     private val scale by doubleSetting("Scale", 0.35, 0.3..1.4, 0.05)
     private val cornerRadius by doubleSetting("Corner Radius", 4.25, 0.0..12.0, 0.25)
-    private val limitMinScale by boolSetting("Limit Min Scale", false)
-    private val minScale by doubleSetting(
-        "Min Scale", 0.3, 0.1..1.4, 0.05,
-        { limitMinScale }
-    )
+    private val limitMinScale by boolSetting("Limit Min Scale", true)
+    private val minScale by doubleSetting("Min Scale", 0.3, 0.1..1.4, 0.05, { limitMinScale })
     private val heightOffset by doubleSetting("Height Offset", 0.5, 0.0..1.5, 0.05)
     private val showSelf by boolSetting("Show Self", false)
     private val friendStatus by boolSetting("Friend Status", true)
@@ -85,7 +82,9 @@ object NameTags : Module("Name Tags", Category.RENDER) {
     private val healthAnimations = HashMap<UUID, Animation>()
 
     init {
-        onDisable { healthAnimations.clear() }
+        onDisable {
+            healthAnimations.clear()
+        }
 
         safeEventHandler<Render2DEvent.Level> { event ->
             val tags = collectTags(event.textMetrics)
@@ -285,7 +284,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
 
         // 与该玩家的标签共用图层，保持远近标签的遮挡顺序。
         tag.equipment?.let { equipment ->
-            for ((index, stack) in equipment.items.withIndex()) {
+            for ([index, stack] in equipment.items.withIndex()) {
                 layer.addItem(
                     stack, equipment.x + index * (equipment.size + equipment.gap), equipment.y, equipment.size,
                     owner = equipment.player, seed = equipment.player.id + index,

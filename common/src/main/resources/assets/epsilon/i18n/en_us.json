@@ -2220,6 +2220,10 @@
       "item physics": "Item Physics",
       "item tags": {
         "_value": "Item Tags",
+        "range": "Range",
+        "scale": "Scale",
+        "limit min scale": "Limit Min Scale",
+        "min scale": "Min Scale",
         "highlight": {
           "_value": "Highlight",
           "box": "Box",
@@ -2228,6 +2232,7 @@
           "off": "Off"
         },
         "merge": "Merge",
+        "merge range": "Merge Range",
         "one plate": "One Plate",
         "shulkers": "Shulkers",
         "fill": "Fill",
