@@ -1147,6 +1147,11 @@
         "deobf fly height": "击杀飞行高度",
         "esp main": "ESP主色",
         "esp second": "ESP副色",
+        "esp position": {
+          "_value": "ESP位置",
+          "body": "身体",
+          "head": "头部"
+        },
         "esp size": "ESP大小",
         "rot speed": "旋转速度",
         "wave speed": "波动速度",
@@ -2655,7 +2660,24 @@
         "ambient color": "环境生物颜色",
         "misc color": "杂项颜色"
       },
-      "trajectories": "弹道预测",
+      "trajectories": {
+        "_value": "弹道预测",
+        "general": "常规",
+        "render": "渲染",
+        "items": "物品",
+        "other players": "其他玩家",
+        "fired projectiles": "已发射投掷物",
+        "ignore wither skulls": "忽略凋灵之首",
+        "accurate": "精准计算",
+        "simulation steps": "模拟步数",
+        "ignore first ticks": "忽略初始刻数",
+        "side color": "填充颜色",
+        "line color": "线条颜色",
+        "render position boxes": "渲染位置框",
+        "position box size": "位置框大小",
+        "position side color": "位置框填充色",
+        "position line color": "位置框线条色"
+      },
       "world tweaks": {
         "_value": "世界调整",
         "fog modify": "修改迷雾",

@@ -2,18 +2,33 @@ package com.github.epsilon.kernel.gameplay.entity.simulator
 
 import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.managers.RotationManager
 import net.minecraft.core.BlockPos
+import net.minecraft.core.SectionPos
 import net.minecraft.core.component.DataComponents
-import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.EntityDimensions
-import net.minecraft.world.entity.EntityType
-import net.minecraft.world.entity.EntityTypes
-import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.Pose
-import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.util.Mth
+import net.minecraft.world.entity.*
+import net.minecraft.world.entity.monster.breeze.Breeze
+import net.minecraft.world.entity.projectile.*
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow
+import net.minecraft.world.entity.projectile.arrow.Arrow
+import net.minecraft.world.entity.projectile.arrow.SpectralArrow
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile
+import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge
+import net.minecraft.world.entity.projectile.throwableitemprojectile.*
 import net.minecraft.world.item.*
 import net.minecraft.world.item.enchantment.Enchantments
+import net.minecraft.world.level.ClipContext
+import net.minecraft.world.level.material.FluidIds
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.EntityHitResult
+import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
+import org.joml.Quaterniond
+import org.joml.Vector3d
+import kotlin.math.cos
+import kotlin.math.sin
 
 class ProjectileEntitySimulator {
     private val blockPos = BlockPos.MutableBlockPos()
@@ -24,7 +39,7 @@ class ProjectileEntitySimulator {
     val pos = Vector3d()
     private val velocity = Vector3d()
 
-    private lateinit var simulatingEntity: Projectile
+    private var simulatingEntity: Projectile? = null
     private lateinit var dimensions: EntityDimensions
     private var tickCount = 0
     private var pierceLevel = 0
@@ -56,30 +71,35 @@ class ProjectileEntitySimulator {
         private val LINGERING_POTION = MotionData(0.5f, -20f, 0.05, 0.99f, 0.8f, EntityTypes.LINGERING_POTION)
         private val SPLASH_POTION = MotionData(0.5f, -20f, 0.05, 0.99f, 0.8f, EntityTypes.SPLASH_POTION)
 
-        // AbstractHurtingProjectile
-        private val EXPLOSIVE = MotionData(0f, 0f, 0.0, 1f, 1f, null) // fireball, wither skull, etc.
+        // 爆炸物（恶魂火球、凋灵之首等）
+        private val EXPLOSIVE = MotionData(0f, 0f, 0.0, 1f, 1f, null)
         private val WIND_CHARGE = MotionData(1.5f, 0f, 0.0, 1f, 1f, EntityTypes.WIND_CHARGE)
 
         // AbstractArrow
         private val ARROW = MotionData(0f, 0f, 0.05, 0.99f, 0.6f, EntityTypes.ARROW)
         private val TRIDENT = MotionData(2.5f, 0f, 0.05, 0.99f, 0.99f, EntityTypes.TRIDENT)
 
-        // Other
+        // 其他
         private val FIREWORK_ROCKET = MotionData(0f, 0f, 0.0, 1f, 1f, EntityTypes.FIREWORK_ROCKET)
         private val FISHING_BOBBER = MotionData(0f, 0f, 0.03, 0.92f, 0f, EntityTypes.FISHING_BOBBER)
         private val LLAMA_SPIT = MotionData(1.5f, 0f, 0.06, 0.99f, 0f, EntityTypes.LLAMA_SPIT)
     }
 
-    // held items
+    fun reset() {
+        simulatingEntity = null
+    }
+
+    // 手持物品
+
     context(nn: NonNullContext)
     fun set(user: Entity, itemStack: ItemStack, angleOffset: Double, accurate: Boolean, tickDelta: Float): Boolean {
-        when (itemStack.item) {
+        return when (itemStack.item) {
             is BowItem -> {
                 val livingEntity = user as? LivingEntity ?: return false
                 var charge = BowItem.getPowerForTime(livingEntity.ticksUsingItem)
 
                 if (charge <= 0.1f) {
-                    if (user == nn.player) charge = 1f
+                    if (user === nn.player) charge = 1f
                     else return false
                 }
 
@@ -90,17 +110,16 @@ class ProjectileEntitySimulator {
                 val projectilesComponent = itemStack.get(DataComponents.CHARGED_PROJECTILES) ?: return false
 
                 val speed = CrossbowItem.getShootingPower(projectilesComponent)
-                if (projectilesComponent.contains(Items.FIREWORK_ROCKET)) {
-                    set(user, angleOffset, accurate, tickDelta, FIREWORK_ROCKET.withPower(speed))
-                } else {
-                    set(user, angleOffset, accurate, tickDelta, ARROW.withPower(speed))
-                }
+                val isFirework = projectilesComponent.contains(Items.FIREWORK_ROCKET)
+                val data = if (isFirework) FIREWORK_ROCKET.withPower(speed) else ARROW.withPower(speed)
+                if (!set(user, angleOffset, accurate, tickDelta, data)) return false
 
-                this.pierceLevel = if (projectilesComponent.contains(Items.FIREWORK_ROCKET)) {
+                this.pierceLevel = if (isFirework) {
                     0
                 } else {
                     EnchantmentUtils.getEnchantmentLevel(itemStack, Enchantments.PIERCING)
                 }
+                true
             }
 
             is WindChargeItem -> set(user, angleOffset, accurate, tickDelta, WIND_CHARGE)
@@ -112,30 +131,23 @@ class ProjectileEntitySimulator {
             is SplashPotionItem -> set(user, angleOffset, accurate, tickDelta, SPLASH_POTION)
             is LingeringPotionItem -> set(user, angleOffset, accurate, tickDelta, LINGERING_POTION)
             is FishingRodItem -> setFishingBobber(user, tickDelta, FISHING_BOBBER)
-            else -> return false
+            else -> false
         }
-
-        return true
     }
 
     context(nn: NonNullContext)
-    fun set(user: Entity, angleOffset: Double, accurate: Boolean, tickDelta: Float, data: MotionData) {
-        // I lost my mind for an hour trying to figure out why arrows and tridents were spawning lower than expected,
-        // and it was because no slow air strict was silently causing the player to crouch AAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-        var pose = user.pose
-        if (user == nn.player && (Modules.get().get(NoSlow::class.java).airStrict() || Modules.get()
-                .get(Sneak::class.java).doPacket())
-        ) {
-            pose = Pose.CROUCHING
-        }
-        Utils.set(pos, user, tickDelta).add(0.0, (user.getEyeHeight(pose) - 0.1f).toDouble(), 0.0)
+    fun set(user: Entity, angleOffset: Double, accurate: Boolean, tickDelta: Float, data: MotionData): Boolean {
+        val projectile = data.entity?.create(nn.level, EntitySpawnReason.NATURAL) as? Projectile ?: return false
+
+        val pose = user.pose
+        setPosFromEntity(user, tickDelta).add(0.0, (user.getEyeHeight(pose) - 0.1f).toDouble(), 0.0)
 
         val yaw: Double
         val pitch: Double
 
-        if (user == mc.player && Rotations.rotating) {
-            yaw = Rotations.serverYaw.toDouble()
-            pitch = Rotations.serverPitch.toDouble()
+        if (user === nn.player && RotationManager.isActive()) {
+            yaw = RotationManager.rotations.yaw.toDouble()
+            pitch = RotationManager.rotations.pitch.toDouble()
         } else {
             yaw = user.getYRot(tickDelta).toDouble()
             pitch = user.getXRot(tickDelta).toDouble()
@@ -146,9 +158,9 @@ class ProjectileEntitySimulator {
         val z: Double
 
         if (angleOffset == 0.0) {
-            x = -Math.sin(yaw * 0.017453292) * Math.cos(pitch * 0.017453292)
-            y = -Math.sin((pitch + data.roll) * 0.017453292)
-            z = Math.cos(yaw * 0.017453292) * Math.cos(pitch * 0.017453292)
+            x = -sin(yaw * 0.017453292) * cos(pitch * 0.017453292)
+            y = -sin((pitch + data.roll) * 0.017453292)
+            z = cos(yaw * 0.017453292) * cos(pitch * 0.017453292)
         } else {
             val oppositeRotationVec = user.getUpVector(1.0f)
             val quaternion = Quaterniond().setAngleAxis(
@@ -173,47 +185,47 @@ class ProjectileEntitySimulator {
             velocity.add(vel.x, if (user.onGround()) 0.0 else vel.y, vel.z)
         }
 
-        setSimulationData(data.entity!!.create(mc.level, EntitySpawnReason.NATURAL) as Projectile, data)
+        setSimulationData(projectile, data)
+        return true
     }
 
-    fun setFishingBobber(user: Entity, tickDelta: Float, data: MotionData) {
+    context(nn: NonNullContext)
+    fun setFishingBobber(user: Entity, tickDelta: Float, data: MotionData): Boolean {
+        val projectile = data.entity?.create(nn.level, EntitySpawnReason.NATURAL) as? Projectile ?: return false
+
         val yaw: Double
         val pitch: Double
 
-        if (user == mc.player && Rotations.rotating) {
-            yaw = Rotations.serverYaw.toDouble()
-            pitch = Rotations.serverPitch.toDouble()
+        if (user === nn.player && RotationManager.isActive()) {
+            yaw = RotationManager.rotations.yaw.toDouble()
+            pitch = RotationManager.rotations.pitch.toDouble()
         } else {
             yaw = user.getYRot(tickDelta).toDouble()
             pitch = user.getXRot(tickDelta).toDouble()
         }
 
-        val h = Math.cos(-yaw * 0.017453292f - 3.1415927f)
-        val i = Math.sin(-yaw * 0.017453292f - 3.1415927f)
-        val j = -Math.cos(-pitch * 0.017453292f)
-        val k = Math.sin(-pitch * 0.017453292f)
+        val h = cos(-yaw * 0.017453292f - 3.1415927f)
+        val i = sin(-yaw * 0.017453292f - 3.1415927f)
+        val j = -cos(-pitch * 0.017453292f)
+        val k = sin(-pitch * 0.017453292f)
 
-        var pose = user.pose
-        if (user == mc.player && (Modules.get().get(NoSlow::class.java).airStrict() || Modules.get()
-                .get(Sneak::class.java).doPacket())
-        ) {
-            pose = Pose.CROUCHING
-        }
-        Utils.set(pos, user, tickDelta).sub(i * 0.3, 0.0, h * 0.3).add(0.0, user.getEyeHeight(pose).toDouble(), 0.0)
+        val pose = user.pose
+        setPosFromEntity(user, tickDelta).sub(i * 0.3, 0.0, h * 0.3).add(0.0, user.getEyeHeight(pose).toDouble(), 0.0)
 
-        velocity.set(-i, Mth.clamp(-(k / j), -5.0, 5.0), -h)
+        velocity.set(-i, (-(k / j)).coerceIn(-5.0, 5.0), -h)
 
         val l = velocity.length()
         velocity.mul(0.6 / l + 0.5, 0.6 / l + 0.5, 0.6 / l + 0.5)
 
-        setSimulationData(data.entity!!.create(mc.level, EntitySpawnReason.NATURAL) as Projectile, data)
+        setSimulationData(projectile, data)
+        return true
     }
 
-    // fired projectiles
+    // 已发射的投掷物
 
     fun set(entity: Entity): Boolean {
-        // skip entities in ground
-        if (entity is ProjectileInGroundAccessor && entity.`meteor$invokeIsInGround`()) return false
+        // 跳过已插入方块的实体
+        if (entity is AbstractArrow && entity.isInGround) return false
 
         when (entity) {
             is Arrow -> set(entity, ARROW)
@@ -241,8 +253,8 @@ class ProjectileEntitySimulator {
     fun set(entity: Projectile, data: MotionData) {
         pos.set(entity.x, entity.y, entity.z)
 
-        val speed = entity.deltaMovement.length()
-        velocity.set(entity.deltaMovement.x, entity.deltaMovement.y, entity.deltaMovement.z).normalize().mul(speed)
+        val movement = entity.deltaMovement
+        velocity.set(movement.x, movement.y, movement.z)
 
         setSimulationData(entity, data)
     }
@@ -252,35 +264,37 @@ class ProjectileEntitySimulator {
         this.airDrag = data.airDrag
         this.waterDrag = data.waterDrag
         this.simulatingEntity = entity
-        this.dimensions = simulatingEntity.getDimensions(simulatingEntity.pose)
-        this.isInWater = simulatingEntity.isInWater
-        this.tickCount = simulatingEntity.tickCount
+        this.dimensions = entity.getDimensions(entity.pose)
+        this.isInWater = entity.isInWater
+        this.tickCount = entity.tickCount
         this.pierceLevel = 0
     }
 
+    context(nn: NonNullContext)
     fun tick(): SimulationStep {
+        val entity = simulatingEntity ?: return SimulationStep.MISS
         tickCount++
-        (prevPos3d as IVec3).`meteor$set`(pos)
+        prevPos3d.set(pos)
 
         val drag = (if (isInWater) waterDrag else airDrag).toDouble()
 
-        when (simulatingEntity) {
-            // gravity -> drag -> position
+        when (entity) {
+            // 重力 -> 阻力 -> 位移
             is ThrowableProjectile, is AbstractHurtingProjectile -> {
                 velocity.sub(0.0, gravity, 0.0)
                 velocity.mul(drag)
                 pos.add(velocity)
                 tickIsTouchingWater()
             }
-            // position -> drag -> gravity
+            // 位移 -> 阻力 -> 重力
             is AbstractArrow, is LlamaSpit -> {
                 pos.add(velocity)
                 velocity.mul(drag)
                 velocity.sub(0.0, gravity, 0.0)
                 tickIsTouchingWater()
             }
-            // gravity -> position -> drag
-            // accurate for fishing bobbers and firework rockets, will need to revisit if more projectiles are added
+            // 重力 -> 位移 -> 阻力
+            // 对浮漂和烟花火箭准确，后续若新增其他投掷物需重新核对
             else -> {
                 tickIsTouchingWater()
                 velocity.sub(0.0, gravity, 0.0)
@@ -289,24 +303,25 @@ class ProjectileEntitySimulator {
             }
         }
 
-        // Check if below world
-        if (pos.y < mc.level.minY) return SimulationStep.MISS
+        // 检查是否低于世界底界
+        if (pos.y < nn.level.minY) return SimulationStep.MISS
 
-        // Check if chunk is loaded
+        // 检查区块是否已加载
         val chunkX = SectionPos.posToSectionCoord(pos.x)
         val chunkZ = SectionPos.posToSectionCoord(pos.z)
-        if (!mc.level.chunkSource.hasChunk(chunkX, chunkZ)) return SimulationStep.MISS
+        if (!nn.level.chunkSource.hasChunk(chunkX, chunkZ)) return SimulationStep.MISS
 
-        // Check for collision
-        (pos3d as IVec3).`meteor$set`(pos)
+        // 碰撞检测
+        pos3d.set(pos)
         if (pos3d == prevPos3d) return SimulationStep.MISS
 
-        return getCollision()
+        return getCollision(entity)
     }
 
     /**
      * [net.minecraft.world.entity.EntityFluidInteraction.update]
      */
+    context(nn: NonNullContext)
     fun tickIsTouchingWater() {
         val box = dimensions.makeBoundingBox(pos.x, pos.y, pos.z).deflate(0.001)
         val minX = Mth.floor(box.minX)
@@ -320,9 +335,9 @@ class ProjectileEntitySimulator {
             for (y in minY until maxY) {
                 for (z in minZ until maxZ) {
                     blockPos.set(x, y, z)
-                    val fluidState = mc.level.getFluidState(blockPos)
-                    if (fluidState.`is`(FluidTags.WATER)) {
-                        val fluidY = y + fluidState.getHeight(mc.level, blockPos)
+                    val fluidState = nn.level.getFluidState(blockPos)
+                    if (fluidState.typeHolder().`is`(FluidIds.WATER)) {
+                        val fluidY = y + fluidState.getHeight(nn.level, blockPos)
                         if (fluidY >= box.minY) {
                             isInWater = true
                             return
@@ -336,15 +351,16 @@ class ProjectileEntitySimulator {
     }
 
     /**
-     * [net.minecraft.world.entity.projectile.ProjectileUtil.getHitResult]
+     * 参考 [net.minecraft.world.entity.projectile.ProjectileUtil.getHitResult]
      *
-     * Vanilla checks from the current to the next position, while we check from the previous to the current positions.
-     * This solves the issue of the collision check from the starting position not working properly - otherwise, the
-     * simulated projectile may move from its start position through a block, only running the collision check afterwards.
-     * The vanilla game has other code to deal with this but this is the easiest way for us to fix it.
+     * 原版从当前位置检测到下一位置，而这里从上一位置检测到当前位置。
+     * 这样可以避免起点处碰撞检测失效的问题——否则模拟的投掷物可能直接穿过方块，
+     * 直到下一次检测才触发碰撞。原版有其他逻辑处理该问题，此处用这种方式修正最简单。
+     * 我去我太牛逼了。
      */
-    private fun getCollision(): SimulationStep {
-        val blockCollision = mc.level.clipIncludingBorder(
+    context(nn: NonNullContext)
+    private fun getCollision(simulatingEntity: Projectile): SimulationStep {
+        val blockCollision = nn.level.clipIncludingBorder(
             ClipContext(
                 prevPos3d,
                 pos3d,
@@ -354,13 +370,13 @@ class ProjectileEntitySimulator {
             )
         )
         if (blockCollision.type != HitResult.Type.MISS) {
-            (pos3d as IVec3).`meteor$set`(blockCollision.location)
+            pos3d.set(blockCollision.location)
         }
 
         // AbstractArrow#stepMoveAndHit(BlockHitResult)
         if (simulatingEntity is AbstractArrow) {
             val entityCollisions = ProjectileUtil.getManyEntityHitResult(
-                mc.level,
+                nn.level,
                 simulatingEntity,
                 prevPos3d,
                 pos3d,
@@ -372,14 +388,17 @@ class ProjectileEntitySimulator {
                 true
             )
 
-            // prevent simulating projectiles as colliding with ourselves on the first tick of movement
-            entityCollisions.removeIf { collision -> tickCount <= 1 && collision.entity == mc.player }
-            if (entityCollisions.isEmpty()) return SimulationStep(hitOrDeflect(blockCollision), blockCollision)
+            // 避免在移动的第一 tick 将模拟投掷物判定为与自己碰撞
+            entityCollisions.removeIf { collision -> tickCount <= 1 && collision.entity === nn.player }
+            if (entityCollisions.isEmpty()) return SimulationStep(
+                hitOrDeflect(simulatingEntity, blockCollision),
+                blockCollision
+            )
 
             var stop = false
             val hits = mutableListOf<HitResult>()
             for (result in entityCollisions) {
-                val hit = hitOrDeflect(result)
+                val hit = hitOrDeflect(simulatingEntity, result)
                 if (!hit) break
 
                 hits.add(result)
@@ -394,7 +413,7 @@ class ProjectileEntitySimulator {
             return SimulationStep(stop, *hits.toTypedArray())
         } else {
             val entityCollision = ProjectileUtil.getEntityHitResult(
-                mc.level,
+                nn.level,
                 simulatingEntity,
                 prevPos3d,
                 pos3d,
@@ -403,11 +422,11 @@ class ProjectileEntitySimulator {
                 getToleranceMargin()
             )
 
-            if (entityCollision == null || (tickCount <= 1 && entityCollision is EntityHitResult && entityCollision.entity == mc.player)) {
-                return SimulationStep(hitOrDeflect(blockCollision), blockCollision)
+            if (entityCollision == null || (tickCount <= 1 && entityCollision.entity === nn.player)) {
+                return SimulationStep(hitOrDeflect(simulatingEntity, blockCollision), blockCollision)
             }
 
-            if (hitOrDeflect(entityCollision)) return SimulationStep(true, entityCollision)
+            if (hitOrDeflect(simulatingEntity, entityCollision)) return SimulationStep(true, entityCollision)
             return SimulationStep(false)
         }
     }
@@ -417,24 +436,18 @@ class ProjectileEntitySimulator {
      * [Projectile.onHit]
      * [ProjectileDeflection]
      */
-    private fun hitOrDeflect(hitResult: HitResult): Boolean {
+    private fun hitOrDeflect(simulatingEntity: Projectile, hitResult: HitResult): Boolean {
         when (hitResult) {
             is EntityHitResult -> {
                 val entity = hitResult.entity
-                Utils.set(pos, hitResult.location)
+                pos.set(hitResult.location.x, hitResult.location.y, hitResult.location.z)
 
                 if ((entity is Breeze && simulatingEntity !is AbstractWindCharge) || entity.deflection(simulatingEntity) == ProjectileDeflection.REVERSE) {
                     velocity.mul(-0.5)
                     return false
                 }
 
-                // if we keep this it makes trajectories look awful when you throw wind charges
-//                if (entity.type.`is`(EntityTypeTags.REDIRECTABLE_PROJECTILE) && entity is Projectile) {
-//                    Utils.set(velocity, entity.rotationVector)
-//                    return false
-//                }
-
-                // not perfectly accurate but you would otherwise have to trace significant amounts of the damage stack
+                // 并非完全精确，但如果要完全一致则需要追踪大量伤害结算逻辑
                 if (entity is LivingEntity && entity.isBlocking && simulatingEntity is AbstractArrow) {
                     velocity.mul(-0.5).mul(0.2)
                     return velocity.lengthSquared() < 1.0E-7
@@ -444,7 +457,7 @@ class ProjectileEntitySimulator {
             }
 
             is BlockHitResult -> {
-                Utils.set(pos, hitResult.location)
+                pos.set(hitResult.location.x, hitResult.location.y, hitResult.location.z)
 
                 if (simulatingEntity.shouldBounceOnWorldBorder() && hitResult.isWorldBorderHit) {
                     velocity.mul(-0.5).mul(0.2)
@@ -460,4 +473,24 @@ class ProjectileEntitySimulator {
 
     private fun getToleranceMargin(): Float = ((tickCount - 2) / 20.0f).coerceIn(0.0f, 0.3f)
 
+    private fun setPosFromEntity(entity: Entity, tickDelta: Float): Vector3d {
+        val delta = tickDelta.toDouble()
+        return pos.set(
+            Mth.lerp(delta, entity.xOld, entity.x),
+            Mth.lerp(delta, entity.yOld, entity.y),
+            Mth.lerp(delta, entity.zOld, entity.z)
+        )
+    }
+
+    private fun Vec3.set(vec: Vector3d) {
+        this.x = vec.x
+        this.y = vec.y
+        this.z = vec.z
+    }
+
+    private fun Vec3.set(vec: Vec3) {
+        this.x = vec.x
+        this.y = vec.y
+        this.z = vec.z
+    }
 }

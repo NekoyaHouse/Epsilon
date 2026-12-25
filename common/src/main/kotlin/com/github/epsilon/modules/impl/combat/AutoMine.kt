@@ -139,7 +139,7 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
             }
         }
         return level.players().asSequence().filter { enemy ->
-            enemy !== player && enemy !== cameraEntity && enemy.isAlive && !enemy.isDeadOrDying &&
+            enemy !== player && enemy !== mc.cameraEntity && enemy.isAlive && !enemy.isDeadOrDying &&
                     !enemy.isCreative && !enemy.isSpectator && !FriendManager.isFriend(enemy) &&
                     player.distanceToSqr(enemy) <= targetRange * targetRange
         }.minByOrNull(score)

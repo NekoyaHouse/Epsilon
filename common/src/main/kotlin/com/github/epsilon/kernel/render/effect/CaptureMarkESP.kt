@@ -16,6 +16,12 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 object CaptureMarkESP {
+
+    enum class Position {
+        Body,
+        Head,
+    }
+
     private val mesh: MeshBuilder by lazy { MeshBuilder(Render3DPipelines.WORLD_TEXTURED) }
 
     fun render(
@@ -25,7 +31,8 @@ object CaptureMarkESP {
         rotSpeed: Double,
         waveSpeed: Double,
         color1: Color,
-        color2: Color
+        color2: Color,
+        position: Position = Position.Body,
     ) {
         val timeSeconds = System.nanoTime() * 1.0E-9
         val rotation = (-((timeSeconds * rotSpeed * 60.0) % 360.0)).toFloat()
@@ -38,9 +45,13 @@ object CaptureMarkESP {
         val ez = Mth.lerp(tickDelta.toDouble(), target.zOld, target.z) - cameraPos.z
 
         val size = espSize.toFloat() * 0.5f
+        val yOffset = when (position) {
+            Position.Body -> target.bbHeight * 0.5
+            Position.Head -> target.eyeHeight.toDouble()
+        }
 
         poseStack.pushPose()
-        poseStack.translate(ex, ey + target.bbHeight * 0.5, ez)
+        poseStack.translate(ex, ey + yOffset, ez)
         poseStack.rotateDegrees(Axis.YP, -camera.yRot())
         poseStack.rotateDegrees(Axis.XP, camera.xRot())
         poseStack.rotateDegrees(Axis.ZP, rotation)
@@ -79,4 +90,5 @@ object CaptureMarkESP {
         wave = (wave + 1f) / 2f
         return ColorUtils.interpolateColor(color1, color2, wave)
     }
+
 }

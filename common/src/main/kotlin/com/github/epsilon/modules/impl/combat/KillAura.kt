@@ -182,6 +182,10 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         "ESP Second",
         Color(255, 133, 161),
         visible = { isEsp(ESPMode.CaptureMark) }).group(sgRender)
+    private val espPosition by enumSetting(
+        "ESP Position",
+        CaptureMarkESP.Position.Body,
+        { isEsp(ESPMode.CaptureMark) }).group(sgRender)
     private val espSize by doubleSetting("ESP Size", 1.2, 0.5..3.0, 0.1, { isEsp(ESPMode.CaptureMark) }).group(sgRender)
     private val espRotSpeed by doubleSetting("Rot Speed", 2.0, 0.5..10.0, 0.1, { isEsp(ESPMode.CaptureMark) }).group(
         sgRender
@@ -408,7 +412,8 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                             espRotSpeed,
                             waveSpeed,
                             espColor1,
-                            espColor2
+                            espColor2,
+                            espPosition,
                         )
                     }
 

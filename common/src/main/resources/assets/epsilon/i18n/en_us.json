@@ -1147,6 +1147,11 @@
         "deobf fly height": "Deobf Fly Height",
         "esp main": "ESP Main Color",
         "esp second": "ESP Second Color",
+        "esp position": {
+          "_value": "ESP Position",
+          "body": "Body",
+          "head": "Head"
+        },
         "esp size": "ESP Size",
         "rot speed": "Rot Speed",
         "wave speed": "Wave Speed",
@@ -2655,7 +2660,24 @@
         "ambient color": "Ambient Color",
         "misc color": "Misc Color"
       },
-      "trajectories": "Trajectories",
+      "trajectories": {
+        "_value": "Trajectories",
+        "general": "General",
+        "render": "Render",
+        "items": "Items",
+        "other players": "Other Players",
+        "fired projectiles": "Fired Projectiles",
+        "ignore wither skulls": "Ignore Wither Skulls",
+        "accurate": "Accurate",
+        "simulation steps": "Simulation Steps",
+        "ignore first ticks": "Ignore First Ticks",
+        "side color": "Side Color",
+        "line color": "Line Color",
+        "render position boxes": "Render Position Boxes",
+        "position box size": "Position Box Size",
+        "position side color": "Position Side Color",
+        "position line color": "Position Line Color"
+      },
       "world tweaks": {
         "_value": "World Tweaks",
         "fog modify": "Modify Fog",
