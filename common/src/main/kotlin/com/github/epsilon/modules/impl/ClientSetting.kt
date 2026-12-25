@@ -235,6 +235,12 @@ object ClientSetting : Module("Client Setting", null) {
         { guiMode == GuiMode.Dropdown }
     ).group(sgGeneral)
 
+    val dropdownAutoLayout by boolSetting(
+        "Dropdown Auto Layout",
+        false,
+        { guiMode == GuiMode.Dropdown }
+    ).group(sgGeneral)
+
     val dropdownGrid by enumSetting(
         "Dropdown Grid",
         DropdownGridMode.Drag,

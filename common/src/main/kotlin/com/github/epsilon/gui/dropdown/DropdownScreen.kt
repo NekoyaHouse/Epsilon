@@ -186,6 +186,14 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                     }
                 },
                 onDragStart = {
+                    if (!ClientSetting.dropdownAutoLayout) {
+                        visible.forEachIndexed { index, visiblePanel ->
+                            if (visiblePanel.position == null) {
+                                val current = placements[index]
+                                visiblePanel.position = Offset(current.x, current.y)
+                            }
+                        }
+                    }
                     draggingPanel = panel
                     currentSnap = DropdownGridSnap.SnapResult(slot.x, slot.y, null, null)
                 },
