@@ -25,6 +25,10 @@
       }
     },
     "gui": {
+      "color": {
+        "rainbow": "彩虹",
+        "rainbow speed": "彩虹速度"
+      },
       "search": "搜索 ...",
       "clientsettings": "客户端设置",
       "no_module": "无模块",

@@ -24,7 +24,7 @@ internal enum class Channel(val shift: Int) {
 internal class ColorEditor(private val setting: ColorSetting) {
     val channels = if (setting.isAllowAlpha()) Channel.entries else Channel.entries.take(3)
     private var pending by mutableStateOf<Color?>(null)
-    val color get() = pending ?: setting.value
+    val color get() = pending ?: setting.baseColor
 
     // 灰色没有色相，黑色也没有饱和度。保留用户选择，下一次拖动仍从原位置开始。
     private var hue by mutableFloatStateOf(0f)

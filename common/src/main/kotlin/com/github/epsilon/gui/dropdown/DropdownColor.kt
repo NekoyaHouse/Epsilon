@@ -22,9 +22,11 @@ internal fun Rows.DropdownColor(setting: ColorSetting, name: String) {
     var opened by remember { mutableStateOf(false) }
     val progress = expansion(opened, DropdownTheme.ANIM_EXPAND, Easing.EASE_OUT_CUBIC)
     val editor = remember(setting) { ColorEditor(setting) }
-    val count = editor.channels.size
-    val channelHeight = count * CHANNEL_HEIGHT + (count - 1) * CHANNEL_GAP
-    val parts = listOf(2f, 48f, 3f, 6f, 6f, channelHeight)
+    val rainbow = observe { setting.rainbow }
+    val channels = if (rainbow) editor.channels.filter { it == Channel.A } else editor.channels
+    val count = channels.size
+    val channelHeight = count * CHANNEL_HEIGHT + (count - 1).coerceAtLeast(0) * CHANNEL_GAP
+    val parts = if (rainbow) listOf(0f, 0f, 0f, 0f, 0f, channelHeight, 48f) else listOf(2f, 48f, 3f, 6f, 6f, channelHeight, 18f)
     item(setting, DropdownTheme.SETTING_HEIGHT + parts.sum() * progress) { area ->
         val size = DropdownTheme.COLOR_PREVIEW_SIZE * scale
         val color = observe { editor.color }
@@ -35,7 +37,7 @@ internal fun Rows.DropdownColor(setting: ColorSetting, name: String) {
             modifier = area
                 .clipToBounds()
                 .drawBehind {
-                    if (progress > 0.01f) drawPalette(palette.bounds, hue.bounds, editor, color, scale)
+                    if (!rainbow && progress > 0.01f) drawPalette(palette.bounds, hue.bounds, editor, color, scale)
                 }
                 .padding(horizontal = (DropdownTheme.SETTING_PADDING_X * scale).dp)
         ) {
@@ -66,7 +68,7 @@ internal fun Rows.DropdownColor(setting: ColorSetting, name: String) {
                             press = { _, _ -> opened = !opened }
                         ))
                         .padding((2f * scale).dp),
-                    color = color,
+                    color = setting.previewColor(color, rainbow),
                     radius = (2f * scale).dp
                 )
             }
@@ -74,33 +76,39 @@ internal fun Rows.DropdownColor(setting: ColorSetting, name: String) {
                 fun part(index: Int) = Modifier
                     .fillMaxWidth()
                     .height((parts[index] * scale * progress).dp)
-                Spacer(modifier = part(0))
-                val pick = editor.dragEvents { point ->
-                    val slot = palette.bounds
-                    val brightness = 1f - ((point.y - slot.y) / slot.height).coerceIn(0f, 1f)
-                    editor.pick(editor.hsb()[0], slot.fractionX(point), brightness)
+                Column(modifier = part(6).clipToBounds()) {
+                    if (active) RainbowControls(setting, rainbow, scale, DropdownTheme.settingLabel(),
+                        DropdownTheme.sliderTrack(), MD3Theme.PRIMARY)
                 }
-                Spacer(
-                    modifier = part(1)
-                        .track(palette)
-                        .then(if (active) Modifier.events(pick) else Modifier)
-                )
-                Spacer(modifier = part(2))
-                val changeHue = editor.dragEvents { point ->
-                    val current = editor.hsb()
-                    editor.pick(hue.bounds.fractionX(point), current[1], current[2])
+                if (!rainbow) {
+                    Spacer(modifier = part(0))
+                    val pick = editor.dragEvents { point ->
+                        val slot = palette.bounds
+                        val brightness = 1f - ((point.y - slot.y) / slot.height).coerceIn(0f, 1f)
+                        editor.pick(editor.hsb()[0], slot.fractionX(point), brightness)
+                    }
+                    Spacer(
+                        modifier = part(1)
+                            .track(palette)
+                            .then(if (active) Modifier.events(pick) else Modifier)
+                    )
+                    Spacer(modifier = part(2))
+                    val changeHue = editor.dragEvents { point ->
+                        val current = editor.hsb()
+                        editor.pick(hue.bounds.fractionX(point), current[1], current[2])
+                    }
+                    Spacer(
+                        modifier = part(3)
+                            .track(hue)
+                            .then(if (active) Modifier.events(changeHue) else Modifier)
+                    )
+                    Spacer(modifier = part(4))
                 }
-                Spacer(
-                    modifier = part(3)
-                        .track(hue)
-                        .then(if (active) Modifier.events(changeHue) else Modifier)
-                )
-                Spacer(modifier = part(4))
                 Column(
                     modifier = part(5),
                     verticalArrangement = Arrangement.spacedBy((CHANNEL_GAP * scale * progress).dp)
                 ) {
-                    for (channel in editor.channels) {
+                    for (channel in channels) key(channel) {
                         DropdownChannel(
                             modifier = Modifier
                                 .fillMaxWidth()

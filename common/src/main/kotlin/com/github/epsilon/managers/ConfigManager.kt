@@ -501,8 +501,14 @@ object ConfigManager {
         }
         if (setting is EnumSetting<*>) return JsonPrimitive(setting.value.toString())
         if (setting is ColorSetting) {
-            val c = setting.value
-            return if (c == null) null else JsonPrimitive(c.rgb)
+            // Keep the legacy ARGB integer for colors with default animation settings.
+            val argb = setting.baseColor.rgb
+            if (!setting.rainbow && setting.rainbowSpeed == 1f) return JsonPrimitive(argb)
+            return JsonObject().apply {
+                addProperty("argb", argb)
+                addProperty("rainbow", setting.rainbow)
+                addProperty("rainbowSpeed", setting.rainbowSpeed)
+            }
         }
         return null
     }
@@ -525,6 +531,16 @@ object ConfigManager {
                 }
                 return
             }
+            if (setting is ColorSetting) {
+                val data = if (value.isJsonObject) value.asJsonObject else null
+                val argb = (data?.get("argb") ?: value).asInt
+                val enabled = data?.get("rainbow")?.asBoolean ?: false
+                val speed = data?.let { readFloat(it, "rainbowSpeed") } ?: 1f
+                setting.rainbowSpeed = speed
+                setting.rainbow = enabled
+                setting.value = Color(argb, setting.isAllowAlpha())
+                return
+            }
             if (!value.isJsonPrimitive) return
             when {
                 setting is BoolSetting -> setting.value = value.asBoolean
@@ -535,12 +551,6 @@ object ConfigManager {
                 setting === ClientSetting.guiModeSetting -> (setting as EnumSetting<*>).setModeSilently(value.asString)
 
                 setting is EnumSetting<*> -> setting.setMode(value.asString)
-                setting is ColorSetting -> {
-                    val argb = value.asInt
-                    var c = Color(argb, true)
-                    if (!setting.isAllowAlpha()) c = Color(c.red, c.green, c.blue)
-                    setting.value = c
-                }
             }
         } catch (_: Exception) {
         }

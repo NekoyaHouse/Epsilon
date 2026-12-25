@@ -10,6 +10,7 @@ import com.github.epsilon.gui.panel.MIN_MENU_HEIGHT
 import com.github.epsilon.gui.panel.PanelColorPicker
 import com.github.epsilon.gui.panel.PanelEnumMenu
 import com.github.epsilon.gui.panel.enumMenuHeight
+import com.github.epsilon.gui.panel.panelPickerHeight
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.impl.ColorSetting
@@ -31,6 +32,8 @@ internal fun SettingPopupHost(
     var popup by remember { mutableStateOf<Pair<Setting<*>, Bounds>?>(null) }
     val open = remember { { setting: Setting<*>, anchor: Bounds -> popup = setting to anchor } }
     val active = popup
+    val colorSetting = active?.first as? ColorSetting
+    val rainbow = colorSetting != null && observe { colorSetting.rainbow }
     val progress = if (active != null) motion(1f, 160L) else 0f
     // 每次打开按原锚点定位。首次拖动后以用户调整的窗口为准，允许移出面板查看下方内容。
     var adjusted by remember(active) { mutableStateOf<Bounds?>(null) }
@@ -40,7 +43,7 @@ internal fun SettingPopupHost(
         val minimum = when (setting) {
             is StringListSetting -> Size(180f, 120f)
             is RegistryListSetting<*> -> Size(240f, 140f)
-            is ColorSetting -> Size(128f, if (setting.isAllowAlpha()) 144f else 120f)
+            is ColorSetting -> Size(128f, setting.panelPickerHeight())
             is EnumSetting<*> -> Size(88f, MIN_MENU_HEIGHT)
             else -> error("Unsupported popup setting")
         }
@@ -73,7 +76,8 @@ internal fun SettingPopupHost(
         when (setting) {
             is ColorSetting -> PanelColorPicker(
                 modifier = card,
-                setting = setting
+                setting = setting,
+                rainbow = rainbow
             )
 
             is StringListSetting -> StringPicker(
@@ -108,7 +112,7 @@ private fun popupBounds(
             Modifier.size(360.dp, if (panel == null) 300.dp else 246.dp), Alignment.Center
         )
 
-        is ColorSetting -> anchored(frame, anchor, 156f, if (setting.isAllowAlpha()) 154f else 130f)
+        is ColorSetting -> anchored(frame, anchor, 156f, setting.panelPickerHeight())
         is EnumSetting<*> -> return anchored(
             frame, anchor, maxOf(108f, anchor.width + 24f),
             enumMenuHeight(frame, anchor, setting.modes.size)

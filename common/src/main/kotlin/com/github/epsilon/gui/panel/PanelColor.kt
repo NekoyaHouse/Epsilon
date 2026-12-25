@@ -10,8 +10,15 @@ import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.settings.impl.ColorSetting
 import java.awt.Color
 
+// 按完整的 RGB 或 RGBA 行预留空间，切换彩虹时保持弹窗高度。
+internal fun ColorSetting.panelPickerHeight(): Float {
+    val header = 16f + 34f + 8f + 18f
+    val channel = 4f + 18f
+    return header + channel * (if (isAllowAlpha()) 4 else 3)
+}
+
 @Composable
-internal fun PanelColorPicker(modifier: Modifier = Modifier, setting: ColorSetting) {
+internal fun PanelColorPicker(modifier: Modifier = Modifier, setting: ColorSetting, rainbow: Boolean) {
     val editor = remember(setting) { ColorEditor(setting) }
     val color = observe { editor.color }
     Column(
@@ -23,24 +30,29 @@ internal fun PanelColorPicker(modifier: Modifier = Modifier, setting: ColorSetti
                 .fillMaxWidth()
                 .height(34.dp),
             channels = editor.channels,
-            color = color
+            color = setting.previewColor(color, rainbow)
         )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(0.dp, 0.dp, 0.dp, 4.dp),
+                .clipToBounds(),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            RainbowControls(setting, rainbow, 1f, MD3Theme.TEXT_PRIMARY,
+                MD3Theme.SURFACE_CONTAINER_HIGHEST, MD3Theme.PRIMARY)
             for (channel in editor.channels) {
-                PanelChannel(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    editor = editor,
-                    channel = channel,
-                    value = channel.read(color)
-                )
+                if (rainbow && channel != Channel.A) continue
+                key(channel) {
+                    PanelChannel(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(18.dp),
+                        editor = editor,
+                        channel = channel,
+                        value = channel.read(color)
+                    )
+                }
             }
         }
     }
@@ -52,7 +64,7 @@ internal fun PanelColorRow(modifier: Modifier = Modifier, name: String, setting:
     val interaction = rememberHoverState()
     val hover = panelHover(interaction)
     val swatch = remember { LayoutCoordinates() }
-    val color = observe { setting.value }
+    val color = setting.previewColor(observe { setting.baseColor }, observe { setting.rainbow })
     Box(
         modifier = modifier
             .hoverable(interaction)

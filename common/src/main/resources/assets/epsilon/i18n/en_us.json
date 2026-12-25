@@ -25,6 +25,10 @@
       }
     },
     "gui": {
+      "color": {
+        "rainbow": "Rainbow",
+        "rainbow speed": "Rainbow Speed"
+      },
       "search": "Search ...",
       "clientsettings": "Client Settings",
       "no_module": "No Module",
