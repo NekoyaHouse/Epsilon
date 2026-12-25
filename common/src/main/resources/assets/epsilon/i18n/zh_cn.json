@@ -2727,15 +2727,6 @@
         "cinematic": "电影视角",
         "hide hud": "隐藏 HUD",
         "show hands": "显示手部"
-      },
-      "pearl interceptor": {
-        "_value": "末影珍珠拦截",
-        "detect range": "检测距离",
-        "intercept range": "拦截距离",
-        "max flight ticks": "最大飞行刻数",
-        "ping sync": "延迟同步",
-        "ignore friends": "忽略好友",
-        "cooldown ticks": "冷却刻数"
       }
     },
     "elements": {

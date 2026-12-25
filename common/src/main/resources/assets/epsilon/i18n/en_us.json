@@ -2727,15 +2727,6 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
-      },
-      "pearl interceptor": {
-        "_value": "Pearl Interceptor",
-        "detect range": "Detect Range",
-        "intercept range": "Intercept Range",
-        "max flight ticks": "Max Flight Ticks",
-        "ping sync": "Ping Sync",
-        "ignore friends": "Ignore Friends",
-        "cooldown ticks": "Cooldown Ticks"
       }
     },
     "elements": {
