@@ -27,7 +27,7 @@ internal sealed interface AccountDialog {
 internal class AccountController {
     val list = AccountListState()
     val search = UiTextField(32)
-    val field = UiTextField(512)
+    val field = UiTextField(TOKEN_MAX_LENGTH)
     var dialog by mutableStateOf<AccountDialog?>(null)
         private set
 
@@ -70,7 +70,7 @@ internal class AccountController {
         closeSortMenu()
         dialog = next
         if (next is AccountDialog.Form) {
-            field.setMaxLength(if (next.type == AccountType.Cracked) 16 else 512)
+            field.setMaxLength(if (next.type == AccountType.Cracked) CRACKED_NAME_MAX_LENGTH else TOKEN_MAX_LENGTH)
         }
     }
 
@@ -156,5 +156,10 @@ internal class AccountController {
             return currentUuid.equals(cachedUuid.replace("-", ""), ignoreCase = true)
         }
         return mc.user.name.equals(account.username, ignoreCase = true)
+    }
+
+    private companion object {
+        private const val CRACKED_NAME_MAX_LENGTH = 16
+        private const val TOKEN_MAX_LENGTH = 4096
     }
 }
