@@ -1,6 +1,6 @@
 package com.github.epsilon.graphics.text
 
-object IconChars {
+object IconMapping {
 
     const val _10K = "\ue951"
     const val _10MP = "\ue952"

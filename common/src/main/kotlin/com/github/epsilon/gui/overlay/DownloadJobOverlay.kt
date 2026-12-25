@@ -96,7 +96,6 @@ object DownloadJobOverlay : AutoCloseable {
             when (current) {
                 AssetManager.Asset.VIDEO -> EpsilonTranslations.Resources.VIDEO.getTranslatedName()
                 AssetManager.Asset.LIGHT_TRAILS -> EpsilonTranslations.Resources.LIGHT_TRAILS.getTranslatedName()
-                AssetManager.Asset.REISA -> EpsilonTranslations.Resources.REISA.getTranslatedName()
                 AssetManager.Asset.FFMPEG -> EpsilonTranslations.Resources.FFMPEG.getTranslatedName()
             }
         }

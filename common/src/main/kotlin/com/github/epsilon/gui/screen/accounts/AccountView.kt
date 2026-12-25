@@ -12,7 +12,7 @@ import com.github.epsilon.assets.resources.ResourceLocationUtils
 import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.render2d.TextMetrics
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.control.UiTextField
@@ -107,7 +107,7 @@ internal class AccountView(val layout: AccountLayout, val interactive: Boolean) 
 
     @Composable
     fun Icon(modifier: Modifier = Modifier, glyph: String, size: Int, color: Color = MD3Theme.TEXT_PRIMARY) {
-        if (glyph != IconChars.MICROSOFT) {
+        if (glyph != IconMapping.MICROSOFT) {
             Canvas(modifier = modifier) {
                 drawIcon(
                     glyph,
@@ -203,7 +203,7 @@ internal class AccountView(val layout: AccountLayout, val interactive: Boolean) 
                     modifier = Modifier
                         .width(46.dp)
                         .fillMaxHeight(),
-                    glyph = IconChars.SEARCH,
+                    glyph = IconMapping.SEARCH,
                     size = 19,
                     color = tint
                 )

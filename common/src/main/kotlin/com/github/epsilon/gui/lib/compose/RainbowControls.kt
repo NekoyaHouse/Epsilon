@@ -1,6 +1,9 @@
 package com.github.epsilon.gui.lib.compose
 
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -36,8 +39,10 @@ internal fun RainbowControls(
         Canvas(modifier = Modifier.size((18f * scale).dp, (10f * scale).dp)) { bounds ->
             fill(bounds, if (enabled) accent else track, 5f * scale)
             val x = bounds.x + (if (enabled) 9f else 1f) * scale
-            fill(Bounds(x, bounds.y + scale, 8f * scale, 8f * scale),
-                if (enabled) MD3Theme.ON_PRIMARY else ink, 4f * scale)
+            fill(
+                Bounds(x, bounds.y + scale, 8f * scale, 8f * scale),
+                if (enabled) MD3Theme.ON_PRIMARY else ink, 4f * scale
+            )
         }
     }
     if (!enabled) return

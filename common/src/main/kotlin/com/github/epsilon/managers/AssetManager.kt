@@ -24,10 +24,10 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
 /**
- * 大体积运行时资源（主菜单视频、玲纱立绘、FFmpeg 原生库）的统一管理入口。
+ * 大体积运行时资源（主菜单视频、背景光效、FFmpeg 原生库）的统一管理入口。
  *
  * 这些资源不再随 mod jar 分发，而是在首次使用对应功能时由界面确认后从可配置地址下载到
- * `~/.epsilon/assets/`。管理器负责就绪判定、后台下载与校验、玲纱纹理注册，
+ * `~/.epsilon/assets/`。管理器负责就绪判定、后台下载与校验、动态纹理注册，
  * 以及 JavaCPP 运行时库路径的注入。
  */
 object AssetManager {
@@ -37,7 +37,6 @@ object AssetManager {
 
     const val VIDEO_FILE_NAME = "columbina.mp4"
     const val LIGHT_TRAILS_FILE_NAME = "lighttrails.png"
-    const val REISA_ARCHIVE_NAME = "reisa.zip"
 
     /**
      * 下载时使用的中立临时名；真正的产物名与原生库清单由 [FFmpegNativePlatform] 按平台决定。
@@ -49,11 +48,6 @@ object AssetManager {
     private const val MIN_NATIVE_BYTES = 4L shl 10
     private const val DOWNLOAD_ATTEMPTS = 3
     private const val RETRY_DELAY_MS = 700L
-
-    private val REISA_SUFFIXES: Set<String> = setOf(
-        "00", "01", "02", "03", "04", "05", "06", "07", "08", "09",
-        "10", "11", "12", "13", "14", "15", "16", "17", "18", "99"
-    )
 
     private val PNG_MAGIC = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte())
 
@@ -67,7 +61,6 @@ object AssetManager {
 
         VIDEO(VIDEO_FILE_NAME, LongSupplier { 20_788_534L }),
         LIGHT_TRAILS(LIGHT_TRAILS_FILE_NAME, LongSupplier { 3_681_336L }),
-        REISA(REISA_ARCHIVE_NAME, LongSupplier { 8_825_221L }),
         FFMPEG(FFMPEG_ARCHIVE_NAME, LongSupplier { FFmpegNativePlatform.currentOrDefault().archiveBytes() });
 
         fun fileName(): String {
@@ -189,7 +182,6 @@ object AssetManager {
     private val videoDir: Path = rootDir.resolve("video")
     private val videoFile: Path = videoDir.resolve(VIDEO_FILE_NAME)
     private val lightTrailsFile: Path = videoDir.resolve(LIGHT_TRAILS_FILE_NAME)
-    private val reisaDir: Path = rootDir.resolve("reisa")
     private val ffmpegDir: Path = rootDir.resolve("ffmpeg")
     private val ffmpegNativeDir: Path = ffmpegDir.resolve("natives")
     private val tempDir: Path = rootDir.resolve(".tmp")
@@ -201,9 +193,6 @@ object AssetManager {
     @Volatile
     private var activeJob: DownloadJob? = null
     private var legacyVideoChecked = false
-
-    @Volatile
-    private var reisaReadyCache: Boolean? = null
 
     fun rootDirectory(): Path {
         return rootDir
@@ -241,7 +230,6 @@ object AssetManager {
         return when (asset) {
             Asset.VIDEO -> isVideoReady()
             Asset.LIGHT_TRAILS -> isLightTrailsReady()
-            Asset.REISA -> isReisaReady()
             Asset.FFMPEG -> isFfmpegReady()
         }
     }
@@ -253,25 +241,6 @@ object AssetManager {
 
     fun isLightTrailsReady(): Boolean {
         return isFile(lightTrailsFile, MIN_IMAGE_BYTES)
-    }
-
-    fun isReisaReady(): Boolean {
-        val cached = reisaReadyCache
-        if (cached != null) {
-            return cached
-        }
-        val ready = checkReisaReady()
-        reisaReadyCache = ready
-        return ready
-    }
-
-    private fun checkReisaReady(): Boolean {
-        for (suffix in REISA_SUFFIXES) {
-            if (!isFile(reisaFile(suffix), MIN_IMAGE_BYTES)) {
-                return false
-            }
-        }
-        return true
     }
 
     fun isFfmpegReady(): Boolean {
@@ -476,7 +445,6 @@ object AssetManager {
         when (asset) {
             Asset.VIDEO -> installVideo(part)
             Asset.LIGHT_TRAILS -> installLightTrails(part)
-            Asset.REISA -> installReisa(part)
             Asset.FFMPEG -> installFfmpeg(part)
         }
     }
@@ -496,42 +464,6 @@ object AssetManager {
         Files.createDirectories(videoDir)
         moveReplacing(part, lightTrailsFile)
         releaseRegisteredTextures()
-    }
-
-    private fun installReisa(archive: Path) {
-        Files.createDirectories(reisaDir)
-        ZipFile(archive.toFile()).use { zip ->
-            val entries = LinkedHashMap<String, ZipEntry>()
-            val iterator = zip.entries().asIterator()
-            while (iterator.hasNext()) {
-                val entry = iterator.next()
-                if (entry.isDirectory) {
-                    continue
-                }
-                val suffix = reisaSuffix(baseName(entry.name))
-                if (suffix != null) {
-                    entries[suffix] = entry
-                }
-            }
-            for (suffix in REISA_SUFFIXES) {
-                if (!entries.containsKey(suffix)) {
-                    throw IOException("reisa archive is missing reisa_$suffix.png")
-                }
-            }
-            for (suffix in REISA_SUFFIXES) {
-                val target = reisaDir.resolve("reisa_$suffix.png")
-                Files.deleteIfExists(target)
-                zip.getInputStream(entries[suffix]!!).use { input ->
-                    Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING)
-                }
-                if (!isPng(target)) {
-                    Files.deleteIfExists(target)
-                    throw IOException("reisa_$suffix.png is not a valid PNG file")
-                }
-            }
-        }
-        releaseRegisteredTextures()
-        reisaReadyCache = true
     }
 
     private fun installFfmpeg(archive: Path) {
@@ -565,7 +497,7 @@ object AssetManager {
     }
 
     // ------------------------------------------------------------------
-    // FFmpeg、玲纱纹理与背景光效
+    // FFmpeg 与背景光效
     // ------------------------------------------------------------------
 
     /**
@@ -579,21 +511,6 @@ object AssetManager {
             return
         }
         System.setProperty("org.bytedeco.javacpp.platform.linkpath", ffmpegNativeDir.toAbsolutePath().toString())
-    }
-
-    /**
-     * 返回玲纱立绘的纹理标识，未下载或不在渲染线程时返回 `null`。
-     */
-    fun reisaTexture(suffix: String): Identifier? {
-        if (!isReisaReady()) {
-            return null
-        }
-        return pngTexture(
-            "reisa_$suffix",
-            reisaDir.resolve("reisa_$suffix.png"),
-            "textures/gui/galgame/reisa_$suffix.png",
-            "Reisa $suffix"
-        )
     }
 
     /**
@@ -653,7 +570,6 @@ object AssetManager {
     fun clearCache() {
         releaseRegisteredTextures()
         declinedThisSession.clear()
-        reisaReadyCache = null
         if (!Files.exists(rootDir)) {
             return
         }
@@ -743,10 +659,6 @@ object AssetManager {
         Constants.LOGGER.info("[AssetManager] FFmpeg download URL reset to {}", resolved)
     }
 
-    private fun reisaFile(suffix: String): Path {
-        return reisaDir.resolve("reisa_$suffix.png")
-    }
-
     private fun isFile(path: Path, minBytes: Long): Boolean {
         try {
             return Files.isRegularFile(path) && Files.size(path) >= minBytes
@@ -797,18 +709,6 @@ object AssetManager {
     private fun baseName(entryName: String): String {
         val index = entryName.lastIndexOf('/')
         return if (index >= 0) entryName.substring(index + 1) else entryName
-    }
-
-    private fun reisaSuffix(fileName: String?): String? {
-        if (fileName == null) {
-            return null
-        }
-        val lower = fileName.lowercase()
-        if (!lower.startsWith("reisa_") || !lower.endsWith(".png")) {
-            return null
-        }
-        val suffix = lower.substring("reisa_".length, lower.length - ".png".length)
-        return if (REISA_SUFFIXES.contains(suffix)) suffix else null
     }
 
     private fun moveReplacing(source: Path, target: Path) {

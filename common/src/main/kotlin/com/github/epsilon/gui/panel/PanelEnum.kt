@@ -5,7 +5,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.kernel.render.animation.Easing
@@ -239,7 +239,7 @@ private fun EnumButtons(
                                 Alignment.Center
                             )
                         if (active > 0f) caption(
-                            content.copy(width = 9f * active), IconChars.CHECK,
+                            content.copy(width = 9f * active), IconMapping.CHECK,
                             9f * active, ink, icon = true
                         )
                         caption(content.copy(x = content.x + mark, width = content.width - mark), text, LABEL_SIZE, ink)
@@ -279,7 +279,7 @@ private fun EnumField(
             modifier = Modifier
                 .width(11.dp)
                 .fillMaxHeight(),
-            glyph = if (expanded) IconChars.ARROW_DROP_UP else IconChars.ARROW_DROP_DOWN,
+            glyph = if (expanded) IconMapping.ARROW_DROP_UP else IconMapping.ARROW_DROP_DOWN,
             size = 11f,
             color = if (active) T.PRIMARY else T.TEXT_SECONDARY
         )
@@ -412,7 +412,7 @@ private fun EnumOptions(
                     .padding(horizontal = 6.dp)
                     .width(12.dp)
                     .fillMaxHeight(),
-                glyph = IconChars.CHECK,
+                glyph = IconMapping.CHECK,
                 size = 11f * checkScale,
                 color = ink
             )

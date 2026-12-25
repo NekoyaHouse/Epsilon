@@ -306,6 +306,7 @@ internal data class Linear(
 internal class RowIndex(private val count: Int, val gap: Float, height: (Int) -> Float) {
     private val spacing = ComposeLayout.quantize(gap)
     private val starts = FloatArray(count + 1)
+
     init {
         require(gap >= 0f)
         for (i in 0 until count) starts[i + 1] = starts[i] + ComposeLayout.quantize(height(i)) + spacing

@@ -1,9 +1,9 @@
 package com.github.epsilon.settings.impl
 
-import com.github.epsilon.settings.Setting
 import com.github.epsilon.kernel.state.getValue
 import com.github.epsilon.kernel.state.mutableStateOf
 import com.github.epsilon.kernel.state.setValue
+import com.github.epsilon.settings.Setting
 import java.awt.Color
 
 class ColorSetting(
@@ -40,7 +40,9 @@ class ColorSetting(
             val rgb = Color.HSBtoRGB(cycle.hue(System.nanoTime()).toFloat(), 1f, 1f)
             return Color((rgb and 0xffffff) or (base.alpha shl 24), true)
         }
-        set(value) { super.value = value }
+        set(value) {
+            super.value = value
+        }
 
     override fun reset() {
         rainbow = false

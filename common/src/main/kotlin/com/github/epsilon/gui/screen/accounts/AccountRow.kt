@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.accounts.Account
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 
@@ -89,7 +89,7 @@ internal fun AccountView.DrawAccountRow(
                     .padding(horizontal = 25.dp)
                     .size(22.dp)
                     .background(MD3Theme.PRIMARY, 11.dp),
-                glyph = IconChars.CHECK,
+                glyph = IconMapping.CHECK,
                 size = 14,
                 color = MD3Theme.ON_PRIMARY
             )
@@ -98,7 +98,7 @@ internal fun AccountView.DrawAccountRow(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .size(72.dp, 40.dp),
-                glyph = IconChars.CHEVRON_RIGHT,
+                glyph = IconMapping.CHEVRON_RIGHT,
                 size = 19,
                 color = MD3Theme.TEXT_SECONDARY
             )

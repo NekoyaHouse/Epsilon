@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.lib.compose.Stack
 import com.github.epsilon.gui.theme.*
@@ -93,7 +93,7 @@ internal fun ThemeEditorPanel(
                         modifier = Modifier
                             .size(28.dp)
                             .background(chrome[PRIMARY_CONTAINER], 14.dp),
-                        glyph = IconChars.PALETTE,
+                        glyph = IconMapping.PALETTE,
                         size = 15f,
                         color = chrome[ON_PRIMARY_CONTAINER]
                     )
@@ -116,7 +116,7 @@ internal fun ThemeEditorPanel(
                     EditorButton(
                         modifier = Modifier.width(70.dp),
                         chrome = chrome,
-                        icon = IconChars.UNDO,
+                        icon = IconMapping.UNDO,
                         label = Tr.UNDO::getTranslatedName,
                         enabled = editor.canUndo,
                         click = editor::undo
@@ -125,7 +125,7 @@ internal fun ThemeEditorPanel(
                     EditorButton(
                         modifier = Modifier.width(70.dp),
                         chrome = chrome,
-                        icon = IconChars.REDO,
+                        icon = IconMapping.REDO,
                         label = Tr.REDO::getTranslatedName,
                         enabled = editor.canRedo,
                         click = editor::redo
@@ -184,7 +184,7 @@ internal fun ThemeEditorPanel(
                     EditorButton(
                         modifier = Modifier.width(119.dp),
                         chrome = chrome,
-                        icon = IconChars.RESTART_ALT,
+                        icon = IconMapping.RESTART_ALT,
                         label = Tr.RESET::getTranslatedName,
                         enabled = editor.changes.isNotEmpty(),
                         click = editor::resetPalette
@@ -213,7 +213,7 @@ internal fun ThemeEditorPanel(
                     EditorButton(
                         modifier = Modifier.width(82.dp),
                         chrome = chrome,
-                        icon = IconChars.CHECK,
+                        icon = IconMapping.CHECK,
                         label = Tr.APPLY::getTranslatedName,
                         filled = true
                     ) {
@@ -260,7 +260,7 @@ private fun ModePicker(modifier: Modifier = Modifier, editor: ThemeEditorState, 
         )
         Row(modifier = Modifier.fillMaxSize()) {
             for (mode in ThemeMode.entries) {
-                val icon = if (mode == ThemeMode.Dark) IconChars.DARK_MODE else IconChars.LIGHT_MODE
+                val icon = if (mode == ThemeMode.Dark) IconMapping.DARK_MODE else IconMapping.LIGHT_MODE
                 val ink = chrome[if (editor.key.mode == mode) ON_SECONDARY_CONTAINER else ON_SURFACE]
                 val interaction = rememberHoverState()
                 ActionLabel(
@@ -553,7 +553,7 @@ private fun ChoiceRow(
         ) {
             if (selected) Icon(
                 modifier = Modifier.fillMaxSize(),
-                glyph = IconChars.CHECK,
+                glyph = IconMapping.CHECK,
                 size = 9f,
                 color = ink
             )

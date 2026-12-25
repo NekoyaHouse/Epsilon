@@ -6,7 +6,7 @@ import com.github.epsilon.elements.impl.notification.NotificationMode
 import com.github.epsilon.elements.impl.notification.Notifications
 import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.render.animation.Easing
@@ -335,10 +335,10 @@ class QuantumNotification(private val owner: Notifications) {
         )
 
         val iconFontSize = renderScale * 11.7f
-        val iconWidth = metrics.getWidth(IconChars.WARNING_AMBER, iconFontSize, StaticFontLoader.ICONS)
+        val iconWidth = metrics.getWidth(IconMapping.WARNING_AMBER, iconFontSize, StaticFontLoader.ICONS)
         val iconHeight = metrics.getHeight(iconFontSize, StaticFontLoader.ICONS)
         scope.Text(
-            IconChars.WARNING_AMBER,
+            IconMapping.WARNING_AMBER,
             cx - iconWidth * 0.5f,
             cy - iconHeight * 0.5f,
             iconFontSize,

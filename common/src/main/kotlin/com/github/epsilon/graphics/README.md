@@ -50,8 +50,8 @@ flush resolves `ItemModelResolver` in GUI display context, then uses vanilla `Gu
 requested item size in each batch, so enlarged Canvas items are not stretched from a fixed 16px render. Foil and
 animated models retain vanilla rendering behavior. Atlas UVs are never stored in retained geometry. The shader converts
 premultiplied atlas samples to straight alpha, including Canvas tint/fade. Resource reloads, GUI-scale changes and
-requested raster-size changes invalidate item textures; the scheduler closes them at shutdown. Inventory HUD, Target
-HUD equipment, registry item/block previews and the island scaffold icon use this path instead of deferred
+requested raster-size changes invalidate item textures; the scheduler closes them at shutdown. Inventory HUD, Target HUD
+equipment, registry item/block previews and the island scaffold icon use this path instead of deferred
 `GuiGraphicsExtractor` item overlays.
 
 ### Deferred properties and geometry

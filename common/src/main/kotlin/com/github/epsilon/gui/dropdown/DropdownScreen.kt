@@ -9,12 +9,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.Constants
 import com.github.epsilon.graphics.render2d.Canvas2D
-import com.github.epsilon.graphics.render2d.Render2DTexture
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.managers.AssetManager
 import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.KeyEvent
@@ -103,7 +101,6 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val lists = mutableMapOf<DropdownPanel, Rows>()
         val heights = ArrayList<Float>()
         val opening = ArrayList<Float>()
-        val reaction = remember { CompanionState() }
         var draggingPanel by remember { mutableStateOf<DropdownPanel?>(null) }
         var currentSnap by remember { mutableStateOf(DropdownGridSnap.SnapResult.none()) }
         val activeDragging = draggingPanel?.takeIf { it.isVisible }
@@ -135,7 +132,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 when (panel.id) {
                     "main" -> {
                         rows.MainDivider("top")
-                        rows.Shortcuts(panels, reaction)
+                        rows.Shortcuts(panels)
                         rows.MainDivider("bottom")
                         rows.DropdownSettings(ClientSetting)
                     }
@@ -146,7 +143,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                         val text = query.trim()
                         requireNotNull(group)
                         val queryText = if (observe { group.matchesTitle(text) }) "" else text
-                        rows.DropdownModules(panel, filtered(group, queryText), reaction)
+                        rows.DropdownModules(panel, filtered(group, queryText))
                     }
                 }
             }
@@ -168,7 +165,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             radius = 0.dp
         )
         DropdownGridOverlay(gridSize, gridProgress * scrim)
-        CompositionLocalProvider(LocalEntrance provides overlay) { CompanionAndHints(bounds, inner, search, reaction) }
+        CompositionLocalProvider(LocalEntrance provides overlay) { DropdownHints(inner, search) }
         for (panel in order.filter { it.isVisible }) key(panel) {
             val index = visible.indexOf(panel)
             val slot = placements[index]
@@ -179,7 +176,6 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 area = area,
                 workspace = bounds,
                 onTitleClick = if (panel.id == "main") openInfo else null,
-                reaction = reaction,
                 raise = {
                     if (order.last() !== panel) {
                         order.remove(panel); order.add(panel)
@@ -257,7 +253,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 scale = 1f,
                 focusId = searchId
             ) {
-                query = it; reaction.show("12")
+                query = it
             }
         }
     }
@@ -293,7 +289,6 @@ internal fun DropdownMouseShortcut(
 internal fun DropdownPanel.headerEvents(
     area: Bounds,
     workspace: Bounds,
-    reaction: CompanionState,
     onTitleClick: (() -> Unit)? = null,
     raise: () -> Unit = {},
     onDragStart: () -> Unit = {},
@@ -316,7 +311,6 @@ internal fun DropdownPanel.headerEvents(
             }
             if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
                 isOpened = !isOpened
-                reaction.show(if (isOpened) "00" else "04")
             }
             raise()
         },
@@ -328,7 +322,6 @@ internal fun DropdownPanel.headerEvents(
                     onDragStart()
                 }
                 position = resolveDrag(point - it)
-                reaction.show("16")
             }
         },
         release = {
@@ -508,44 +501,9 @@ private fun DropdownSnapOverlay(panelSlot: Bounds, snap: DropdownGridSnap.SnapRe
     )
 }
 
-internal class CompanionState {
-    var face by mutableStateOf("09")
-    var revision by mutableIntStateOf(0)
-    fun show(code: String) {
-        face = code; revision++
-    }
-}
-
 @Composable
-private fun CompanionAndHints(bounds: Bounds, inner: Bounds, search: Bounds, reaction: CompanionState) {
-    var right = inner.right()
-    if (observe { ClientSetting.showReisaInDropdown } && AssetManager.isReisaReady()) {
-        val ratio = 710f / 1280f
-        val height =
-            minOf((bounds.height * 0.60f).coerceIn(150f, 520f), bounds.width * 0.24f / ratio, bounds.height * 0.82f)
-        val portrait =
-            ComposeLayout.box(bounds.copy(width = bounds.width - 9f), height * ratio, height, Alignment.BottomEnd)
-        val head = ComposeLayout.box(portrait, portrait.width * 0.48f, portrait.height * 0.30f, Alignment.TopCenter)
-        val face = if (pointerPosition() in head) "18" else reaction.face
-        LaunchedEffect(reaction.revision) {
-            if (reaction.face != "09") {
-                val end = withFrameNanos { it } + 660_000_000L
-                while (withFrameNanos { it } < end) { /* 等到表情结束。 */
-                }
-                reaction.face = "09"
-            }
-        }
-        Image(
-            modifier = Modifier
-                .offset(portrait.x.dp, portrait.y.dp)
-                .size(portrait.width.dp, portrait.height.dp)
-        ) {
-            (AssetManager.reisaTexture(face) ?: AssetManager.reisaTexture("09"))?.let {
-                Render2DTexture.IdentifierRef(it, true)
-            }
-        }
-        right = portrait.x - 8f
-    }
+private fun DropdownHints(inner: Bounds, search: Bounds) {
+    val right = inner.right()
     if (observe { ClientSetting.dropdownHints } && right - search.right() >= 120f && inner.height >= 220f) {
         val snapHint = observe { ClientSetting.dropdownSnap }
         val hints = buildList {
@@ -598,8 +556,8 @@ internal val DropdownPanel.title
     }
 internal val DropdownPanel.icon
     get() = when (id) {
-        "hud" -> IconChars.WIDGETS
-        "friend" -> IconChars.PEOPLE
-        "config" -> IconChars.SETTINGS
+        "hud" -> IconMapping.WIDGETS
+        "friend" -> IconMapping.PEOPLE
+        "config" -> IconMapping.SETTINGS
         else -> group?.icon
     }

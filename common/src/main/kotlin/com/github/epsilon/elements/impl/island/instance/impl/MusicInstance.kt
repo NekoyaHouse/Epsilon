@@ -6,7 +6,7 @@ import com.github.epsilon.elements.impl.island.pattern.LCPattern
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.LuminTexture
 import com.github.epsilon.graphics.render2d.TextMetrics
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.lib.*
@@ -95,8 +95,8 @@ class MusicInstance(
         val artist = data.artist().ifBlank { sourceName(data.source()) }
         val desiredContent = maxOf(
             renderer.getWidth(data.title(), TITLE_SCALE, boldFont) + WAVE_WIDTH + TITLE_STATUS_GAP,
-            iconRowWidth(IconChars.ARTIST, artist, ARTIST_SCALE, renderer),
-            iconRowWidth(IconChars.AUDIO_FILE, sourceName(data.source()), META_SCALE, renderer)
+            iconRowWidth(IconMapping.ARTIST, artist, ARTIST_SCALE, renderer),
+            iconRowWidth(IconMapping.AUDIO_FILE, sourceName(data.source()), META_SCALE, renderer)
         )
         val screenMaxWidth = maxOf(MIN_WIDTH, LuminRenderSystem.getScaledWidthInt() - 50f)
         targetWidth = (PADDING + COVER_SIZE + COVER_GAP + desiredContent + PADDING_RIGHT)
@@ -140,11 +140,11 @@ class MusicInstance(
         drawPlaybackWave(scope, contentRight - WAVE_WIDTH, titleY + (titleHeight - WAVE_HEIGHT) * 0.5f)
 
         drawIconText(
-            scope, renderer, IconChars.ARTIST, data.artist().ifBlank { sourceName(data.source()) },
+            scope, renderer, IconMapping.ARTIST, data.artist().ifBlank { sourceName(data.source()) },
             textX, artistY, maxOf(1f, contentRight - textX), ARTIST_SCALE, IslandPalette.TEXT_SECONDARY, marquee = true
         )
         drawIconText(
-            scope, renderer, IconChars.AUDIO_FILE, sourceName(data.source()),
+            scope, renderer, IconMapping.AUDIO_FILE, sourceName(data.source()),
             textX, metaY, maxOf(1f, contentRight - textX), META_SCALE, IslandPalette.TEXT_MUTED
         )
     }
@@ -177,10 +177,10 @@ class MusicInstance(
             )
             val renderer = textRendererSupplier.get()
             val iconFontSize = 16.0f
-            val iconWidth = renderer.getWidth(IconChars.ALBUM, iconFontSize, StaticFontLoader.ICONS)
+            val iconWidth = renderer.getWidth(IconMapping.ALBUM, iconFontSize, StaticFontLoader.ICONS)
             val iconHeight = renderer.getHeight(iconFontSize, StaticFontLoader.ICONS)
             scope.Text(
-                IconChars.ALBUM,
+                IconMapping.ALBUM,
                 PADDING + (COVER_SIZE - iconWidth) * 0.5f,
                 coverY + (COVER_SIZE - iconHeight) * 0.5f,
                 iconFontSize,

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
 
@@ -27,7 +27,7 @@ internal fun AccountView.DrawSortButton(
             modifier = Modifier
                 .width(46.dp)
                 .fillMaxHeight(),
-            glyph = IconChars.SORT,
+            glyph = IconMapping.SORT,
             size = 18,
             color = MD3Theme.TEXT_SECONDARY
         )
@@ -39,7 +39,7 @@ internal fun AccountView.DrawSortButton(
             size = 15,
             centered = true
         )
-        val arrow = if (expanded) IconChars.KEYBOARD_ARROW_UP else IconChars.KEYBOARD_ARROW_DOWN
+        val arrow = if (expanded) IconMapping.KEYBOARD_ARROW_UP else IconMapping.KEYBOARD_ARROW_DOWN
         Icon(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -100,7 +100,7 @@ internal fun AccountView.SortMenu(controller: AccountController, cursor: Account
                             modifier = Modifier
                                 .width(36.dp)
                                 .fillMaxHeight(),
-                            glyph = IconChars.CHECK,
+                            glyph = IconMapping.CHECK,
                             size = 16,
                             color = MD3Theme.PRIMARY
                         )

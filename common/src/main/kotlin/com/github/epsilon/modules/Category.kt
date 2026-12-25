@@ -2,7 +2,7 @@ package com.github.epsilon.modules
 
 import com.github.epsilon.assets.i18n.EpsilonTranslateComponent
 import com.github.epsilon.assets.i18n.TranslateComponent
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 
 /**
  * 模块分类。
@@ -14,13 +14,13 @@ enum class Category(
     private val nameKey: String,
 ) {
 
-    COMBAT(IconChars.SWORDS, "combat"),
+    COMBAT(IconMapping.SWORDS, "combat"),
 
-    PLAYER(IconChars.PERSON, "player"),
+    PLAYER(IconMapping.PERSON, "player"),
 
-    MOVEMENT(IconChars.DIRECTIONS_RUN, "movement"),
+    MOVEMENT(IconMapping.DIRECTIONS_RUN, "movement"),
 
-    RENDER(IconChars.BRUSH, "render");
+    RENDER(IconMapping.BRUSH, "render");
 
     private val translateComponent: TranslateComponent =
         EpsilonTranslateComponent.create("categories", nameKey)

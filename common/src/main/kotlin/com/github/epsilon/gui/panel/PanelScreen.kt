@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 import com.github.epsilon.Constants
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.shaders.BlurShader
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.managers.sound.SoundKey
@@ -200,7 +200,7 @@ private fun Rail(
                 ) {
                     PanelIcon(
                         modifier = Modifier.size(28.dp),
-                        icon = IconChars.MENU,
+                        icon = IconMapping.MENU,
                         active = false,
                         click = toggle
                     )
@@ -212,7 +212,10 @@ private fun Rail(
                         modifier = Modifier
                             .hoverable(brand)
                             .clickable(toggleInfo)
-                            .background(if (showInfo) T.SECONDARY_CONTAINER else T.hoverLayer(T.ON_SURFACE, brandHover), 4.dp)
+                            .background(
+                                if (showInfo) T.SECONDARY_CONTAINER else T.hoverLayer(T.ON_SURFACE, brandHover),
+                                4.dp
+                            )
                             .padding(horizontal = 3.dp, vertical = 1.dp),
                         verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
@@ -270,7 +273,7 @@ private fun Rail(
                         modifier = Modifier
                             .width(32.dp)
                             .fillMaxHeight(),
-                        glyph = item?.icon ?: IconChars.SETTINGS,
+                        glyph = item?.icon ?: IconMapping.SETTINGS,
                         size = 11.9f,
                         color = color
                     )

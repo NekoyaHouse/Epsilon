@@ -5,7 +5,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.managers.ConfigManager
 import com.github.epsilon.managers.FriendManager
@@ -134,7 +134,7 @@ private fun Friends(modifier: Modifier = Modifier) {
             }
             PanelIcon(
                 modifier = Modifier.size(28.dp),
-                icon = IconChars.ADD,
+                icon = IconMapping.ADD,
                 active = false,
                 click = add
             )
@@ -173,7 +173,7 @@ private fun ClientRow(
                 .size(22.dp)
                 .align(Alignment.CenterEnd)
                 .offset(x = (-5).dp),
-            icon = IconChars.DELETE,
+            icon = IconMapping.DELETE,
             active = false,
             click = remove
         )

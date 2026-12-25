@@ -6,7 +6,7 @@ import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.render2d.LayerQueue2D
 import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.WorldToScreen
@@ -23,7 +23,7 @@ import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import java.awt.Color
-import java.util.UUID
+import java.util.*
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -164,10 +164,10 @@ object NameTags : Module("Name Tags", Category.RENDER) {
 
         val contents = ArrayList<Segment>(6)
         if (friendStatus && FriendManager.isFriend(player)) {
-            contents.add(Segment(IconChars.HANDSHAKE, "Friend", true, friendColor, friendColor))
+            contents.add(Segment(IconMapping.HANDSHAKE, "Friend", true, friendColor, friendColor))
         }
         if (teamStatus && TargetManager.isSameTeam(player)) {
-            contents.add(Segment(IconChars.GROUPS, "Team", true, teamColor, teamColor))
+            contents.add(Segment(IconMapping.GROUPS, "Team", true, teamColor, teamColor))
         }
         if (showHealth) {
             val health = HealthManager.getHealth(player)
@@ -177,7 +177,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
             }
             animation.run(ratio)
             val color = healthTint(animation.value)
-            contents.add(Segment(IconChars.FAVORITE_FILL, health.roundToInt().toString(), true, color, color))
+            contents.add(Segment(IconMapping.FAVORITE_FILL, health.roundToInt().toString(), true, color, color))
         }
         contents.add(Segment(null, player.name.string, true, nameColor, nameColor))
         if (showDistance) {
@@ -188,7 +188,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         if (showPopCount) {
             val count = CombatManager.getPopCount(player)
             if (count > 0) {
-                contents.add(Segment(IconChars.SHIELD_WITH_HEART, count.toString(), true, popIconColor, nameColor))
+                contents.add(Segment(IconMapping.SHIELD_WITH_HEART, count.toString(), true, popIconColor, nameColor))
             }
         }
 
@@ -218,14 +218,11 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         val segments = ArrayList<SegmentLayout>(measured.size)
         for (segment in measured) {
             val y = startY + (tagHeight - segment.height) * 0.5f
-            val iconY = segment.content.icon?.let { icon ->
-                val bounds = metrics.getGlyphInkBounds(icon, iconFontSize, StaticFontLoader.ICONS)
-                if (bounds != null) {
-                    y + (segment.height - bounds.height) * 0.5f - bounds.top
-                } else {
-                    y + (segment.height - segment.iconHeight) * 0.5f
-                }
-            } ?: 0.0f
+            val iconY = if (segment.content.icon != null) {
+                y + (segment.height - segment.iconHeight) * 0.5f
+            } else {
+                0.0f
+            }
             segments.add(
                 SegmentLayout(
                     segment.content, currentX, y, segment.width, segment.height, radius, paddingX,

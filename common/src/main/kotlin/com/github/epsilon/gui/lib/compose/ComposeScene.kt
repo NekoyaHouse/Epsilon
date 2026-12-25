@@ -93,11 +93,13 @@ internal class Node : Measurable {
                         layer.foreground = element.foreground
                         chain.then(DrawLayer)
                     }
+
                     is Interaction -> {
                         val list = interactions ?: ArrayList<Node>().also { interactions = it }
                         list.layerAt(inputs++).input = element.events
                         chain.then(InputLayer)
                     }
+
                     else -> chain.then(element)
                 }
             }

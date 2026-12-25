@@ -150,7 +150,6 @@ object ClientSetting : Module("Client Setting", null) {
     private val sgTeams: SettingGroup = settingGroup("Teams")
     private val sgAntiCheat: SettingGroup = settingGroup("Anti Cheat")
     private val sgAppearance: SettingGroup = settingGroup("Appearance")
-    private val sgReisa: SettingGroup = sgAppearance.child("Uzawa Reisa")
     private val sgNotification: SettingGroup = settingGroup("Notification")
     private val sgResources: SettingGroup = settingGroup("Resources")
     private val sgUtility: SettingGroup = settingGroup("Utility")
@@ -425,15 +424,6 @@ object ClientSetting : Module("Client Setting", null) {
         MainMenuScreen.Background.PLANET,
         { useMainMenu && mainMenuStyle == MainMenuStyle.Classic }
     ).group(sgAppearance)
-
-    // 宇泽玲纱
-    val showReisaInDropdown by boolSetting("Show Reisa In Dropdown", true).group(sgReisa)
-
-    val showReisaOnStartup by boolSetting("Show Reisa On Startup", true).group(sgReisa)
-
-    val showReisaOnShutdown by boolSetting("Show Reisa On Shutdown", true).group(sgReisa)
-
-    val reisaVolume by doubleSetting("Reisa Volume", 0.15, 0.0..0.5, 0.05).group(sgReisa)
 
     // Resources
     val resourceBaseUrl by stringSetting(

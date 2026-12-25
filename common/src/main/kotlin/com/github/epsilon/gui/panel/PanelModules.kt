@@ -7,7 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.managers.sound.SoundKey
@@ -140,9 +140,9 @@ internal fun ModuleList(
         onDispose { scene.shortcuts = null }
     }
     val icon = when (mode) {
-        ClientSetting.ModuleSort.Name -> IconChars.SORT_BY_ALPHA
-        ClientSetting.ModuleSort.EnabledFirst -> IconChars.TOGGLE_ON
-        ClientSetting.ModuleSort.FavoriteFirst -> IconChars.STAR
+        ClientSetting.ModuleSort.Name -> IconMapping.SORT_BY_ALPHA
+        ClientSetting.ModuleSort.EnabledFirst -> IconMapping.TOGGLE_ON
+        ClientSetting.ModuleSort.FavoriteFirst -> IconMapping.STAR
     }
     val rows = Rows(itemHeight = 34f)
     for (module in modules) rows.item(module) { slot ->
@@ -231,7 +231,7 @@ internal fun ModuleList(
                             SoundManager.playInUi(if (module.isFavorite) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
                         }
                         .then(if (favorite) Modifier.background(T.TERTIARY_CONTAINER, 5.dp) else Modifier),
-                    glyph = IconChars.STAR,
+                    glyph = IconMapping.STAR,
                     size = 8f,
                     color = T.withAlpha(if (favorite) T.TERTIARY else T.TEXT_MUTED, (255 * reveal).toInt())
                 )
@@ -345,7 +345,7 @@ internal fun ModuleDetail(modifier: Modifier = Modifier, module: Module?, pixelS
             if (module == null) Spacer(modifier = Modifier.width(20.dp))
             else PanelIcon(
                 modifier = Modifier.size(20.dp),
-                icon = IconChars.STAR,
+                icon = IconMapping.STAR,
                 active = observe { module.isFavorite }
             ) {
                 module.isFavorite = !module.isFavorite

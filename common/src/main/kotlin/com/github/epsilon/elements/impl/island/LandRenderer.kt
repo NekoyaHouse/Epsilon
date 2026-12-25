@@ -5,7 +5,7 @@ import com.github.epsilon.elements.impl.island.instance.LandController
 import com.github.epsilon.elements.impl.island.instance.LandInstance
 import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.BlurShader
-import com.github.epsilon.graphics.text.IconChars
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.TextGlitchEffect
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
@@ -152,7 +152,7 @@ class LandRenderer(
 
         watermarkGroups = listOf(
             WatermarkGroup(
-                icon = IconChars.EPSILON,
+                icon = IconMapping.EPSILON,
                 iconScale = BRAND_ICON_SCALE,
                 iconColor = IslandPalette.ACCENT,
                 runs = listOf(
@@ -160,7 +160,7 @@ class LandRenderer(
                 )
             ),
             WatermarkGroup(
-                icon = IconChars.PERSON,
+                icon = IconMapping.PERSON,
                 iconScale = ICON_SCALE,
                 iconColor = IslandPalette.TEXT_PRIMARY,
                 runs = listOf(
@@ -168,7 +168,7 @@ class LandRenderer(
                 )
             ),
             WatermarkGroup(
-                icon = IconChars.LINK,
+                icon = IconMapping.LINK,
                 iconScale = ICON_SCALE,
                 iconColor = latencyColor,
                 runs = listOf(
@@ -177,7 +177,7 @@ class LandRenderer(
                 )
             ),
             WatermarkGroup(
-                icon = IconChars.AUTORENEW,
+                icon = IconMapping.AUTORENEW,
                 iconScale = ICON_SCALE,
                 iconColor = IslandPalette.TEXT_PRIMARY,
                 runs = listOf(
