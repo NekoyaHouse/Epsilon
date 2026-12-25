@@ -3,6 +3,7 @@ package com.github.epsilon.gui.lib.compose
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposeNode
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -23,18 +24,12 @@ internal fun Layout(
 ) {
     val entrance = LocalEntrance.current
     ComposeNode<Node, DrawApplier>(::Node, {
-        set(modifier) {
-            this.modifier = it
-            requestLayout()
-        }
+        set(modifier) { updateModifier(it) }
         set(measurePolicy) {
             policy = it
             requestLayout()
         }
-        set(entrance) {
-            this.entrance = it
-            requestLayout()
-        }
+        set(entrance) { this.entrance = it }
         set(paint) { this.paint = it }
         set(events) { input = it }
     }, content)
@@ -52,11 +47,19 @@ internal fun Control(modifier: Modifier = Modifier, events: Events?, paint: Canv
         events = events
     )
 
-/** 只在悬停样式需要动画时订阅命中状态，位置由布局节点维护。 */
+/** 普通控件只订阅进入和离开。需要连续坐标的控件单独读取 pointerPosition。 */
 @Composable
 internal fun rememberHoverState(): HoverState {
-    val pointer = pointerPosition()
-    return remember { HoverState() }.also { it.pointer = pointer }
+    val state = remember { HoverState() }
+    val blocker = LocalHoverBlocker.current
+    val scene = LocalScene.current
+    SideEffect {
+        if (blocker != state.blocker) {
+            state.blocker = blocker
+            scene.root.requestHover()
+        }
+    }
+    return state
 }
 
 /** 零间距排列也保留窄视口下末项向内收拢的行为。 */
@@ -165,13 +168,18 @@ internal fun BelowAnchor(
 ) {
     Layout(
         modifier = modifier.fillMaxSize(),
-        measurePolicy = MeasurePolicy { limits, children ->
-            Measured(Size(limits.width, limits.height)) {
-                val origin = anchor.bounds
-                val child = children.single().measure(limits.loose().fixedWidth(origin.width))
-                child.place(Bounds(origin.x, origin.bottom() + gap.value, child.size.width, child.size.height))
-            }
-        },
+        measurePolicy = AnchorPolicy(anchor, gap),
         content = content
     )
+}
+
+private data class AnchorPolicy(val anchor: LayoutCoordinates, val gap: Dp) : MeasurePolicy {
+    override val dependsOnAnchor = true
+
+    override fun measure(limits: Limits, children: List<Measurable>) =
+        Measured(Size(limits.width, limits.height)) {
+            val origin = anchor.bounds
+            val child = children.single().measure(limits.loose().fixedWidth(origin.width))
+            child.place(Bounds(origin.x, origin.bottom() + gap.value, child.size.width, child.size.height))
+        }
 }

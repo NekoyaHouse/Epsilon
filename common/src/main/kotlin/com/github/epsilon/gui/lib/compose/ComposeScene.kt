@@ -44,6 +44,13 @@ internal fun pointerPosition(): Offset {
 internal class Node : Measurable {
     var parent: Node? = null
     private var layoutDirty = true
+    private var lastLimits: Limits? = null
+    private var lastMeasured: Measured? = null
+    private var lastArea: Bounds? = null
+    private var dependsOnAnchor = false
+    private var hoverDirty = false
+    private var hasHover = false
+    private var hasHoverInSubtree = false
     var policy: MeasurePolicy = Fill
     private var refresh = false
     private var clipBounds: Bounds? = null
@@ -54,6 +61,7 @@ internal class Node : Measurable {
 
     fun consumeRefresh(): Boolean = refresh.also { refresh = false }
     override var modifier: Modifier = Modifier
+        private set
     private var decorations: ArrayList<Node>? = null
     private var foreground = false
     private var interactions: ArrayList<Node>? = null
@@ -64,6 +72,43 @@ internal class Node : Measurable {
     var paint: (Canvas2D.(Bounds) -> Unit)? = null
     var input: Events? = null
     var entrance = Entrance.None
+        set(value) {
+            field = value
+            if (hasHoverInSubtree) requestHover()
+            decorations?.forEach { it.entrance = value }
+            interactions?.forEach { it.entrance = value }
+        }
+
+    /** 缓存的放置闭包只持有层标记。原地更换回调，保留层相对 padding 和 clip 的位置与拖动捕获。 */
+    fun updateModifier(value: Modifier) {
+        var draws = 0
+        var inputs = 0
+        val geometry = if (value.any { it is Decoration || it is Interaction }) {
+            value.foldIn<Modifier>(Modifier) { chain, element ->
+                when (element) {
+                    is Decoration -> {
+                        val list = decorations ?: ArrayList<Node>().also { decorations = it }
+                        val layer = list.layerAt(draws++)
+                        layer.paint = element.paint
+                        layer.foreground = element.foreground
+                        chain.then(DrawLayer)
+                    }
+                    is Interaction -> {
+                        val list = interactions ?: ArrayList<Node>().also { interactions = it }
+                        list.layerAt(inputs++).input = element.events
+                        chain.then(InputLayer)
+                    }
+                    else -> chain.then(element)
+                }
+            }
+        } else value
+        decorations?.trimLayers(draws)
+        interactions?.trimLayers(inputs)
+        if (modifier != geometry) {
+            modifier = geometry
+            requestLayout()
+        }
+    }
 
     /** 只有约束、子项结构和布局属性改变时才向上标记。单独更新 paint 不重新测量。 */
     fun requestLayout() {
@@ -72,8 +117,14 @@ internal class Node : Measurable {
         parent?.requestLayout()
     }
 
+    fun requestHover() {
+        if (parent == null) hoverDirty = true else parent?.requestHover()
+    }
+
     override fun measure(limits: Limits): Measured {
+        if (!layoutDirty && limits == lastLimits) return checkNotNull(lastMeasured)
         layoutDirty = false
+        lastArea = null
         refresh = false
         val content = modifier.measureChain(limits, ::addLayer) { inner ->
             val measured = policy.measure(inner, children)
@@ -82,14 +133,20 @@ internal class Node : Measurable {
                 measured.place(area)
             }
         }
-        return Measured(content.size) {
+        dependsOnAnchor = policy.dependsOnAnchor || children.any { it.dependsOnAnchor }
+        hasHover = modifier.any { it is HoverState }
+        lastLimits = limits
+        val measured = Measured(content.size) { area ->
+            if (!dependsOnAnchor && lastArea == area) return@Measured
+            lastArea = area
             clipBounds = null
             decorationCount = 0
             interactionCount = 0
-            content.place(it)
-            decorations?.trimLayers(decorationCount)
-            interactions?.trimLayers(interactionCount)
+            content.place(area)
+            hasHoverInSubtree = hasHover || children.any { it.hasHoverInSubtree }
         }
+        lastMeasured = measured
+        return measured
     }
 
     private fun ArrayList<Node>.trimLayers(count: Int) {
@@ -98,6 +155,10 @@ internal class Node : Measurable {
 
     // 悬停、按下或聚焦可能插入背景层。输入节点单独复用，避免拖动捕获和焦点转移到背景。
     private fun addLayer(element: Modifier.Element, area: Bounds) {
+        if (element is HoverState) {
+            element.area = clipBounds?.intersect(area) ?: area
+            return
+        }
         if (element === Clip) {
             clipBounds = clipBounds?.intersect(area) ?: area
             return
@@ -107,19 +168,8 @@ internal class Node : Measurable {
             return
         }
         val layer = when (element) {
-            is Decoration -> {
-                val list = decorations ?: ArrayList<Node>().also { decorations = it }
-                list.layerAt(decorationCount++).also {
-                    it.paint = element.paint
-                    it.foreground = element.foreground
-                }
-            }
-
-            is Interaction -> {
-                val list = interactions ?: ArrayList<Node>().also { interactions = it }
-                list.layerAt(interactionCount++).also { it.input = element.events }
-            }
-
+            DrawLayer -> checkNotNull(decorations)[decorationCount++]
+            InputLayer -> checkNotNull(interactions)[interactionCount++]
             else -> error("Unexpected layer $element")
         }
         layer.clipBounds = clipBounds
@@ -132,10 +182,32 @@ internal class Node : Measurable {
     fun layoutChildren() {
         if (!layoutDirty) return
         layoutDirty = false
+        hoverDirty = true
         val limits = Limits(bounds.width.coerceAtLeast(0f), bounds.height.coerceAtLeast(0f))
         for (child in children) {
             val measured = child.measure(limits)
             measured.place(Bounds(bounds.x, bounds.y, measured.size.width, measured.size.height))
+        }
+    }
+
+    /** 根节点仅在指针、变换、遮挡或布局改变后检查含悬停控件的分支。 */
+    fun collectHover(point: Offset, result: MutableSet<HoverState>): Boolean {
+        if (!hoverDirty) return false
+        hoverDirty = false
+        for (child in children) child.visitHover(point, result)
+        return true
+    }
+
+    private fun visitHover(point: Offset, result: MutableSet<HoverState>) {
+        if (!hasHoverInSubtree || entrance.alpha <= 0f) return
+        val local = entrance.local(point)
+        if (hasHover) modifier.foldIn(Unit) { _, element ->
+            if (element is HoverState && local in element.area && element.blocker?.contains(point) != true) {
+                result.add(element)
+            }
+        }
+        if (clipBounds?.contains(local) != false) {
+            for (child in children) child.visitHover(point, result)
         }
     }
 
@@ -263,6 +335,24 @@ internal class ComposeScene : AutoCloseable {
     private val composition = Composition(DrawApplier(root), recomposer)
     var viewport by mutableStateOf(Bounds(0f, 0f, 0f, 0f))
     var pointer by mutableStateOf(Offset(-1f, -1f))
+    private var lastPointer = Offset.Infinite
+    private var hovered = HashSet<HoverState>()
+    private var nextHovered = HashSet<HoverState>()
+
+    private fun updateHover(): Boolean {
+        if (!root.collectHover(pointer, nextHovered)) return false
+        val changed = hovered != nextHovered
+        if (changed) {
+            for (state in hovered) if (state !in nextHovered) state.hovered = false
+            for (state in nextHovered) if (state !in hovered) state.hovered = true
+            val previous = hovered
+            hovered = nextHovered
+            nextHovered = previous
+        }
+        nextHovered.clear()
+        return changed
+    }
+
     var focused: Node? = null
         private set
     private var capture: Node? = null
@@ -278,6 +368,11 @@ internal class ComposeScene : AutoCloseable {
 
     fun frame(time: Long) {
         StateNotifications.drain()
+        if (pointer != lastPointer) {
+            lastPointer = pointer
+            root.requestHover()
+            updateHover()
+        }
         Snapshot.sendApplyNotifications()
         dispatcher.drain()
         if (clock.hasAwaiters) clock.sendFrame(time)
@@ -290,7 +385,7 @@ internal class ComposeScene : AutoCloseable {
         root.layoutChildren()
         // 可见区和自适应控件只在测量结果改变时更新。使用同一帧时间，让输入和绘制看到同一棵树。
         var pass = 0
-        while (root.consumeRefresh()) {
+        while (root.consumeRefresh() or updateHover()) {
             check(++pass <= 16) { "Layout did not converge after 16 passes" }
             Snapshot.sendApplyNotifications()
             dispatcher.drain()

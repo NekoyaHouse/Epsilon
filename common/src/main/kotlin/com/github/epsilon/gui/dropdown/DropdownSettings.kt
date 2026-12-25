@@ -37,10 +37,10 @@ internal fun Rows.DropdownSettings(values: List<Setting<*>>, groups: List<Settin
     settings.DropdownSections(values, groups, null, 0)
     val gap = (settings.spacing - spacing).coerceAtLeast(0f)
     if (gap > 0f && settings.entries.isNotEmpty()) {
-        entries.add(Rows.Item("settings-top-gap" to values.firstOrNull(), gap) {})
+        append(Rows.Item("settings-top-gap" to values.firstOrNull(), gap) {})
     }
     for (entry in settings.entries) {
-        entries.add(Rows.Item(entry.id, entry.height + gap) { bounds ->
+        append(Rows.Item(entry.id, entry.height + gap) { bounds ->
             Box(
                 modifier = bounds,
                 contentAlignment = Alignment.TopCenter
@@ -369,7 +369,7 @@ private fun Rows.DropdownSections(
             val padding = DropdownTheme.GROUP_INSET * scale
             // 旧版每个子项（包括末项）后都有一段间距，标题下也留一段。
             val bodyHeight = if (contents == null) 0f else contents.height() + 2f * (padding + spacing)
-            entries.add(Rows.Item(group, headerHeight + bodyHeight * arrow) { area ->
+            append(Rows.Item(group, headerHeight + bodyHeight * arrow) { area ->
                 val width = remember { WidthState() }
                 val inset = DropdownTheme.groupNestInset(depth, width.width / scale) * scale
                 val radius = DropdownTheme.groupCardRadius(arrow) * scale
