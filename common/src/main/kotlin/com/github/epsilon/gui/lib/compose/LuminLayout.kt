@@ -94,18 +94,14 @@ internal class LayoutCoordinates {
     val modifier = Modifier.onPlaced { bounds = it }
 }
 
-internal class HoverState {
-    internal var pointer = Offset.Infinite
-    private var area by mutableStateOf<Bounds?>(null)
-    val hovered get() = area?.contains(pointer) == true
-    val modifier = Placement {
-        val changed = (area?.contains(pointer) == true) != (pointer in it)
-        area = it
-        changed
-    }
+/** 按修饰符顺序保存局部命中范围，只有进入或离开才通知组合。 */
+internal class HoverState : Modifier.Element {
+    var hovered by mutableStateOf(false)
+    var blocker: Bounds? = null
+    var area = Bounds(0f, 0f, 0f, 0f)
 }
 
-internal fun Modifier.hoverable(state: HoverState) = then(state.modifier)
+internal fun Modifier.hoverable(state: HoverState) = then(state)
 internal fun Modifier.track(position: LayoutCoordinates) = then(position.modifier)
 internal fun Modifier.widthAtMost(width: Dp, fraction: Float, outside: Dp = 0.dp) =
     then(FractionWidth(fraction, width.value, outside.value))
@@ -202,7 +198,7 @@ internal fun Modifier.measureChain(
             Measured(inner.size) { area -> inner.place(area.copy(x = area.x + element.x, y = area.y + element.y)) }
         }
 
-        DrawLayer, InputLayer, is Placement, Clip -> { outer ->
+        DrawLayer, InputLayer, is Placement, is HoverState, Clip -> { outer ->
             val inner = next(outer)
             Measured(inner.size) { area -> onLayer(element, area); inner.place(area) }
         }
