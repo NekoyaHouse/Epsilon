@@ -11,20 +11,7 @@ import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.entity.projectile.Projectile
-import net.minecraft.world.item.BowItem
-import net.minecraft.world.item.CrossbowItem
-import net.minecraft.world.item.EggItem
-import net.minecraft.world.item.EnderpearlItem
-import net.minecraft.world.item.ExperienceBottleItem
-import net.minecraft.world.item.FishingRodItem
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
-import net.minecraft.world.item.LingeringPotionItem
-import net.minecraft.world.item.SnowballItem
-import net.minecraft.world.item.SplashPotionItem
-import net.minecraft.world.item.TridentItem
-import net.minecraft.world.item.WindChargeItem
-import net.minecraft.world.item.enchantment.Enchantment
+import net.minecraft.world.item.*
 import net.minecraft.world.item.enchantment.Enchantments
 import net.minecraft.world.phys.Vec3
 
@@ -98,6 +85,7 @@ class ProjectileEntitySimulator {
 
                 set(user, angleOffset, accurate, tickDelta, ARROW.withPower(charge * 3f))
             }
+
             is CrossbowItem -> {
                 val projectilesComponent = itemStack.get(DataComponents.CHARGED_PROJECTILES) ?: return false
 
@@ -114,6 +102,7 @@ class ProjectileEntitySimulator {
                     EnchantmentUtils.getEnchantmentLevel(itemStack, Enchantments.PIERCING)
                 }
             }
+
             is WindChargeItem -> set(user, angleOffset, accurate, tickDelta, WIND_CHARGE)
             is TridentItem -> set(user, angleOffset, accurate, tickDelta, TRIDENT)
             is SnowballItem -> set(user, angleOffset, accurate, tickDelta, SNOWBALL)
@@ -134,7 +123,9 @@ class ProjectileEntitySimulator {
         // I lost my mind for an hour trying to figure out why arrows and tridents were spawning lower than expected,
         // and it was because no slow air strict was silently causing the player to crouch AAAAAAAAAAAAAAAAAAAAAAAAAAAAA
         var pose = user.pose
-        if (user == nn.player && (Modules.get().get(NoSlow::class.java).airStrict() || Modules.get().get(Sneak::class.java).doPacket())) {
+        if (user == nn.player && (Modules.get().get(NoSlow::class.java).airStrict() || Modules.get()
+                .get(Sneak::class.java).doPacket())
+        ) {
             pose = Pose.CROUCHING
         }
         Utils.set(pos, user, tickDelta).add(0.0, (user.getEyeHeight(pose) - 0.1f).toDouble(), 0.0)
@@ -160,7 +151,12 @@ class ProjectileEntitySimulator {
             z = Math.cos(yaw * 0.017453292) * Math.cos(pitch * 0.017453292)
         } else {
             val oppositeRotationVec = user.getUpVector(1.0f)
-            val quaternion = Quaterniond().setAngleAxis(angleOffset, oppositeRotationVec.x, oppositeRotationVec.y, oppositeRotationVec.z)
+            val quaternion = Quaterniond().setAngleAxis(
+                angleOffset,
+                oppositeRotationVec.x,
+                oppositeRotationVec.y,
+                oppositeRotationVec.z
+            )
             val rotationVec = user.getViewVector(1.0f)
             val vector3d = Vector3d(rotationVec.x, rotationVec.y, rotationVec.z)
             vector3d.rotate(quaternion)
@@ -198,7 +194,9 @@ class ProjectileEntitySimulator {
         val k = Math.sin(-pitch * 0.017453292f)
 
         var pose = user.pose
-        if (user == mc.player && (Modules.get().get(NoSlow::class.java).airStrict() || Modules.get().get(Sneak::class.java).doPacket())) {
+        if (user == mc.player && (Modules.get().get(NoSlow::class.java).airStrict() || Modules.get()
+                .get(Sneak::class.java).doPacket())
+        ) {
             pose = Pose.CROUCHING
         }
         Utils.set(pos, user, tickDelta).sub(i * 0.3, 0.0, h * 0.3).add(0.0, user.getEyeHeight(pose).toDouble(), 0.0)
@@ -444,6 +442,7 @@ class ProjectileEntitySimulator {
 
                 return true
             }
+
             is BlockHitResult -> {
                 Utils.set(pos, hitResult.location)
 
@@ -454,6 +453,7 @@ class ProjectileEntitySimulator {
 
                 return hitResult.type != HitResult.Type.MISS
             }
+
             else -> return false
         }
     }
