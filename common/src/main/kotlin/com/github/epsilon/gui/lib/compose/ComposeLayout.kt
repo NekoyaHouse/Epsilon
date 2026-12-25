@@ -20,6 +20,7 @@ internal object ComposeLayout : MeasureScope {
 
     private fun Float.px() = (this * density).roundToInt().coerceAtLeast(0)
     private fun Int.dpValue() = this / density
+    fun quantize(length: Float) = length.px().dpValue()
 
     /**
      * Lumin 已按 Render Scale 换算视口。面板、行和文字使用原始逻辑尺寸。

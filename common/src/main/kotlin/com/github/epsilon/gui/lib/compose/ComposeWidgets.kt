@@ -194,21 +194,35 @@ internal const val ROW_GAP = 3f
 internal class Rows(val scale: Float = 1f, val spacing: Float = ROW_GAP, private val itemHeight: Float = 21f) {
     internal class Item(val id: Any, val height: Float, val content: @Composable (Modifier) -> Unit)
 
-    val entries = ArrayList<Item>()
-    fun height(gap: Float = spacing) =
-        entries.sumOf { it.height.toDouble() }.toFloat() + gap * (entries.size - 1).coerceAtLeast(0)
+    private val items = ArrayList<Item>()
+    val entries: List<Item> get() = items
+    private var index: RowIndex? = null
+
+    fun append(item: Item) {
+        items.add(item)
+        index = null
+    }
+
+    fun index(gap: Float = spacing): RowIndex {
+        val current = index
+        if (current != null && current.gap == gap) return current
+        return RowIndex(items.size, gap) { items[it].height }.also { index = it }
+    }
+
+    fun height(gap: Float = spacing) = index(gap).total
 
     /** 从上到下揭示子列表，末行使用同一裁剪区限制绘制和点击。 */
     fun reveal(children: Rows, progress: Float) {
         if (progress >= 1f) {
-            entries.addAll(children.entries)
+            items.addAll(children.entries)
+            index = null
             return
         }
         var remaining = children.height() * progress
         for (entry in children.entries) {
             if (remaining <= 0f) break
-            if (remaining >= entry.height) entries.add(entry)
-            else entries.add(Item(entry.id, remaining) { slot ->
+            if (remaining >= entry.height) append(entry)
+            else append(Item(entry.id, remaining) { slot ->
                 Box(modifier = slot.clipToBounds()) {
                     entry.content(
                         Modifier
@@ -222,7 +236,7 @@ internal class Rows(val scale: Float = 1f, val spacing: Float = ROW_GAP, private
     }
 
     fun item(id: Any, height: Float = itemHeight, content: @Composable (Modifier) -> Unit) {
-        entries.add(Item(id, height * scale, content))
+        append(Item(id, height * scale, content))
     }
 }
 
@@ -255,7 +269,8 @@ internal fun PlaceRows(
     var scroll by scrollState
     var draggingScrollbar by remember(scrollKey) { mutableStateOf(false) }
     var scrollbarGrab by remember(scrollKey) { mutableFloatStateOf(0f) }
-    val total = rows.height(gap)
+    val index = rows.index(gap)
+    val total = index.total
     val limit = (total - height).takeIf { it > 1f / ComposeLayout.density } ?: 0f
     val target = scroll.coerceAtMost(limit)
     val offset = if (scrollDuration > 0L) key(scrollKey) {
@@ -274,7 +289,7 @@ internal fun PlaceRows(
             rows = rows,
             height = height,
             offset = offset,
-            gap = gap
+            index = index
         )
         if (gutter > 0f && height > 0f) {
             val length = height * height / total
@@ -324,8 +339,8 @@ private class Viewport {
 
 /** 只组合可见的稳定键，位置由列表节点按原有的亚像素排列规则计算。 */
 @Composable
-private fun VisibleRows(modifier: Modifier = Modifier, rows: Rows, height: Float, offset: Float, gap: Float) {
-    val policy = LazyListPolicy(rows.entries.map { it.height }, height, offset, gap)
+private fun VisibleRows(modifier: Modifier = Modifier, rows: Rows, height: Float, offset: Float, index: RowIndex) {
+    val policy = LazyListPolicy(index, height, offset)
     Layout(
         modifier = modifier,
         measurePolicy = policy

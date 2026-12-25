@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -303,20 +302,47 @@ internal data class Linear(
     }
 }
 
-/** 可见范围、测量、放置使用同一组行高，滚动时只为可见项创建节点。 */
-internal class LazyListPolicy(heights: List<Float>, height: Float, offset: Float, gap: Float) : MeasurePolicy {
-    private val slots = ComposeLayout.column(Bounds(0f, -offset, 0f, height), heights, gap)
-    val visible = slots.indices.filter { slots[it].bottom() > 0f && slots[it].y < height }
+/** 行高和间距分别按排列精度取整。只在内容改变时构建索引，滚动保留浮点偏移。 */
+internal class RowIndex(private val count: Int, val gap: Float, height: (Int) -> Float) {
+    private val spacing = ComposeLayout.quantize(gap)
+    private val starts = FloatArray(count + 1)
+    init {
+        require(gap >= 0f)
+        for (i in 0 until count) starts[i + 1] = starts[i] + ComposeLayout.quantize(height(i)) + spacing
+    }
+
+    val total = if (count == 0) 0f else starts[count] - spacing
+    fun top(i: Int) = starts[i]
+    private fun bottom(i: Int) = starts[i + 1] - spacing
+    fun height(i: Int) = bottom(i) - top(i)
+
+    fun visible(offset: Float, height: Float): IntRange {
+        if (height <= 0f) return IntRange.EMPTY
+        var first = 0
+        var end = count
+        while (first < end) {
+            val mid = (first + end) ushr 1
+            if (bottom(mid) <= offset) first = mid + 1 else end = mid
+        }
+        end = first
+        while (end < count && top(end) - offset < height) end++
+        return first until end
+    }
+}
+
+internal data class LazyListPolicy(private val index: RowIndex, private val height: Float, private val offset: Float) :
+    MeasurePolicy {
+    val visible = index.visible(offset, height)
 
     override fun measure(limits: Limits, children: List<Measurable>): Measured {
         val measured = children.mapIndexed { i, child ->
-            val h = slots[visible[i]].height
+            val h = index.height(visible.first + i)
             child.measure(Limits(limits.width, h, limits.width, h))
         }
         return Measured(Size(limits.width, limits.height)) { area ->
             measured.forEachIndexed { i, child ->
-                val slot = slots[visible[i]]
-                child.place(Bounds(area.x, area.y + slot.y, area.width, slot.height))
+                val row = visible.first + i
+                child.place(Bounds(area.x, area.y + (index.top(row) - offset), area.width, index.height(row)))
             }
         }
     }
