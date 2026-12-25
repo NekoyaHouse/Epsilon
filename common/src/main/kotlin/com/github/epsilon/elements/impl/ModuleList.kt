@@ -210,7 +210,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         val scaleRatio = maxOf(0.1f, fontSize.toFloat() / 16.0f)
         val textFontSize = scaleRatio * BASE_FONT_SIZE
         val entries = collectRenderEntries(textRenderer, textFontSize, showSuffix)
-        val layout = updateLayout(entries, textRenderer.getHeight(textFontSize, font()) + lineSpacing.toFloat())
+        val layout = updateLayout(entries, textRenderer.getHeight(textFontSize, font) + lineSpacing.toFloat())
 
         val boundsWidth = maxOf(MIN_BOUNDS, maxDisplayWidth(entries))
         setBounds(boundsWidth, maxOf(MIN_BOUNDS, layout.height))
@@ -226,7 +226,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     private fun measureNormal(textRenderer: TextMetrics) {
         val scaleRatio = maxOf(0.1f, fontSize.toFloat() / 16.0f)
         val textFontSize = scaleRatio * BASE_FONT_SIZE
-        val textHeight = textRenderer.getHeight(textFontSize, font())
+        val textHeight = textRenderer.getHeight(textFontSize, font)
         val horizontalPadding = this.horizontalPadding.toFloat()
         val lineHeight = textHeight + this.verticalPadding.toFloat() * 2.0f
         val lineWidth = this.lineWidth.toFloat() * scaleRatio
@@ -445,8 +445,8 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
             val module = animationEntry.key
             val name = module.translatedName
             val info = if (showSuffix) normalizeInfo(module.getInfo()) else ""
-            val nameWidth = textRenderer.getWidth(name, textFontSize, font())
-            val suffixWidth = if (info.isEmpty()) 0.0f else textRenderer.getWidth(" $info", textFontSize, font())
+            val nameWidth = textRenderer.getWidth(name, textFontSize, font)
+            val suffixWidth = if (info.isEmpty()) 0.0f else textRenderer.getWidth(" $info", textFontSize, font)
             entries.add(RenderEntry(module, name, info, nameWidth, nameWidth + suffixWidth, animation))
         }
 
@@ -516,23 +516,23 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         val glowColor = ColorUtils.interpolateColor(nameStartColor, nameEndColor, 0.5f)
         val shadowOffset = textShadowDepth.toFloat() * maxOf(1.0f, scaleRatio)
         if (textShadow) {
-            Text(entry.name, x + shadowOffset, y + shadowOffset, textFontSize, darken(glowColor, 0.5f), font())
+            Text(entry.name, x + shadowOffset, y + shadowOffset, textFontSize, darken(glowColor, 0.5f), font)
         }
         if (textGlow) {
-            BlurredText(entry.name, x, y, textFontSize, glowColor, glowRadius * scaleRatio, glowIntensity, font())
+            BlurredText(entry.name, x, y, textFontSize, glowColor, glowRadius * scaleRatio, glowIntensity, font)
         }
-        GradientText(entry.name, x, y, textFontSize, nameStartColor, nameEndColor, font())
+        GradientText(entry.name, x, y, textFontSize, nameStartColor, nameEndColor, font)
         if (entry.info.isNotEmpty()) {
             val text = " " + entry.info
             val textX = x + entry.nameWidth
             val color = withAlpha(Color(170, 170, 170), animation)
             if (textShadow) {
-                Text(text, textX + shadowOffset, y + shadowOffset, textFontSize, darken(color, 0.5f), font())
+                Text(text, textX + shadowOffset, y + shadowOffset, textFontSize, darken(color, 0.5f), font)
             }
             if (textGlow) {
-                BlurredText(text, textX, y, textFontSize, color, glowRadius * scaleRatio, glowIntensity, font())
+                BlurredText(text, textX, y, textFontSize, color, glowRadius * scaleRatio, glowIntensity, font)
             }
-            Text(text, textX, y, textFontSize, color, font())
+            Text(text, textX, y, textFontSize, color, font)
         }
     }
 
@@ -556,11 +556,6 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
 
     fun getThemeColor(index: Int, offsetStep: Long): Color {
         return resolveColor(index, offsetStep)
-    }
-
-    fun font() = when (fontMode) {
-        FontMode.Regular -> StaticFontLoader.defaultFont()
-        FontMode.Bold -> StaticFontLoader.DEFAULT_BOLD
     }
 
     private fun usesRainbow(): Boolean {
@@ -616,6 +611,12 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     private fun normalizeInfo(info: String?): String {
         return if (info.isNullOrBlank()) "" else info
     }
+
+    private val font
+        get() = when (fontMode) {
+            FontMode.Regular -> StaticFontLoader.defaultFont()
+            FontMode.Bold -> StaticFontLoader.DEFAULT_BOLD
+        }
 
     private class ToggleAnimation(now: Long) {
 

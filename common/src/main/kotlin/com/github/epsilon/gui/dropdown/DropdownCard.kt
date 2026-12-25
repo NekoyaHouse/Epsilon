@@ -50,8 +50,7 @@ internal fun DropdownCard(
         .fillMaxWidth()
         .height((DropdownTheme.PANEL_HEADER_HEIGHT * scale).dp)
     val title = observe { panel.title }
-    val icon = if (panel.isModuleList) panel.icon else null
-    val arrow = openProgress
+    val icon = panel.icon
     val radius = DropdownTheme.PANEL_RADIUS * scale
     val blur = DropdownTheme.PANEL_SHADOW_BLUR * scale
     Box(modifier = modifier) {
@@ -131,7 +130,7 @@ internal fun DropdownCard(
                         .width((20f * scale).dp)
                         .fillMaxHeight(),
                     size = (3f * scale).dp,
-                    progress = arrow,
+                    progress = openProgress,
                     color = MD3Theme.TEXT_MUTED
                 )
             }
