@@ -283,17 +283,19 @@ object ConfigManager {
     }
 
     private fun applyModuleObject(module: Module, moduleObj: JsonObject) {
-        if (moduleObj.has("keyBind") && moduleObj.get("keyBind").isJsonPrimitive) {
-            try {
-                module.keyBind = moduleObj.get("keyBind").asInt
-            } catch (_: Exception) {
+        if (module !== ClientSetting) {
+            if (moduleObj.has("keyBind") && moduleObj.get("keyBind").isJsonPrimitive) {
+                try {
+                    module.keyBind = moduleObj.get("keyBind").asInt
+                } catch (_: Exception) {
+                }
             }
-        }
 
-        if (moduleObj.has("bindMode") && moduleObj.get("bindMode").isJsonPrimitive) {
-            try {
-                module.bindMode = Module.BindMode.valueOf(moduleObj.get("bindMode").asString)
-            } catch (_: Exception) {
+            if (moduleObj.has("bindMode") && moduleObj.get("bindMode").isJsonPrimitive) {
+                try {
+                    module.bindMode = Module.BindMode.valueOf(moduleObj.get("bindMode").asString)
+                } catch (_: Exception) {
+                }
             }
         }
 

@@ -21,14 +21,6 @@ import java.util.*
 
 object GlslSandBox : AutoCloseable {
 
-    val SEA_LEVEL: Identifier = ResourceLocationUtils.getIdentifier("menu/sea_level")
-
-    val CLOUDS: Identifier = ResourceLocationUtils.getIdentifier("menu/clouds")
-
-    val ALIEN_TERRAIN: Identifier = ResourceLocationUtils.getIdentifier("menu/alien_terrain")
-
-    val INFERNO: Identifier = ResourceLocationUtils.getIdentifier("menu/inferno")
-
     val PLANET: Identifier = ResourceLocationUtils.getIdentifier("menu/planet")
 
     val BLACK_HOLE: Identifier = ResourceLocationUtils.getIdentifier("menu/black_hole")

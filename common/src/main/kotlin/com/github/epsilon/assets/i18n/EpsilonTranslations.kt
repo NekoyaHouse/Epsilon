@@ -562,11 +562,14 @@ object EpsilonTranslations {
         val MODULE_ALREADY_STATE = entry("module.already_state")
 
         val BIND_CURRENT = entry("bind.current")
+        val BIND_CURRENT_KEY = entry("bind.current_key")
         val BIND_UPDATED = entry("bind.updated")
         val BIND_CLEARED = entry("bind.cleared")
         val BIND_UNKNOWN_KEY = entry("bind.unknown_key")
         val BIND_INVALID_MODE = entry("bind.invalid_mode")
         val BIND_MODE_UPDATED = entry("bind.mode_updated")
+        val BIND_NOT_BINDABLE = entry("bind.not_bindable")
+        val BIND_MODE_UNSUPPORTED = entry("bind.mode_unsupported")
 
         val FRIEND_EMPTY = entry("friend.empty")
         val FRIEND_LIST_HEADER = entry("friend.list_header")

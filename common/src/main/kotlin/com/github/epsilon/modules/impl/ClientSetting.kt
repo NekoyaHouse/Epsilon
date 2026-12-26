@@ -158,8 +158,10 @@ object ClientSetting : Module("Client Setting", null) {
     )
 
     // General
-    val guiKeybind by keybindSetting("Gui Keybind", InputConstants.KEY_RCONTROL)
+    internal val guiKeybindSetting = keybindSetting("Gui Keybind", InputConstants.KEY_RCONTROL)
         .group(sgGeneral)
+
+    val guiKeybind by guiKeybindSetting
 
     internal val commandPrefixSetting = stringSetting(
         "Command Prefix",

@@ -35,7 +35,7 @@ object ModuleManager : AlwaysListening {
             val keyCode = event.getKey()
             val action = event.action
 
-            if (keyCode == ClientSetting.guiKeybind && action == InputConstants.PRESS) {
+            if (ClientSetting.guiKeybind != KeybindUtils.NONE && keyCode == ClientSetting.guiKeybind && action == InputConstants.PRESS) {
                 mc.gui.setScreen(ClientSetting.getGuiScreen())
             }
 
@@ -43,7 +43,11 @@ object ModuleManager : AlwaysListening {
         }
         handler<MousePressEvent>(alwaysListening = true) { event ->
             if (mc.level != null && mc.gui.screen() == null) {
-                dispatchKeyBind(KeybindUtils.encodeMouseButton(event.button), event.action)
+                val keyCode = KeybindUtils.encodeMouseButton(event.button)
+                if (ClientSetting.guiKeybind != KeybindUtils.NONE && keyCode == ClientSetting.guiKeybind && event.action == InputConstants.PRESS) {
+                    mc.gui.setScreen(ClientSetting.getGuiScreen())
+                }
+                dispatchKeyBind(keyCode, event.action)
             }
         }
     }
@@ -189,6 +193,8 @@ object ModuleManager : AlwaysListening {
     }
 
     private fun dispatchKeyBind(keyCode: Int, action: Int) {
+        if (keyCode == KeybindUtils.NONE) return
+
         val isPress = action == InputConstants.PRESS
         val isRelease = action == InputConstants.RELEASE
 
@@ -196,7 +202,7 @@ object ModuleManager : AlwaysListening {
         var hasEnabling = false
 
         for (module in modules) {
-            if (module.keyBind != keyCode) continue
+            if (module === ClientSetting || module.category == null || module.keyBind != keyCode) continue
 
             if (module.bindMode == Module.BindMode.Toggle && isPress) {
                 if (!module.isEnabled) {

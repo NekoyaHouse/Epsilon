@@ -692,10 +692,6 @@
         },
         "mainmenu background": {
           "_value": "主菜单背景",
-          "sea_level": "海平面",
-          "clouds": "云海",
-          "alien_terrain": "异星荒原",
-          "inferno": "烈焰烟云",
           "planet": "行星",
           "black_hole": "黑洞",
           "minecraft": "Minecraft"
@@ -2970,7 +2966,22 @@
         "style": {
           "_value": "样式",
           "lines": "线条",
-          "offscreen": "屏幕外指示"
+          "gradient": "渐变线条",
+          "curve": "曲线",
+          "ground": "地面连线",
+          "offscreen": "屏幕外指示",
+          "arrows": "方向箭头",
+          "arc": "弧形指示",
+          "both": "线条与指示"
+        },
+        "triangle style": {
+          "_value": "三角形样式",
+          "classic": "经典",
+          "neon": "霓虹",
+          "outline": "描边",
+          "soft": "柔和",
+          "chevron": "折线",
+          "sharp": "锐角"
         },
         "target": {
           "_value": "目标部位",
@@ -2980,10 +2991,13 @@
         },
         "stem": "竖线",
         "line width": "线条宽度",
+        "curve strength": "弯曲强度",
         "show offscreen": "显示视角外",
         "max distance": "最大距离",
         "distance offscreen": "屏幕外距离",
         "size offscreen": "屏幕外大小",
+        "arc width": "弧线宽度",
+        "show distance": "显示距离",
         "blink offscreen": "屏幕外闪烁",
         "blink offscreen speed": "闪烁速度",
         "distance colors": "距离着色",
@@ -3484,7 +3498,7 @@
         "help": "列出所有可用命令，或查看指定命令的详细帮助",
         "prefix": "查看或修改命令前缀",
         "module": "列出已启用模块，或切换/设置指定模块的开关状态",
-        "bind": "查看或修改模块的按键绑定及触发模式",
+        "bind": "查看或修改模块或 ClickGUI 的按键绑定及触发模式",
         "friend": "管理你的好友列表",
         "config": "管理配置文件方案以及模块设置",
         "reset": "重置 Dropdown GUI 布局、单个模块、模块中的指定设置项或全部内容",
@@ -3505,11 +3519,14 @@
       },
       "bind": {
         "current": "%s：按键=%s，模式=%s",
+        "current_key": "%s：按键=%s",
         "updated": "已将 %s 绑定到 %s。",
         "cleared": "已清除 %s 的按键绑定。",
         "unknown_key": "未知按键 '%s'。",
         "invalid_mode": "无效的绑定模式 '%s'，请使用 toggle 或 hold。",
-        "mode_updated": "已将 %s 的绑定模式设为 %s。"
+        "mode_updated": "已将 %s 的绑定模式设为 %s。",
+        "not_bindable": "模块 '%s' 不能被绑定。",
+        "mode_unsupported": "%s 不支持修改绑定模式。"
       },
       "friend": {
         "empty": "好友列表为空。",

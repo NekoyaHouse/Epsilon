@@ -692,10 +692,6 @@
         },
         "mainmenu background": {
           "_value": "Main Menu Background",
-          "sea_level": "Sea Level",
-          "clouds": "Clouds",
-          "alien_terrain": "Alien Terrain",
-          "inferno": "Inferno",
           "planet": "Planet",
           "black_hole": "Black Hole",
           "minecraft": "Minecraft"
@@ -2970,7 +2966,22 @@
         "style": {
           "_value": "Style",
           "lines": "Lines",
-          "offscreen": "Offscreen"
+          "gradient": "Gradient",
+          "curve": "Curve",
+          "ground": "Ground",
+          "offscreen": "Offscreen",
+          "arrows": "Arrows",
+          "arc": "Arc",
+          "both": "Both"
+        },
+        "triangle style": {
+          "_value": "Triangle Style",
+          "classic": "Classic",
+          "neon": "Neon",
+          "outline": "Outline",
+          "soft": "Soft",
+          "chevron": "Chevron",
+          "sharp": "Sharp"
         },
         "target": {
           "_value": "Target",
@@ -2980,10 +2991,13 @@
         },
         "stem": "Stem",
         "line width": "Line Width",
+        "curve strength": "Curve Strength",
         "show offscreen": "Show Offscreen",
         "max distance": "Max Distance",
         "distance offscreen": "Distance Offscreen",
         "size offscreen": "Size Offscreen",
+        "arc width": "Arc Width",
+        "show distance": "Show Distance",
         "blink offscreen": "Blink Offscreen",
         "blink offscreen speed": "Blink Offscreen Speed",
         "distance colors": "Distance Colors",
@@ -3484,7 +3498,7 @@
         "help": "Lists all available commands or shows detailed help for a specific command",
         "prefix": "Shows or changes the command prefix",
         "module": "Lists enabled modules or toggles/sets a module state",
-        "bind": "Inspects or updates a module's keybind and bind mode",
+        "bind": "Inspects or updates a module or ClickGUI keybind and bind mode",
         "friend": "Manage your friend list",
         "config": "Manage configuration profiles and module settings",
         "reset": "Resets the Dropdown GUI layout, a module, a specific setting, or everything",
@@ -3505,11 +3519,14 @@
       },
       "bind": {
         "current": "%s: key=%s, mode=%s",
+        "current_key": "%s: key=%s",
         "updated": "Bound %s to %s.",
         "cleared": "Cleared keybind for %s.",
         "unknown_key": "Unknown key '%s'.",
         "invalid_mode": "Invalid bind mode '%s'. Use toggle or hold.",
-        "mode_updated": "Set %s bind mode to %s."
+        "mode_updated": "Set %s bind mode to %s.",
+        "not_bindable": "Module '%s' cannot be bound.",
+        "mode_unsupported": "%s does not support changing bind mode."
       },
       "friend": {
         "empty": "Your friend list is empty.",

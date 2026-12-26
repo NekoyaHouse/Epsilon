@@ -33,10 +33,6 @@ import kotlin.math.roundToInt
 object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
 
     enum class Background {
-        SEA_LEVEL,
-        CLOUDS,
-        ALIEN_TERRAIN,
-        INFERNO,
         PLANET,
         BLACK_HOLE,
         MINECRAFT,
@@ -177,10 +173,6 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
             backgroundRenderTarget!!.blitToScreen(graphics)
         } else {
             val background = when (ClientSetting.mainMenuBackground) {
-                Background.SEA_LEVEL -> GlslSandBox.SEA_LEVEL
-                Background.CLOUDS -> GlslSandBox.CLOUDS
-                Background.ALIEN_TERRAIN -> GlslSandBox.ALIEN_TERRAIN
-                Background.INFERNO -> GlslSandBox.INFERNO
                 Background.PLANET -> GlslSandBox.PLANET
                 Background.BLACK_HOLE -> GlslSandBox.BLACK_HOLE
                 Background.MINECRAFT -> GlslSandBox.MINECRAFT

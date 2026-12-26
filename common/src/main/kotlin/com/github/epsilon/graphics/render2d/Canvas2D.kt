@@ -265,7 +265,10 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
             }
 
             is Render2DCommand.Triangle -> with(command) { addChevronTriangle(centerX, centerY, size, progress, color) }
-            is Render2DCommand.FilledTriangle -> with(command) { addTriangle(x1, y1, x2, y2, x3, y3, color) }
+            is Render2DCommand.FilledTriangle -> addTriangle(
+                command.x1, command.y1, command.x2, command.y2, command.x3, command.y3, command.color
+            )
+
             is Render2DCommand.Shadow -> with(command) {
                 if (blurRadius > 0f) emit(
                     SHADOW, x0, y0, x1, y1, radiusTopLeft, radiusTopRight,

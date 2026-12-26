@@ -262,6 +262,7 @@ internal fun DropdownPanels(
     val placements = ComposeLayout.windows(
         workspace, heights, visible.map { it.position }, visible.indexOfFirst { it.isMain }, viewport
     )
+
     fun storeInitialPositions() {
         visible.forEachIndexed { index, panel ->
             if (panel.position == null) {

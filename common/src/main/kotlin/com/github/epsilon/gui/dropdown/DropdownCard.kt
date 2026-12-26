@@ -26,7 +26,7 @@ internal fun Rows.dropdownHeight(
     // 返回行固定在滚动区外，收藏为空时也要留出返回主面板的空间。
     val back = if (panel.page == null) 0f else DropdownTheme.PAGE_HEADER_HEIGHT
     val chrome = (DropdownTheme.DIVIDER_THICKNESS + DropdownTheme.PANEL_TOP_PADDING +
-        DropdownTheme.PANEL_BOTTOM_PADDING) * scale * reveal
+            DropdownTheme.PANEL_BOTTOM_PADDING) * scale * reveal
     val frame = header + back * scale + chrome
     val full = minOf(frame + height(), limit).coerceAtLeast(header)
     return header + (full - header) * progress

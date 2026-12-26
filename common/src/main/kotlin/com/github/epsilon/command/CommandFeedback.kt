@@ -280,9 +280,14 @@ object CommandKeybindParser {
             }
         }
 
+        val keySuffix = canonical.removePrefix("key.keyboard.")
+        if (keySuffix.length > 1 && keySuffix.toIntOrNull() != null) {
+            return null
+        }
+
         return runCatching {
             val key = InputConstants.getKey(canonical)
-            if (key == InputConstants.UNKNOWN) null else key.value
+            if (key == InputConstants.UNKNOWN || key.value <= 0) null else key.value
         }.getOrNull()
     }
 
