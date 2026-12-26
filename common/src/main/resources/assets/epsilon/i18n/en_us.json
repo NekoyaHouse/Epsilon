@@ -176,6 +176,7 @@
         "sounds": " sounds",
         "particles": " particles",
         "enchantments": " enchantments",
+        "effects": " effects",
         "selected": " selected",
         "type_to_add": "press Enter to add...",
         "search": "Search...",
@@ -1214,6 +1215,23 @@
       "pearl catch": {
         "_value": "Pearl Catch",
         "delay": "Delay (ms)"
+      },
+      "pearl chaser": {
+        "_value": "Pearl Chaser",
+        "ignore friends": "Ignore Friends",
+        "low health pause": "Pause on Lethal Pearl Damage",
+        "using item pause": "Pause While Using Items",
+        "silent swap": "Silent Swap",
+        "swing hand": "Swing Hand",
+        "min follow distance": "Min Follow Distance",
+        "max error": "Max Landing Error",
+        "rotate delay": "Rotation Delay (Ticks)",
+        "early collision ticks": "Avoid Players for First N Ticks",
+        "prefer last landing": "Prefer Last Landing",
+        "landing tick margin": "Landing Time Margin (Ticks)",
+        "max pending ticks": "Tracking Timeout (Ticks)",
+        "simulation steps": "Simulation Steps",
+        "time weight": "Flight Time Weight"
       },
       "pearl flash": {
         "_value": "Pearl Flash",
@@ -2775,6 +2793,38 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
+      },
+      "auto pot": {
+        "_value": "Auto Pot",
+        "general": "General",
+        "healing": "Healing",
+        "effects": "Effects",
+        "switch mode": {
+          "_value": "Switch Mode",
+          "normal": "Normal",
+          "silent": "Silent",
+          "invpick": "Inv Pick"
+        },
+        "delay": "Delay",
+        "effect retry delay": "Effect Retry Delay",
+        "pause aura": "Pause Aura",
+        "only on ground": "Only On Ground",
+        "rotate": "Rotate",
+        "blatant rotation": "Blatant Rotation",
+        "stop motion": "Stop Motion",
+        "heal health": "Heal Health",
+        "regen trigger": {
+          "_value": "Regen Trigger",
+          "lackofregen": "Lack Of Regen",
+          "health": "Health"
+        },
+        "regen health": "Regen Health",
+        "absorption trigger": {
+          "_value": "Absorption Trigger",
+          "lackofabsorption": "Lack Of Absorption",
+          "health": "Health"
+        },
+        "absorption health": "Absorption Health"
       }
     },
     "elements": {

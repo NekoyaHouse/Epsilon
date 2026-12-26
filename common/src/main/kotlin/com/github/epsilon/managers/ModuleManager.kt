@@ -14,6 +14,7 @@ import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.combat.*
 import com.github.epsilon.modules.impl.combat.automace.AutoMace
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlCatch
+import com.github.epsilon.modules.impl.combat.pearlcombat.PearlChaser
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlFlash
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlGuard
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
@@ -60,6 +61,7 @@ object ModuleManager : AlwaysListening {
         addModule(SelfTrap)
         addModule(AutoMend)
         addModule(AutoMine)
+        addModule(AutoPot)
         addModule(AutoTotem)
         addModule(AutoWeapon)
         addModule(CrystalAura)
@@ -69,6 +71,7 @@ object ModuleManager : AlwaysListening {
         addModule(KeyPearl)
         addModule(LegitTotem)
         addModule(PearlCatch)
+        addModule(PearlChaser)
         addModule(PearlFlash)
         addModule(PearlGuard)
         addModule(SafeAnchor)

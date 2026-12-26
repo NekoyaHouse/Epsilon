@@ -120,6 +120,7 @@ object EpsilonTranslations {
         Gui.LIST_SOUNDS,
         Gui.LIST_PARTICLES,
         Gui.LIST_ENCHANTMENTS,
+        Gui.LIST_EFFECTS,
         Gui.LIST_SELECTED,
         Gui.LIST_TYPE_TO_ADD,
         Gui.LIST_SEARCH,
@@ -369,6 +370,7 @@ object EpsilonTranslations {
         val LIST_SOUNDS: TranslateComponent = create("gui", "list.sounds")
         val LIST_PARTICLES: TranslateComponent = create("gui", "list.particles")
         val LIST_ENCHANTMENTS: TranslateComponent = create("gui", "list.enchantments")
+        val LIST_EFFECTS: TranslateComponent = create("gui", "list.effects")
         val LIST_SELECTED: TranslateComponent = create("gui", "list.selected")
         val LIST_TYPE_TO_ADD: TranslateComponent = create("gui", "list.type_to_add")
         val LIST_SEARCH: TranslateComponent = create("gui", "list.search")

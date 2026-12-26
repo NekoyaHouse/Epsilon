@@ -7,6 +7,7 @@ import net.minecraft.core.particles.ParticleType
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvent
+import net.minecraft.world.effect.MobEffect
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
@@ -28,7 +29,8 @@ class RegistryListSetting<T : Any>(
         ENTITY_TYPE,
         SOUND_EVENT,
         PARTICLE_TYPE,
-        ENCHANTMENT;
+        ENCHANTMENT,
+        MOB_EFFECT;
 
         @Suppress("UNCHECKED_CAST")
         fun <R : Any> registry(): Registry<R>? = when (this) {
@@ -38,6 +40,7 @@ class RegistryListSetting<T : Any>(
             SOUND_EVENT -> BuiltInRegistries.SOUND_EVENT
             PARTICLE_TYPE -> BuiltInRegistries.PARTICLE_TYPE
             ENCHANTMENT -> null
+            MOB_EFFECT -> BuiltInRegistries.MOB_EFFECT
         } as Registry<R>?
 
         @Suppress("UNCHECKED_CAST")
@@ -48,6 +51,7 @@ class RegistryListSetting<T : Any>(
             SOUND_EVENT -> Predicate<SoundEvent> { sound -> sound != null } as Predicate<R>
             PARTICLE_TYPE -> Predicate<ParticleType<*>> { particle -> particle != null } as Predicate<R>
             ENCHANTMENT -> Predicate<String> { id -> id != null && Identifier.tryParse(id) != null } as Predicate<R>
+            MOB_EFFECT -> Predicate<MobEffect> { effect -> effect != null } as Predicate<R>
         }
 
         fun toId(entry: Any): String {

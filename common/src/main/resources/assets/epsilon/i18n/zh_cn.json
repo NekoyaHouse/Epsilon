@@ -176,6 +176,7 @@
         "sounds": " 个音效",
         "particles": " 个粒子",
         "enchantments": " 个附魔",
+        "effects": " 个效果",
         "selected": " 已选",
         "type_to_add": "按enter键以添加...",
         "search": "搜索...",
@@ -1214,6 +1215,23 @@
       "pearl catch": {
         "_value": "风弹接珠",
         "delay": "发射延迟（毫秒）"
+      },
+      "pearl chaser": {
+        "_value": "珍珠追踪",
+        "ignore friends": "忽略好友",
+        "low health pause": "传送伤害致命时暂停",
+        "using item pause": "使用物品时暂停",
+        "silent swap": "静默切换",
+        "swing hand": "挥手",
+        "min follow distance": "最小追踪距离",
+        "max error": "最大落点误差",
+        "rotate delay": "转头延迟（刻）",
+        "early collision ticks": "避开玩家的初始刻数",
+        "prefer last landing": "优先追踪最后落地的珍珠",
+        "landing tick margin": "落地时间容差（刻）",
+        "max pending ticks": "追踪超时（刻）",
+        "simulation steps": "模拟步数",
+        "time weight": "飞行时间权重"
       },
       "pearl flash": {
         "_value": "珍珠闪光",
@@ -2775,6 +2793,38 @@
         "cinematic": "电影视角",
         "hide hud": "隐藏 HUD",
         "show hands": "显示手部"
+      },
+      "auto pot": {
+        "_value": "自动喷药",
+        "general": "常规",
+        "healing": "治疗阈值",
+        "effects": "药水效果",
+        "switch mode": {
+          "_value": "切换模式",
+          "normal": "普通",
+          "silent": "静默",
+          "invpick": "背包直取"
+        },
+        "delay": "投掷延迟",
+        "effect retry delay": "效果重试间隔",
+        "pause aura": "暂停杀戮",
+        "only on ground": "仅地面",
+        "rotate": "自动转头",
+        "blatant rotation": "直接低头",
+        "stop motion": "投掷停步",
+        "heal health": "瞬回血量",
+        "regen trigger": {
+          "_value": "再生触发",
+          "lackofregen": "缺少再生",
+          "health": "血量低于"
+        },
+        "regen health": "再生血量",
+        "absorption trigger": {
+          "_value": "吸收触发",
+          "lackofabsorption": "缺少吸收",
+          "health": "血量低于"
+        },
+        "absorption health": "吸收血量"
       }
     },
     "elements": {

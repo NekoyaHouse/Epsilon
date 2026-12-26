@@ -16,6 +16,7 @@ import com.github.epsilon.settings.impl.StringListSetting
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.Identifier
+import net.minecraft.world.effect.MobEffect
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.block.Block
@@ -173,6 +174,7 @@ private fun <T : Any> choices(setting: RegistryListSetting<T>): Map<T, Choice<T>
                 is Block -> BlockRegistryUtils.displayName(entry)
                 is Item -> icon?.defaultInstance?.hoverName?.string
                 is EntityType<*> -> entry.description.string
+                is MobEffect -> entry.displayName.string
                 is String -> enchantments?.getOptional(Identifier.tryParse(id))?.orElse(null)?.description()?.string
                 else -> if (type == RegistryListSetting.Type.SOUND_EVENT) path else null
             } ?: path.split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercaseChar) }
