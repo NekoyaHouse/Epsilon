@@ -3038,6 +3038,36 @@
         "cinematic": "电影视角",
         "hide hud": "隐藏 HUD",
         "show hands": "显示手部"
+      },
+      "auto mace": {
+        "_value": "自动重锤",
+        "_description": "用鞘翅飞到目标上方，俯冲时切换重锤发动猛击。携带烟花火箭可自动起飞并加速。",
+        "targets": "目标",
+        "flight": "飞行",
+        "sorting": {
+          "_value": "目标排序",
+          "distance": "距离最近",
+          "crosshair": "靠近准星",
+          "health": "生命值最低"
+        },
+        "range": "搜索范围（米，最大值不限）",
+        "players": "玩家",
+        "nakeds": "包含无护甲玩家",
+        "enemies": "优先攻击的玩家",
+        "animals": "动物",
+        "hostiles": "敌对生物",
+        "neutrals": "中立生物",
+        "smart": "智能规划俯冲路线",
+        "height": "爬升高度（米）",
+        "angle": "爬升角度（°）",
+        "autoboost": "自动使用烟花火箭",
+        "render": "显示目标光环",
+        "color": "光环颜色",
+        "control": "直接控制飞行",
+        "speed": "水平速度",
+        "vspeed": "垂直速度",
+        "glide": "滑翔下降速度",
+        "early swap": "提前一刻换装"
       }
     },
     "elements": {

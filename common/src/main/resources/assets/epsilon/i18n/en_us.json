@@ -3038,6 +3038,36 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
+      },
+      "auto mace": {
+        "_value": "Auto Mace",
+        "_description": "Flies above the target with an elytra, then swaps to a mace for a smash attack. Carry fireworks for automatic takeoff and boosting.",
+        "targets": "Targets",
+        "flight": "Flight",
+        "sorting": {
+          "_value": "Sort by",
+          "distance": "Distance",
+          "crosshair": "Crosshair",
+          "health": "Lowest health"
+        },
+        "range": "Range (m, max for unlimited)",
+        "players": "Players",
+        "nakeds": "Include unarmored players",
+        "enemies": "Priority players",
+        "animals": "Animals",
+        "hostiles": "Hostile mobs",
+        "neutrals": "Neutral mobs",
+        "smart": "Plan the dive",
+        "height": "Climb height (m)",
+        "angle": "Climb angle (°)",
+        "autoboost": "Auto boost",
+        "render": "Show target ring",
+        "color": "Ring color",
+        "control": "Direct flight control",
+        "speed": "Horizontal speed",
+        "vspeed": "Vertical speed",
+        "glide": "Glide descent speed",
+        "early swap": "Swap armor one tick early"
       }
     },
     "elements": {
