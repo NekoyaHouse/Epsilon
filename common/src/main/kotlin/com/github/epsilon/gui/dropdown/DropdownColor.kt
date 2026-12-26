@@ -26,8 +26,11 @@ internal fun Rows.DropdownColor(setting: ColorSetting, name: String) {
     val channels = if (rainbow) editor.channels.filter { it == Channel.A } else editor.channels
     val count = channels.size
     val channelHeight = count * CHANNEL_HEIGHT + (count - 1).coerceAtLeast(0) * CHANNEL_GAP
-    val parts =
-        if (rainbow) listOf(0f, 0f, 0f, 0f, 0f, channelHeight, 48f) else listOf(2f, 48f, 3f, 6f, 6f, channelHeight, 18f)
+    val parts = if (rainbow) {
+        listOf(0f, 0f, 0f, 0f, 0f, channelHeight, RAINBOW_CONTROLS_HEIGHT)
+    } else {
+        listOf(2f, 48f, 3f, 6f, 6f, channelHeight, RAINBOW_ROW_HEIGHT)
+    }
     item(setting, DropdownTheme.SETTING_HEIGHT + parts.sum() * progress) { area ->
         val size = DropdownTheme.COLOR_PREVIEW_SIZE * scale
         val color = observe { editor.color }
@@ -77,7 +80,8 @@ internal fun Rows.DropdownColor(setting: ColorSetting, name: String) {
                 fun part(index: Int) = Modifier
                     .fillMaxWidth()
                     .height((parts[index] * scale * progress).dp)
-                Column(modifier = part(6).clipToBounds()) {
+                val controls = part(6)
+                Column(modifier = if (progress < 1f) controls.clipToBounds() else controls.clipRainbowControls(scale)) {
                     if (active) RainbowControls(
                         setting, rainbow, scale, DropdownTheme.settingLabel(),
                         DropdownTheme.sliderTrack(), MD3Theme.PRIMARY

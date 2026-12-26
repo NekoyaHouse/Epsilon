@@ -28,17 +28,19 @@ internal class PearlFlight {
         ): InterceptSolver.Estimate? {
             val elapsed = (release - received).toDouble() / tickNanos
             val age = InterceptSolver.airTicks(origin, base, velocity, gravity, 32)
+            val windPhase = windTime?.takeIf { received - it in 0L..3_000_000_000L }
+                ?.let { (received - it).toDouble() / tickNanos % 1.0 }
             // 玩家交互在服务端刻首处理，实体移动后才同步速度。同步已经包含的位移要扣除，
             // 但生成到同步之间的耗时仍会影响交互赶上哪一刻。
             val phase = when (age) {
                 null -> 0.0
-                0 -> if (received == spawned) 1.0 else 0.0
+                // 只有生成包时，若它明显晚于近期风弹标记的刻首，首步要等到下一刻。
+                0 -> if (received == spawned) windPhase?.takeIf { it in 0.15..0.9 } ?: 1.0 else 0.0
                 else -> {
                     val delay = (received - spawned).toDouble() / tickNanos - (age - 1)
                     // 两包接近相隔整刻时可能是刻末生成。上下行抖动会让 50 ms 看起来只有 43 ms，优先用最近自己的风弹生成包定位刻首。没有参考时使用更窄的容差
                     when (delay) {
-                        in 0.8..1.2 if windTime != null && received - windTime in 0L..3_000_000_000L ->
-                            ((received - windTime).toDouble() / tickNanos % 1.0).takeIf { it < 0.9 } ?: 0.0
+                        in 0.8..1.2 if windPhase != null -> if (windPhase < 0.9) windPhase else 0.0
 
                         in 0.0..0.9 -> delay
                         else -> 0.0
@@ -79,7 +81,7 @@ internal class PearlFlight {
     context(nn: NonNullContext)
     fun findShot(
         pearl: ThrownEnderpearl, start: Vec3, eye: Vec3, inherited: Vec3, latency: Int,
-        limit: Int, range: Double = Double.POSITIVE_INFINITY, chase: Boolean = false
+        limit: Int, range: Double = Double.POSITIVE_INFINITY, chase: Boolean = false, startAge: Int = pearl.tickCount
     ): InterceptSolver.Shot? {
         var from = start
         var best: InterceptSolver.Shot? = null
@@ -92,7 +94,11 @@ internal class PearlFlight {
                 val to = Vec3(simulator.pos.x, simulator.pos.y, simulator.pos.z)
                 val ticks = InterceptSolver.flightTicks(step, latency)
                 if (ticks > 0) {
-                    val shot = InterceptSolver.solve(eye, inherited, ticks, from, to, pearl.tickCount + step, chase)
+                    val shot = if (chase) {
+                        InterceptSolver.solve(eye, inherited, ticks, from, to, startAge + step, chase = true)
+                    } else {
+                        InterceptSolver.intercept(eye, inherited, ticks, from, to, startAge + step)
+                    }
                     if (shot != null && shot.position.distanceToSqr(eye) <= range * range &&
                         (best == null || shot.clearance / ticks > best.clearance / best.ticks) && nn.pathClear(
                             eye,

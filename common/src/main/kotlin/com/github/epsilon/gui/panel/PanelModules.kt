@@ -41,37 +41,12 @@ internal fun PanelIcon(modifier: Modifier = Modifier, icon: String, active: Bool
 
 @Composable
 internal fun PanelSwitch(modifier: Modifier = Modifier, enabled: Boolean, click: () -> Unit) {
-    val t = expansion(enabled, 160L)
     val interaction = rememberHoverState()
-    val hover = panelHover(interaction)
-    val position = remember { LayoutCoordinates() }
-    Box(
-        modifier = modifier
-            .clickable(click)
-            .drawBehind {
-                val track = position.bounds
-                fill(track, T.switchTrack(t), track.height / 2)
-                val stroke = T.switchTrackOutlineWidth(t)
-                if (stroke > 0f) innerOutline(track, track.height / 2, stroke, T.switchTrackOutline(t, hover))
-                val size = T.SWITCH_HANDLE_SIZE_OFF + (T.SWITCH_HANDLE_SIZE_ON - T.SWITCH_HANDLE_SIZE_OFF) * t
-                val inset = T.SWITCH_HANDLE_INSET_OFF + (T.SWITCH_HANDLE_INSET_ON - T.SWITCH_HANDLE_INSET_OFF) * t
-                val inner = track.padSides(inset)
-                val knob = ComposeLayout.box(inner, size, size, Alignment.CenterStart)
-                val handle = knob.copy(x = knob.x + (inner.width - size) * t)
-                if (hover > 0f) fill(
-                    handle.inset((size - T.SWITCH_STATE_LAYER_SIZE) / 2),
-                    T.switchHoverLayer(t, hover),
-                    10f
-                )
-                fill(handle, T.switchKnob(t, hover), size / 2)
-            },
-        contentAlignment = Alignment.CenterEnd
-    ) {
-        Spacer(
-            modifier = Modifier
-                .size(T.SWITCH_WIDTH.dp, T.SWITCH_HEIGHT.dp)
-                .track(position)
-                .hoverable(interaction)
+    Box(modifier = modifier.clickable(click), contentAlignment = Alignment.CenterEnd) {
+        SwitchIndicator(
+            modifier = Modifier.hoverable(interaction),
+            checked = enabled,
+            hover = panelHover(interaction)
         )
     }
 }
@@ -102,6 +77,7 @@ internal fun PanelField(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(1.dp)
+                    .alignToPixels(LocalPanelPixelScale.current)
                     .background(T.filledFieldSurface(focused, hover), radius)
                     .border(if (focused) 1.dp else 0.6.dp, T.filledFieldIndicator(focused, hover), radius),
                 text = display,
@@ -322,7 +298,8 @@ internal fun ModuleList(
 }
 
 @Composable
-internal fun ModuleDetail(modifier: Modifier = Modifier, module: Module?, pixelScale: Double) {
+internal fun ModuleDetail(modifier: Modifier = Modifier, module: Module?) {
+    val pixelScale = LocalPanelPixelScale.current
     val name = observe { module?.translatedName ?: Tr.Gui.NO_MODULE.getTranslatedName() }
     Column(modifier = modifier.padding(horizontal = 3.dp)) {
         Row(

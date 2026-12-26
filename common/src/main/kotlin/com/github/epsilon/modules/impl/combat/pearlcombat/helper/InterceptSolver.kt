@@ -98,6 +98,64 @@ internal object InterceptSolver {
     }
 
     /**
+     * 横穿时，风弹中心可能无法落在珍珠轨迹上，但碰撞箱的侧面仍然能接到。
+     * 先尝试中心交点，再沿该刻的线段寻找有足够散布余量的入射位置。
+     */
+    fun intercept(eye: Vec3, inherited: Vec3, ticks: Int, from: Vec3, to: Vec3, age: Int): Shot? {
+        if (ticks <= 0) return null
+        val segment = to.subtract(from)
+        if (segment.lengthSqr() < 1.0e-10) return null
+        val direct = solve(eye, inherited, ticks, from, to, age)
+        val center = eye.add(inherited.scale(ticks.toDouble())).add(0.0, CENTER_Y, 0.0)
+        val offset = from.subtract(center)
+        val radius = SPEED * ticks
+        val half = HALF_SIZE + margin(age + 1)
+        // 碰撞箱每轴单独判定，侧面交点按每轴约 1.5 倍标准差留出余量。
+        val spread = minOf(SPREAD_PER_TICK * 0.75 * ticks, 0.235)
+        if (direct != null && direct.clearance >= half - spread) return direct
+        val safe = half - spread
+        val reach = safe * sqrt(3.0)
+        if (safe <= 0.0 || abs(offset.length() - radius) > segment.length() + reach) return direct
+
+        var best = direct
+        for (i in 1..12) {
+            val target = offset.add(segment.scale(i / 12.0))
+            val distance = target.length()
+            if (distance < 1.0e-6 || abs(distance - radius) > reach) continue
+            // 在目标点周围的安全范围内找离发射点最远或最近的角点，再沿这段线求球面交点。
+            fun edge(x: Double): Double {
+                val magnitude = if (distance > radius) max(0.0, abs(x) - safe) else abs(x) + safe
+                return if (x < 0.0) -magnitude else magnitude
+            }
+            // 低空横穿时优先沿水平方向补足射程，避免把风弹压到珍珠下方而提前撞地。
+            val horizontal = Vec3(edge(target.x), target.y, edge(target.z))
+            val corner = if (target.y < 0.0 && distance < radius && horizontal.lengthSqr() >= radius * radius) {
+                horizontal
+            } else {
+                Vec3(horizontal.x, edge(target.y), horizontal.z)
+            }
+            if ((distance - radius) * (corner.lengthSqr() - radius * radius) > 0.0) continue
+            val delta = corner.subtract(target)
+            val a = delta.lengthSqr()
+            val b = target.dot(delta)
+            val c = target.lengthSqr() - radius * radius
+            val root = sqrt(max(0.0, b * b - a * c))
+            val aim = target.add(delta.scale((if (b < 0.0) -root - b else root - b) / a))
+            val entry = offset.subtract(aim)
+            val error = target.subtract(aim)
+            val clearance = minOf(
+                maxOf(abs(entry.x), abs(entry.y), abs(entry.z)) - half,
+                half - maxOf(abs(error.x), abs(error.y), abs(error.z))
+            )
+            if (clearance < spread || clearance <= (best?.clearance ?: 0.0)) continue
+            val point = center.add(aim)
+            if (AABB.ofSize(point, half * 2, half * 2, half * 2).clip(from, to).isEmpty) continue
+            best = Shot(RotationUtils.calculate(Vec3.ZERO, aim), point.subtract(0.0, CENTER_Y, 0.0), ticks, clearance)
+        }
+        return best
+    }
+
+    /**
      * 已存在的珍珠先于新风弹 tick。风弹走完 k 步后，珍珠的第 k+1 条线段必须
      * 从外部进入风弹的碰撞箱。age 是该线段开始前的珍珠年龄。
      */

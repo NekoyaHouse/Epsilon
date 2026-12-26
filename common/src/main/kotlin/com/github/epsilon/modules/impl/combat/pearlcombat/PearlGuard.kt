@@ -41,7 +41,6 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
     private val pingOffset by intSetting("Ping Offset", 0, -3..3, 1)
 
     private const val MAX_FLIGHT_TICKS = 32
-    private const val PROCESSING_NANOS = 2_000_000L
     private const val IMMEDIATE_RANGE = 8.0
 
     private val flight = PearlFlight()
@@ -95,8 +94,7 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
                 if (latency.request(now)) connection.send(ServerboundPingRequestPacket(now))
             }
             if (player.cooldowns.isOnCooldown(player.inventory.getItem(slot.slot))) return@safeEventHandler
-            val inherited =
-                InterceptSolver.inherited(player.position().subtract(player.oldPosition()), player.onGround())
+            val inherited = InterceptSolver.launchMotion(player) ?: return@safeEventHandler
             val plan = findPlan(player.eyePosition, inherited) ?: return@safeEventHandler
 
             RotationManager.updateSmoothed(false)
@@ -141,19 +139,21 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
             if (!pearl.isAlive || pearl.id in fired || distanceSq > detectRange * detectRange) continue
 
             val sync = flight.sync(pearl.id)
-            // 单凭生成包无法区分刻首投珠和刻末生成。中远距离可等首个移动同步，贴脸时保留立即出手的机会。
-            if (sync != null && sync.spawned == sync.received && now - sync.spawned < tickNanos &&
+            // 平抛珍珠可能在首个移动同步到来前就只剩一次出手机会。
+            val waitingForMotion = sync != null && sync.spawned == sync.received && now - sync.spawned < tickNanos &&
                 distanceSq > IMMEDIATE_RANGE * IMMEDIATE_RANGE
-            ) continue
+            if (waitingForMotion && (pearl.y > eye.y || pearl.deltaMovement.y > pearl.gravity)) continue
             val estimate = sync?.estimate(
                 pearl.positionCodec.base,
                 pearl.deltaMovement,
                 pearl.gravity,
-                now + PROCESSING_NANOS,
+                now,
                 tickNanos,
                 pingTicks,
                 windTime
             )
+            // 收包线程可能已经记录了新速度，主线程仍停在上一帧。等实体应用同步再求解。
+            if (estimate == null && sync != null && now - sync.received < tickNanos) continue
             // 刚生成或刚收到位置同步时还没有本地飞行线段，不能把同步位移当作碰撞
             val from = if (pearl.tickCount == 0 || estimate != null && estimate.position == null) {
                 pearl.position()
@@ -163,7 +163,14 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
             val lead = estimate?.lead ?: (1 + pingTicks.roundToInt())
             val leadTicks = (lead + pingOffset).coerceIn(-2, 12)
             val limit = best?.shot?.ticks ?: MAX_FLIGHT_TICKS
-            val shot = flight.findShot(pearl, from, eye, inherited, leadTicks, limit, interceptRange) ?: continue
+            // 位置同步可能已经包含服务端的第一步，此时本地 tickCount 仍然为零。
+            val age = sync?.let { InterceptSolver.airTicks(it.origin, from, pearl.deltaMovement, pearl.gravity, 64) }
+                ?: pearl.tickCount
+            fun shotAt(delay: Int) =
+                flight.findShot(pearl, from, eye, inherited, delay, limit, interceptRange, startAge = age)
+            val shot = shotAt(leadTicks) ?: continue
+            // 刻末生成可能晚一刻才开始移动。还有后续机会，或前后两种时序都有解时，等同步确认。
+            if (waitingForMotion && (shotAt(leadTicks + 1) != null || shotAt(leadTicks - 1) != null)) continue
             if (best == null || shot.ticks < best.shot.ticks || shot.clearance > best.shot.clearance) {
                 val deadline = estimate?.let { now + (it.remainingTicks * tickNanos).toLong() }
                 best = Plan(pearl, shot, sync, deadline)

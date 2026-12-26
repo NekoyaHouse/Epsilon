@@ -137,6 +137,7 @@ internal fun PanelEnumRow(
                 modifier = Modifier
                     .widthAtMost(width.dp, 0.56f)
                     .height(BUTTON_HEIGHT.dp)
+                    .alignToPixels(LocalPanelPixelScale.current)
                     .track(field),
                 value = labels[selected.ordinal],
                 hover = hover,

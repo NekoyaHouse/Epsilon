@@ -19,6 +19,9 @@ import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 import com.github.epsilon.gui.theme.MD3Theme as T
 
+/** 面板控件和弹出菜单共用相同的帧缓冲像素比例。 */
+internal val LocalPanelPixelScale = staticCompositionLocalOf { 1.0 }
+
 object PanelScreen : ComposeScreen("PanelGui") {
     private var window by mutableStateOf<Bounds?>(null)
     private var focusBounds: Bounds? = null
@@ -69,8 +72,8 @@ object PanelScreen : ComposeScreen("PanelGui") {
             modifier = Modifier.fillMaxSize(),
             events = Events(press = { at, _ -> if (at !in entrance.map(panel.bounds) && ClientSetting.closeOnOutside) onClose() })
         )
-        CompositionLocalProvider(LocalEntrance provides entrance) {
-            val pixelScale = LuminRenderSystem.getGuiScale()
+        val pixelScale = LuminRenderSystem.getGuiScale()
+        CompositionLocalProvider(LocalEntrance provides entrance, LocalPanelPixelScale provides pixelScale) {
             SettingPopupHost(bounds, area, pixelScale) {
                 val blur = T.PANEL_SHADOW_BLUR
                 panel.Content(blur, background = { frame ->
@@ -121,11 +124,7 @@ object PanelScreen : ComposeScreen("PanelGui") {
                                 selected = it
                             }
                             key(module) {
-                                ModuleDetail(
-                                    modifier = detail,
-                                    module = module,
-                                    pixelScale = pixelScale
-                                )
+                                ModuleDetail(modifier = detail, module = module)
                             }
                         }
                     }

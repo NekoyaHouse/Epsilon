@@ -2,6 +2,7 @@ package com.github.epsilon.modules.impl.combat.pearlcombat
 
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlFlight
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import kotlin.test.Test
@@ -12,6 +13,74 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InterceptSolverTest {
+    @Test
+    fun interceptCrossingBeforeThePearlReachesTheGround() {
+        val eye = Vec3(0.5, 129.62, 0.5)
+        // 实测横穿及斜上抛。根据原版发射方向重建风弹位置，核对对应刻的入射线段。
+        fun check(ticks: Int, age: Int, from: Vec3, to: Vec3) {
+            val shot = assertNotNull(InterceptSolver.intercept(eye, Vec3.ZERO, ticks, from, to, age))
+            val velocity = Vec3.directionFromRotation(shot.rotation.pitch, shot.rotation.yaw).normalize().scale(1.5)
+            val center = eye.add(velocity.scale(ticks.toDouble())).add(0.0, 0.00625, 0.0)
+            val margin = ((age - 1) / 20.0).coerceIn(0.0, 0.3)
+            val box = AABB.ofSize(center, 0.3125, 0.3125, 0.3125).inflate(margin)
+            assertTrue(box.clip(from, to).isPresent, "age=$age center=$center")
+            assertFalse(box.contains(from))
+        }
+        check(4, 6, Vec3(5.70689, 128.94597, -2.83357), Vec3(5.708, 128.75054, -1.4393))
+        check(6, 8, Vec3(9.78815, 128.46597, 0.01805), Vec3(9.79868, 128.20799, 1.39377))
+        check(7, 8, Vec3(10.52930, 128.40765, -1.46622), Vec3(10.52683, 128.14271, -0.08861))
+        check(9, 15, Vec3(12.48547, 129.55587, 4.68230), Vec3(12.48458, 129.24000, 5.95340))
+        check(11, 17, Vec3(8.35376, 129.36070, 14.39061), Vec3(8.34591, 129.01687, 15.61918))
+    }
+
+    @Test
+    fun motionPacketCanArriveBeforeTheEntityAdvances() {
+        val origin = Vec3(16.5, 130.92, -11.5)
+        val initial = Vec3(0.0034182, 0.1496673, 1.4981383)
+        val first = Vec3(0.0034182, 0.1185375, 1.4831227)
+        val sync = PearlFlight.Sync(origin, first, received = 22_300_000L, spawned = 0L)
+        // 高位横穿时同步包刚到，游戏线程仍在出生点，无法把当前速度与新同步匹配。
+        assertNull(sync.estimate(origin, initial, 0.03, 23_200_000L, 50_000_000L, 0.72))
+        val applied = assertNotNull(sync.estimate(origin.add(first), first, 0.03, 73_200_000L, 50_000_000L, 0.72))
+        assertEquals(3, applied.lead)
+    }
+
+    @Test
+    fun lateCrossingCanBeInterceptedBeforeTheFirstMotionUpdate() {
+        // 刻末平抛，收到生成包 26.5 ms 后发射。实测风弹首次移动时珍珠刚走完第二步。
+        val origin = Vec3(9.7, 129.52, -11.5)
+        val initial = Vec3(-0.01018, 0.01209, 1.49519)
+        val sync = PearlFlight.Sync(origin, initial, received = 1_020_000_000L)
+        val estimate = assertNotNull(
+            sync.estimate(origin, initial, 0.03, 1_046_500_000L, 50_000_000L, 0.72, windTime = 300_000_000L)
+        )
+        assertEquals(1, InterceptSolver.flightTicks(2, estimate.lead))
+        assertEquals(6, InterceptSolver.flightTicks(7, estimate.lead))
+    }
+
+    @Test
+    fun keepTheWindAboveGroundAtALowCrossing() {
+        val eye = Vec3(0.5, 129.62, 0.5)
+        val from = Vec3(7.477768, 128.452070, -1.625197)
+        val to = Vec3(7.469140, 128.192432, -0.266580)
+        val shot = assertNotNull(InterceptSolver.intercept(eye, Vec3.ZERO, 5, from, to, 8))
+        val direction = Vec3.directionFromRotation(shot.rotation.pitch, shot.rotation.yaw).normalize()
+        // 复现服务端向下的散布。风弹须保持在地面上方，且下一段珍珠能进入碰撞箱。
+        val wind = eye.add(direction.scale(1.5).add(0.0, -0.024, 0.0).scale(5.0))
+        assertTrue(wind.y > 128.0)
+        val box = AABB.ofSize(wind.add(0.0, 0.00625, 0.0), 0.3125, 0.3125, 0.3125).inflate(0.3)
+        assertTrue(box.clip(from, to).isPresent)
+    }
+
+    @Test
+    fun rejectAPearlBetweenTwoReachableWindDistances() {
+        val from = Vec3(10.11888, 128.56474, 0.04361)
+        val to = Vec3(10.12114, 128.31856, 1.42239)
+        for (ticks in 6..7) {
+            assertNull(InterceptSolver.intercept(Vec3(0.5, 129.62, 0.5), Vec3.ZERO, ticks, from, to, 8))
+        }
+    }
+
     @Test
     fun groundSuppressesOnlyVerticalInheritance() {
         val step = Vec3(0.2, 0.5, -0.1)

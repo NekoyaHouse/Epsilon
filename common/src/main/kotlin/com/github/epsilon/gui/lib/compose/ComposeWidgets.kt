@@ -157,6 +157,45 @@ internal fun Binding(
     }
 }
 
+internal const val SWITCH_STATE_LAYER_OUTSET = (MD3Theme.SWITCH_STATE_LAYER_SIZE - MD3Theme.SWITCH_HEIGHT) / 2f
+
+/** 只绘制开关，点击和悬停区域由所在行决定。状态层可以超出轨道两端。 */
+@Composable
+internal fun SwitchIndicator(
+    modifier: Modifier = Modifier,
+    checked: Boolean,
+    hover: Float,
+    press: Float = 0f,
+    scale: Float = 1f,
+) {
+    val progress = expansion(checked, 160L)
+    val overflow = SWITCH_STATE_LAYER_OUTSET * scale
+    Canvas(
+        modifier = modifier
+            .size((MD3Theme.SWITCH_WIDTH * scale).dp, (MD3Theme.SWITCH_HEIGHT * scale).dp)
+            .outset(overflow.dp)
+    ) { area ->
+        val track = area.inset(overflow)
+        val radius = track.height / 2f
+        fill(track, MD3Theme.switchTrack(progress), radius)
+        val stroke = MD3Theme.switchTrackOutlineWidth(progress) * scale
+        if (stroke > 0f) innerOutline(track, radius, stroke, MD3Theme.switchTrackOutline(progress, hover))
+
+        // 滑钮以轨道两端的圆心为起止点，按下放大时不改变圆心。
+        val x = track.x + radius + (track.width - track.height) * progress
+        val center = Bounds(x, track.y + radius, 0f, 0f)
+        val active = maxOf(hover, press)
+        if (active > 0f) {
+            val halo = MD3Theme.SWITCH_STATE_LAYER_SIZE * scale / 2f
+            fill(center.inset(-halo), MD3Theme.switchStateLayer(progress, hover, press), halo)
+        }
+        val off = MD3Theme.SWITCH_HANDLE_SIZE_OFF
+        val size = off + (MD3Theme.SWITCH_HANDLE_SIZE_ON - off) * progress
+        val handle = (size + (MD3Theme.SWITCH_HANDLE_SIZE_PRESSED - size) * press) * scale / 2f
+        fill(center.inset(-handle), MD3Theme.switchKnob(progress, active), handle)
+    }
+}
+
 /** 拖动和延迟提交由滑块维护，内容接收当前显示的进度（包括尚未提交的值）。 */
 @Composable
 internal fun Slider(

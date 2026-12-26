@@ -100,10 +100,12 @@ object MD3Theme {
     const val CONTROL_HEIGHT = 18.0f
     const val CONTROL_RADIUS = 8.0f
     const val COMPACT_CHIP_HEIGHT = 16.0f
+    /** [M3 Switch](https://m3.material.io/components/switch/specs) 在游戏界面中按 1:2 换算。 */
     const val SWITCH_WIDTH = 26.0f
     const val SWITCH_HEIGHT = 16.0f
     const val SWITCH_HANDLE_SIZE_OFF = 8.0f
     const val SWITCH_HANDLE_SIZE_ON = 12.0f
+    internal const val SWITCH_HANDLE_SIZE_PRESSED = 14.0f
     const val SWITCH_HANDLE_INSET_OFF = 4.0f
     const val SWITCH_HANDLE_INSET_ON = 2.0f
     const val SWITCH_STATE_LAYER_SIZE = 20.0f
@@ -166,7 +168,12 @@ object MD3Theme {
     fun switchTrack(toggleProgress: Float) = lerp(SURFACE_CONTAINER_HIGHEST, PRIMARY, toggleProgress)
 
     fun switchHoverLayer(toggleProgress: Float, hoverProgress: Float) =
-        hoverLayer(lerp(ON_SURFACE, PRIMARY, toggleProgress), hoverProgress)
+        switchStateLayer(toggleProgress, hoverProgress, 0f)
+
+    internal fun switchStateLayer(toggleProgress: Float, hoverProgress: Float, pressProgress: Float): Color {
+        val opacity = maxOf(hoverProgress * HOVER_OPACITY, pressProgress * PRESSED_OPACITY)
+        return stateLayer(lerp(ON_SURFACE, PRIMARY, toggleProgress), opacity, 255)
+    }
 
     fun switchKnob(toggleProgress: Float) = switchKnob(toggleProgress, 0f)
 
