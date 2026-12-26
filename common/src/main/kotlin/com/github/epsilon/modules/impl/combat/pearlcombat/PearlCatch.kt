@@ -139,7 +139,6 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
         } finally {
             if (player.inventory.selectedSlot != previous) {
                 player.inventory.selectedSlot = previous
-                gameMode.ensureHasSentCarriedItem()
             }
         }
     }
