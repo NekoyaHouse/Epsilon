@@ -23,7 +23,7 @@ internal class DropdownEntrance(panels: List<DropdownPanel>) {
     fun time() = if (mode == Mode.None) total.toFloat()
     else motion(total.toFloat(), total, easing = Easing.LINEAR)
 
-    fun scrim(time: Float) = if (mode == Mode.None || time >= 200f) 1f
+    fun gridProgress(time: Float) = if (mode == Mode.None || time >= 200f) 1f
     else Easing.EASE_OUT_SINE.function.apply(time / 200f)
 
     fun progress(time: Float, panel: DropdownPanel? = null): Float {

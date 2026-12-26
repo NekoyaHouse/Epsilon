@@ -235,14 +235,6 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
 
     private val bypassTimer = TickTimer()
 
-    override fun getInfo(): String =
-        (if (smartCrit) "Smart" else "Normal") +
-                if (breachSwap && keybindSwap) {
-                    if (doBreachSwap) " - Breach" else " - Standby"
-                } else {
-                    null
-                }
-
     init {
         onEnable {
             resetState()

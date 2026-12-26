@@ -70,8 +70,6 @@ internal object DropdownGridSnap {
     ): SnapResult {
         val w = draggingRect.width
         val h = draggingRect.height
-        val screenW = viewport.width
-        val screenH = viewport.height
         val minX = viewport.x
         val maxX = maxOf(minX, viewport.right() - w)
         val minY = viewport.y
@@ -94,7 +92,7 @@ internal object DropdownGridSnap {
             val gridX = (targetX / step).roundToInt() * step
             if (gridX in (minX - BOUNDS_EPSILON)..(maxX + BOUNDS_EPSILON) && abs(targetX - gridX) <= threshold) {
                 snappedX = gridX.coerceIn(minX, maxX)
-                verticalGuide = AxisGuide(snappedX, SnapKind.GRID, 0.0f, screenH)
+                verticalGuide = AxisGuide(snappedX, SnapKind.GRID, viewport.y, viewport.bottom())
             } else {
                 snappedX = targetX
             }
@@ -106,12 +104,12 @@ internal object DropdownGridSnap {
 
         if (yMatch != null) {
             snappedY = yMatch.coordinate.coerceIn(minY, maxY)
-            horizontalGuide = buildHorizontalGuide(yMatch, snappedX, w, screenW)
+            horizontalGuide = buildHorizontalGuide(yMatch, snappedX, w, viewport)
         } else {
             val gridY = (targetY / step).roundToInt() * step
             if (gridY in (minY - BOUNDS_EPSILON)..(maxY + BOUNDS_EPSILON) && abs(targetY - gridY) <= threshold) {
                 snappedY = gridY.coerceIn(minY, maxY)
-                horizontalGuide = AxisGuide(snappedY, SnapKind.GRID, 0.0f, screenW)
+                horizontalGuide = AxisGuide(snappedY, SnapKind.GRID, viewport.x, viewport.right())
             } else {
                 snappedY = targetY
                 horizontalGuide = null
@@ -119,7 +117,7 @@ internal object DropdownGridSnap {
         }
 
         if (rawVerticalMatch != null) {
-            verticalGuide = buildVerticalGuide(rawVerticalMatch, snappedY, h, screenH)
+            verticalGuide = buildVerticalGuide(rawVerticalMatch, snappedY, h, viewport)
         }
 
         return SnapResult(snappedX, snappedY, verticalGuide, horizontalGuide)
@@ -241,8 +239,8 @@ internal object DropdownGridSnap {
         return best
     }
 
-    private fun buildVerticalGuide(match: AxisMatch, panelY: Float, panelH: Float, screenH: Float): AxisGuide {
-        val ref = match.refRect ?: return AxisGuide(match.guidePosition, match.kind, 0.0f, screenH)
+    private fun buildVerticalGuide(match: AxisMatch, panelY: Float, panelH: Float, viewport: Bounds): AxisGuide {
+        val ref = match.refRect ?: return AxisGuide(match.guidePosition, match.kind, viewport.y, viewport.bottom())
         val spanStart = minOf(panelY, ref.y)
         val spanEnd = maxOf(panelY + panelH, ref.bottom())
         val overlapTop = maxOf(panelY, ref.y)
@@ -263,8 +261,8 @@ internal object DropdownGridSnap {
         )
     }
 
-    private fun buildHorizontalGuide(match: AxisMatch, panelX: Float, panelW: Float, screenW: Float): AxisGuide {
-        val ref = match.refRect ?: return AxisGuide(match.guidePosition, match.kind, 0.0f, screenW)
+    private fun buildHorizontalGuide(match: AxisMatch, panelX: Float, panelW: Float, viewport: Bounds): AxisGuide {
+        val ref = match.refRect ?: return AxisGuide(match.guidePosition, match.kind, viewport.x, viewport.right())
         val spanStart = minOf(panelX, ref.x)
         val spanEnd = maxOf(panelX + panelW, ref.right())
         val overlapLeft = maxOf(panelX, ref.x)

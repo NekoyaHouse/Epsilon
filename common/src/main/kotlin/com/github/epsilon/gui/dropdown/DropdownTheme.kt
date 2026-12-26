@@ -5,11 +5,22 @@ import java.awt.Color
 
 object DropdownTheme {
 
-    const val MAIN_PANEL_WIDTH = 160f
+    const val MAIN_PANEL_WIDTH = 140f
     const val PANEL_WIDTH = 130.0f
-    const val PANEL_HEADER_HEIGHT = 28.0f
+    const val PANEL_HEADER_HEIGHT = 24f
+    const val HUD_HEADER_HEIGHT = 28f
+    const val DIVIDER_THICKNESS = 0.5f
+    const val DIVIDER_INSET = 5f
+    // 分割线靠近标题，正文从更低的位置开始，避免与首行内容贴合。
+    const val DIVIDER_OFFSET = -1.5f
+    const val PANEL_TOP_PADDING = 4f
+    const val PAGE_HEADER_HEIGHT = 20f
     const val PANEL_RADIUS = 10.0f
-    const val PANEL_GAP = 14.0f
+    const val PANEL_GAP = 4f
+    const val SEARCH_WIDTH = 220f
+    const val SEARCH_HEIGHT = 28f
+    const val SEARCH_GAP = 10f
+    const val MODULE_RADIUS = 6f
     const val PANEL_MARGIN_X = 20.0f
     const val PANEL_MARGIN_Y = 20.0f
     const val PANEL_SHADOW_BLUR = 20.0f

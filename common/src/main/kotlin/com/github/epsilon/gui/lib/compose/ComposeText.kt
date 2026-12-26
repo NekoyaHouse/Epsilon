@@ -58,14 +58,15 @@ internal fun MarqueeText(
     size: Float,
     color: Color,
     scale: Float = 1f,
+    fontLoader: TtfFontLoader = StaticFontLoader.DEFAULT_REGULAR,
 ) {
     val width = remember { WidthState() }
-    val textWidth = observe { textMetrics.getWidth(text, size) }
+    val textWidth = observe { textMetrics.getWidth(text, size, fontLoader) }
     val overflow = (textWidth - width.width).coerceAtLeast(0f)
     val hasOverflow = overflow > 0.5f * scale
-    var offset by remember(text, hasOverflow) { mutableFloatStateOf(0f) }
+    var offset by remember(text, fontLoader, hasOverflow) { mutableFloatStateOf(0f) }
     if (hasOverflow) {
-        LaunchedEffect(text, overflow, scale) {
+        LaunchedEffect(text, fontLoader, overflow, scale) {
             val pauseNs = 800_000_000L
             val speed = (22f * scale).coerceAtLeast(1f)
             val scrollNs = ((overflow / speed) * 1_000_000_000L).toLong().coerceAtLeast(400_000_000L)
@@ -90,9 +91,10 @@ internal fun MarqueeText(
         modifier = modifier.then(width.modifier),
         paint = {
             if (hasOverflow) {
-                caption(it.copy(x = it.x - offset, width = textWidth + 2f), text, size, color, Alignment.CenterStart)
+                val line = it.copy(x = it.x - offset, width = textWidth + 2f)
+                caption(line, text, size, color, Alignment.CenterStart, fontLoader = fontLoader)
             } else {
-                caption(it, text, size, color, Alignment.CenterStart)
+                caption(it, text, size, color, Alignment.CenterStart, fontLoader = fontLoader)
             }
         }
     )

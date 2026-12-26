@@ -61,17 +61,12 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val host = LocalScene.current
         val searchId = remember { Any() }
         var query by remember { mutableStateOf("") }
+        val main = remember { DropdownPanel("main") }
         val panels = remember {
-            val ids = listOf("main") + ModuleGroup.entries.map { it.id } + listOf("friend", "config")
-            ids.map { id ->
-                DropdownPanel(id).apply {
-                    isOpened = id == "main"
-                    isVisible = isOpened
-                }
-            }.also {
-                DropdownLayoutState.load(it)
-                it.first().isVisible = true
-            }
+            val windows = ModuleGroup.categories.map { DropdownPanel(it.id) } + main
+            DropdownLayoutState.load(windows)
+            main.isVisible = true
+            windows
         }
         val order = remember { panels.toMutableStateList() }
         DisposableEffect(host) {
@@ -88,6 +83,11 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                         true
                     }
 
+                    event.isEscape && main.page != null -> {
+                        if (!event.repeat()) main.page = null
+                        true
+                    }
+
                     else -> event.handleDropdownClose(ClientSetting.guiKeybind, ::onClose)
                 }
             }
@@ -98,8 +98,13 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             }
         }
         val inner = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))
-        val search = inner.box(Modifier.size(200.dp, 20.dp), Alignment.BottomStart)
-        val workspace = inner.copy(height = (search.y - inner.y - 4f).coerceAtLeast(0f))
+        val search = inner.box(
+            Modifier.size(DropdownTheme.SEARCH_WIDTH.dp, DropdownTheme.SEARCH_HEIGHT.dp), Alignment.TopCenter
+        )
+        val top = minOf(inner.bottom(), search.bottom() + DropdownTheme.SEARCH_GAP)
+        val workspace = inner.copy(y = top, height = inner.bottom() - top)
+        // 浮动面板仍可贴边，标题栏始终留在搜索框下方。
+        val viewport = bounds.copy(y = top, height = bounds.bottom() - top)
         val entrance = remember { DropdownEntrance(panels) }
         val time = entrance.time()
         val overlay = entrance.transform(bounds, entrance.progress(time))
@@ -129,49 +134,42 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             val group = panel.group
             val spacing = when {
                 group != null -> 0f
-                panel.id == "main" -> DropdownTheme.SETTING_GAP
-                else -> 4f
+                panel.page != null -> 4f
+                else -> DropdownTheme.SETTING_GAP
             }
             val rows = Rows(spacing = spacing, itemHeight = DropdownTheme.MODULE_HEIGHT)
             val progress = expansion(panel.isOpened, DropdownTheme.ANIM_OPEN)
             opening.add(progress)
-            if (progress > 0f) {
-                when (panel.id) {
-                    "main" -> {
-                        rows.MainDivider("top")
-                        rows.Shortcuts(panels)
-                        rows.MainDivider("bottom")
-                        rows.DropdownSettings(ClientSetting)
-                    }
-
-                    "friend" -> rows.DropdownFriends()
-                    "config" -> rows.DropdownConfigs()
-                    else -> {
+            if (progress > 0f) key(panel.page) {
+                when {
+                    group != null -> {
                         val text = query.trim()
-                        requireNotNull(group)
                         val queryText = if (observe { group.matchesTitle(text) }) "" else text
                         rows.DropdownModules(panel, filtered(group, queryText))
+                    }
+
+                    panel.page == DropdownPage.Friends -> rows.DropdownFriends()
+                    panel.page == DropdownPage.Config -> rows.DropdownConfigs()
+                    else -> {
+                        rows.Shortcuts(panels) { main.page = it }
+                        rows.DropdownSettings(ClientSetting)
                     }
                 }
             }
             val limit = observe {
-                when (panel.id) {
-                    "main" -> ClientSetting.dropdownMainMaxHeight
-                    "friend", "config" -> ClientSetting.dropdownUtilityMaxHeight
-                    else -> ClientSetting.dropdownCategoryMaxHeight
+                when {
+                    group != null -> ClientSetting.dropdownCategoryMaxHeight
+                    panel.page != null -> ClientSetting.dropdownUtilityMaxHeight
+                    else -> ClientSetting.dropdownMainMaxHeight
                 }
             }
             lists[panel] = rows
             heights.add(rows.dropdownHeight(panel, minOf(limit.toFloat(), maxHeight), progress))
         }
-        val placements = ComposeLayout.windows(workspace, heights, visible.map { it.position }, viewport = bounds)
-        val scrim = entrance.scrim(time)
-        RoundRect(
-            modifier = Modifier.fillMaxSize(),
-            color = DropdownTheme.scrim(scrim),
-            radius = 0.dp
+        val placements = ComposeLayout.windows(
+            workspace, heights, visible.map { it.position }, visible.indexOf(main), viewport
         )
-        DropdownGridOverlay(gridSize, gridProgress * scrim)
+        DropdownGridOverlay(gridSize, gridProgress * entrance.gridProgress(time))
         CompositionLocalProvider(LocalEntrance provides overlay) { DropdownHints(inner, search) }
         for (panel in order.filter { it.isVisible }) key(panel) {
             val index = visible.indexOf(panel)
@@ -181,8 +179,8 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             val area = slot.copy(y = slot.y - (1f - reveal) * 10f, height = slot.height * reveal)
             val events = panel.headerEvents(
                 area = area,
-                workspace = bounds,
-                onTitleClick = if (panel.id == "main") openInfo else null,
+                workspace = viewport,
+                onTitleClick = if (panel === main) openInfo else null,
                 raise = {
                     if (order.last() !== panel) {
                         order.remove(panel); order.add(panel)
@@ -201,7 +199,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                     currentSnap = DropdownGridSnap.SnapResult(slot.x, slot.y, null, null)
                 },
                 resolveDrag = { raw ->
-                    val clamped = slot.at(raw, bounds)
+                    val clamped = slot.at(raw, viewport)
                     val result = if (snapEnabled && !isSnapBypassed()) {
                         val otherRects = visible.indices.mapNotNull { i ->
                             if (visible[i] !== panel) placements[i] else null
@@ -209,7 +207,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                         DropdownGridSnap.compute(
                             draggingRect = clamped,
                             otherRects = otherRects,
-                            viewport = bounds,
+                            viewport = viewport,
                             gridSize = gridSize,
                             snapDistance = snapDistance,
                         )
@@ -251,13 +249,11 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             DropdownSnapOverlay(draggingSlot, currentSnap)
         }
         CompositionLocalProvider(LocalEntrance provides overlay) {
-            DropdownField(
+            DropdownSearch(
                 modifier = Modifier
                     .offset(search.x.dp, search.y.dp)
                     .size(search.width.dp, search.height.dp),
                 value = query,
-                hint = observe { Tr.Gui.SEARCH.getTranslatedName() },
-                scale = 1f,
                 focusId = searchId
             ) {
                 query = it
@@ -397,7 +393,10 @@ private fun DropdownSnapOverlay(panelSlot: Bounds, snap: DropdownGridSnap.SnapRe
             if (vertical != null) {
                 when (vertical.kind) {
                     DropdownGridSnap.SnapKind.PANEL_ALIGN -> {
-                        sharpRect(vertical.position - 0.5f, 0f, 1f, screenH, subtleColor)
+                        sharpRect(
+                            vertical.position - 0.5f, vertical.spanStart, 1f,
+                            vertical.spanEnd - vertical.spanStart, subtleColor
+                        )
                         sharpRect(
                             vertical.position - 0.5f,
                             vertical.spanStart,
@@ -430,7 +429,10 @@ private fun DropdownSnapOverlay(panelSlot: Bounds, snap: DropdownGridSnap.SnapRe
                     }
 
                     DropdownGridSnap.SnapKind.GRID -> {
-                        sharpRect(vertical.position - 0.5f, 0f, 1f, screenH, gridHighlight)
+                        sharpRect(
+                            vertical.position - 0.5f, vertical.spanStart, 1f,
+                            vertical.spanEnd - vertical.spanStart, gridHighlight
+                        )
                     }
                 }
             }
@@ -439,7 +441,10 @@ private fun DropdownSnapOverlay(panelSlot: Bounds, snap: DropdownGridSnap.SnapRe
             if (horizontal != null) {
                 when (horizontal.kind) {
                     DropdownGridSnap.SnapKind.PANEL_ALIGN -> {
-                        sharpRect(0f, horizontal.position - 0.5f, screenW, 1f, subtleColor)
+                        sharpRect(
+                            horizontal.spanStart, horizontal.position - 0.5f,
+                            horizontal.spanEnd - horizontal.spanStart, 1f, subtleColor
+                        )
                         sharpRect(
                             horizontal.spanStart,
                             horizontal.position - 0.5f,
@@ -472,7 +477,10 @@ private fun DropdownSnapOverlay(panelSlot: Bounds, snap: DropdownGridSnap.SnapRe
                     }
 
                     DropdownGridSnap.SnapKind.GRID -> {
-                        sharpRect(0f, horizontal.position - 0.5f, screenW, 1f, gridHighlight)
+                        sharpRect(
+                            horizontal.spanStart, horizontal.position - 0.5f,
+                            horizontal.spanEnd - horizontal.spanStart, 1f, gridHighlight
+                        )
                     }
                 }
             }
@@ -514,7 +522,6 @@ private fun DropdownHints(inner: Bounds, search: Bounds) {
     if (observe { ClientSetting.dropdownHints } && right - search.right() >= 120f && inner.height >= 220f) {
         val snapHint = observe { ClientSetting.dropdownSnap }
         val hints = buildList {
-            add(Tr.Gui.DROPDOWN_HINT_SEARCH)
             add(Tr.Gui.DROPDOWN_HINT_PANELS)
             add(Tr.Gui.DROPDOWN_HINT_DRAG)
             if (snapHint) add(Tr.Gui.DROPDOWN_HINT_SNAP)
@@ -551,20 +558,34 @@ private fun DropdownHints(inner: Bounds, search: Bounds) {
     }
 }
 
-internal val DropdownPanel.group get() = ModuleGroup.entries.firstOrNull { id == it.id }
+internal val DropdownPanel.group
+    get() = if (page == DropdownPage.Favorites) ModuleGroup.favorites
+    else ModuleGroup.categories.firstOrNull { id == it.id }
+
+internal val DropdownPage.title
+    get() = when (this) {
+        DropdownPage.Favorites -> ModuleGroup.favorites.getName()
+        DropdownPage.Friends -> Tr.Gui.TAB_FRIEND.getTranslatedName()
+        DropdownPage.Config -> Tr.Gui.TAB_CONFIG.getTranslatedName()
+    }
+
+internal val DropdownPage.icon
+    get() = when (this) {
+        DropdownPage.Favorites -> IconMapping.STAR
+        DropdownPage.Friends -> IconMapping.PEOPLE
+        DropdownPage.Config -> IconMapping.SETTINGS
+    }
+
 internal val DropdownPanel.isModuleList get() = id == "hud" || group != null
 internal val DropdownPanel.title
     get() = when (id) {
         "main" -> Constants.NAME
         "hud" -> "HUD"
-        "friend" -> Tr.Gui.TAB_FRIEND.getTranslatedName()
-        "config" -> Tr.Gui.TAB_CONFIG.getTranslatedName()
         else -> requireNotNull(group).getName()
     }
 internal val DropdownPanel.icon
     get() = when (id) {
+        "main" -> IconMapping.EPSILON
         "hud" -> IconMapping.WIDGETS
-        "friend" -> IconMapping.PEOPLE
-        "config" -> IconMapping.SETTINGS
         else -> group?.icon
     }

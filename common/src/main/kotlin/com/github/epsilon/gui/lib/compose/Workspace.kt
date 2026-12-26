@@ -22,7 +22,9 @@ internal class ModuleGroup private constructor(private val category: Category?) 
         if (category == null) module.isFavorite else module.category == category
 
     companion object {
-        val entries = Category.entries.map { ModuleGroup(it) } + ModuleGroup(null)
+        val categories = Category.entries.map { ModuleGroup(it) }
+        val favorites = ModuleGroup(null)
+        val entries = categories + favorites
     }
 }
 
