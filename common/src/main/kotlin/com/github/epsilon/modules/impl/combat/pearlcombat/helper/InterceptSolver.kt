@@ -18,10 +18,23 @@ internal object InterceptSolver {
     private const val SPEED = WindChargeItem.PROJECTILE_SHOOT_POWER.toDouble()
     private const val POSITION_TOLERANCE_SQR = 0.05 * 0.05
 
+    // 出生包和速度包分别经过 LpVec3 量化，逐轴误差可能叠加。
+    const val MOTION_TOLERANCE_SQR = 1.0e-6
+
     // Projectile.getMovementToShoot 每轴标准差约 0.01055 格/刻，短程留两倍标准差
     private const val SPREAD_PER_TICK = 0.021
 
     data class Shot(val rotation: Rotation, val position: Vec3, val ticks: Int, val clearance: Double) {
+        val spread: Double get() = SPREAD_PER_TICK * ticks
+
+        /** 低空拦截时用部分碰撞余量抬高瞄点，保持风弹的初速度大小和玩家惯性。 */
+        fun raised(eye: Vec3, inherited: Vec3): Shot {
+            val origin = eye.add(inherited.scale(ticks.toDouble()))
+            val aim = position.subtract(origin)
+            val lifted = aim.add(0.0, minOf(spread, clearance * 0.5), 0.0).normalize().scale(SPEED * ticks)
+            return Shot(RotationUtils.calculate(Vec3.ZERO, lifted), origin.add(lifted), ticks, clearance - aim.distanceTo(lifted))
+        }
+
         // 用实际转头造成的落点偏移检查命中余量，允许灵敏度量化，避免沿其他模块的方向发射。
         fun canHit(actual: Rotation): Boolean {
             val expected = Vec3.directionFromRotation(rotation.pitch, rotation.yaw)
@@ -96,7 +109,7 @@ internal object InterceptSolver {
         repeat(11) {
             velocity = velocity.subtract(0.0, gravity, 0.0).scale(0.99f.toDouble())
             position = position.add(velocity)
-            if (velocity.distanceToSqr(current) < 1.0e-8) {
+            if (velocity.distanceToSqr(current) < MOTION_TOLERANCE_SQR) {
                 // 原版分别量化位置与速度，微小的累积误差不能当作碰撞。
                 return position.takeIf { it.distanceToSqr(actual) >= POSITION_TOLERANCE_SQR }
             }

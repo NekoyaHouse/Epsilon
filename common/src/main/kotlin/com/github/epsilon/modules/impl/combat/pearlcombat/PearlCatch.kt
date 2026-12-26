@@ -29,6 +29,13 @@ import net.minecraft.world.phys.Vec3
 import kotlin.math.ceil
 
 object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
+    private enum class Mode {
+        Free,
+        CustomPitch
+    }
+
+    private val mode by enumSetting("Mode", Mode.Free)
+    private val pitch by doubleSetting("Pitch", -90.0, -90.0..90.0, 0.1, { mode == Mode.CustomPitch })
     private val delay by intSetting("Delay", 50, 0..1000, 1)
 
     private val timer = TickTimer(TimeUnit.Milliseconds)
@@ -37,7 +44,10 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
     private var launch: Launch? = null
 
     init {
-        onEnable { PearlNetwork.acquire() }
+        onEnable {
+            PearlNetwork.acquire()
+        }
+
         onDisable {
             PearlNetwork.release()
             deferred = null
@@ -88,19 +98,19 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
                     return@safeEventHandler
                 }
                 val waiting = deferred
+                val aim = waiting?.aim ?: Rotation(player.yRot, if (mode == Mode.CustomPitch) pitch.toFloat() else player.xRot)
                 if (waiting == null) {
-                    val ticks = waitForLanding()
+                    val ticks = waitForLanding(aim)
                     if (ticks > 0) {
-                        deferred = DeferredThrow(Rotation(player.yRot, player.xRot), player.tickCount + ticks)
+                        deferred = DeferredThrow(aim, player.tickCount + ticks)
                         return@safeEventHandler
                     }
                 } else if (!player.onGround() && player.deltaMovement.y < 0.0 && player.tickCount < waiting.untilTick) {
                     return@safeEventHandler
                 }
-                // 触地前暂缓投掷时保留开启时的准星方向。延迟仍从实际投珠开始。
-                if (waiting != null || RotationManager.isActive()) {
+                // 暂缓投掷时沿用落地预判的角度。自定义俯仰角只用于投珠，风弹按实际轨迹瞄准。
+                if (mode == Mode.CustomPitch || waiting != null || RotationManager.isActive()) {
                     RotationManager.updateSmoothed(false)
-                    val aim = waiting?.aim ?: Rotation(player.yRot, player.xRot)
                     RotationManager.setRotations(aim, 360.0, RotationPriority.Highest)
                 }
                 deferred = null
@@ -139,7 +149,7 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
     }
 
     /** 只检查落地前的最后三刻。若下落惯性会让珍珠过早触地，等落地再投。 */
-    private fun NonNullContext.waitForLanding(): Int {
+    private fun NonNullContext.waitForLanding(aim: Rotation): Int {
         var step = player.deltaMovement
         if (player.onGround() || step.y >= 0.0 || player.isFallFlying || player.isInLiquid ||
             player.hasEffect(MobEffects.LEVITATION)
@@ -159,7 +169,7 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
                 val wait = maxOf(ticks, delayTicks)
                 val drop = player.y - box.minY
                 val height = player.eyeHeight.toDouble()
-                val look = player.lookAngle
+                val look = Entity.calculateViewVector(aim.pitch, aim.yaw)
                 // 毫秒延迟可能跨过下一刻，避免选中仅有一刻能赶上的贴地交点。
                 if (InterceptSolver.canCatchAfterLanding(look, motion, drop, height, wait) &&
                     InterceptSolver.canCatchAfterLanding(look, motion, drop, height, wait + 1)

@@ -45,7 +45,10 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
     private var retry: CompletableFuture<Void>? = null
 
     init {
-        onEnable { PearlNetwork.acquire() }
+        onEnable {
+            PearlNetwork.acquire()
+        }
+
         onDisable {
             PearlNetwork.release()
             clearState()
@@ -68,7 +71,7 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
             val packet = event.packet as? ClientboundSetEntityMotionPacket ?: return@handler
             if (event.isCancelled || PearlNetwork.spawn(packet.id) == null) return@handler
             mc.schedule {
-                if (isEnabled) runSafe { intercept() }
+                if (isEnabled && PearlNetwork.spawn(packet.id) != null) runSafe { intercept() }
             }
         }
 
@@ -82,11 +85,11 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
         // 只推迟重新求解的时机。眼位、惯性、冷却和目标均在主线程重新读取。
         retry = CompletableFuture.runAsync({
             retry = null
-            if (isEnabled) runSafe { intercept() }
+            if (isEnabled) runSafe { intercept(retried = true) }
         }, CompletableFuture.delayedExecutor(delay, TimeUnit.MILLISECONDS, mc))
     }
 
-    private fun NonNullContext.intercept() {
+    private fun NonNullContext.intercept(retried: Boolean = false) {
         if (mc.isPaused || mc.level !== level || !player.isAlive || player.isSpectator) return
         if (pauseOnScreen && mc.gui.screen() != null) return
         if (pauseOnEat && PlayerUtils.isEating()) return
@@ -95,7 +98,7 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
         if (!slot.found()) return
         if (player.cooldowns.isOnCooldown(player.inventory.getItem(slot.slot))) return
         val inherited = InterceptSolver.launchMotion(player) ?: return
-        val plan = findPlan(player.eyePosition, inherited) ?: return
+        val plan = findPlan(player.eyePosition, inherited, retried) ?: return
 
         RotationManager.updateSmoothed(false)
         RotationManager.setRotations(plan.shot.rotation, 360.0, RotationPriority.Highest)
@@ -104,11 +107,11 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
         // 首次转头或卡帧可能跨过服务器收包时刻。失效的解留到下一次重新计算。
         val now = PearlNetwork.pearlTiming()
         val spawn = PearlNetwork.spawn(plan.pearl.id)
-        if (spawn != null && now.remainingTicks(spawn, plan.age, plan.pearl.gravity) != plan.remaining) {
+        if (spawn !== plan.spawn || now.snapshotTick(spawn) != plan.tick) {
             retryAfter(1)
             return
         }
-        if (spawn?.motion != null) {
+        if (!retried && spawn?.motion != null) {
             val delay = now.retryDelay(spawn.motion.received)
             if (delay > 0) {
                 retryAfter(delay)
@@ -132,7 +135,7 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
         }
     }
 
-    private fun NonNullContext.findPlan(eye: Vec3, inherited: Vec3): Plan? {
+    private fun NonNullContext.findPlan(eye: Vec3, inherited: Vec3, retried: Boolean): Plan? {
         val pearls = level.getEntitiesOfClass(ThrownEnderpearl::class.java, player.boundingBox.inflate(detectRange))
         if (pearls.isEmpty()) return null
         val timing = PearlNetwork.pearlTiming()
@@ -143,15 +146,22 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
             val distanceSq = pearl.position().distanceToSqr(eye)
             if (!pearl.isAlive || pearl.id in fired || distanceSq > detectRange * detectRange) continue
 
-            val observed = observePearl(pearl, owner, timing) ?: continue
-            // 收到生成包后，首次速度同步能区分珍珠在服务器本刻开始还是结束时生成。
             val spawn = PearlNetwork.spawn(pearl.id)
-            if (spawn != null && spawn.motion == null && timing.throwInterval(spawn.received) == 0) continue
+            if (spawn != null) {
+                if (timing.awaitingMotion(spawn)) continue
+                // 即使当前无解也要在下一个稳定时段重算，否则会漏掉只持续一刻的机会。
+                val delay = spawn.motion?.let { timing.retryDelay(it.received) } ?: 0L
+                if (!retried && delay > 0) {
+                    retryAfter(delay)
+                    continue
+                }
+            }
+            val observed = observePearl(pearl, owner, timing) ?: continue
             val shot = flight.findShot(
                 pearl, observed, eye, inherited, limit = best?.shot?.ticks ?: MAX_FLIGHT_TICKS, range = interceptRange
             ) ?: continue
             if (best == null || shot.ticks < best.shot.ticks || shot.clearance > best.shot.clearance) {
-                best = Plan(pearl, shot, observed.age, observed.remainingTicks)
+                best = Plan(pearl, shot, spawn, timing.snapshotTick(spawn))
             }
         }
         return best
@@ -164,6 +174,6 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
     }
 
     private data class Plan(
-        val pearl: ThrownEnderpearl, val shot: InterceptSolver.Shot, val age: Int, val remaining: Int
+        val pearl: ThrownEnderpearl, val shot: InterceptSolver.Shot, val spawn: PearlNetwork.Spawn?, val tick: Int
     )
 }

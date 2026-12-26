@@ -76,6 +76,7 @@
     "MixinMouseHandler",
     "MixinMultiPlayerGameMode",
     "MixinOptions",
+    "MixinOverlayTexture",
     "MixinParticleEngine",
     "MixinPipelineCache",
     "MixinPlayer",

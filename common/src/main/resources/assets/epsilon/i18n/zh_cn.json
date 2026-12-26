@@ -1271,7 +1271,13 @@
       },
       "pearl catch": {
         "_value": "风弹接珠",
-        "_description": "自动拦截或应对飞来的末影珍珠。",
+        "_description": "按准星方向或自定义俯仰角投出末影珍珠，再用风弹追上它。",
+        "mode": {
+          "_value": "模式",
+          "free": "自由",
+          "custompitch": "自定义俯仰角"
+        },
+        "pitch": "俯仰角（°）",
         "delay": "发射延迟（毫秒）"
       },
       "pearl chaser": {
@@ -3018,6 +3024,56 @@
         "cinematic": "电影视角",
         "hide hud": "隐藏 HUD",
         "show hands": "显示手部"
+      },
+      "hit color": {
+        "_value": "受击染色",
+        "_description": "自定义实体受击时的全身染色颜色、透明度与淡出效果。",
+        "targets": "目标",
+        "color": "颜色",
+        "fade out": "淡出效果",
+        "fade duration": "淡出时间",
+        "fade easing": {
+          "_value": "淡出缓动",
+          "linear": "线性",
+          "decelerate": "减速",
+          "smooth_step": "平滑步",
+          "ease_in_quad": "二次缓入",
+          "ease_out_quad": "二次缓出",
+          "ease_in_out_quad": "二次缓入缓出",
+          "ease_in_cubic": "三次缓入",
+          "ease_out_cubic": "三次缓出",
+          "ease_in_out_cubic": "三次缓入缓出",
+          "ease_in_quart": "四次缓入",
+          "ease_out_quart": "四次缓出",
+          "ease_in_out_quart": "四次缓入缓出",
+          "ease_in_quint": "五次缓入",
+          "ease_out_quint": "五次缓出",
+          "ease_in_out_quint": "五次缓入缓出",
+          "ease_in_sine": "正弦缓入",
+          "ease_out_sine": "正弦缓出",
+          "ease_in_out_sine": "正弦缓入缓出",
+          "ease_in_expo": "指数缓入",
+          "ease_out_expo": "指数缓出",
+          "ease_in_out_expo": "指数缓入缓出",
+          "ease_in_circ": "圆缓入",
+          "ease_out_circ": "圆缓出",
+          "ease_in_out_circ": "圆缓入缓出",
+          "sigmoid": "S形",
+          "ease_out_elastic": "弹性缓出",
+          "ease_in_back": "回退缓入",
+          "ease_out_back": "回退缓出",
+          "dynamic_island": "灵动岛"
+        },
+        "only own damage": "仅自己打出的伤害",
+        "armor": "护甲与附加层",
+        "held items": "手持物品",
+        "players": "玩家",
+        "self": "自身",
+        "friends": "好友",
+        "creatures": "生物",
+        "monsters": "怪物",
+        "ambients": "环境生物",
+        "others": "其他"
       }
     },
     "elements": {

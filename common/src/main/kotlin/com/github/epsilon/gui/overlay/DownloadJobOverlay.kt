@@ -71,9 +71,7 @@ object DownloadJobOverlay : AutoCloseable {
             LuminRenderSystem.setActiveTarget(previousTarget)
         }
         graphics.nextStratum()
-        graphics.blit(
-            target.getIdentifier(), 0, 0, window.guiScaledWidth, window.guiScaledHeight, 0.0f, 1.0f, 1.0f, 0.0f
-        )
+        target.blitToScreen(graphics)
         renderedScreen = screen
         renderedJob = job
     }

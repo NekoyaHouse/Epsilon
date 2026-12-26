@@ -42,7 +42,10 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
     private val tracks = mutableMapOf<Int, Track>()
 
     init {
-        onEnable { PearlNetwork.acquire() }
+        onEnable {
+            PearlNetwork.acquire()
+        }
+
         onDisable {
             PearlNetwork.release()
             tracks.clear()

@@ -137,6 +137,11 @@ public class MixinGameRenderer {
         if (!DeltaForceMelee.INSTANCE.shouldCancelHandBobbing()) original.call(instance, cameraState, poseStack);
     }
 
+    @Inject(method = "renderLevel", at = @At("HEAD"))
+    private void epsilon$syncHitColorOverlayTexture(CallbackInfo ci) {
+        HitColor.INSTANCE.syncOverlayTexture();
+    }
+
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"))
     private GpuBufferSlice epsilon$captureLevelProjection(ProjectionMatrixBuffer instance, Matrix4f projectionMatrix, Operation<GpuBufferSlice> original) {
         Render3DContext.INSTANCE.setProjection(projectionMatrix);

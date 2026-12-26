@@ -57,7 +57,10 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
     private var lockedAt = 0
 
     init {
-        onEnable { PearlNetwork.acquire() }
+        onEnable {
+            PearlNetwork.acquire()
+        }
+
         onDisable {
             PearlNetwork.release()
             clear()

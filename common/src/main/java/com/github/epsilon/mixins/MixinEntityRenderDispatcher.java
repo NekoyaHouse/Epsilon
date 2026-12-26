@@ -2,6 +2,7 @@ package com.github.epsilon.mixins;
 
 import com.github.epsilon.interfaces.EntityRenderStateAccessor;
 import com.github.epsilon.modules.impl.render.Chams;
+import com.github.epsilon.modules.impl.render.HitColor;
 import com.github.epsilon.modules.impl.render.NoRender;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -29,9 +30,11 @@ public class MixinEntityRenderDispatcher {
         Chams chams = Chams.INSTANCE;
         boolean previous = chams.isSubmittingPlayer();
         chams.setSubmittingPlayer(chams.isEnabled() && state instanceof EntityRenderStateAccessor accessor && chams.isValidEntity(accessor.epsilon$getEntity()));
+        HitColor.SubmissionState previousHitColor = HitColor.INSTANCE.beginEntitySubmit(state);
         try {
             original.call(renderer, state, poseStack, submitNodeCollector, camera);
         } finally {
+            HitColor.INSTANCE.endEntitySubmit(previousHitColor);
             chams.setSubmittingPlayer(previous);
         }
     }

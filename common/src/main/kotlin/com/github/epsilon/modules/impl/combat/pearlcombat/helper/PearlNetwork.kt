@@ -76,23 +76,36 @@ internal class PearlTiming(
         for (step in 1..64) {
             velocity = PearlChaseSolver.advance(velocity, gravity = gravity)
             // 生成和速度包都使用 LpVec3，各自有量化误差。
-            if (velocity.distanceToSqr(sync.velocity) < 1.0e-6) {
+            if (velocity.distanceToSqr(sync.velocity) < InterceptSolver.MOTION_TOLERANCE_SQR) {
                 return step + sinceUpdate(sync.received) - age
             }
         }
         return networkTicks
     }
 
-    // 服务端在 tick 开头处理使用物品包，末尾才发出移动快照。临近边界时，
-    // 留出本刻耗时和上行抖动的余量，跨过边界后按新位置重算。
+    // 刻末生成的珍珠要到下一刻才首次移动。给首个速度包留出一刻和半刻抖动余量，
+    // 没有速度同步的服务器随后仍可通过出生点推算。
+    fun awaitingMotion(spawn: PearlNetwork.Spawn): Boolean =
+        spawn.motion == null && now - spawn.received < tickMs * 1.5
+
+    // 快照变更或跨刻才需要重新瞄准，避免把本地 tickCount 当作回推成功的飞行步数。
+    fun snapshotTick(spawn: PearlNetwork.Spawn?): Int = when {
+        spawn == null -> networkTicks
+        spawn.motion == null -> sinceSpawn(spawn.received)
+        else -> sinceUpdate(spawn.motion.received)
+    }
+
+    // 服务端在 tick 开头处理使用物品包，末尾才发出移动快照。优先在前半刻出手，
+    // 较高延迟下给收发抖动多留一点余量。迟到的帧只重排一次，避免低帧率时一直等待。
     fun retryDelay(received: Long): Long {
         val elapsed = now - received + roundTripMs
-        val phase = elapsed.coerceAtLeast(0) % tickMs
-        val margin = if (roundTripMs < tickMs / 4) 0.24 else 0.55
-        val padding = minOf(tickMs * 0.1, roundTripMs * 0.2)
+        if (elapsed < 0 || elapsed > 12 * tickMs) return 0
+        val phase = elapsed % tickMs
+        val jitter = minOf(tickMs * 0.2, roundTripMs * 0.25)
+        val padding = jitter * 0.25
         val wait = when {
             phase < padding -> padding - phase
-            phase > tickMs * (1.0 - margin) -> tickMs - phase + padding
+            phase > tickMs * 0.5 - jitter -> tickMs - phase + padding
             else -> return 0
         }
         return wait.toLong() + 1
@@ -119,7 +132,7 @@ internal object PearlNetwork : ListenerOwner() {
         fun velocityAt(position: Vec3, current: Vec3, gravity: Double): Vec3 {
             if (position != origin || current != motion?.velocity) return current
             val first = PearlChaseSolver.advance(initial, gravity = gravity)
-            return if (first.distanceToSqr(current) < 1.0e-6) initial else current
+            return if (first.distanceToSqr(current) < InterceptSolver.MOTION_TOLERANCE_SQR) initial else current
         }
     }
 

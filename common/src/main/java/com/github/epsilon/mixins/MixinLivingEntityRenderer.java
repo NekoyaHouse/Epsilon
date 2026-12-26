@@ -2,8 +2,15 @@ package com.github.epsilon.mixins;
 
 import com.github.epsilon.events.impl.RotationAnimationEvent;
 import com.github.epsilon.modules.impl.render.FreeCamera;
+import com.github.epsilon.modules.impl.render.HitColor;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -49,6 +56,25 @@ public abstract class MixinLivingEntityRenderer<T extends LivingEntity, S extend
             return Mth.rotLerp(partialTicks, event.getLastPitch(), event.getPitch());
         }
         return original;
+    }
+
+    @WrapOperation(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/EntityRenderState;FF)V"))
+    private void epsilon$trackLayerSubmission(
+            RenderLayer<?, ?> layer,
+            PoseStack poseStack,
+            SubmitNodeCollector submitNodeCollector,
+            int lightCoords,
+            EntityRenderState state,
+            float yRot,
+            float xRot,
+            Operation<Void> original
+    ) {
+        boolean previous = HitColor.INSTANCE.setSubmittingLayer(true);
+        try {
+            original.call(layer, poseStack, submitNodeCollector, lightCoords, state, yRot, xRot);
+        } finally {
+            HitColor.INSTANCE.setSubmittingLayer(previous);
+        }
     }
 
 }
