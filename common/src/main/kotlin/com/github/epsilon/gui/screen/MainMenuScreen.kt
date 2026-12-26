@@ -668,6 +668,9 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         )
     }
 
+    override fun mouseReleased(event: MouseButtonEvent): Boolean =
+        scene.input.mouseReleased(LuminRenderSystem.toEpsilonMouseEvent(event))
+
     override fun removed() {
         scene.resetComposition()
 

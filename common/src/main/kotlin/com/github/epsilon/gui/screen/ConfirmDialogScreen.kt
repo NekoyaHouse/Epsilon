@@ -45,7 +45,7 @@ object ConfirmDialogScreen : Screen(Component.empty()) {
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean =
         DialogCard.mouseClicked(event, doubleClick)
 
-    override fun mouseReleased(event: MouseButtonEvent): Boolean = true
+    override fun mouseReleased(event: MouseButtonEvent): Boolean = DialogCard.mouseReleased(event)
 
     private class Confirmation(
         private val titleValue: String,

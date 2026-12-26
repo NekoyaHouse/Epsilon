@@ -180,6 +180,11 @@ internal object DialogCard {
         return true
     }
 
+    fun mouseReleased(event: MouseButtonEvent): Boolean {
+        scene.input.mouseReleased(LuminRenderSystem.toEpsilonMouseEvent(event))
+        return true
+    }
+
     fun removed() {
         current = null
         scene.resetComposition()

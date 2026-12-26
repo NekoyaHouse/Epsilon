@@ -93,7 +93,8 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
     final override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean) =
         scene?.press(position(event.x(), event.y()), event.button()) == true
 
-    final override fun mouseReleased(event: MouseButtonEvent) = scene?.release(event.button()) == true
+    final override fun mouseReleased(event: MouseButtonEvent) =
+        scene?.release(position(event.x(), event.y()), event.button()) == true
 
     final override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double) =
         scene?.drag(position(event.x(), event.y()), position(dx, dy), event.button()) == true

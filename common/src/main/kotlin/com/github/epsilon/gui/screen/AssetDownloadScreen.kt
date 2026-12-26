@@ -45,7 +45,7 @@ object AssetDownloadScreen : Screen(Component.literal("Assets")) {
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean =
         DialogCard.mouseClicked(event, doubleClick)
 
-    override fun mouseReleased(event: MouseButtonEvent): Boolean = true
+    override fun mouseReleased(event: MouseButtonEvent): Boolean = DialogCard.mouseReleased(event)
 
     private class Download(
         private val assets: List<AssetManager.Asset>,

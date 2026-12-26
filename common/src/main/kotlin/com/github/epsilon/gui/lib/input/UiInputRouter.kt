@@ -69,6 +69,8 @@ class UiInputRouter internal constructor() : AutoCloseable {
     private var focused: UiInputSubscription? = null
     private var captured: UiInputSubscription? = null
     private var capturedButton = -1
+    private var capturedClick: Entry? = null
+    private var capturedClickButton = -1
     private var pointerGeneration = 0L
     private fun entry(subscription: UiInputSubscription?) =
         entries.firstOrNull { it.node.subscription === subscription }
@@ -140,7 +142,10 @@ class UiInputRouter internal constructor() : AutoCloseable {
             subscription.router = this
         }
         val capture = active.firstOrNull { it.node.subscription === captured }
-        if (captured != null && capture?.node?.handlers?.drags?.containsKey(capturedButton) != true) cancelPointer()
+        if (captured != null && capture?.node?.handlers?.let {
+                capturedButton in it.drags || capturedButton in it.clicks
+            } != true
+        ) cancelPointer()
         if (active.firstOrNull { it.node.subscription === focused }?.node?.handlers?.focusable != true) clearFocus()
         entries = active.filter { !it.node.subscription.closed }
         entries.lastOrNull { it.node.handlers.autoFocus && it.node.handlers.focusable && it.node.subscription !in previousAutoFocus }
@@ -175,11 +180,15 @@ class UiInputRouter internal constructor() : AutoCloseable {
         val button = capturedButton
         captured = null
         capturedButton = -1
+        capturedClick = null
+        capturedClickButton = -1
         previous?.node?.handlers?.drags?.get(button)?.cancel?.invoke()
     }
 
     fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-        if (captured != null && capturedButton != event.button()) return false
+        if ((captured != null && capturedButton != event.button()) ||
+            (capturedClick != null && capturedClickButton != event.button())
+        ) return false
         cancelPointer()
         val generation = pointerGeneration
         val focusEntry = entry(focused)
@@ -193,7 +202,7 @@ class UiInputRouter internal constructor() : AutoCloseable {
             val pointer = item.pointer(event, doubleClick)
             val drag = node.handlers.drags[event.button()]
             val acceptedDrag = drag?.start?.invoke(pointer) == true
-            val acceptedClick = !acceptedDrag && node.handlers.clicks[event.button()]?.invoke(pointer) == true
+            val acceptedClick = !acceptedDrag && event.button() in node.handlers.clicks
             if (!acceptedDrag && !acceptedClick) continue
             if (generation != pointerGeneration || node.subscription.closed || entry(node.subscription) == null) {
                 if (acceptedDrag) drag.cancel()
@@ -204,7 +213,10 @@ class UiInputRouter internal constructor() : AutoCloseable {
                 if (!node.subscription.closed && entry(node.subscription) != null) {
                     captured = node.subscription
                     capturedButton = event.button()
-                } else drag.cancel()
+                } else drag?.cancel?.invoke()
+            } else if (!node.subscription.closed && entry(node.subscription) != null) {
+                capturedClick = item
+                capturedClickButton = event.button()
             }
             return true
         }
@@ -222,13 +234,28 @@ class UiInputRouter internal constructor() : AutoCloseable {
     }
 
     fun mouseReleased(event: MouseButtonEvent): Boolean {
+        if (capturedClickButton == event.button()) {
+            val target = capturedClick
+            capturedClick = null
+            capturedClickButton = -1
+            if (target != null && target.hit(event.x(), event.y())) {
+                target.node.handlers.clicks[event.button()]?.invoke(target.pointer(event))
+            }
+            return true
+        }
         if (capturedButton != event.button()) return false
         val capturedEntry = entry(captured) ?: return false
         val node = capturedEntry.node
         if (!accepts(node.subscription)) return false
         captured = null
         capturedButton = -1
-        node.handlers.drags[event.button()]?.end?.invoke(capturedEntry.pointer(event))
+        val pointer = capturedEntry.pointer(event)
+        val drag = node.handlers.drags[event.button()]
+        if (drag != null) {
+            drag.end.invoke(pointer)
+        } else if (capturedEntry.hit(event.x(), event.y())) {
+            node.handlers.clicks[event.button()]?.invoke(pointer)
+        }
         return true
     }
 

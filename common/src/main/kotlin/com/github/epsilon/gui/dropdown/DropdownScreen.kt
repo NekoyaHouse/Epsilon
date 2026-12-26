@@ -46,8 +46,9 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         PopupShortcuts(dismiss)
         val viewport = bounds.inset(6f)
         var adjusted by remember { mutableStateOf<Bounds?>(null) }
-        val initial = viewport.box(Modifier.size(292.dp, 214.dp), Alignment.Center)
-        val window = FloatingWindow(adjusted ?: initial, viewport, Size(224f, 208f)) { adjusted = it }
+        val minimum = Size(224f, 208f)
+        val initial = viewport.box(Modifier.size(minimum.width.dp, minimum.height.dp), Alignment.Center)
+        val window = FloatingWindow(adjusted ?: initial, viewport, minimum) { adjusted = it }
         Box(
             modifier = Modifier.fillMaxSize(),
             events = Events(press = { _, _ -> dismiss() }, scroll = {})

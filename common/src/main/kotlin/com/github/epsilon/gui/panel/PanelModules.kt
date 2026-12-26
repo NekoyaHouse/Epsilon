@@ -22,7 +22,9 @@ import com.github.epsilon.gui.theme.MD3Theme as T
 internal fun panelHover(interaction: HoverState) = motion(if (interaction.hovered) 1f else 0f, 120L)
 
 @Composable
-internal fun PanelIcon(modifier: Modifier = Modifier, icon: String, active: Boolean, click: () -> Unit) {
+internal fun PanelIcon(
+    modifier: Modifier = Modifier, icon: String, active: Boolean, click: () -> Unit
+) {
     val interaction = rememberHoverState()
     val hover = panelHover(interaction)
     val selection = expansion(active, 140L)
@@ -30,7 +32,7 @@ internal fun PanelIcon(modifier: Modifier = Modifier, icon: String, active: Bool
         modifier = modifier
             .fillMaxSize()
             .hoverable(interaction)
-            .clickable(click)
+            .events(pickerClick(click))
             .background(T.hoverLayer(T.ON_SURFACE, hover), 8.dp),
         glyph = icon,
         size = 12f,

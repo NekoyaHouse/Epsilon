@@ -168,7 +168,7 @@ private fun anchored(frame: Bounds, anchor: Bounds, width: Float, height: Float)
 
 internal fun pickerClick(action: () -> Unit) = Events(
     acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
-    press = { _, _ -> action() },
+    click = action,
 )
 
 @Composable
