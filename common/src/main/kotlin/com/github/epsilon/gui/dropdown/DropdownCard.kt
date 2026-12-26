@@ -7,9 +7,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.Constants
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.graphics.text.StaticFontLoader
@@ -19,19 +17,18 @@ import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.platform.InputConstants
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
-private val DropdownPanel.padding
-    get() = when {
-        isModuleList -> 2f
-        id == "main" -> 5f
-        else -> 6f
-    }
-
-private val DropdownPanel.topPadding get() = if (isModuleList || id == "main") 0f else padding
+private val DropdownPanel.padding get() = if (isModuleList) 2f else 5f
+private val DropdownPanel.headerHeight
+    get() = if (id == "hud") DropdownTheme.HUD_HEADER_HEIGHT else DropdownTheme.PANEL_HEADER_HEIGHT
+private val DropdownPanel.topPadding get() = if (id == "hud") 0f else DropdownTheme.PANEL_TOP_PADDING
 
 internal fun Rows.dropdownHeight(panel: DropdownPanel, limit: Float, progress: Float): Float {
-    val header = DropdownTheme.PANEL_HEADER_HEIGHT * scale
-    if (progress <= 0f || entries.isEmpty()) return header
-    val frame = header + (panel.topPadding + DropdownTheme.PANEL_BOTTOM_PADDING) * scale
+    val header = panel.headerHeight * scale
+    if (progress <= 0f || (entries.isEmpty() && panel.page == null)) return header
+    val divider = if (panel.id == "hud") 0f else DropdownTheme.DIVIDER_THICKNESS
+    // 返回行固定在滚动区外，收藏为空时也要留出返回主面板的空间。
+    val back = if (panel.page == null) 0f else DropdownTheme.PAGE_HEADER_HEIGHT
+    val frame = header + (divider + back + panel.topPadding + DropdownTheme.PANEL_BOTTOM_PADDING) * scale
     val full = minOf(frame + height(), limit).coerceAtLeast(header)
     return header + (full - header) * progress
 }
@@ -48,7 +45,7 @@ internal fun DropdownCard(
     val scale = rows.scale
     val header = Modifier
         .fillMaxWidth()
-        .height((DropdownTheme.PANEL_HEADER_HEIGHT * scale).dp)
+        .height((panel.headerHeight * scale).dp)
     val title = observe { panel.title }
     val icon = panel.icon
     val radius = DropdownTheme.PANEL_RADIUS * scale
@@ -68,15 +65,14 @@ internal fun DropdownCard(
                 .clipToBounds()
         ) {
             Row(modifier = header.events(events)) {
-                if (panel.id == "main") Spacer(modifier = Modifier.width((8f * scale).dp))
-                else if (icon == null) Spacer(modifier = Modifier.width((10f * scale).dp))
+                if (icon == null) Spacer(modifier = Modifier.width((10f * scale).dp))
                 else Icon(
                     modifier = Modifier
                         .width((24f * scale).dp)
                         .fillMaxHeight(),
                     glyph = icon,
-                    size = DropdownTheme.HEADER_ICON_SCALE * scale,
-                    color = MD3Theme.TEXT_PRIMARY
+                    size = (if (panel.id == "main") 13f else DropdownTheme.HEADER_ICON_SCALE) * scale,
+                    color = if (panel.id == "hud") MD3Theme.TEXT_PRIMARY else MD3Theme.PRIMARY
                 )
                 Box(
                     modifier = Modifier
@@ -101,20 +97,6 @@ internal fun DropdownCard(
                             horizontalInset = (2f * scale).dp,
                             alignment = Alignment.CenterStart
                         )
-                        val leading = observe {
-                            textMetrics.getWidth(title, size, StaticFontLoader.DEFAULT_BOLD)
-                        } + 5f * scale
-                        Text(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .widthAtMost(Dp.Infinity, 1f, outside = (-leading).dp)
-                                .fillMaxHeight(0.45f),
-                            text = Constants.VERSION,
-                            size = 5.1f * scale,
-                            color = MD3Theme.TEXT_MUTED,
-                            alignment = Alignment.BottomStart,
-                            ellipsis = true
-                        )
                     } else Text(
                         modifier = Modifier.fillMaxSize(),
                         text = title,
@@ -125,16 +107,37 @@ internal fun DropdownCard(
                         ellipsis = true
                     )
                 }
-                Chevron(
-                    modifier = Modifier
-                        .width((20f * scale).dp)
-                        .fillMaxHeight(),
-                    size = (3f * scale).dp,
-                    progress = openProgress,
-                    color = MD3Theme.TEXT_MUTED
-                )
+                val arrow = Modifier.width((20f * scale).dp).fillMaxHeight()
+                if (panel.id == "hud") {
+                    Chevron(
+                        modifier = arrow,
+                        size = (3f * scale).dp,
+                        progress = openProgress,
+                        color = MD3Theme.TEXT_MUTED
+                    )
+                } else {
+                    Icon(
+                        modifier = arrow,
+                        glyph = if (panel.isOpened) IconMapping.EXPAND_MORE else IconMapping.CHEVRON_RIGHT,
+                        size = 10f * scale,
+                        color = MD3Theme.ON_SURFACE_VARIANT
+                    )
+                }
             }
             if (openProgress > 0f) {
+                if (panel.id != "hud") {
+                    HorizontalDivider(
+                        modifier = Modifier
+                            .offset(y = (DropdownTheme.DIVIDER_OFFSET * scale).dp)
+                            .padding(horizontal = (DropdownTheme.DIVIDER_INSET * scale).dp),
+                        color = MD3Theme.OUTLINE_VARIANT,
+                        thickness = (DropdownTheme.DIVIDER_THICKNESS * scale).dp
+                    )
+                }
+                val page = panel.page
+                if (page != null) {
+                    PageHeader(page, rows) { panel.page = null }
+                }
                 val padding = (panel.padding * scale).dp
                 PlaceRows(
                     modifier = Modifier
@@ -145,7 +148,7 @@ internal fun DropdownCard(
                         ),
                     rows = rows,
                     scrollbarSpace = 0f,
-                    scrollKey = if (panel.group != null) query else null,
+                    scrollKey = if (panel.group != null) query else page,
                     scrollDuration = 160L,
                     scrollStep = DropdownTheme.SCROLL_SPEED
                 )
@@ -155,76 +158,114 @@ internal fun DropdownCard(
 }
 
 @Composable
-@NonRestartableComposable
-internal fun Rows.MainDivider(id: String) {
-    val isTop = id == "top"
-    item("divider-$id", if (isTop) 4.7f else 1f) { area ->
-        HorizontalDivider(
-            modifier = area.padding(horizontal = (2f * scale).dp),
-            color = MD3Theme.withAlpha(MD3Theme.OUTLINE, 55),
-            thickness = (0.7f * scale).dp,
-            alignment = if (isTop) Alignment.TopStart else Alignment.Center
+private fun PageHeader(page: DropdownPage, rows: Rows, back: () -> Unit) {
+    val scale = rows.scale
+    val interaction = rememberHoverState()
+    val hover = motion(if (interaction.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .height((DropdownTheme.PAGE_HEADER_HEIGHT * scale).dp)
+            .padding(horizontal = (4f * scale).dp)
+            .hoverable(interaction)
+            .clickable(back)
+            .background(MD3Theme.hoverLayer(MD3Theme.PRIMARY, hover), (6f * scale).dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            modifier = Modifier.width((16f * scale).dp).fillMaxHeight(),
+            glyph = IconMapping.ARROW_BACK,
+            size = 9f * scale,
+            color = MD3Theme.PRIMARY
         )
+        Text(
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            text = observe { page.title },
+            size = 7f * scale,
+            color = MD3Theme.PRIMARY,
+            alignment = Alignment.CenterStart,
+            fontLoader = StaticFontLoader.DEFAULT_BOLD,
+            ellipsis = true
+        )
+        if (page == DropdownPage.Favorites) {
+            Text(
+                text = rows.entries.count { it.id is Module }.toString(),
+                size = 6f * scale,
+                color = MD3Theme.ON_SURFACE_VARIANT,
+                horizontalInset = (5f * scale).dp
+            )
+        }
     }
 }
 
 @Composable
 @NonRestartableComposable
-internal fun Rows.Shortcuts(panels: List<DropdownPanel>) {
-    val targets = panels.drop(1)
-    (targets + listOf(null)).chunked(4).forEachIndexed { index, group ->
-        item("shortcuts-$index", 34f) { area ->
-            val width = remember { WidthState() }
-            val unit = minOf(scale, width.width / 141f)
-            Row(
-                modifier = area.then(width.modifier),
-                horizontalArrangement = Arrangement.spacedBy((7f * unit).dp, Alignment.CenterHorizontally)
-            ) {
-                for (target in group) {
-                    val tile = Modifier.size((30f * unit).dp)
-                    val active = target?.isVisible == true
-                    val interaction = rememberHoverState()
-                    val hovered = interaction.hovered
-                    val label = observe { target?.title ?: Tr.Gui.DROPDOWN_COLLAPSE_ALL.getTranslatedName() }
-                    val bg = MD3Theme.lerp(
-                        if (active) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH,
-                        MD3Theme.PRIMARY_CONTAINER,
-                        if (hovered) 0.5f else 0f
-                    )
-                    Box(modifier = tile) {
-                        Icon(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .hoverable(interaction)
-                                .events(Events(press = { _, _ ->
-                                    if (target == null) targets.forEach { it.isVisible = false; it.isOpened = false }
-                                    else {
-                                        target.isVisible = !target.isVisible; target.isOpened = false
-                                    }
-                                }))
-                                .background(bg, (DropdownTheme.BUTTON_RADIUS * unit).dp),
-                            glyph = target?.icon ?: IconMapping.CLOSE,
-                            size = 10.3f * unit,
-                            color = if (active) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY
-                        )
-                        if (hovered) {
-                            Text(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height((6f * scale).dp)
-                                    .offset(y = (30f * unit + scale).dp)
-                                    .outset((10f * scale).dp)
-                                    .padding(vertical = (10f * scale).dp),
-                                text = label,
-                                size = 4.5f * scale,
-                                color = MD3Theme.TEXT_MUTED,
-                                alignment = Alignment.TopCenter,
-                                ellipsis = true
-                            )
-                        }
-                    }
-                }
+internal fun Rows.Shortcuts(panels: List<DropdownPanel>, open: (DropdownPage) -> Unit) {
+    val categories = panels.filterNot { it.id == "main" }
+    shortcutRow("categories") { unit ->
+        for (panel in categories) {
+            Shortcut(unit, requireNotNull(panel.icon), observe { panel.title }, panel.isVisible) {
+                panel.isVisible = !panel.isVisible
+                panel.isOpened = panel.isVisible
             }
+        }
+    }
+    shortcutRow("utilities") { unit ->
+        for (page in DropdownPage.entries) {
+            Shortcut(unit, page.icon, observe { page.title }) { open(page) }
+        }
+        Shortcut(unit, IconMapping.CLOSE, observe { Tr.Gui.DROPDOWN_COLLAPSE_ALL.getTranslatedName() }) {
+            for (panel in categories) {
+                panel.isVisible = false
+                panel.isOpened = false
+            }
+        }
+    }
+}
+
+private fun Rows.shortcutRow(id: String, content: @Composable (Float) -> Unit) {
+    item(id, 33f) { area ->
+        val width = remember { WidthState() }
+        val unit = minOf(scale, width.width / 124f)
+        Row(
+            modifier = area.then(width.modifier),
+            horizontalArrangement = Arrangement.spacedBy((4f * unit).dp, Alignment.CenterHorizontally)
+        ) {
+            content(unit)
+        }
+    }
+}
+
+@Composable
+private fun Shortcut(unit: Float, glyph: String, label: String, active: Boolean = false, click: () -> Unit) {
+    val interaction = rememberHoverState()
+    val content = if (active) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.ON_SURFACE_VARIANT
+    val bg = MD3Theme.hoverSurface(
+        if (active) MD3Theme.PRIMARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH,
+        content, if (interaction.hovered) 1f else 0f
+    )
+    Box(modifier = Modifier.size((28f * unit).dp)) {
+        Icon(
+            modifier = Modifier.fillMaxSize()
+                .hoverable(interaction)
+                .clickable(click)
+                .background(bg, (14f * unit).dp),
+            glyph = glyph,
+            size = 11.5f * unit,
+            color = content
+        )
+        if (interaction.hovered) {
+            Text(
+                modifier = Modifier.fillMaxWidth()
+                    .height((6f * unit).dp)
+                    .offset(y = (29f * unit).dp)
+                    .outset((10f * unit).dp)
+                    .padding(vertical = (10f * unit).dp),
+                text = label,
+                size = 4.5f * unit,
+                color = MD3Theme.TEXT_MUTED,
+                alignment = Alignment.TopCenter,
+                ellipsis = true
+            )
         }
     }
 }
@@ -234,21 +275,92 @@ internal fun Rows.Shortcuts(panels: List<DropdownPanel>) {
 internal fun Rows.DropdownModules(panel: DropdownPanel, modules: List<Module>) {
     val expanded = panel.expandedModules
     for (module in modules) key(module) {
+        val progress = expansion(module in expanded, DropdownTheme.ANIM_EXPAND)
         item(module) { area ->
             ModuleRow(
                 modifier = area,
                 module = module,
+                expansion = progress,
                 scale = scale
             ) {
                 panel.toggleModule(module)
             }
         }
-        val progress = expansion(module in expanded, DropdownTheme.ANIM_EXPAND)
         if (progress > 0f) {
             val children = Rows(scale, spacing, DropdownTheme.SETTING_HEIGHT)
             children.DropdownSettings(module)
+            if (module !is HudModule) {
+                children.item("actions" to module, 20f) { area ->
+                    ModuleActions(area, module, scale)
+                }
+            }
             reveal(children, progress)
         }
+    }
+}
+
+/** 收藏和列表可见性放在展开区，避免移入行时挤动模块名和绑键框。 */
+@Composable
+private fun ModuleActions(modifier: Modifier, module: Module, scale: Float) {
+    val favorite = observe { module.isFavorite }
+    val visible = observe { !module.isHidden }
+    Row(
+        modifier = modifier
+            .padding(horizontal = (2f * scale).dp)
+            .background(MD3Theme.SURFACE_CONTAINER_HIGH, (DropdownTheme.MODULE_RADIUS * scale).dp)
+            .padding((2f * scale).dp),
+        horizontalArrangement = Arrangement.spacedBy((2f * scale).dp)
+    ) {
+        ModuleAction(
+            modifier = Modifier.weight(1f),
+            glyph = IconMapping.STAR,
+            text = observe { Tr.Module.FAVORITE.getTranslatedName() },
+            selected = favorite,
+            scale = scale
+        ) { module.isFavorite = !favorite }
+        ModuleAction(
+            modifier = Modifier.weight(1f),
+            glyph = if (visible) IconMapping.VISIBILITY else IconMapping.VISIBILITY_OFF,
+            text = observe { (if (visible) Tr.Module.VISIBLE else Tr.Module.HIDDEN).getTranslatedName() },
+            selected = visible,
+            scale = scale
+        ) { module.isHidden = visible }
+    }
+}
+
+@Composable
+private fun ModuleAction(
+    modifier: Modifier, glyph: String, text: String, selected: Boolean, scale: Float, click: () -> Unit,
+) {
+    val hover = rememberHoverState()
+    val labelWidth = remember { WidthState() }
+    val labelSize = 6f * scale
+    val fittedLabelSize = if (labelWidth.width > 0f) {
+        val naturalWidth = textMetrics.getWidth(text, labelSize)
+        if (naturalWidth > labelWidth.width) {
+            (labelSize * labelWidth.width / naturalWidth).coerceAtLeast(4.5f * scale)
+        } else labelSize
+    } else labelSize
+    val progress = motion(if (hover.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
+    val ink = if (selected) MD3Theme.ON_SECONDARY_CONTAINER else MD3Theme.ON_SURFACE_VARIANT
+    val surface = if (selected) MD3Theme.SECONDARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH
+    Row(
+        modifier = modifier.fillMaxHeight()
+            .hoverable(hover)
+            .clickable(click)
+            .background(MD3Theme.hoverSurface(surface, ink, progress), (8f * scale).dp)
+            .padding(horizontal = (3f * scale).dp),
+        horizontalArrangement = Arrangement.spacedBy((2f * scale).dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(glyph, 8f * scale, ink)
+        Text(
+            modifier = Modifier.weight(1f).then(labelWidth.modifier),
+            text = text,
+            size = fittedLabelSize,
+            color = ink,
+            ellipsis = true
+        )
     }
 }
 
@@ -256,27 +368,34 @@ internal fun Rows.DropdownModules(panel: DropdownPanel, modules: List<Module>) {
 private fun ModuleRow(
     modifier: Modifier = Modifier,
     module: Module,
+    expansion: Float,
     scale: Float,
     expand: () -> Unit
 ) {
     val enabled = observe { module.isEnabled }
     val favorite = observe { module.isFavorite }
-    val hidden = observe { module.isHidden }
+    val hud = module is HudModule
+    val hidden = hud && observe { module.isHidden }
     val name = observe { module.translatedName }
     val interaction = rememberHoverState()
     val hover = interaction.hovered
     val highlight = motion(if (hover) 1f else 0f, DropdownTheme.ANIM_HOVER)
     val target = if (enabled) 1f else 0f
     val active = motion(target, DropdownTheme.ANIM_TOGGLE, start = target)
-    val reveal = motion(if (hover || favorite) 1f else 0f, DropdownTheme.ANIM_HOVER, start = if (favorite) 1f else 0f)
+    val reveal = motion(if ((hud && hover) || favorite) 1f else 0f, DropdownTheme.ANIM_HOVER, start = if (favorite) 1f else 0f)
     val favoriteTarget = if (favorite) 1f else 0f
     val favoriteProgress = motion(favoriteTarget, DropdownTheme.ANIM_HOVER, start = favoriteTarget)
     val nameShift = 11f * scale * reveal
-    val eye = if (hover || !hidden) 16f * scale else 0f
+    val eye = if (hud && (hover || !hidden)) 16f * scale else 0f
     val starSize = 13f * scale
     val star = rememberHoverState()
     val starHover = motion(if (reveal > 0.01f && star.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
-    val ink = MD3Theme.lerp(DropdownTheme.moduleTextDisabled(highlight), DropdownTheme.moduleTextEnabled(), active)
+    val ink = if (hud) {
+        MD3Theme.lerp(DropdownTheme.moduleTextDisabled(highlight), DropdownTheme.moduleTextEnabled(), active)
+    } else {
+        val idle = MD3Theme.lerp(MD3Theme.ON_SURFACE, MD3Theme.PRIMARY, expansion)
+        MD3Theme.lerp(idle, MD3Theme.ON_SECONDARY_CONTAINER, active)
+    }
     Box(
         modifier = modifier
             .hoverable(interaction)
@@ -285,21 +404,18 @@ private fun ModuleRow(
                 module.toggle()
             })
             .drawBehind {
-                val bg = MD3Theme.lerp(
-                    DropdownTheme.moduleDisabled(highlight),
-                    DropdownTheme.moduleEnabled(highlight),
-                    active
-                )
-                addRowBackground(
-                    it.x,
-                    it.y,
-                    it.width,
-                    it.height,
-                    bg,
-                    DropdownTheme.moduleDivider(),
-                    0.5f * scale,
-                    scale
-                )
+                if (hud) {
+                    val bg = MD3Theme.lerp(
+                        DropdownTheme.moduleDisabled(highlight), DropdownTheme.moduleEnabled(highlight), active
+                    )
+                    addRowBackground(
+                        it.x, it.y, it.width, it.height, bg, DropdownTheme.moduleDivider(), 0.5f * scale, scale
+                    )
+                } else {
+                    val idle = MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER, MD3Theme.SURFACE_CONTAINER_HIGH, expansion)
+                    val surface = MD3Theme.lerp(idle, MD3Theme.SECONDARY_CONTAINER, active)
+                    fill(it.inset(0.5f * scale), MD3Theme.hoverSurface(surface, ink, highlight), DropdownTheme.MODULE_RADIUS * scale)
+                }
             }
     ) {
         Row(
@@ -317,7 +433,8 @@ private fun ModuleRow(
                 text = name,
                 size = DropdownTheme.MODULE_TEXT_SCALE * scale,
                 color = ink,
-                scale = scale
+                scale = scale,
+                fontLoader = if (enabled && !hud) StaticFontLoader.DEFAULT_BOLD else StaticFontLoader.DEFAULT_REGULAR
             )
             if (eye > 0f) {
                 val visibility = rememberHoverState()
@@ -343,9 +460,10 @@ private fun ModuleRow(
                 code = observe { module.keyBind },
                 scale = scale,
                 active = active,
+                moduleRow = !hud,
                 hold = hold,
                 toggleMode = { module.bindMode = if (hold) Module.BindMode.Toggle else Module.BindMode.Hold },
-                clearOnEscape = module !is HudModule,
+                clearOnEscape = !hud,
             ) {
                 module.keyBind = it
             }
@@ -372,7 +490,8 @@ private fun ModuleRow(
                     .then(background),
                 glyph = IconMapping.STAR,
                 size = (7.1f + starHover * 0.5f) * scale,
-                color = MD3Theme.withAlpha(baseColor, (baseColor.alpha * alphaFactor).toInt().coerceIn(0, 255))
+                color = if (hud) MD3Theme.withAlpha(baseColor, (baseColor.alpha * alphaFactor).toInt().coerceIn(0, 255))
+                else MD3Theme.withAlpha(MD3Theme.PRIMARY, (255 * reveal).toInt().coerceIn(0, 255))
             )
         }
     }

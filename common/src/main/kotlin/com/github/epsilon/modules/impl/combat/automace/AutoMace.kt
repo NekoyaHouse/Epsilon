@@ -1,13 +1,10 @@
-// Adapted from open-zio's AutoMaceModule (MIT). See NOTICE.md.
 package com.github.epsilon.modules.impl.combat.automace
 
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.AfterSendPositionEvent
-import com.github.epsilon.events.impl.FallFlyingEvent
+import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.FallFlyingMovementEvent
-import com.github.epsilon.events.impl.FireworkRotationEvent
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.LevelUpdateEvent
@@ -15,6 +12,7 @@ import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.events.impl.RespawnEvent
+import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
@@ -23,13 +21,17 @@ import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.combat.automace.helper.MaceInvController
+import com.github.epsilon.modules.impl.combat.automace.helper.MaceStrikePlanner
+import com.github.epsilon.modules.impl.combat.automace.helper.MaceTargetRenderer
+import com.github.epsilon.modules.impl.combat.automace.helper.MaceTargets
 import com.github.epsilon.settings.group
 import net.minecraft.network.protocol.game.ServerboundAttackPacket
-import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket
 import net.minecraft.network.protocol.game.ServerboundPunchPacket
 import net.minecraft.util.Mth
 import net.minecraft.util.Util
 import net.minecraft.world.InteractionResult
+import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.entity.player.Player
@@ -45,34 +47,32 @@ import kotlin.math.abs
 /** 自动锁定目标、爬升、俯冲并在退出滑翔后挥锤。攻击和换装由同一目标驱动。 */
 object AutoMace : Module("Auto Mace", Category.COMBAT) {
 
-    private val targets = AutoMaceTargets(this)
+    private val targets = MaceTargets(this)
 
     private val smart by boolSetting("Smart", true)
     private val height by doubleSetting("Height", 15.0, 5.0..30.0, 0.5)
     private val angle by doubleSetting("Angle", 75.0, 45.0..90.0, 1.0)
-    private val autoBoost by boolSetting("AutoBoost", true)
     private val render by boolSetting("Render", false)
     private val color by colorSetting("Color", Color(0xBD99FF), visible = { render })
 
-    // 原项目的控制飞行和提前换装参数来自外部模块，在此独立配置。
     private val flight = settingGroup("Flight")
     private val control by boolSetting("Control", false).group(flight)
     private val speed by doubleSetting("Speed", 1.6, 0.1..10.0, 0.1, { control }).group(flight)
     private val verticalSpeed by doubleSetting("VSpeed", 0.6, 0.0..15.0, 0.1, { control }).group(flight)
     private val glide by doubleSetting("Glide", 0.0, 0.0..5.0, 0.01, { control }).group(flight)
     private val earlySwap by boolSetting("Early Swap", false).group(flight)
-    // 从本次移动开始计数。先换装并完成一次位置同步，最早在下一刻移动后攻击。
+
     private val swapLeadTicks get() = if (earlySwap) 3 else 2
 
-    private val equipment = AutoMaceInventory()
-    private val renderer = AutoMaceTargetRenderer()
-    private val planner = AutoMaceStrikePlanner()
+    private val equipment = MaceInvController()
+    private val renderer = MaceTargetRenderer()
+    private val planner = MaceStrikePlanner()
     private var target: LivingEntity? = null
     private var striking = false
-    private var rotation: Rotation? = null
     private var movement: Vec3? = null
     private var displacement: Vec3? = null
-    private var jump = false
+    private var jumpOverride: Boolean? = null
+    private var pendingGlideTicks = 0
     private var retryUntil = 0L
     private var lastBoost = -1000L
     private var lastFlight = -1000L
@@ -85,50 +85,63 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
                 target = targets.select(null)
             }
         }
+
         onDisable {
             resetFlight()
-            runSafe { restoreEquipment() }
+            runSafe {
+                restoreEquipment()
+            }
         }
-        handler<GameLeftEvent>(alwaysListening = true) { clearWorld() }
-        handler<LevelUpdateEvent>(alwaysListening = true) { clearWorld() }
-        handler<RespawnEvent>(alwaysListening = true) { clearWorld() }
 
-        // 打开容器时禁用模块，等回到个人背包后再恢复，绝不对容器里的同号槽位操作。
+        handler<GameLeftEvent>(alwaysListening = true) {
+            clearWorld()
+        }
+
+        handler<LevelUpdateEvent>(alwaysListening = true) {
+            clearWorld()
+        }
+
+        handler<RespawnEvent>(alwaysListening = true) {
+            clearWorld()
+        }
+
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH, alwaysListening = true) {
-            if (!isEnabled && equipment.hasSwap) restoreEquipment()
-        }
-        safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH) {
-            if (!it.isCancelled) prepareTick()
-        }
-        handler<KeyboardInputEvent> { if (jump) it.jump = true }
-        handler<FallFlyingEvent>(EventPriority.LOW) { event ->
-            rotation?.let {
-                event.yaw = it.yaw
-                event.pitch = it.pitch
+            jumpOverride = null
+            if (it.isCancelled) return@safeEventHandler
+            if (!isEnabled) {
+                if (equipment.hasSwap) restoreEquipment()
+                tickPendingGlide()
+                return@safeEventHandler
             }
+            if (striking && equipment.canStrike()) strike()
+            prepareTick()
+            tickPendingGlide()
         }
-        handler<FireworkRotationEvent>(EventPriority.LOW) { event ->
-            rotation?.let {
-                event.yaw = it.yaw
-                event.pitch = it.pitch
-            }
+
+        handler<KeyboardInputEvent>(alwaysListening = true) { event ->
+            jumpOverride?.let { event.jump = it }
         }
+
         handler<FallFlyingMovementEvent>(EventPriority.LOW) { event ->
             movement?.let { event.movement = it }
         }
+
         safeEventHandler<PlayerTickEvent.Post> {
             displacement = player.position().subtract(player.oldPosition())
             if (player.isFallFlying) lastFlight = Util.getMillis()
         }
-        // 26.4.1 在实体 tick 之后才同步位置。先同步本次下落，再用主手重锤攻击。
-        safeEventHandler<AfterSendPositionEvent> {
-            if (striking && equipment.canStrike()) strike()
+
+        // 在 CLIENT_TICK_END 之后恢复快捷栏，下一 tick 的 gameMode.tick() 会自动同步，避免触发 PacketOrderE。
+        safeEventHandler<ClientTickEvent.Post>(alwaysListening = true) {
+            equipment.restoreHotbarSlot()
         }
+
         handler<PacketEvent.Send>(Int.MIN_VALUE) { event ->
             val attack = event.packet as? ServerboundAttackPacket ?: return@handler
             if (event.isCancelled || !mc.isSameThread || !striking || target?.id != attack.entityId) return@handler
-            if (AutoMaceInventory.isMace(mc.player?.mainHandItem ?: return@handler)) finishStrike()
+            if (MaceInvController.isMace(mc.player?.mainHandItem ?: return@handler)) finishStrike()
         }
+
         handler<Render3DEvent> {
             if (render) renderer.render(it.renderer, mc.deltaTracker.getGameTimeDeltaPartialTick(true), color, Util.getMillis())
         }
@@ -147,10 +160,10 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
     private fun resetFlight() {
         target = null
         striking = false
-        rotation = null
         movement = null
         displacement = null
-        jump = false
+        jumpOverride = null
+        pendingGlideTicks = 0
         retryUntil = 0L
         lastBoost = -1000L
         lastFlight = -1000L
@@ -168,21 +181,27 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
         if (!player.isAlive || !equipment.canSwap()) return
         val gliding = equipment.wearingElytra()
         equipment.restoreOriginal()
-        if (!gliding && equipment.wearingElytra()) startGliding()
+        if (!gliding && equipment.wearingElytra()) pendingGlideTicks = 3
     }
 
-    private fun NonNullContext.startGliding() {
-        if (!player.onGround() && !player.isFallFlying &&
-            level.noBlockCollision(player, player.boundingBox.expandTowards(0.0, -0.1, 0.0)) &&
-            player.tryToStartFallFlying()
-        ) {
-            connection.send(ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING))
-        }
+    private fun NonNullContext.requestGlide(): Boolean {
+        if (player.onGround() || player.isFallFlying || player.abilities.flying ||
+            player.isPassenger || player.isInLiquid || player.onClimbable() ||
+            player.hasEffect(MobEffects.LEVITATION) || !equipment.wearingElytra() ||
+            !level.noBlockCollision(player, player.boundingBox.expandTowards(0.0, -0.1, 0.0))
+        ) return false
+
+        val jumpHeld = player.input.keyPresses.jump() || player.lastSentInput.jump()
+        jumpOverride = !jumpHeld
+        return true
+    }
+
+    private fun NonNullContext.tickPendingGlide() {
+        if (pendingGlideTicks <= 0 || jumpOverride != null) return
+        if (requestGlide()) pendingGlideTicks-- else pendingGlideTicks = 0
     }
 
     private fun NonNullContext.prepareTick() {
-        jump = false
-        rotation = null
         movement = null
         if (!player.isAlive || player.isSpectator || player.isPassenger || player.abilities.flying || !equipment.canSwap()) {
             striking = false
@@ -196,7 +215,7 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
             target = entity
             striking = false
             planner.reset()
-            if (equipment.restoreElytra()) startGliding()
+            if (equipment.restoreElytra()) pendingGlideTicks = 3
         }
         if (entity == null || mace == null) return
 
@@ -207,10 +226,14 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
             equipment.restoreElytra()
             if (!equipment.equipElytra()) return
             if (player.onGround()) {
-                jump = now < retryUntil || control || (autoBoost && equipment.rocketSlot() != null)
+                pendingGlideTicks = 0
+                if (now < retryUntil || control || equipment.rocketSlot() != null) {
+                    jumpOverride = true
+                }
                 return
             }
-            startGliding()
+            pendingGlideTicks = 0
+            requestGlide()
         }
 
         if (player.isFallFlying) lastFlight = now
@@ -229,7 +252,7 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
         val attached = level.entitiesForRendering().any {
             it is FireworkRocketEntity && it.isAlive && it.attachedToEntity === player
         }
-        val rocket = if (autoBoost && player.isFallFlying && !attached && now - lastBoost >= 400L) {
+        val rocket = if (player.isFallFlying && !attached && now - lastBoost >= 400L) {
             equipment.rocketSlot()
         } else null
         val weapon = player.inventory.getItem(mace)
@@ -260,7 +283,6 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
 
     private fun NonNullContext.steer(aim: Rotation) {
         RotationManager.setRotations(aim, 360.0, RotationPriority.Highest)
-        rotation = RotationManager.getRotation()
     }
 
     private fun NonNullContext.planStrike(
@@ -268,7 +290,7 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
         reach: Double,
         boosted: Boolean,
         launching: Boolean,
-    ): AutoMaceStrikePlanner.Plan? {
+    ): MaceStrikePlanner.Plan? {
         val dimensions = player.getDimensions(Pose.FALL_FLYING)
         val moving = entity.vehicle ?: entity
         val speedKmh = moving.position().subtract(moving.oldPosition()).horizontalDistance() * 72.0
@@ -277,7 +299,7 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
             speedKmh <= 60.0 -> 10.0
             else -> 0.0
         }
-        val input = AutoMaceStrikePlanner.Flight(
+        val input = MaceStrikePlanner.Flight(
             position = player.position(),
             velocity = displacement ?: player.deltaMovement,
             fallDistance = player.fallDistance,
@@ -291,7 +313,7 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
             targetBox = entity.boundingBox,
             targetVelocity = entity.position().subtract(entity.oldPosition()),
             range = reach,
-            control = if (control) AutoMaceStrikePlanner.Control(speed, verticalSpeed, glide) else null,
+            control = if (control) MaceStrikePlanner.Control(speed, verticalSpeed, glide) else null,
             rocket = !control && (boosted || launching),
             boostCutoff = cutoff,
         )
@@ -333,14 +355,15 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
         if (!player.isWithinAttackRange(stack, entity.boundingBox, 0.0)) return
         equipment.withItem(slot, mainHandOnly = true) { hand ->
             val weapon = player.mainHandItem
-            if (!AutoMaceInventory.isMace(weapon) || !weapon.isItemEnabled(level.enabledFeatures()) ||
+            if (!MaceInvController.isMace(weapon) || !weapon.isItemEnabled(level.enabledFeatures()) ||
                 player.cannotAttackWithItem(weapon, 0)
-            ) return@withItem false
-            val animation = weapon.attackAnimation
+            ) {
+                return@withItem false
+            }
             gameMode.attack(player, entity)
             // 只有攻击包通过事件总线才会结束俯冲，被取消的攻击不触发挥手和恢复。
             if (striking) return@withItem false
-            player.swing(hand, animation, false)
+            SwingMode.Both.interactSwing(hand)
             connection.send(ServerboundPunchPacket.INSTANCE)
             true
         }

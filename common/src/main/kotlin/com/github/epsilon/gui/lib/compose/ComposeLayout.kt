@@ -24,17 +24,18 @@ internal object ComposeLayout : MeasureScope {
 
     /**
      * Lumin 已按 Render Scale 换算视口。面板、行和文字使用原始逻辑尺寸。
-     * 空间不足时先收紧列间距再换行，拖动过的面板只受视口边界限制，不占用自动布局的行列。
+     * 自动列逐行居中，列宽由面板身份决定。拖动过的面板独立定位，保留标题栏避让。
      */
     fun windows(
         parent: Bounds,
         heights: List<Float>,
         positions: List<Offset?>,
+        mainIndex: Int,
         viewport: Bounds = parent,
     ): List<Bounds> {
         if (heights.isEmpty()) return emptyList()
         val widths = heights.indices.map {
-            minOf(parent.width, if (it == 0) DropdownTheme.MAIN_PANEL_WIDTH else DropdownTheme.PANEL_WIDTH)
+            minOf(parent.width, if (it == mainIndex) DropdownTheme.MAIN_PANEL_WIDTH else DropdownTheme.PANEL_WIDTH)
         }
         val placed = heights.indices.map { i ->
             val cell = Bounds(parent.x, parent.y, widths[i], minOf(heights[i], viewport.height))
@@ -46,12 +47,12 @@ internal object ComposeLayout : MeasureScope {
         val autoWidths = automatic.map { widths[it] }
         val spare = parent.width - autoWidths.sum()
         val gaps = automatic.size - 1
-        var gap = if (gaps > 0 && spare >= 4f * gaps) {
+        var gap = if (gaps > 0 && spare >= 2f * gaps) {
             minOf(DropdownTheme.PANEL_GAP, floor(spare * density / gaps) / density)
         } else DropdownTheme.PANEL_GAP
         // 收紧间距后若会压到浮动面板，保留正常间距并换行。
         if (gap < DropdownTheme.PANEL_GAP && pinned.isNotEmpty()) {
-            val tracks = row(parent, autoWidths, gap)
+            val tracks = row(parent, autoWidths, gap, Alignment.CenterHorizontally)
             if (automatic.indices.any { i ->
                     val cell = tracks[i].copy(height = minOf(parent.height, heights[automatic[i]]))
                     pinned.any { cell.overlaps(placed[it]) }
@@ -71,7 +72,7 @@ internal object ComposeLayout : MeasureScope {
         val cellHeight = ((parent.height - verticalGap * (lines.size - 1)) / lines.size).coerceAtLeast(0f)
         val rows = column(parent, List(lines.size) { cellHeight }, verticalGap)
         lines.forEachIndexed { line, indices ->
-            val tracks = row(rows[line], indices.map { widths[it] }, gap)
+            val tracks = row(rows[line], indices.map { widths[it] }, gap, Alignment.CenterHorizontally)
             indices.forEachIndexed { column, i ->
                 val track = tracks[column]
                 val size = box(track, track.width, heights[i], Alignment.TopStart)

@@ -191,7 +191,7 @@ object RotationManager : AlwaysListening {
         }
 
         handler<FallFlyingEvent>(alwaysListening = true) { event ->
-            if (MovementFix.isEnabled && hasActiveRotation()) {
+            if (hasActiveRotation()) {
                 event.yaw = rotations.yaw
                 event.pitch = rotations.pitch.coerceIn(-90.0f, 90.0f)
             }

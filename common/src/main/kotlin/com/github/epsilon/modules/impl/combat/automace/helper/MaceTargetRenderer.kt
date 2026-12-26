@@ -1,5 +1,4 @@
-// Adapted from open-zio's AutoMaceTargetRenderer (MIT). See NOTICE.md.
-package com.github.epsilon.modules.impl.combat.automace
+package com.github.epsilon.modules.impl.combat.automace.helper
 
 import com.github.epsilon.graphics.render3d.Renderer3D
 import net.minecraft.world.entity.Entity
@@ -7,8 +6,7 @@ import java.awt.Color
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** 标记的生成间隔和生命周期相同，同时最多存在一个圆环。 */
-internal class AutoMaceTargetRenderer {
+internal class MaceTargetRenderer {
     private var target: Entity? = null
     private var started = 0L
     private var radius = 0.0

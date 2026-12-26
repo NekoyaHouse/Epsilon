@@ -5,6 +5,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.github.epsilon.graphics.text.IconMapping
+import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.screen.PlatformNoticeScreen
 import com.github.epsilon.gui.theme.MD3Theme
@@ -13,6 +15,7 @@ import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.settings.Setting
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.impl.*
@@ -27,14 +30,16 @@ import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 @NonRestartableComposable
 internal fun Rows.DropdownSettings(module: Module) {
     val values = observe { module.settings.filter { it.isVisible } }
-    DropdownSettings(values, module.settingGroups)
+    DropdownSettings(values, module.settingGroups, clientRoot = module === ClientSetting)
 }
 
 @Composable
 @NonRestartableComposable
-internal fun Rows.DropdownSettings(values: List<Setting<*>>, groups: List<SettingGroup>) {
+internal fun Rows.DropdownSettings(
+    values: List<Setting<*>>, groups: List<SettingGroup>, clientRoot: Boolean = false,
+) {
     val settings = Rows(scale, DropdownTheme.SETTING_GAP * scale, DropdownTheme.SETTING_HEIGHT)
-    settings.DropdownSections(values, groups, null, 0)
+    settings.DropdownSections(values, groups, null, 0, clientRoot)
     val gap = (settings.spacing - spacing).coerceAtLeast(0f)
     if (gap > 0f && settings.entries.isNotEmpty()) {
         append(Rows.Item("settings-top-gap" to values.firstOrNull(), gap) {})
@@ -62,7 +67,8 @@ private fun Rows.DropdownSections(
     values: List<Setting<*>>,
     groups: List<SettingGroup>,
     parent: SettingGroup?,
-    depth: Int
+    depth: Int,
+    clientRoot: Boolean = false,
 ) {
     for (value in values.filter { it.groupRef === parent }) key(value) {
         val name = observe { value.displayName }
@@ -82,7 +88,27 @@ private fun Rows.DropdownSections(
             value is ButtonSetting -> item(value, DropdownTheme.SETTING_HEIGHT + 2f) { area ->
                 val interaction = rememberHoverState()
                 val hover = motion(if (interaction.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
-                Box(
+                if (clientRoot) {
+                    Row(
+                        modifier = area
+                            .padding(horizontal = (2f * scale).dp)
+                            .hoverable(interaction)
+                            .clickable { value.value.run() }
+                            .background(DropdownTheme.buttonSurface(hover), (9f * scale).dp)
+                            .padding(horizontal = inset.dp),
+                        horizontalArrangement = Arrangement.spacedBy((4f * scale).dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(IconMapping.DASHBOARD, 9f * scale, DropdownTheme.buttonText())
+                        Text(
+                            text = name,
+                            size = font,
+                            color = DropdownTheme.buttonText(),
+                            fontLoader = StaticFontLoader.DEFAULT_BOLD,
+                            ellipsis = true
+                        )
+                    }
+                } else Box(
                     modifier = area.padding(horizontal = inset.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -366,7 +392,7 @@ private fun Rows.DropdownSections(
             val arrow = expansion(!closed, DropdownTheme.ANIM_GROUP, Easing.EASE_OUT_CUBIC)
             val contents = if (arrow > 0f) Rows(scale, spacing, DropdownTheme.SETTING_HEIGHT) else null
             contents?.DropdownSections(values, group.children, group, depth + 1)
-            val headerHeight = DropdownTheme.GROUP_HEADER_HEIGHT * scale
+            val headerHeight = (if (clientRoot) 19f else DropdownTheme.GROUP_HEADER_HEIGHT) * scale
             val padding = DropdownTheme.GROUP_INSET * scale
             // 旧版每个子项（包括末项）后都有一段间距，标题下也留一段。
             val bodyHeight = if (contents == null) 0f else contents.height() + 2f * (padding + spacing)
@@ -376,13 +402,20 @@ private fun Rows.DropdownSections(
                 val radius = DropdownTheme.groupCardRadius(arrow) * scale
                 val interaction = rememberHoverState()
                 val hover = motion(if (interaction.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
+                val surface = if (clientRoot) {
+                    Modifier.background(
+                        MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER, MD3Theme.SURFACE_CONTAINER_HIGH, arrow), radius.dp
+                    )
+                } else {
+                    Modifier.background(DropdownTheme.groupCardBackground(depth), radius.dp)
+                        .border((0.8f * scale).dp, DropdownTheme.groupCardOutline(depth), radius.dp)
+                }
                 Column(
                     modifier = area
                         .then(width.modifier)
                         .padding(horizontal = inset.coerceAtLeast(0f).dp)
                         .clipToBounds()
-                        .background(DropdownTheme.groupCardBackground(depth), radius.dp)
-                        .border((0.8f * scale).dp, DropdownTheme.groupCardOutline(depth), radius.dp)
+                        .then(surface)
                 ) {
                     Row(
                         modifier = Modifier
@@ -402,13 +435,14 @@ private fun Rows.DropdownSections(
                                 .weight(6f)
                                 .fillMaxHeight(),
                             text = title,
-                            size = DropdownTheme.GROUP_HEADER_TEXT_SCALE * scale,
-                            color = DropdownTheme.groupText(),
+                            size = (if (clientRoot) DropdownTheme.MODULE_TEXT_SCALE else DropdownTheme.GROUP_HEADER_TEXT_SCALE) * scale,
+                            color = if (clientRoot) MD3Theme.lerp(MD3Theme.ON_SURFACE, MD3Theme.PRIMARY, arrow)
+                            else DropdownTheme.groupText(),
                             alignment = Alignment.CenterStart,
                             ellipsis = true,
                             horizontalInset = (5f * scale).dp
                         )
-                        Box(
+                        if (!clientRoot) Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
@@ -429,7 +463,12 @@ private fun Rows.DropdownSections(
                                 color = DropdownTheme.groupCountText()
                             )
                         }
-                        Chevron(
+                        if (clientRoot) Icon(
+                            modifier = Modifier.width((16f * scale).dp).fillMaxHeight(),
+                            glyph = if (closed) IconMapping.CHEVRON_RIGHT else IconMapping.EXPAND_MORE,
+                            size = 9.5f * scale,
+                            color = DropdownTheme.groupChevron(hover)
+                        ) else Chevron(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),

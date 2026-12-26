@@ -1,5 +1,4 @@
-// Adapted from open-zio's AutoMaceModule and TargetSelector (MIT). See NOTICE.md.
-package com.github.epsilon.modules.impl.combat.automace
+package com.github.epsilon.modules.impl.combat.automace.helper
 
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -25,8 +24,12 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.phys.AABB
 
-internal class AutoMaceTargets(host: SettingHost) {
-    private enum class Sorting { Distance, Crosshair, Health }
+internal class MaceTargets(host: SettingHost) {
+    private enum class Sorting {
+        Distance,
+        Crosshair,
+        Health
+    }
 
     private val sorting by host.enumSetting("Sorting", Sorting.Crosshair)
     private val range by host.doubleSetting("Range", 64.0, 16.0..256.0, 1.0)

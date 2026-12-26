@@ -158,7 +158,7 @@
           "created": "已创建"
         },
         "hint": {
-          "search": "Ctrl + F 打开搜索",
+          "search": "Ctrl+F",
           "panels": "点击分类展开面板",
           "drag": "拖动标题移动面板",
           "snap": "拖动时按住 Alt 临时关闭吸附"

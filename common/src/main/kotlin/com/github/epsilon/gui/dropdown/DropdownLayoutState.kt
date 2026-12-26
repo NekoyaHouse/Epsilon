@@ -15,7 +15,12 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 
+/** 主面板内的临时页面，不参与窗口定位、吸附和布局持久化。 */
+internal enum class DropdownPage { Favorites, Friends, Config }
+
 internal class DropdownPanel(val id: String) {
+    var page by mutableStateOf<DropdownPage?>(null)
+
     // 主面板标题按实际文字大小命中，与悬停背景共用布局范围。
     var titleBounds: Bounds? = null
 
@@ -34,6 +39,7 @@ internal class DropdownPanel(val id: String) {
         expandedModules = emptySet()
     }
 
+    // 只有分类和主面板参与工作区布局。HUD 编辑器单独创建自己的面板。
     var isOpened by mutableStateOf(true)
     var isVisible by mutableStateOf(true)
 }
@@ -61,8 +67,9 @@ internal object DropdownLayoutState {
     fun reset(): Boolean {
         activePanels?.forEach { panel ->
             panel.position = null
-            panel.isOpened = panel.id == "main"
-            panel.isVisible = panel.id == "main"
+            panel.page = null
+            panel.isOpened = true
+            panel.isVisible = true
             panel.collapseAllModules()
         }
         return try {
@@ -82,6 +89,7 @@ internal object DropdownLayoutState {
             val root = parsed.asJsonObject
             val panelStates: JsonObject =
                 if (root.has("panels") && root.get("panels").isJsonObject) root.getAsJsonObject("panels") else JsonObject()
+            // 按当前窗口 ID 读取，忽略旧版中独立保存的收藏、好友和配置窗口。
             for (panel in panels) {
                 val element: JsonElement = panelStates.get(panel.id) ?: continue
                 if (!element.isJsonObject) continue

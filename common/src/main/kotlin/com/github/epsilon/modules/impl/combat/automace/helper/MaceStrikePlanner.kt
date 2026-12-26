@@ -1,5 +1,4 @@
-// Adapted from open-zio's AutoMaceStrikePlanner (MIT). See NOTICE.md.
-package com.github.epsilon.modules.impl.combat.automace
+package com.github.epsilon.modules.impl.combat.automace.helper
 
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
@@ -11,8 +10,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** 只跨 tick 保存航点和搜索进度。方块碰撞形状、玩家和目标数据仅在本轮计算中有效。 */
-internal class AutoMaceStrikePlanner {
+internal class MaceStrikePlanner {
     data class Control(val speed: Double, val verticalSpeed: Double, val glide: Double)
 
     data class Flight(

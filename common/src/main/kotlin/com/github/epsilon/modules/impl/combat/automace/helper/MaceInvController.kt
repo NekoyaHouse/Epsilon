@@ -1,5 +1,4 @@
-// Adapted from open-zio's AutoMaceModule and InventoryUtils (MIT). See NOTICE.md.
-package com.github.epsilon.modules.impl.combat.automace
+package com.github.epsilon.modules.impl.combat.automace.helper
 
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -16,8 +15,7 @@ import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
-/** 持久记录使用背包索引。只有发起容器操作时才转换为菜单索引。 */
-internal class AutoMaceInventory {
+internal class MaceInvController {
     internal class Exchange(val slot: Int, chest: ItemStack, source: ItemStack) {
         val stored = chest.copy()
         private val equipped = source.copy()
@@ -34,12 +32,23 @@ internal class AutoMaceInventory {
     private var original: Exchange? = null
     private var temporary: Exchange? = null
     private var swappedAt = 0
+    private var pendingHotbarSlot: Int? = null
     val hasSwap get() = original != null || temporary != null
     val chestSwapped get() = temporary != null
 
     fun clear() {
         original = null
         temporary = null
+        pendingHotbarSlot = null
+    }
+
+    context(nn: NonNullContext)
+    fun restoreHotbarSlot() {
+        val slot = pendingHotbarSlot ?: return
+        pendingHotbarSlot = null
+        if (Inventory.isHotbarSlot(slot)) {
+            nn.player.inventory.selectedSlot = slot
+        }
     }
 
     context(nn: NonNullContext)
@@ -74,7 +83,6 @@ internal class AutoMaceInventory {
         temporary = exchangeChest(slot)
         if (temporary == null) return false
         swappedAt = nn.player.tickCount
-        if (nn.player.isFallFlying) nn.player.stopFallFlying()
         return true
     }
 
@@ -161,14 +169,9 @@ internal class AutoMaceInventory {
         if (slot == selected) return action(InteractionHand.MAIN_HAND)
         if (slot == Inventory.SLOT_OFFHAND && !mainHandOnly) return action(InteractionHand.OFF_HAND)
         if (Inventory.isHotbarSlot(slot)) {
+            if (pendingHotbarSlot == null) pendingHotbarSlot = selected
             inventory.selectedSlot = slot
-            try {
-                nn.gameMode.ensureHasSentCarriedItem()
-                return action(InteractionHand.MAIN_HAND)
-            } finally {
-                inventory.selectedSlot = selected
-                nn.gameMode.ensureHasSentCarriedItem()
-            }
+            return action(InteractionHand.MAIN_HAND)
         }
         val menuSlot = if (slot == Inventory.SLOT_OFFHAND) InventoryMenu.SHIELD_SLOT else slot
         ClickSlotUtils.swap(menuSlot, selected)

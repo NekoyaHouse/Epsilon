@@ -158,7 +158,7 @@
           "created": "Created"
         },
         "hint": {
-          "search": "Ctrl + F to Search",
+          "search": "Ctrl+F",
           "panels": "Click Categories to Open Panels",
           "drag": "Drag Headers to Move Panels",
           "snap": "Hold Alt While Dragging to Disable Snap"
