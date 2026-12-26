@@ -39,6 +39,8 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
     private val flight = PearlFlight()
     private val fired = mutableSetOf<Int>()
     private var retry: CompletableFuture<Void>? = null
+    private var previousSlot = -1
+    private var usedThisTick = false
 
     init {
         onEnable {
@@ -73,6 +75,17 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
 
         safeEventHandler<ClientTickEvent.Pre>(EventPriority.LOWEST) {
             intercept()
+        }
+
+        safeEventHandler<ClientTickEvent.Post> {
+            usedThisTick = false
+            if (previousSlot != -1) {
+                val target = previousSlot
+                previousSlot = -1
+                if (player.inventory.selectedSlot != target) {
+                    player.inventory.selectedSlot = target
+                }
+            }
         }
     }
 
@@ -115,20 +128,21 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
             }
         }
 
-        val previousSlot = player.inventory.selectedSlot
-
         val stack = player.inventory.getItem(slot.slot)
         if (stack.item !== Items.WIND_CHARGE || player.cooldowns.isOnCooldown(stack)) return
-        if (slot.isMainHand()) player.inventory.selectedSlot = slot.slot
+        val needsSwap = slot.isMainHand() && player.inventory.selectedSlot != slot.slot
+        if (needsSwap && usedThisTick) return
+        if (needsSwap) {
+            if (previousSlot == -1) previousSlot = player.inventory.selectedSlot
+            player.inventory.selectedSlot = slot.slot
+        }
         val hand = slot.getHand()
 
-        if (gameMode.useItem(player, hand).consumesAction()) {
+        val result = gameMode.useItem(player, hand)
+        usedThisTick = true
+        if (result.consumesAction()) {
             fired.add(plan.pearl.id)
             SwingMode.of(swingHand).interactSwing(hand)
-        }
-
-        if (player.inventory.selectedSlot != previousSlot) {
-            player.inventory.selectedSlot = previousSlot
         }
     }
 
@@ -168,6 +182,8 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
         retry?.cancel(false)
         retry = null
         fired.clear()
+        previousSlot = -1
+        usedThisTick = false
     }
 
     private data class Plan(

@@ -3,10 +3,7 @@ package com.github.epsilon.modules.impl.combat.pearlcombat
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientEntityEvent
-import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.RespawnEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.DamageUtils
@@ -55,6 +52,7 @@ object PearlChase : Module("Pearl Chase", Category.COMBAT) {
     private val tracked = linkedMapOf<ThrownEnderpearl, Int>()
     private var locked: ThrownEnderpearl? = null
     private var lockedAt = 0
+    private var previousSlot = -1
 
     init {
         onEnable {
@@ -133,6 +131,16 @@ object PearlChase : Module("Pearl Chase", Category.COMBAT) {
                 return@safeEventHandler
             }
             locked = null
+        }
+
+        safeEventHandler<ClientTickEvent.Post> {
+            if (previousSlot != -1) {
+                val target = previousSlot
+                previousSlot = -1
+                if (silentSwap && player.inventory.selectedSlot != target) {
+                    player.inventory.selectedSlot = target
+                }
+            }
         }
     }
 
@@ -214,22 +222,19 @@ object PearlChase : Module("Pearl Chase", Category.COMBAT) {
     private fun NonNullContext.throwPearl(slot: FindItemResult): Boolean {
         val stack = player.inventory.getItem(slot.slot)
         if (stack.item !== Items.ENDER_PEARL || player.cooldowns.isOnCooldown(stack)) return false
-        val previous = player.inventory.selectedSlot
-        try {
-            if (slot.isMainHand()) player.inventory.selectedSlot = slot.slot
-            val hand = slot.getHand()
-            if (!gameMode.useItem(player, hand).consumesAction()) return false
-            SwingMode.of(swingHand).interactSwing(hand)
-            return true
-        } finally {
-            if (silentSwap && player.inventory.selectedSlot != previous) {
-                player.inventory.selectedSlot = previous
-            }
+        if (slot.isMainHand() && player.inventory.selectedSlot != slot.slot) {
+            if (silentSwap && previousSlot == -1) previousSlot = player.inventory.selectedSlot
+            player.inventory.selectedSlot = slot.slot
         }
+        val hand = slot.getHand()
+        if (!gameMode.useItem(player, hand).consumesAction()) return false
+        SwingMode.of(swingHand).interactSwing(hand)
+        return true
     }
 
     private fun clear() {
         tracked.clear()
         locked = null
+        previousSlot = -1
     }
 }
