@@ -301,6 +301,7 @@ internal fun ModuleList(
 internal fun ModuleDetail(modifier: Modifier = Modifier, module: Module?) {
     val pixelScale = LocalPanelPixelScale.current
     val name = observe { module?.translatedName ?: Tr.Gui.NO_MODULE.getTranslatedName() }
+    val description = observe { module?.translatedDescription }
     Column(modifier = modifier.padding(horizontal = 3.dp)) {
         Row(
             modifier = Modifier
@@ -330,6 +331,17 @@ internal fun ModuleDetail(modifier: Modifier = Modifier, module: Module?) {
             }
         }
         if (module == null) return@Column
+        if (!description.isNullOrBlank()) {
+            WrappedDescriptionText(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 3.dp),
+                text = description,
+                size = 6.2f,
+                color = T.TEXT_SECONDARY
+            )
+            Spacer(modifier = Modifier.height(5.dp))
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()

@@ -3,6 +3,7 @@ package com.github.epsilon.modules.impl.combat.pearlcombat.helper
 import com.github.epsilon.kernel.gameplay.entity.simulator.ProjectileEntitySimulator
 import com.github.epsilon.kernel.jvm.NonNullContext
 import net.minecraft.world.entity.EntityTypes
+import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.ProjectileUtil
 import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
@@ -11,19 +12,59 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 
+internal data class PearlObservation(val position: Vec3, val velocity: Vec3, val age: Int, val remainingTicks: Int)
+
+/** 追珠和拦截使用相同的起点。只在计时上补偿网络延迟，飞行模拟仍逐段检查沿途碰撞。 */
+internal fun NonNullContext.observePearl(
+    pearl: ThrownEnderpearl, owner: Player, timing: PearlTiming?
+): PearlObservation? {
+    val spawn = PearlNetwork.spawn(pearl.id)
+    val start = predictionStart(pearl, owner, spawn) ?: return null
+    val velocity = spawn?.velocityAt(start, pearl.deltaMovement, pearl.gravity) ?: pearl.deltaMovement
+    val age = spawn?.let { InterceptSolver.airTicks(it.origin, start, velocity, pearl.gravity, 64) }
+    val remaining = timing?.remainingTicks(spawn, age, pearl.gravity) ?: 0
+    return PearlObservation(start, velocity, age ?: pearl.tickCount, remaining)
+}
+
+private fun NonNullContext.predictionStart(pearl: ThrownEnderpearl, owner: Player, spawn: PearlNetwork.Spawn?): Vec3? {
+    val actual = pearl.position()
+    if (pearl.tickCount == 0 || pearl.isInWater || actual == pearl.positionCodec.base) return actual
+    val next = pearl.oldPosition().add(pearl.deltaMovement)
+    val expected = spawn?.let {
+        InterceptSolver.recoverPosition(it.origin, it.initial, actual, pearl.deltaMovement, pearl.gravity)
+    } ?: next
+    if (expected.distanceToSqr(actual) < 1.0e-8) return actual
+    val clipped = next.distanceToSqr(actual) >= 1.0e-8
+    val from = if (clipped) pearl.oldPosition() else actual
+    val margin = InterceptSolver.margin(pearl.tickCount)
+    val ownerBox = owner.boundingBox.inflate(margin)
+    if (clipped && !ownerBox.inflate(1.0e-5).contains(actual)) return null
+    if (expected.subtract(actual).dot(pearl.deltaMovement) <= 0.0) return null
+    val synced = ownerBox.move(owner.positionCodec.base.subtract(owner.position()))
+    if (synced.clip(from, expected).isPresent) return null
+    val context = ClipContext(from, expected, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, pearl)
+    if (level.clipIncludingBorder(context).type != HitResult.Type.MISS) return null
+    val hit = ProjectileUtil.getEntityHitResult(
+        level, pearl, from, expected, AABB(from, expected).inflate(1.0),
+        { it !== owner && it.canBeHitByProjectile() }, margin.toFloat()
+    )
+    return if (hit == null) expected else null
+}
+
 internal class PearlFlight {
     private val simulator = ProjectileEntitySimulator()
 
     /** 拦截别人的珍珠优先最快命中。追自己的珍珠时，同一条轨迹可能连续多刻可接，优先散布余量。 */
     context(nn: NonNullContext)
     fun findShot(
-        pearl: ThrownEnderpearl, start: Vec3, eye: Vec3, inherited: Vec3, lead: Int,
-        limit: Int, range: Double = Double.POSITIVE_INFINITY, chase: Boolean = false, startAge: Int = pearl.tickCount
+        pearl: ThrownEnderpearl, observed: PearlObservation, eye: Vec3, inherited: Vec3,
+        limit: Int, range: Double = Double.POSITIVE_INFINITY, chase: Boolean = false
     ): InterceptSolver.Shot? {
-        var from = start
+        var from = observed.position
+        val startAge = observed.age
+        val lead = 1 + observed.remainingTicks
         var best: InterceptSolver.Shot? = null
-        simulator.set(pearl)
-        simulator.pos.set(start.x, start.y, start.z)
+        simulator.set(pearl, from, observed.velocity, startAge)
         try {
             for (step in 0 until (lead + limit)) {
                 val result = simulator.tick()

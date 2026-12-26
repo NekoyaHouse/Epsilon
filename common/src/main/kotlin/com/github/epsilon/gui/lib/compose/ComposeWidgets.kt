@@ -10,6 +10,7 @@ import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.theme.ThemeRole
 import com.github.epsilon.kernel.client.KeybindUtils
+import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.platform.InputConstants
 
 internal val LocalColorScheme = staticCompositionLocalOf { MD3Theme.colors }
@@ -275,7 +276,16 @@ internal class Rows(val scale: Float = 1f, val spacing: Float = ROW_GAP, private
     }
 
     fun item(id: Any, height: Float = itemHeight, content: @Composable (Modifier) -> Unit) {
-        append(Item(id, height * scale, content))
+        val wrapped: @Composable (Modifier) -> Unit = if (id is Module) {
+            { slot ->
+                val description = observe { id.translatedDescription }
+                val title = if (description != null) observe { id.translatedName } else null
+                content(slot.descriptionTooltip(id, description, title))
+            }
+        } else {
+            content
+        }
+        append(Item(id, height * scale, wrapped))
     }
 }
 

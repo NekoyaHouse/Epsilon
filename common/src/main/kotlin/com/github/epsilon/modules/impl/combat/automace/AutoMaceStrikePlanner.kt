@@ -61,7 +61,6 @@ internal class AutoMaceStrikePlanner {
     private var selectedDown = false
 
     private var simulationStage = 0
-    private var selectedHitTicks = Int.MAX_VALUE
     private var selectedRotation: Rotation? = null
 
     private var selectedOffset: Vec3? = null
@@ -81,7 +80,6 @@ internal class AutoMaceStrikePlanner {
         selectedOffset = null
         selectedMode = 0
         selectedRotation = null
-        selectedHitTicks = Int.MAX_VALUE
         selectedDown = false
         refreshTicks = 0
         searchCursor = 0
@@ -93,8 +91,6 @@ internal class AutoMaceStrikePlanner {
 
     fun rotation(): Rotation? = if (isActive()) selectedRotation else null
 
-    fun hitTicks(): Int = if (isActive()) selectedHitTicks else Int.MAX_VALUE
-
     fun shouldDescend(): Boolean = isActive() && selectedDown
 
     context(nn: NonNullContext)
@@ -103,7 +99,7 @@ internal class AutoMaceStrikePlanner {
         range: Double,
         rockets: Boolean,
         budget: Double,
-        tickDisplacement: Vec3,
+        velocity: Vec3,
         trackedFallDistance: Double,
         packetYaw: Float,
         packetPitch: Float,
@@ -111,7 +107,7 @@ internal class AutoMaceStrikePlanner {
         control = false
         usingRocket = rockets
         boostBudget = budget
-        update(target, range, tickDisplacement, trackedFallDistance, packetYaw, packetPitch)
+        update(target, range, velocity, trackedFallDistance, packetYaw, packetPitch)
     }
 
     context(nn: NonNullContext)
@@ -158,13 +154,9 @@ internal class AutoMaceStrikePlanner {
         targetX = target.x
         targetY = target.y
         targetZ = target.z
-        targetMotionX = targetX - target.xo
-        targetMotionZ = targetZ - target.zo
-        val targetSpeed = sqrt(targetMotionX * targetMotionX + targetMotionZ * targetMotionZ)
-        if (targetSpeed > 1.0) {
-            targetMotionX /= targetSpeed
-            targetMotionZ /= targetSpeed
-        }
+        val motion = AutoMaceFlight.targetMotion(target)
+        targetMotionX = motion.x
+        targetMotionZ = motion.z
 
         playerPosition = player.position()
         playerX = playerPosition.x
@@ -218,13 +210,11 @@ internal class AutoMaceStrikePlanner {
 
         if (finalWorks) {
             selectedMode = simulationStage
-            selectedHitTicks = simulationHitTicks
             selectedRotation = Rotation(simulationYaw, simulationPitch)
             selectedDown = simulationDown
         } else {
             solution = false
             selectedRotation = null
-            selectedHitTicks = Int.MAX_VALUE
             path.clear()
         }
     }
@@ -341,11 +331,7 @@ internal class AutoMaceStrikePlanner {
             if (inAttackRange(pos, tick + i)) return true
             if (!movementClear(pos, vel)) return false
             pos = pos.add(vel)
-            vel = Vec3(
-                vel.x * 0.9100000262260437,
-                (vel.y - gravity) * 0.9800000190734863,
-                vel.z * 0.9100000262260437
-            )
+            vel = AutoMaceFlight.nextAirVelocity(vel, gravity)
         }
         return false
     }
@@ -526,8 +512,7 @@ internal class AutoMaceStrikePlanner {
         }
 
         simulationHitTicks = Int.MAX_VALUE
-        score = fallDistance - 100.0
-        return true
+        return false
     }
 
     private fun acceptable(): Boolean = !limitReached && !pathBlocked && simulationHitTicks != Int.MAX_VALUE

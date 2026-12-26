@@ -53,6 +53,9 @@ open class Module(
 
     var translateComponent: TranslateComponent? = null
 
+    var descriptionComponent: TranslateComponent? = null
+        private set
+
     val settings: MutableList<Setting<*>> = ArrayList()
     val settingGroups: MutableList<SettingGroup> = ArrayList()
 
@@ -63,6 +66,7 @@ open class Module(
 
     fun initI18n(moduleComponent: TranslateComponent) {
         translateComponent = moduleComponent
+        descriptionComponent = moduleComponent.createChild(TranslateComponent.DESCRIPTION_SUFFIX)
         for (group in settingGroups) {
             initGroupI18n(moduleComponent, group)
         }
@@ -113,6 +117,12 @@ open class Module(
 
     val translatedName: String
         get() = translateComponent?.getTranslatedName() ?: name
+
+    /**
+     * 仅从 i18n JSON 的 `_description` 节点读取模块说明；未配置或为空白时返回 null。
+     */
+    val translatedDescription: String?
+        get() = descriptionComponent?.getTranslatedOrNull()
 
     open fun getInfo(): String? = null
 

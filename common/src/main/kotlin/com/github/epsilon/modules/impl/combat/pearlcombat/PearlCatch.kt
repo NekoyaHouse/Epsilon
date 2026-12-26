@@ -17,6 +17,9 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlFlight
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlNetwork
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlObservation
+import net.minecraft.util.Util
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
@@ -34,7 +37,9 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
     private var launch: Launch? = null
 
     init {
+        onEnable { PearlNetwork.acquire() }
         onDisable {
+            PearlNetwork.release()
             deferred = null
             launch = null
         }
@@ -100,7 +105,7 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
                 }
                 deferred = null
                 val origin = player.eyePosition.subtract(0.0, 0.1f.toDouble(), 0.0)
-                launch = Launch(origin, player.tickCount, delay)
+                launch = Launch(origin, player.tickCount, delay, Util.getMillis())
                 if (throwItem(slot)) timer.reset() else isEnabled = false
                 return@safeEventHandler
             }
@@ -114,13 +119,15 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
             }
             val motion = InterceptSolver.launchMotion(player) ?: return@safeEventHandler
             val start = pearl.position()
-            val elapsed = player.tickCount - pending.tick
-            // 只按本地投珠间隔和珍珠已飞过的步数确定风弹从哪一段开始追。
-            val timing = InterceptSolver.chaseTiming(pending.origin, start, pearl.deltaMovement, pearl.gravity, elapsed)
-            val lead = timing?.lead ?: 1
+            val velocity = PearlNetwork.spawn(pearl.id)?.velocityAt(start, pearl.deltaMovement, pearl.gravity)
+                ?: pearl.deltaMovement
+            // 等待生成包的时间已包含在出手间隔中，不能再加一次往返延迟。
+            val elapsed = PearlNetwork.timing()?.throwInterval(pending.sent) ?: (player.tickCount - pending.tick)
+            val timing = InterceptSolver.chaseTiming(pending.origin, start, velocity, pearl.gravity, elapsed)
+            val age = timing?.age ?: pearl.tickCount
+            val observed = PearlObservation(start, velocity, age, elapsed - age)
             val shot = flight.findShot(
-                pearl, start, player.eyePosition, motion, lead, limit = 60, chase = true,
-                startAge = timing?.age ?: pearl.tickCount
+                pearl, observed, player.eyePosition, motion, limit = 60, chase = true
             ) ?: return@safeEventHandler
 
             RotationManager.updateSmoothed(false)
@@ -146,7 +153,9 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
             box = box.move(actual)
             if (actual.y > step.y) {
                 val tickMs = level.tickRateManager().millisecondsPerTick().toDouble().coerceAtLeast(1.0)
-                val delayTicks = ceil(delay / tickMs).toInt().coerceAtLeast(1)
+                // 风弹至少要等到自己的珍珠生成包返回，联机时这个时间可能超过设置的发射延迟。
+                val roundTrip = PearlNetwork.timing()?.roundTripMs ?: 0
+                val delayTicks = ceil(maxOf(delay, roundTrip) / tickMs).toInt().coerceAtLeast(1)
                 val wait = maxOf(ticks, delayTicks)
                 val drop = player.y - box.minY
                 val height = player.eyeHeight.toDouble()
@@ -184,5 +193,7 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
     }
 
     private data class DeferredThrow(val aim: Rotation, val untilTick: Int)
-    private data class Launch(val origin: Vec3, val tick: Int, val delayMs: Int, val pearl: ThrownEnderpearl? = null)
+    private data class Launch(
+        val origin: Vec3, val tick: Int, val delayMs: Int, val sent: Long, val pearl: ThrownEnderpearl? = null
+    )
 }

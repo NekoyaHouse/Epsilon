@@ -17,6 +17,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_I18N_DIR = PROJECT_ROOT / "common" / "src" / "main" / "resources" / "assets" / "epsilon" / "i18n"
 EMPTY_I18N_FILE = "epsilon-empty-i18n.json"
 VALUE_PROPERTY = "_value"
+DESCRIPTION_PROPERTY = "_description"
+DESCRIPTION_KEY_SUFFIX = f".{DESCRIPTION_PROPERTY}"
 DEFAULT_EMPTY_I18N_PATHS = {
     "fabric": PROJECT_ROOT / "fabric" / "runs" / "client" / EMPTY_I18N_FILE,
     "neoforge": PROJECT_ROOT / "neoforge" / "runs" / "client" / EMPTY_I18N_FILE,
@@ -243,6 +245,13 @@ def nest_i18n(flattened: OrderedDict[str, str]) -> OrderedDict[str, Any]:
     return root
 
 
+def is_preserved_description_key(key: str, template_keys: set[str]) -> bool:
+    if not key.endswith(DESCRIPTION_KEY_SUFFIX):
+        return False
+    parent_key = key[: -len(DESCRIPTION_KEY_SUFFIX)]
+    return parent_key in template_keys
+
+
 def merge_i18n(
     template: OrderedDict[str, str],
     target: OrderedDict[str, str],
@@ -251,22 +260,34 @@ def merge_i18n(
 ) -> tuple[OrderedDict[str, str], list[str], list[str]]:
     template_keys = set(template.keys())
     added_keys: list[str] = []
-    removed_keys = [key for key in target.keys() if key not in template_keys]
+    removed_keys = [
+        key
+        for key in target.keys()
+        if key not in template_keys and not is_preserved_description_key(key, template_keys)
+    ]
 
     if sort_by_template:
         merged: OrderedDict[str, str] = OrderedDict()
-        keys = template.keys()
-    else:
-        merged = OrderedDict((key, value) for key, value in target.items() if key in template_keys)
-        keys = template.keys()
-
-    for key in keys:
-        if key in target:
-            if key not in merged:
+        for key in template.keys():
+            if key in target:
                 merged[key] = target[key]
-        else:
-            merged[key] = missing_value
-            added_keys.append(key)
+            else:
+                merged[key] = missing_value
+                added_keys.append(key)
+            if not key.endswith(DESCRIPTION_KEY_SUFFIX):
+                desc_key = f"{key}{DESCRIPTION_KEY_SUFFIX}"
+                if desc_key not in template_keys and desc_key in target:
+                    merged[desc_key] = target[desc_key]
+    else:
+        merged = OrderedDict(
+            (key, value)
+            for key, value in target.items()
+            if key in template_keys or is_preserved_description_key(key, template_keys)
+        )
+        for key in template.keys():
+            if key not in merged:
+                merged[key] = missing_value
+                added_keys.append(key)
 
     return merged, added_keys, removed_keys
 

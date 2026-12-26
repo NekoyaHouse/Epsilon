@@ -334,6 +334,7 @@
           "spectator": "[Spectator]"
         },
         "unknown_gamemode": "[Unknown]",
+        "_description": "",
         "general": "General",
         "join": "Join",
         "leave": "Leave",
@@ -390,6 +391,7 @@
       "feet trap": {
         "_value": "Feet Trap",
         "no_block_found": "No block found",
+        "_description": "",
         "timing": {
           "_value": "Timing",
           "vanilla": "Vanilla",
@@ -464,6 +466,7 @@
         "packet_mine_required": "Packet Mine must be enabled first",
         "packet_mine_enabled": "Packet Mine has been enabled automatically",
         "packet_mine_disabled": "Packet Mine is disabled, Auto Mine is paused",
+        "_description": "",
         "selection": {
           "_value": "Block Selection",
           "all": "All",
@@ -498,6 +501,7 @@
           "retrying": "Retrying",
           "downloading": "Downloading %d%%"
         },
+        "_description": "",
         "visual": "Visual",
         "audio": "Audio",
         "knife": {
@@ -552,6 +556,7 @@
       },
       "client setting": {
         "_value": "Client Setting",
+        "_description": "",
         "general": "General",
         "teams": {
           "_value": "Teams",
@@ -715,6 +720,7 @@
       },
       "aim bot": {
         "_value": "Aim Bot",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "aimassist": "Aim Assist",
@@ -740,6 +746,7 @@
       },
       "auto crystal": {
         "_value": "",
+        "_description": "",
         "activate key": "",
         "place delay": "",
         "break delay": "",
@@ -756,6 +763,7 @@
       },
       "auto hit crystal": {
         "_value": "Auto Hit Crystal",
+        "_description": "",
         "activate key": "",
         "check place": "",
         "switch delay": "",
@@ -777,6 +785,7 @@
       },
       "spear lunge": {
         "_value": "Spear Lunge",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "legit": "Legit",
@@ -800,6 +809,7 @@
       },
       "auto mace": {
         "_value": "AutoMace",
+        "_description": "",
         "attack": "Attack",
         "targets": "Targets",
         "sorting": {
@@ -831,6 +841,7 @@
       },
       "crystal optimizer": {
         "_value": "Crystal Optimizer",
+        "_description": "",
         "remove entities": "Remove Entities",
         "fast crystal": "Fast Crystal",
         "chance": "Chance",
@@ -838,6 +849,7 @@
       },
       "self trap": {
         "_value": "Self Trap",
+        "_description": "",
         "timing": {
           "_value": "Timing",
           "tick": "Tick",
@@ -913,6 +925,7 @@
       },
       "auto mend": {
         "_value": "Auto Mend",
+        "_description": "",
         "switch mode": {
           "_value": "Switch Mode",
           "normal": "Normal",
@@ -920,14 +933,49 @@
         },
         "swing hand": "Swing Hand"
       },
+      "auto pot": {
+        "_value": "Auto Pot",
+        "_description": "",
+        "general": "General",
+        "healing": "Healing",
+        "effects": "Effects",
+        "switch mode": {
+          "_value": "Switch Mode",
+          "normal": "Normal",
+          "silent": "Silent",
+          "invswitch": ""
+        },
+        "delay": "Delay",
+        "effect retry delay": "Effect Retry Delay",
+        "pause aura": "Pause Aura",
+        "only on ground": "Only On Ground",
+        "rotate": "Rotate",
+        "blatant rotation": "Blatant Rotation",
+        "stop motion": "Stop Motion",
+        "heal health": "Heal Health",
+        "regen trigger": {
+          "_value": "Regen Trigger",
+          "lackofregen": "Lack Of Regen",
+          "health": "Health"
+        },
+        "regen health": "Regen Health",
+        "absorption trigger": {
+          "_value": "Absorption Trigger",
+          "lackofabsorption": "Lack Of Absorption",
+          "health": "Health"
+        },
+        "absorption health": "Absorption Health"
+      },
       "auto totem": {
         "_value": "Auto Totem",
+        "_description": "",
         "strict": "Strict",
         "health": "Health",
         "check gapple": "Check Gapple"
       },
       "auto weapon": {
         "_value": "Auto Weapon",
+        "_description": "",
         "general": "General",
         "swapping": "Swapping",
         "sword enchants": "Sword Enchants",
@@ -970,6 +1018,7 @@
       },
       "crystal aura": {
         "_value": "Crystal Aura",
+        "_description": "",
         "general": "General",
         "switch": "Switch",
         "place": "Place",
@@ -1080,9 +1129,13 @@
         "damage color": "Damage Color",
         "damage scale": "Damage Scale"
       },
-      "criticals": "Criticals",
+      "criticals": {
+        "_value": "Criticals",
+        "_description": ""
+      },
       "kill aura": {
         "_value": "Kill Aura",
+        "_description": "",
         "general": "General",
         "auto block": "Auto Block",
         "targets": "Targets",
@@ -1199,6 +1252,7 @@
       },
       "key pearl": {
         "_value": "Key Pearl",
+        "_description": "",
         "activate key": "Activate Key",
         "pause on eat": "Pause On Eat",
         "delay": "Delay",
@@ -1208,6 +1262,7 @@
       },
       "legit totem": {
         "_value": "Legit Totem",
+        "_description": "",
         "auto switch to totem": "Auto Switch To Totem",
         "hotbar totem": "Hotbar Totem",
         "hotbar slot": "Hotbar Slot",
@@ -1215,10 +1270,12 @@
       },
       "pearl catch": {
         "_value": "Pearl Catch",
+        "_description": "",
         "delay": "Delay (ms)"
       },
       "pearl chaser": {
         "_value": "Pearl Chaser",
+        "_description": "",
         "ignore friends": "Ignore Friends",
         "low health pause": "Pause on Lethal Pearl Damage",
         "using item pause": "Pause While Using Items",
@@ -1236,6 +1293,7 @@
       },
       "pearl flash": {
         "_value": "Pearl Flash",
+        "_description": "",
         "range": "Range",
         "ignore friends": "Ignore Friends",
         "swing hand": "Swing Hand",
@@ -1243,6 +1301,7 @@
       },
       "pearl guard": {
         "_value": "Pearl Guard",
+        "_description": "",
         "pause on screen": "Pause On Screen",
         "pause on eat": "Pause On Eat",
         "swing hand": "Swing Hand",
@@ -1250,8 +1309,39 @@
         "intercept range": "Max Intercept Distance",
         "ignore friends": "Ignore Friends"
       },
+      "quick shield": {
+        "_value": "Quick Shield",
+        "_description": "",
+        "general": "General",
+        "auto danger": "Auto Danger",
+        "shield key": "Shield Key",
+        "key mode": {
+          "_value": "Key Mode",
+          "hold": "Hold",
+          "toggle": "Toggle"
+        },
+        "search inventory": "Search Inventory",
+        "swap back": "Swap Back",
+        "pause aura": "Pause Aura",
+        "silent rotate": "Silent Rotate",
+        "rotate on key": "Rotate On Key",
+        "rotation speed": "Rotation Speed",
+        "auto block": "Auto Block",
+        "hold ticks": "Hold Ticks",
+        "pause on eat": "Pause On Eat",
+        "ignore friends": "Ignore Friends",
+        "avoid axe": "Avoid Axe",
+        "block players": "Block Players",
+        "player range": "Player Range",
+        "mace range": "Mace Range",
+        "block projectiles": "Block Projectiles",
+        "projectile range": "Projectile Range",
+        "block mobs": "Block Mobs",
+        "block explosives": "Block Explosives"
+      },
       "safe anchor": {
         "_value": "Safe Anchor",
+        "_description": "",
         "activate key": "Activate Key",
         "hold repeat": "Hold Repeat",
         "repeat delay": "Repeat Delay",
@@ -1274,12 +1364,14 @@
       },
       "safe crystal": {
         "_value": "",
+        "_description": "",
         "auto break": "",
         "auto place": "",
         "anti suicide": ""
       },
       "silent aim": {
         "_value": "Silent Aim",
+        "_description": "",
         "weapon only": "Weapon Only",
         "player": "Player",
         "mob": "Mob",
@@ -1291,6 +1383,7 @@
       },
       "speed mine": {
         "_value": "Speed Mine",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "damage": "Damage",
@@ -1416,6 +1509,7 @@
       },
       "trigger bot": {
         "_value": "Trigger Bot",
+        "_description": "",
         "general": "General",
         "attack": "Attack",
         "weapons": "Weapons",
@@ -1502,8 +1596,24 @@
         "accurate hitting": "Accurate Hitting",
         "aim offset": "Aim Offset"
       },
+      "windjump": {
+        "_value": "",
+        "_description": "",
+        "trigger key": "",
+        "rotate": "",
+        "rotation speed min": "",
+        "rotation speed max": "",
+        "rotation back speed min": "",
+        "rotation back speed max": "",
+        "look down angle": "",
+        "delay": "",
+        "auto jump": "",
+        "switch back": "",
+        "switch delay": ""
+      },
       "auto armor": {
         "_value": "Auto Armor",
+        "_description": "",
         "head": {
           "_value": "Head",
           "blast": "Blast Protection",
@@ -1539,6 +1649,7 @@
       },
       "auto firework": {
         "_value": "Auto Firework",
+        "_description": "",
         "activate key": "Activate Key",
         "delay": "Delay",
         "switch back": "Switch Back",
@@ -1546,6 +1657,7 @@
       },
       "auto kou zi": {
         "_value": "Auto Kou Zi",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "txt": "Text",
@@ -1556,6 +1668,7 @@
       },
       "auto ban": {
         "_value": "Auto Ban",
+        "_description": "",
         "order": {
           "_value": "Order",
           "sequential": "Sequential",
@@ -1565,11 +1678,13 @@
       },
       "auto mlg": {
         "_value": "Auto MLG",
+        "_description": "",
         "interact delay": "Interact Delay",
         "collect delay ticks": "Collect Delay Ticks"
       },
       "auto replenish": {
         "_value": "Auto Replenish",
+        "_description": "",
         "min count": "Min Count",
         "delay": "Delay",
         "offhand": "Offhand",
@@ -1580,11 +1695,13 @@
       },
       "auto tool": {
         "_value": "Auto Tool",
+        "_description": "",
         "swap back": "Swap Back",
         "swap back delay": "Swap Back Delay"
       },
       "bed nuker": {
         "_value": "Bed Nuker",
+        "_description": "",
         "range": "Range",
         "through walls": "Through Walls",
         "rotate": "Rotate",
@@ -1594,10 +1711,12 @@
       },
       "break cooldown": {
         "_value": "Break Cooldown",
+        "_description": "",
         "cooldown": "Cooldown"
       },
       "chest aura": {
         "_value": "Chest Aura",
+        "_description": "",
         "chests": "Chests",
         "furnaces": "Furnaces",
         "blast furnaces": "Blast Furnaces",
@@ -1616,11 +1735,13 @@
       },
       "disabler": {
         "_value": "Disabler",
+        "_description": "",
         "multiactionsc": "MultiActionsC",
         "aimmodulo360": "Aim Modulo 360"
       },
       "elytra swap": {
         "_value": "Elytra Swap",
+        "_description": "",
         "activate key": "Activate Key",
         "delay": "Delay",
         "switch back": "Switch Back",
@@ -1630,14 +1751,19 @@
       },
       "fake player": {
         "_value": "Fake Player",
+        "_description": "",
         "record / stop": "Record / Stop",
         "play / stop": "Play / Stop",
         "copy inventory": "Copy Inventory",
         "name": "Name"
       },
-      "ghost hand": "Ghost Hand",
+      "ghost hand": {
+        "_value": "Ghost Hand",
+        "_description": ""
+      },
       "inv manager": {
         "_value": "Inv Manager",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "inventory": "Inventory",
@@ -1696,17 +1822,29 @@
       },
       "jump cooldown": {
         "_value": "Jump Cooldown",
+        "_description": "",
         "cooldown": "Cooldown"
       },
       "key friend": {
         "_value": "Key Friend",
+        "_description": "",
         "activate key": "Activate Key"
       },
-      "multi task": "Multi Task",
-      "no rotate": "No Rotate",
-      "packet eat": "Packet Eat",
+      "multi task": {
+        "_value": "Multi Task",
+        "_description": ""
+      },
+      "no rotate": {
+        "_value": "No Rotate",
+        "_description": ""
+      },
+      "packet eat": {
+        "_value": "Packet Eat",
+        "_description": ""
+      },
       "sound fx": {
         "_value": "Sound FX",
+        "_description": "",
         "volume": "Volume",
         "delay": "Delay",
         "hit sound": {
@@ -1724,6 +1862,7 @@
       },
       "stealer": {
         "_value": "Stealer",
+        "_description": "",
         "min delay": "Min Delay",
         "max delay": "Max Delay",
         "auto close": "Auto Close",
@@ -1732,6 +1871,7 @@
       },
       "timer": {
         "_value": "Timer",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "always": "Always",
@@ -1745,19 +1885,28 @@
       },
       "use cooldown": {
         "_value": "Use Cooldown",
+        "_description": "",
         "cooldown": "Cooldown"
       },
       "auto queue": {
         "_value": "Auto Queue",
+        "_description": "",
         "queue mode": {
           "_value": "Queue Mode",
           "xin_2b2t": "2b2t.xin"
         }
       },
-      "dolphin": "Dolphin",
-      "auto sprint": "Auto Sprint",
+      "dolphin": {
+        "_value": "Dolphin",
+        "_description": ""
+      },
+      "auto sprint": {
+        "_value": "Auto Sprint",
+        "_description": ""
+      },
       "blink": {
         "_value": "Blink",
+        "_description": "",
         "tick": "Tick",
         "slow release": "Slow Release",
         "slow move": "Slow Move",
@@ -1766,6 +1915,7 @@
       },
       "eagle": {
         "_value": "Eagle",
+        "_description": "",
         "min delay": "Min Delay",
         "max delay": "Max Delay",
         "direction check": "Direction Check",
@@ -1776,16 +1926,19 @@
       },
       "flight": {
         "_value": "Flight",
+        "_description": "",
         "stop on disable": "Stop On Disable",
         "horizontal speed": "Horizontal Speed",
         "vertical speed": "Vertical Speed"
       },
       "gui move": {
         "_value": "GUI Move",
+        "_description": "",
         "sneak": "Sneak"
       },
       "hole snap": {
         "_value": "Hole Snap",
+        "_description": "",
         "general": "General",
         "speed": "Speed",
         "hole": "Hole",
@@ -1810,18 +1963,26 @@
         "line width": "Line Width",
         "color": "Color"
       },
-      "jump reset": "Jump Reset",
+      "jump reset": {
+        "_value": "Jump Reset",
+        "_description": ""
+      },
       "keep sprint": {
         "_value": "Keep Sprint",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "vanilla": "Vanilla",
           "legit": "Legit"
         }
       },
-      "movement fix": "Movement Fix",
+      "movement fix": {
+        "_value": "Movement Fix",
+        "_description": ""
+      },
       "no fall": {
         "_value": "No Fall",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "groundspoof": "Ground Spoof"
@@ -1830,6 +1991,7 @@
       },
       "no slowdown": {
         "_value": "No Slowdown",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "vanilla": "Vanilla",
@@ -1844,12 +2006,14 @@
       },
       "reverse step": {
         "_value": "Reverse Step",
+        "_description": "",
         "fall speed": "Fall Speed",
         "fall distance": "Fall Distance",
         "vehicles": "Vehicles"
       },
       "safe walk": {
         "_value": "Safe Walk",
+        "_description": "",
         "motion": "Motion",
         "speed motion": "Speed Motion",
         "air": "Air",
@@ -1860,6 +2024,7 @@
       },
       "scaffold": {
         "_value": "Scaffold",
+        "_description": "",
         "blacklisted blocks": "Blacklisted Blocks",
         "toggle on teleport": "Toggle On Teleport",
         "auto clutch": "",
@@ -1905,6 +2070,7 @@
       },
       "speed": {
         "_value": "Speed",
+        "_description": "",
         "damage boost": "Damage Boost",
         "strict": "Strict",
         "use timer": "Use Timer",
@@ -1912,6 +2078,7 @@
       },
       "step": {
         "_value": "Step",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "vanilla": "Vanilla",
@@ -1926,9 +2093,13 @@
         "inside block pause": "Inside Block Pause",
         "sneaking pause": "Sneaking Pause"
       },
-      "stuck": "Stuck",
+      "stuck": {
+        "_value": "Stuck",
+        "_description": ""
+      },
       "target strafe": {
         "_value": "Target Strafe",
+        "_description": "",
         "radius": "Radius",
         "points": "Points",
         "require jump": "Require Jump",
@@ -1937,6 +2108,7 @@
       },
       "velocity": {
         "_value": "Velocity",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "cancel": "Cancel",
@@ -1955,6 +2127,7 @@
       },
       "absorption": {
         "_value": "Absorption",
+        "_description": "",
         "color mode": {
           "_value": "Color Mode",
           "custom": "Custom",
@@ -1967,6 +2140,7 @@
       },
       "kill effect": {
         "_value": "Kill Effect",
+        "_description": "",
         "only players": "Only Players",
         "lightning": "Lightning",
         "explosion": "Explosion",
@@ -1975,6 +2149,7 @@
       },
       "anti alias": {
         "_value": "Anti Alias",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "fxaa": "FXAA",
@@ -1988,10 +2163,12 @@
       },
       "aspect ratio": {
         "_value": "Aspect Ratio",
+        "_description": "",
         "ratio": "Ratio"
       },
       "better chat": {
         "_value": "Better Chat",
+        "_description": "",
         "background color": "Background Color",
         "input background color": "Input Background Color",
         "chat radius": "Chat Radius",
@@ -2003,6 +2180,7 @@
       },
       "better scoreboard": {
         "_value": "Better Scoreboard",
+        "_description": "",
         "background color": "Background Color",
         "radius": "Radius",
         "x offset": "X Offset",
@@ -2015,6 +2193,7 @@
       },
       "block esp": {
         "_value": "Block ESP",
+        "_description": "",
         "block list": "Block List",
         "illegals": "Illegals",
         "range": "Range",
@@ -2025,6 +2204,7 @@
       },
       "block highlight": {
         "_value": "Block Highlight",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "both": "Both",
@@ -2042,15 +2222,20 @@
       },
       "break indicators": {
         "_value": "Break Indicators",
+        "_description": "",
         "start side color": "Start Side Color",
         "start line color": "Start Line Color",
         "end side color": "End Side Color",
         "end line color": "End Line Color",
         "line width": "Line Width"
       },
-      "buff effect": "Buff Effect",
+      "buff effect": {
+        "_value": "Buff Effect",
+        "_description": ""
+      },
       "camera clip": {
         "_value": "Camera Clip",
+        "_description": "",
         "distance": "Distance",
         "action": "Action",
         "action smoothness": "Action Smoothness",
@@ -2059,6 +2244,7 @@
       },
       "chams": {
         "_value": "Chams",
+        "_description": "",
         "players": "Players",
         "self": "Self",
         "friends": "Friends",
@@ -2071,6 +2257,7 @@
       },
       "crystal chams": {
         "_value": "Crystal Chams",
+        "_description": "",
         "through walls": "Through Walls",
         "scale": "Scale",
         "spin speed": "Spin Speed",
@@ -2081,6 +2268,7 @@
       },
       "custom sky": {
         "_value": "Custom Sky",
+        "_description": "",
         "shader": {
           "_value": "Shader",
           "cine": "Cine",
@@ -2093,6 +2281,7 @@
       },
       "damage particles": {
         "_value": "Damage Particles",
+        "_description": "",
         "heal color": "Heal Color",
         "damage color": "Damage Color",
         "font size": "Font Size",
@@ -2101,6 +2290,7 @@
       },
       "esp 2d": {
         "_value": "ESP 2D",
+        "_description": "",
         "players": "Players",
         "friends": "Friends",
         "creatures": "Creatures",
@@ -2123,6 +2313,7 @@
       },
       "filter": {
         "_value": "Filter",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "shader": "Shader",
@@ -2132,6 +2323,7 @@
       },
       "free camera": {
         "_value": "Free Camera",
+        "_description": "",
         "speed": "Speed",
         "speed scroll sensitivity": "Scroll Speed Sensitivity",
         "stay sneaking": "Keep Sneaking",
@@ -2145,6 +2337,7 @@
       },
       "fullbright": {
         "_value": "Fullbright",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "gamma": "Gamma",
@@ -2153,11 +2346,13 @@
       },
       "game animation": {
         "_value": "Game Animation",
+        "_description": "",
         "hotbar": "Hotbar",
         "inventory": "Inventory"
       },
       "hand view": {
         "_value": "Hand View",
+        "_description": "",
         "main hand": "Main Hand",
         "off hand": "Off Hand",
         "arm": "Arm",
@@ -2216,6 +2411,7 @@
       },
       "hat": {
         "_value": "Hat",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "astolfo": "Astolfo",
@@ -2231,6 +2427,7 @@
       },
       "hit particles": {
         "_value": "Hit Particles",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "stars": "Stars",
@@ -2256,6 +2453,7 @@
       },
       "hole esp": {
         "_value": "Hole ESP",
+        "_description": "",
         "obby hole": "Obsidian Holes",
         "2 blocks hole": "Double Holes",
         "4 blocks hole": "Quad Holes",
@@ -2284,9 +2482,13 @@
         "range": "Range",
         "vertical range": "Vertical Range"
       },
-      "item physics": "Item Physics",
+      "item physics": {
+        "_value": "Item Physics",
+        "_description": ""
+      },
       "item tags": {
         "_value": "Item Tags",
+        "_description": "",
         "range": "Range",
         "scale": "Scale",
         "limit min scale": "Limit Min Scale",
@@ -2318,6 +2520,7 @@
       },
       "jump circle": {
         "_value": "Jump Circle",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "default": "Default",
@@ -2330,6 +2533,7 @@
       },
       "logout spots": {
         "_value": "Logout Spots",
+        "_description": "",
         "notifications": "Notifications",
         "ignore bots": "Ignore Bots",
         "render mode": {
@@ -2344,6 +2548,7 @@
       },
       "motion blur": {
         "_value": "Motion Blur",
+        "_description": "",
         "strength": "Strength",
         "samples": "Samples",
         "algorithm": {
@@ -2357,6 +2562,7 @@
       },
       "name tags": {
         "_value": "Name Tags",
+        "_description": "",
         "range": "Range",
         "scale": "Scale",
         "corner radius": "Corner Radius",
@@ -2383,6 +2589,7 @@
       },
       "no render": {
         "_value": "No Render",
+        "_description": "",
         "overlay": "Overlay",
         "hud": "HUD",
         "world": "World",
@@ -2442,6 +2649,7 @@
       },
       "particles": {
         "_value": "Particles",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "star": "Star",
@@ -2475,6 +2683,7 @@
       },
       "pop chams": {
         "_value": "Pop Chams",
+        "_description": "",
         "ignore self": "Ignore Self",
         "render time": "Render Time",
         "y modifier": "Y Modifier",
@@ -2517,6 +2726,7 @@
       },
       "shaders": {
         "_value": "Shaders",
+        "_description": "",
         "targets": "Targets",
         "entity shader": "Entity Shader",
         "hands shader": "Hands Shader",
@@ -2650,6 +2860,7 @@
       },
       "skeleton": {
         "_value": "Skeleton",
+        "_description": "",
         "friends": "Friends",
         "self": "Self",
         "invisibles": "Invisibles",
@@ -2660,6 +2871,7 @@
       },
       "sneak tweak": {
         "_value": "Sneak Tweak",
+        "_description": "",
         "smoothing": "Smoothing",
         "speed percentage": "Speed Percentage",
         "sneaking eye height": {
@@ -2674,6 +2886,7 @@
       },
       "title replace": {
         "_value": "Title Replace",
+        "_description": "",
         "value": "Replacement Text",
         "gradient": "Gradient",
         "color": "Color",
@@ -2682,6 +2895,7 @@
       },
       "totem animation": {
         "_value": "Totem Animation",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "fadeout": "Fade Out",
@@ -2696,6 +2910,7 @@
       },
       "tracers": {
         "_value": "Tracers",
+        "_description": "",
         "general": "General",
         "appearance": "Appearance",
         "colors": "Colors",
@@ -2734,6 +2949,7 @@
       },
       "trajectories": {
         "_value": "Trajectories",
+        "_description": "",
         "general": "General",
         "render": "Render",
         "items": "Items",
@@ -2753,6 +2969,7 @@
       },
       "world tweaks": {
         "_value": "World Tweaks",
+        "_description": "",
         "fog modify": "Modify Fog",
         "fog start": "Fog Start",
         "fog end": "Fog End",
@@ -2762,6 +2979,7 @@
       },
       "xray": {
         "_value": "Xray",
+        "_description": "",
         "plugin": {
           "_value": "Plugin",
           "old": "Old",
@@ -2788,73 +3006,13 @@
       },
       "zoom": {
         "_value": "Zoom",
+        "_description": "",
         "zoom": "Zoom",
         "scroll sensitivity": "Scroll Sensitivity",
         "smooth": "Smooth",
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
-      },
-      "auto pot": {
-        "_value": "Auto Pot",
-        "general": "General",
-        "healing": "Healing",
-        "effects": "Effects",
-        "switch mode": {
-          "_value": "Switch Mode",
-          "normal": "Normal",
-          "silent": "Silent",
-          "invpick": "Inv Pick"
-        },
-        "delay": "Delay",
-        "effect retry delay": "Effect Retry Delay",
-        "pause aura": "Pause Aura",
-        "only on ground": "Only On Ground",
-        "rotate": "Rotate",
-        "blatant rotation": "Blatant Rotation",
-        "stop motion": "Stop Motion",
-        "heal health": "Heal Health",
-        "regen trigger": {
-          "_value": "Regen Trigger",
-          "lackofregen": "Lack Of Regen",
-          "health": "Health"
-        },
-        "regen health": "Regen Health",
-        "absorption trigger": {
-          "_value": "Absorption Trigger",
-          "lackofabsorption": "Lack Of Absorption",
-          "health": "Health"
-        },
-        "absorption health": "Absorption Health"
-      },
-      "quick shield": {
-        "_value": "Quick Shield",
-        "general": "General",
-        "auto danger": "Auto Danger",
-        "shield key": "Shield Key",
-        "key mode": {
-          "_value": "Key Mode",
-          "hold": "Hold",
-          "toggle": "Toggle"
-        },
-        "search inventory": "Search Inventory",
-        "swap back": "Swap Back",
-        "pause aura": "Pause Aura",
-        "silent rotate": "Silent Rotate",
-        "rotate on key": "Rotate On Key",
-        "rotation speed": "Rotation Speed",
-        "auto block": "Auto Block",
-        "hold ticks": "Hold Ticks",
-        "pause on eat": "Pause On Eat",
-        "ignore friends": "Ignore Friends",
-        "avoid axe": "Avoid Axe",
-        "block players": "Block Players",
-        "player range": "Player Range",
-        "mace range": "Mace Range",
-        "block projectiles": "Block Projectiles",
-        "projectile range": "Projectile Range",
-        "block mobs": "Block Mobs",
-        "block explosives": "Block Explosives"
       }
     },
     "elements": {
@@ -2866,6 +3024,7 @@
         "pops": "Pops",
         "direction": "Dir",
         "empty": "No players nearby",
+        "_description": "",
         "scale": "Scale",
         "width": "Width",
         "text glow": "Text Glow",
@@ -2891,6 +3050,7 @@
           "title": "Resident Mode",
           "message": "Drag to adjust position"
         },
+        "_description": "",
         "style": {
           "_value": "Style",
           "nvidia": "NVIDIA",
@@ -2919,6 +3079,7 @@
       },
       "armor": {
         "_value": "Armor",
+        "_description": "",
         "scale": "Scale",
         "classic": "Classic",
         "armor count": "Armor Count",
@@ -2928,6 +3089,7 @@
       },
       "health": {
         "_value": "Health",
+        "_description": "",
         "scale": "Scale",
         "show text": "Show Text",
         "show hearts": "Show Hearts",
@@ -2940,6 +3102,7 @@
       },
       "keybinds": {
         "_value": "Keybinds",
+        "_description": "",
         "scale": "Scale",
         "background color": "Background Color",
         "keybind color": "Keybind Color",
@@ -2958,6 +3121,7 @@
       },
       "inventory hud": {
         "_value": "Inventory HUD",
+        "_description": "",
         "scale": "Scale",
         "corner radius": "Corner Radius",
         "background color": "Background Color",
@@ -2971,6 +3135,7 @@
       },
       "island": {
         "_value": "Island",
+        "_description": "",
         "target": "Target",
         "scaffold blocks": "Scaffold Blocks",
         "timer balance": "Timer Balance",
@@ -2999,6 +3164,7 @@
       },
       "module list": {
         "_value": "Module List",
+        "_description": "",
         "mode": {
           "_value": "Mode",
           "simple": "Simple",
@@ -3057,6 +3223,7 @@
       },
       "potion": {
         "_value": "Potion",
+        "_description": "",
         "layout": {
           "_value": "Layout",
           "vertical": "Vertical",
@@ -3101,6 +3268,7 @@
       },
       "scaffold block": {
         "_value": "Scaffold Block",
+        "_description": "",
         "scale": "Scale",
         "corner radius": "Corner Radius",
         "background color": "Background Color",
@@ -3116,6 +3284,7 @@
       },
       "target hud": {
         "_value": "Target HUD",
+        "_description": "",
         "style": {
           "_value": "Style",
           "modern": "Modern",
@@ -3147,6 +3316,7 @@
       },
       "victory banner": {
         "_value": "Victory Banner",
+        "_description": "",
         "general": "General",
         "trigger": "Trigger",
         "appearance": "Appearance",
@@ -3173,6 +3343,7 @@
       },
       "watermark": {
         "_value": "Watermark",
+        "_description": "",
         "text": "Text",
         "style": {
           "_value": "Style",

@@ -18,7 +18,9 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlFlashSolver
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlNetwork
 import net.minecraft.core.SectionPos
+import net.minecraft.util.Util
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.PositionPath
@@ -40,7 +42,9 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
     private val tracks = mutableMapOf<Int, Track>()
 
     init {
+        onEnable { PearlNetwork.acquire() }
         onDisable {
+            PearlNetwork.release()
             tracks.clear()
         }
 
@@ -83,10 +87,12 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
                     (!ignoreFriends || !FriendManager.isFriend(other)) && !TargetManager.isSameTeam(other)
             }.sortedBy { it.positionCodec.base.distanceToSqr(origin) }
 
+            val timing = PearlNetwork.timing()
             for (target in candidates) {
                 val track = tracks[target.id] ?: continue
                 if (track.thrown) continue
-                val boxes = predict(target, track, tick - track.tick)
+                val lead = timing?.sinceUpdate(track.received) ?: (tick - track.tick)
+                val boxes = predict(target, track, lead)
                 val rotation = PearlFlashSolver.aim(origin, inherited, boxes) ?: continue
                 fun clear(from: Vec3, to: Vec3, age: Int) = clearPath(target, from, to, age)
                 if (!PearlFlashSolver.hits(origin, inherited, boxes, rotation, ::clear)) continue
@@ -113,6 +119,7 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
 
     private class Track {
         var tick = 0
+        var received = 0L
         var thrown = false
         var motion: Vec3? = null
         private var position: Vec3? = null
@@ -125,6 +132,7 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
             val steps = update.steps
             segmentStart = steps.getOrNull(steps.lastIndex - 1)?.position ?: path?.endPosition ?: position
             path = update
+            received = Util.getMillis()
         }
 
         fun sample(target: Player, now: Int) {
@@ -157,6 +165,7 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
                     Vec3(average.x, dy, average.z)
                 } else null
             }
+            if (segment == null) received = Util.getMillis()
             grounded = target.onGround()
             position = pos
             tick = now

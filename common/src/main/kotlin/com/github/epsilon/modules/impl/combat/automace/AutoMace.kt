@@ -52,7 +52,6 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
-import kotlin.math.abs
 import kotlin.math.hypot
 
 object AutoMace : Module("Auto Mace", Category.COMBAT) {
@@ -110,8 +109,6 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
     private val flightTimer = TickTimer().apply { time = 0L }
     private val glideTimer = TickTimer(TimeUnit.Ticks).apply { time = 0L }
 
-    private var verticalDisplacement = 0.0f
-    private var tickDisplacement = Vec3.ZERO
     private var trackedFallDistance = 0.0
     private var savedChestplateInvSlot = -1
     private var pendingChestSwapMenuSlot = -1
@@ -188,8 +185,6 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
             flushExternalSwapBack()
 
             val verticalDelta = player.yo - player.y
-            verticalDisplacement = abs(verticalDelta).toFloat()
-            tickDisplacement = Vec3(player.x - player.xo, player.y - player.yo, player.z - player.zo)
 
             if (!player.onGround() && !isInLiquid(player)) {
                 if (verticalDelta > 0.0) {
@@ -222,7 +217,6 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
                     equipElytra()
                     tryStartGliding()
                 } else {
-                    val heightAboveTarget = player.y - currentTarget.boundingBox.maxY
                     if (!striking) {
                         restoreChestSwap()
                         tryStartGliding()
@@ -248,18 +242,10 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
                         }
 
                         val baseRange = if (visibleTarget) attackRange else wallRange
-                        var effectiveRange = baseRange + verticalDisplacement * 2.0
-                        if (strictSwap) {
-                            effectiveRange += verticalDisplacement
-                        }
-
                         val inDirectRange = getEntityDistance(currentTarget) <= baseRange
-                        val hitTickThreshold = if (strictSwap) 3 else 2
-                        val withinAttackRange = inDirectRange || heightAboveTarget <= effectiveRange || (
-                                strikePlanner.isActive() && strikePlanner.hitTicks() <= hitTickThreshold
-                                )
-
-                        if (withinAttackRange && pendingChestSwapMenuSlot == -1 && isWearingElytra(player)) {
+                        if (pendingChestSwapMenuSlot == -1 && isWearingElytra(player) &&
+                            canReachAfterSwap(currentTarget, baseRange)
+                        ) {
                             val chestplateInvSlot = findChestArmorOrEmptySlot()
                             if (chestplateInvSlot != -1 && player.containerMenu === player.inventoryMenu) {
                                 pendingChestSwapMenuSlot = toMenuSlot(chestplateInvSlot)
@@ -288,20 +274,22 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
                 return@safeEventHandler
             }
 
-            val heightAboveTarget = player.y - currentTarget.boundingBox.maxY
-            if (heightAboveTarget > height || hasOverheadCollision()) {
-                striking = true
+            val overhead = hasOverheadCollision()
+            if (player.isFallFlying && pendingChestSwapMenuSlot == -1) {
+                val distance = horizontalDistance(player.position(), currentTarget.position())
+                val altitude = player.y - currentTarget.boundingBox.maxY
+                striking = AutoMaceFlight.shouldDive(distance, altitude, height, striking, attackRange, overhead)
             }
 
             if (striking && smart && (isWearingElytra(player) || player.isFallFlying)) {
                 val lastRot = RotationManager.getLastRotation()
-                val displacement = if (tickDisplacement.lengthSqr() > 0.0) tickDisplacement else player.deltaMovement
                 strikePlanner.updateNormal(
                     target = currentTarget,
                     range = attackRange,
                     rockets = true,
                     budget = Double.POSITIVE_INFINITY,
-                    tickDisplacement = displacement,
+                    // 烟花在移动后还会加速，上一刻位移不能代表下一刻的初速度。
+                    velocity = player.deltaMovement,
                     trackedFallDistance = trackedFallDistance,
                     packetYaw = lastRot.yaw,
                     packetPitch = lastRot.pitch
@@ -310,7 +298,7 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
                 strikePlanner.reset()
             }
 
-            RotationManager.setRotations(getFlightRotation(), 360.0, RotationPriority.Highest)
+            RotationManager.setRotations(getFlightRotation(overhead), 360.0, RotationPriority.Highest)
 
             if (pendingChestSwapMenuSlot == -1) {
                 boostWithRocket()
@@ -381,12 +369,11 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
     }
 
     context(nn: NonNullContext)
-    fun getFlightRotation(): Rotation {
+    private fun getFlightRotation(overhead: Boolean): Rotation {
         val currentTarget = target ?: return Rotation(nn.player.yRot, nn.player.xRot)
         val eyePosition = nn.player.eyePosition
         val targetPos = currentTarget.position()
         val horizontalDist = horizontalDistance(targetPos, eyePosition)
-        val reverseYaw = horizontalDist < 12.0
         val targetTop = targetPos.add(0.0, currentTarget.bbHeight.toDouble(), 0.0)
         val targetRotation = RotationUtils.calculate(targetTop)
 
@@ -394,10 +381,27 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
             return strikePlanner.rotation() ?: targetRotation
         }
 
-        val yawOffset = if (reverseYaw) 180.0f else 0.0f
+        if (overhead) return Rotation(targetRotation.yaw, 0.0f)
+
+        val altitude = nn.player.y - currentTarget.boundingBox.maxY
+        val approaching = horizontalDist > height && horizontalDist > altitude
+        val yawOffset = if (!approaching && horizontalDist < 12.0) 180.0f else 0.0f
         val yaw = Mth.wrapDegrees(targetRotation.yaw + yawOffset)
-        val pitch = -angle.toFloat()
+        val pitch = if (approaching) AutoMaceFlight.approachPitch(altitude, height, angle) else -angle.toFloat()
         return Rotation(yaw, pitch)
+    }
+
+    private fun NonNullContext.canReachAfterSwap(target: Entity, range: Double): Boolean {
+        return AutoMaceFlight.canSwap(
+            position = player.position(),
+            velocity = player.deltaMovement,
+            gravity = player.gravity,
+            eyeHeight = player.getDimensions(Pose.STANDING).eyeHeight.toDouble(),
+            target = target.boundingBox,
+            targetMotion = AutoMaceFlight.targetMotion(target),
+            range = range,
+            strict = strictSwap
+        )
     }
 
     private fun resetState() {
@@ -411,8 +415,6 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
         externalSwapBack = ExternalSwapBack.None
         internalAttacking = false
         trackedFallDistance = 0.0
-        tickDisplacement = Vec3.ZERO
-        verticalDisplacement = 0.0f
         flightTimer.time = 0L
         strikePlanner.reset()
         boostTimer.time = 0L
@@ -549,6 +551,8 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
         val currentTarget = target
         if (currentTarget != null && isTargetInvalid(currentTarget)) {
             target = null
+            striking = false
+            strikePlanner.reset()
         }
 
         if (target == null) {

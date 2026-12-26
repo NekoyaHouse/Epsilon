@@ -22,6 +22,8 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlChaseSolver
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlChaseSolver.Landing
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlNetwork
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.observePearl
 import net.minecraft.core.BlockPos
 import net.minecraft.core.SectionPos
 import net.minecraft.world.entity.player.Player
@@ -55,7 +57,9 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
     private var lockedAt = 0
 
     init {
+        onEnable { PearlNetwork.acquire() }
         onDisable {
+            PearlNetwork.release()
             clear()
         }
 
@@ -132,17 +136,22 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
     private data class Choice(val pearl: ThrownEnderpearl, val owner: Player, val landing: Landing, val score: Double)
 
     private fun NonNullContext.candidates(origin: Vec3): List<Choice> {
+        val timing = PearlNetwork.timing()
         val choices = tracked.keys.mapNotNull { pearl ->
             val owner = pearl.owner as? Player ?: return@mapNotNull null
             if (owner === player || !owner.isAlive || owner.isSpectator || TargetManager.isSameTeam(owner) ||
                 ignoreFriends && FriendManager.isFriend(owner)
             ) return@mapNotNull null
-            val landing = trace(pearl.position(), pearl.deltaMovement, pearl) ?: return@mapNotNull null
+            val observed = observePearl(pearl, owner, timing) ?: return@mapNotNull null
+            val hit = trace(observed.position, observed.velocity, pearl, observed.age) ?: return@mapNotNull null
+            // 传送点由碰撞前的位置决定，网络延迟只改变剩余时间和选珠顺序。
+            val landing = hit.copy(ticks = hit.ticks - observed.remainingTicks)
             if (player.position().distanceToSqr(landing.position) < minFollowDistance * minFollowDistance) {
                 return@mapNotNull null
             }
             val distance = origin.distanceTo(landing.position)
-            val late = maxOf(0.0, distance / 1.35 + rotateDelay - landing.ticks)
+            val wait = if (pearl === locked) (rotateDelay - (player.tickCount - lockedAt)).coerceAtLeast(0) else rotateDelay
+            val late = maxOf(0.0, distance / 1.35 + wait - landing.ticks)
             val score = late * 1.8 + landing.ticks * 0.1 + distance * 0.015
             Choice(pearl, owner, landing, score)
         }
@@ -155,10 +164,11 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
     }
 
     /** 同一套逐刻碰撞检测用于在飞珍珠与试投角度。未加载的区块和无碰撞的轨迹没有可信落点。 */
-    private fun NonNullContext.trace(origin: Vec3, initial: Vec3, pearl: ThrownEnderpearl? = null): Landing? {
+    private fun NonNullContext.trace(
+        origin: Vec3, initial: Vec3, pearl: ThrownEnderpearl? = null, age: Int = 0
+    ): Landing? {
         val source = pearl ?: player
         val owner = pearl?.owner ?: player
-        val age = pearl?.tickCount ?: 0
         val gravity = pearl?.gravity ?: 0.03
         var from = origin
         var velocity = initial

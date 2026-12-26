@@ -23,6 +23,7 @@ import java.util.concurrent.ThreadLocalRandom
 import kotlin.math.abs
 
 object WindJump : Module("WindJump", Category.COMBAT) {
+    private val triggerKey by keybindSetting("Trigger Key", KeybindUtils.NONE)
     private val rotate by boolSetting("Rotate", true)
     private val rotationSpeedMin by intSetting("Rotation Speed Min", 150, 1..180, 1, { rotate })
     private val rotationSpeedMax by intSetting("Rotation Speed Max", 180, 1..180, 1, { rotate })
@@ -33,7 +34,6 @@ object WindJump : Module("WindJump", Category.COMBAT) {
     private val autoJump by boolSetting("Auto Jump", true)
     private val switchBack by boolSetting("Switch Back", true)
     private val switchDelay by intSetting("Switch Delay", 0, 0..20, 1)
-    private val triggerKey by keybindSetting("Trigger Key", KeybindUtils.NONE)
 
     private var active = false
     private var hasThrown = false

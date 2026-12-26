@@ -8,6 +8,8 @@ class DefaultTranslateComponent private constructor(
 ) : TranslateComponent {
 
     private var cachedName: String? = null
+    private var cachedOptional: String? = null
+    private var optionalResolved: Boolean = false
 
     override fun getFullKey(): String {
         return fullKey
@@ -25,8 +27,20 @@ class DefaultTranslateComponent private constructor(
     }
 
     @Synchronized
+    override fun getTranslatedOrNull(): String? {
+        TranslationManager.getRevision()
+        if (!optionalResolved) {
+            cachedOptional = resolveOptionalTranslation(fullKey)
+            optionalResolved = true
+        }
+        return cachedOptional
+    }
+
+    @Synchronized
     override fun refresh() {
         cachedName = resolveTranslation(fullKey)
+        cachedOptional = resolveOptionalTranslation(fullKey)
+        optionalResolved = true
     }
 
     override fun createChild(suffix: String): TranslateComponent {
@@ -46,6 +60,13 @@ class DefaultTranslateComponent private constructor(
                 return EpsilonLanguageManager.getOrDefault(key)
             }
             return if (ClientSetting.i18nFallback) formatKey(key) else key
+        }
+
+        private fun resolveOptionalTranslation(key: String): String? {
+            if (!EpsilonLanguageManager.has(key)) {
+                return null
+            }
+            return EpsilonLanguageManager.getOrDefault(key).trim().takeIf { it.isNotEmpty() }
         }
 
         private fun formatKey(key: String?): String {

@@ -89,10 +89,13 @@ object I18NFileGenerator {
         }
     }
 
-    private fun addModuleKeys(root: JsonObject, module: Module) {
+    internal fun addModuleKeys(root: JsonObject, module: Module) {
         val translateComponent = module.translateComponent ?: return
         val moduleKey = translateComponent.getFullKey()
         I18NJson.addTranslation(root, moduleKey, "")
+        module.descriptionComponent?.let {
+            I18NJson.addTranslation(root, it.getFullKey(), "")
+        }
 
         for (group in module.settingGroups) {
             addSettingGroupKey(root, group)
