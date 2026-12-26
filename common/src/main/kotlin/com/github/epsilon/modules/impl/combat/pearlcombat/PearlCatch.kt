@@ -6,9 +6,9 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientEntityEvent
 import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.GameLeftEvent
+import com.github.epsilon.events.impl.HandleKeybindsEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.RespawnEvent
-import com.github.epsilon.events.impl.HandleKeybindsEvent
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
@@ -16,6 +16,8 @@ import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.kernel.time.TickTimer
+import com.github.epsilon.kernel.time.TimeUnit
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -26,7 +28,9 @@ import net.minecraft.world.phys.Vec3
 import kotlin.math.roundToInt
 
 object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
-    private val delay by intSetting("Delay", 1, 1..20, 1)
+    private val delay by intSetting("Delay", 50, 0..1000, 1)
+
+    private val timer = TickTimer(TimeUnit.Milliseconds)
     private val flight = PearlFlight()
     private var launch: Launch? = null
 
@@ -64,7 +68,7 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
 
         safeEventHandler<ClientTickEvent.Pre> {
             val pending = launch ?: return@safeEventHandler
-            if (!player.isAlive || player.tickCount - pending.tick > pending.delay + 20) {
+            if (!player.isAlive || timer.tick(pending.delayMs + 1_000L)) {
                 isEnabled = false
             }
         }
@@ -89,12 +93,11 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
                 }
                 val origin = player.eyePosition.subtract(0.0, 0.1f.toDouble(), 0.0)
                 launch = Launch(origin, player.tickCount, delay)
-                if (!throwItem(slot)) isEnabled = false
+                if (throwItem(slot)) timer.reset() else isEnabled = false
                 return@safeEventHandler
             }
 
-            val elapsed = player.tickCount - pending.tick
-            if (elapsed < pending.delay) return@safeEventHandler
+            if (!timer.tick(pending.delayMs)) return@safeEventHandler
             val pearl = pending.pearl ?: return@safeEventHandler
             val wind = available(Items.WIND_CHARGE)
             if (wind == null || !pearl.isAlive || pearl.owner !== player || level.getEntity(pearl.id) !== pearl) {
@@ -102,8 +105,10 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
                 return@safeEventHandler
             }
             val sync = flight.sync(pearl.id)
+            // 发射间隔按毫秒计时，弹道模拟使用两次出手之间实际经过的游戏刻。
+            val elapsedTicks = player.tickCount - pending.tick
             val lead = InterceptSolver.chaseLead(
-                pending.origin, pearl.position(), pearl.deltaMovement, pearl.gravity, elapsed
+                pending.origin, pearl.position(), pearl.deltaMovement, pearl.gravity, elapsedTicks
             ) ?: run {
                 // 入水或受到外力后无法按空气阻力回溯，改用当前实体和网络延迟。
                 val tickNanos = level.tickRateManager().nanosecondsPerTick().coerceAtLeast(1L)
@@ -143,5 +148,5 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
         }
     }
 
-    private data class Launch(val origin: Vec3, val tick: Int, val delay: Int, val pearl: ThrownEnderpearl? = null)
+    private data class Launch(val origin: Vec3, val tick: Int, val delayMs: Int, val pearl: ThrownEnderpearl? = null)
 }

@@ -1194,7 +1194,7 @@
       },
       "pearl catch": {
         "_value": "Pearl Catch",
-        "delay": "Delay (Ticks)"
+        "delay": "Delay (ms)"
       },
       "pearl guard": {
         "_value": "Pearl Guard",

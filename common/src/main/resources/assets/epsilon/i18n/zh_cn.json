@@ -1194,7 +1194,7 @@
       },
       "pearl catch": {
         "_value": "风弹接珠",
-        "delay": "发射延迟（刻）"
+        "delay": "发射延迟（毫秒）"
       },
       "pearl guard": {
         "_value": "珍珠拦截",
