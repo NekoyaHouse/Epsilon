@@ -57,6 +57,7 @@ internal fun DropdownCard(
     val icon = panel.icon
     val radius = DropdownTheme.PANEL_RADIUS * scale
     val blur = DropdownTheme.PANEL_SHADOW_BLUR * scale
+    val cardHover = rememberHoverState()
     Box(modifier = modifier) {
         Shadow(
             modifier = Modifier.fillMaxSize(),
@@ -67,6 +68,7 @@ internal fun DropdownCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .hoverable(cardHover)
                 .events(Events(press = { _, _ -> }, scroll = {}))
                 .background(DropdownTheme.panelBackground(), radius.dp)
                 .then(
@@ -152,19 +154,22 @@ internal fun DropdownCard(
                 if (page != null) {
                     PageHeader(page, rows) { panel.page = null }
                 }
-                val padding = (panel.padding * scale).dp
                 PlaceRows(
                     modifier = Modifier
                         .weight(1f)
                         .padding(
-                            padding, (panel.topPadding * scale).dp, padding,
+                            0.dp, (panel.topPadding * scale).dp, 0.dp,
                             (DropdownTheme.PANEL_BOTTOM_PADDING * scale).dp
                         ),
                     rows = rows,
                     scrollbarSpace = 0f,
                     scrollKey = if (panel.group != null) query else page,
                     scrollDuration = 160L,
-                    scrollStep = DropdownTheme.SCROLL_SPEED
+                    scrollStep = DropdownTheme.SCROLL_SPEED,
+                    contentHorizontalPadding = panel.padding * scale,
+                    overlayScrollbar = true,
+                    scrollbarVisible = cardHover.hovered,
+                    edgeFadeColor = DropdownTheme.panelBackground()
                 )
             }
         }

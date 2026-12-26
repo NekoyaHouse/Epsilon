@@ -11,8 +11,12 @@ import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.theme.ThemeRole
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.client.KeybindUtils
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.platform.InputConstants
+import kotlinx.coroutines.delay
+import java.awt.Color
+import kotlin.math.abs
 
 internal val LocalColorScheme = staticCompositionLocalOf { MD3Theme.colors }
 
@@ -393,7 +397,12 @@ internal fun PlaceRows(
     scrollDuration: Long = 0L,
     scrollStep: Float = 26f,
     scrollState: MutableFloatState = remember(scrollKey) { mutableFloatStateOf(0f) },
+    contentHorizontalPadding: Float = 0f,
+    overlayScrollbar: Boolean = false,
+    scrollbarVisible: Boolean = true,
+    edgeFadeColor: Color? = null,
 ) {
+    val scale = rows.scale
     val viewport = remember { Viewport() }
     val height = viewport.height
     var scroll by scrollState
@@ -404,24 +413,173 @@ internal fun PlaceRows(
     val limit = (total - height).takeIf { it > 1f / ComposeLayout.density } ?: 0f
     val target = scroll.coerceAtMost(limit)
     val offset = if (scrollDuration > 0L) key(scrollKey) {
-        motion(target, scrollDuration, start = target).coerceIn(0f, limit)
+        motion(target, if (draggingScrollbar) 0L else scrollDuration, start = target).coerceIn(0f, limit)
     } else target
     val viewportModifier = modifier
         .then(viewport.modifier)
         .clipToBounds()
         .events(Events(scroll = { scroll = (scroll.coerceAtMost(limit) - it * scrollStep).coerceIn(0f, limit) }))
     Box(modifier = viewportModifier.fillMaxSize()) {
-        val gutter = if (limit > 0f) scrollbarSpace else 0f
+        val scrollable = limit > 0f && height > 0f
+        val showOverlayScrollbar = overlayScrollbar && scrollable && (scrollbarVisible || draggingScrollbar)
+        val overlayReveal = if (overlayScrollbar) {
+            motion(
+                if (showOverlayScrollbar) 1f else 0f,
+                180L,
+                start = if (showOverlayScrollbar) 1f else 0f,
+                easing = Easing.EASE_OUT_CUBIC
+            )
+        } else 0f
+        val channelWidth = 7.5f * scale
+        val extraOverlayGutter = (channelWidth - contentHorizontalPadding).coerceAtLeast(0f) * overlayReveal
+        val gutter = if (limit > 0f && !overlayScrollbar) scrollbarSpace else 0f
         VisibleRows(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(0.dp, 0.dp, gutter.dp, 0.dp),
+                .padding(
+                    contentHorizontalPadding.dp,
+                    0.dp,
+                    (contentHorizontalPadding + gutter + extraOverlayGutter).dp,
+                    0.dp
+                ),
             rows = rows,
             height = height,
             offset = offset,
             index = index
         )
-        if (gutter > 0f && height > 0f) {
+        if (edgeFadeColor != null && scrollable) {
+            val topFade = (offset / (14f * scale)).coerceIn(0f, 1f)
+            val bottomFade = ((limit - offset) / (14f * scale)).coerceIn(0f, 1f)
+            if (topFade > 0.01f || bottomFade > 0.01f) {
+                Canvas(modifier = Modifier.fillMaxSize()) { area ->
+                    val clear = MD3Theme.withAlpha(edgeFadeColor, 0)
+                    if (topFade > 0.01f) {
+                        val fadeH = minOf(10f * scale, area.height * 0.25f)
+                        val solid = MD3Theme.withAlpha(edgeFadeColor, (205 * topFade).toInt())
+                        addRectGradient(area.x, area.y, area.width, fadeH, solid, clear, clear, solid)
+                    }
+                    if (bottomFade > 0.01f) {
+                        val fadeH = minOf(12f * scale, area.height * 0.28f)
+                        val solid = MD3Theme.withAlpha(edgeFadeColor, (220 * bottomFade).toInt())
+                        addRectGradient(
+                            area.x,
+                            area.bottom() - fadeH,
+                            area.width,
+                            fadeH,
+                            clear,
+                            solid,
+                            solid,
+                            clear
+                        )
+                    }
+                }
+            }
+        }
+        if (overlayScrollbar) {
+            val reveal = overlayReveal
+            var scrollActive by remember(scrollKey) { mutableStateOf(false) }
+            var lastTarget by remember(scrollKey) { mutableFloatStateOf(target) }
+            LaunchedEffect(target) {
+                if (abs(target - lastTarget) > 0.1f) {
+                    lastTarget = target
+                    if (scrollable) {
+                        scrollActive = true
+                        delay(650L)
+                        scrollActive = false
+                    }
+                }
+            }
+            val trackHover = rememberHoverState()
+            val interaction = motion(
+                if (trackHover.hovered || draggingScrollbar) 1f else 0f,
+                140L,
+                easing = Easing.EASE_OUT_CUBIC
+            )
+            val activeBoost = motion(
+                if (scrollActive || draggingScrollbar) 1f else 0f,
+                180L,
+                easing = Easing.EASE_OUT_CUBIC
+            )
+            var lastThumbY by remember(scrollKey) { mutableFloatStateOf(0f) }
+            var lastThumbLength by remember(scrollKey) { mutableFloatStateOf(0f) }
+            val trackInsetY = 4f * scale
+            val trackHeight = (height - trackInsetY * 2f).coerceAtLeast(1f)
+            if (scrollable) {
+                val minThumb = minOf(22f * scale, trackHeight * 0.45f)
+                val thumbLength = (trackHeight * (height / total)).coerceIn(minThumb, trackHeight)
+                val travel = (trackHeight - thumbLength).coerceAtLeast(1f)
+                lastThumbLength = thumbLength
+                lastThumbY = trackInsetY + travel * (offset / limit).coerceIn(0f, 1f)
+            }
+            if (reveal > 0.01f && lastThumbLength > 0f) {
+                val thumbLength = lastThumbLength
+                val thumbY = lastThumbY
+                val travel = (trackHeight - thumbLength).coerceAtLeast(1f)
+                val track = remember { LayoutCoordinates() }
+                val events = if (scrollable) Events(
+                    acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+                    press = { point, _ ->
+                        val local = point.y - track.bounds.y - trackInsetY
+                        val currentY = thumbY - trackInsetY
+                        scrollbarGrab =
+                            if (local in currentY..(currentY + thumbLength)) local - currentY else thumbLength * 0.5f
+                        scroll = ((local - scrollbarGrab) / travel * limit).coerceIn(0f, limit)
+                        draggingScrollbar = true
+                    },
+                    drag = { point, _ ->
+                        if (draggingScrollbar) {
+                            val local = point.y - track.bounds.y - trackInsetY
+                            scroll = ((local - scrollbarGrab) / travel * limit).coerceIn(0f, limit)
+                        }
+                    },
+                    release = { draggingScrollbar = false }
+                ) else null
+                val thumbWidth =
+                    (2.0f + 0.25f * activeBoost + 0.55f * interaction + if (draggingScrollbar) 0.2f else 0f) * scale
+                val resting = MD3Theme.withAlpha(
+                    MD3Theme.ON_SURFACE_VARIANT,
+                    ((105 + 55 * activeBoost) * reveal).toInt()
+                )
+                val emphasized = MD3Theme.withAlpha(
+                    MD3Theme.PRIMARY,
+                    ((205 + if (draggingScrollbar) 35 else 0) * reveal).toInt()
+                )
+                val thumbColor =
+                    MD3Theme.lerp(resting, emphasized, maxOf(interaction, if (draggingScrollbar) 1f else 0f))
+                val trackAlpha = ((12 + 18 * interaction) * reveal).toInt()
+                val slideOffset = (1f - reveal) * 2.5f * scale
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .width(channelWidth.dp)
+                        .fillMaxHeight()
+                        .track(track)
+                        .hoverable(trackHover)
+                        .then(if (events != null) Modifier.events(events) else Modifier)
+                        .drawBehind { area ->
+                            // 轨道与滑块在独立留白通道内居中，左右均与圆角模块行和面板边缘留出呼吸间距。
+                            val centerX = area.x + area.width * 0.5f + slideOffset
+                            val trackW = maxOf(thumbWidth, 2.2f * scale)
+                            if (trackAlpha > 1) {
+                                val trackRect = Bounds(
+                                    centerX - trackW * 0.5f,
+                                    area.y + trackInsetY,
+                                    trackW,
+                                    trackHeight
+                                )
+                                fill(trackRect, MD3Theme.withAlpha(MD3Theme.ON_SURFACE, trackAlpha), trackW * 0.5f)
+                            }
+                            val thumbRect = Bounds(
+                                centerX - thumbWidth * 0.5f,
+                                area.y + thumbY,
+                                thumbWidth,
+                                thumbLength
+                            )
+                            fill(thumbRect, thumbColor, thumbWidth * 0.5f)
+                        }
+                )
+            }
+        } else if (gutter > 0f && height > 0f) {
             val length = height * height / total
             val y = (height - length) * offset / limit
             val track = remember { LayoutCoordinates() }

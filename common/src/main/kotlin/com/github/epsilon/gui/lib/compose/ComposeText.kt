@@ -35,6 +35,10 @@ internal fun motion(
     LaunchedEffect(target, duration, delay, easing) {
         val from = value
         if (from != target) {
+            if (duration <= 0L && delay <= 0L) {
+                value = target
+                return@LaunchedEffect
+            }
             val origin = withFrameNanos { it } + delay * 1_000_000L
             do {
                 val elapsed = withFrameNanos { it } - origin
