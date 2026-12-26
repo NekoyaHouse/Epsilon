@@ -2,6 +2,8 @@ package com.github.epsilon.modules.impl.combat.pearlcombat.helper
 
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.WindChargeItem
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
@@ -32,6 +34,16 @@ internal object InterceptSolver {
         displacement.lengthSqr() <= 4.0e-8 -> Vec3.ZERO
         grounded -> Vec3(displacement.x, 0.0, displacement.z)
         else -> displacement
+    }
+
+    /** 服务端可能在客户端落地前一刻就清零投射物继承的竖直速度。此时等下一刻重新取样。 */
+    fun launchMotion(player: Player): Vec3? {
+        val motion = inherited(player.position().subtract(player.oldPosition()), player.onGround())
+        val next = player.deltaMovement
+        if (motion.y < 0.0 && next.y < 0.0 &&
+            Entity.collideBoundingBox(player, next, player.boundingBox, player.level(), emptyList()).y > next.y
+        ) return null
+        return motion
     }
 
     fun margin(age: Int): Double = ((age - 2) / 20f).coerceIn(0f, 0.3f).toDouble()

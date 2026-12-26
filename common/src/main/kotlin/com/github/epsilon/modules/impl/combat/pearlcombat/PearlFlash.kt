@@ -93,12 +93,7 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
             val ping = if (local) 0L else latency.millis(now, PlayerUtils.getPing(player))
             val extra = (ping * 1e6 / level.tickRateManager().nanosecondsPerTick()).roundToInt().coerceIn(0, 10)
             val origin = player.eyePosition.subtract(0.0, 0.1f.toDouble(), 0.0)
-            val inherited = InterceptSolver.inherited(player.position().subtract(player.oldPosition()), player.onGround())
-            // 落地时服务端会清掉珍珠继承的竖直速度，等下一刻按落地后的实际位置重新求解
-            val velocity = player.deltaMovement
-            if (inherited.y < 0.0 && velocity.y < 0.0 &&
-                Entity.collideBoundingBox(player, velocity, player.boundingBox, level, emptyList()).y > velocity.y
-            ) return@safeEventHandler
+            val inherited = InterceptSolver.launchMotion(player) ?: return@safeEventHandler
             val candidates = level.players().filter { other ->
                 other !== player && other.canBeHitByProjectile() && !other.onGround() && !other.isPassenger &&
                     !other.isInWater && !other.isInLava && !other.onClimbable() &&

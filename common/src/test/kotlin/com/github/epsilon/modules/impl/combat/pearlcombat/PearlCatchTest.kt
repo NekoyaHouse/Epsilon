@@ -48,6 +48,18 @@ class PearlCatchTest {
         )
     }
 
+    @Test
+    fun replayAfterLandingWithHorizontalInertia() {
+        // 下落中投珠，风弹出手前落地。原版保留水平惯性，最后一小段下落位移不再计入初速度。
+        val displacement = Vec3(0.08, -0.65373, 0.15)
+        val motion = InterceptSolver.inherited(displacement, grounded = true)
+        assertEquals(Vec3(0.08, 0.0, 0.15), motion)
+        replay(
+            Vec3(0.178711, 131.837891, 1.549561), Vec3(-0.321309, 0.427394, 1.049503),
+            Vec3(0.74, 129.62, 0.95), motion, delay = 3
+        )
+    }
+
     private fun replay(first: Vec3, speed: Vec3, eye: Vec3, movement: Vec3, delay: Int = 1) {
         val origin = first.subtract(speed)
         var velocity = speed
