@@ -16,7 +16,6 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.tags.ItemTags
 import net.minecraft.world.InteractionHand
-import net.minecraft.world.InteractionResult
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Entity
@@ -35,7 +34,7 @@ object AutoCrystal : Module("Auto Crystal", Category.COMBAT) {
     private val activateKey by keybindSetting("Activate Key", KeybindUtils.NONE)
     private val placeDelay by doubleSetting("Place Delay", 0.0, 0.0..20.0, 1.0)
     private val breakDelay by doubleSetting("Break Delay", 0.0, 0.0..20.0, 1.0)
-    private val placeChance by doubleSetting("Place Chance", 100.0, 0.0.. 100.0, 1.0)
+    private val placeChance by doubleSetting("Place Chance", 100.0, 0.0..100.0, 1.0)
     private val breakChance by doubleSetting("Break Chance", 100.0, 0.0..100.0, 1.0)
     private val stopOnKill by boolSetting("Stop on Kill", false)
     private val fakePunch by boolSetting("Fake Punch", false)
@@ -66,7 +65,7 @@ object AutoCrystal : Module("Auto Crystal", Category.COMBAT) {
         }
 
         safeEventHandler<HandleKeybindsEvent> { event ->
-            if (!mc.mouseHandler.isRightPressed) return@safeEventHandler
+            if (!KeybindUtils.isMouseButtonDown(InputConstants.MOUSE_BUTTON_RIGHT)) return@safeEventHandler
             if (!player.mainHandItem.`is`(Items.END_CRYSTAL)) return@safeEventHandler
 
             val hit = mc.hitResult

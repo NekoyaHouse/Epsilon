@@ -1196,6 +1196,12 @@
         "_value": "Pearl Catch",
         "delay": "Delay (ms)"
       },
+      "pearl flash": {
+        "_value": "Pearl Flash",
+        "range": "Range",
+        "ignore friends": "Ignore Friends",
+        "swing hand": "Swing Hand"
+      },
       "pearl guard": {
         "_value": "Pearl Guard",
         "pause on screen": "Pause On Screen",

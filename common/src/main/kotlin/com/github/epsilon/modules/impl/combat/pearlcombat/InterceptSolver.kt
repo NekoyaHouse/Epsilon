@@ -13,6 +13,7 @@ internal object InterceptSolver {
     private const val HALF_SIZE = 0.3125 / 2
     private const val CENTER_Y = HALF_SIZE - 0.15f
     private const val SPEED = WindChargeItem.PROJECTILE_SHOOT_POWER.toDouble()
+
     // Projectile.getMovementToShoot 每轴标准差约 0.01055 格/刻，短程留两倍标准差
     private const val SPREAD_PER_TICK = 0.021
 
@@ -35,24 +36,27 @@ internal object InterceptSolver {
 
     fun margin(age: Int): Double = ((age - 2) / 20f).coerceIn(0f, 0.3f).toDouble()
 
-    /** 按键阶段珍珠还未移动。零延迟时 lead 为 1，珍珠走第二段时风弹刚走完第一步。 */
+    /** lead 包含出手前珍珠已走的步数，以及新风弹首次移动前珍珠先走的一步。 */
     fun flightTicks(step: Int, latencyTicks: Int): Int = step + 1 - latencyTicks
 
     /**
-     * 自投的两次交互走同一条连接，通常只差出手间隔，无需再加一次往返延迟。
-     * 首次位置同步可能已经包含一段飞行，而客户端 tickCount 仍为 0。
-     * 用当前速度逐段撤销位移、阻力和重力，回到出生点即可确定已模拟的步数。
+     * 首次同步可能已经包含一段飞行，而客户端 tickCount 仍为 0。
+     * 从同一次同步的位置和速度反推，回到出生点即可确定已模拟的步数。
      */
-    fun chaseLead(origin: Vec3, position: Vec3, current: Vec3, gravity: Double, elapsed: Int): Int? {
+    fun airTicks(origin: Vec3, position: Vec3, current: Vec3, gravity: Double, limit: Int): Int? {
         var pos = position
         var velocity = current
-        for (age in 0..elapsed + 2) {
-            if (pos.distanceToSqr(origin) < 0.0025) return elapsed + 1 - age
+        for (age in 0..limit) {
+            if (pos.distanceToSqr(origin) < 0.0025) return age
             pos = pos.subtract(velocity)
             velocity = velocity.scale(1.0 / 0.99f).add(0.0, gravity, 0.0)
         }
         return null
     }
+
+    /** 自投的两次交互走同一条连接，通常只差出手间隔，无需再加一次往返延迟。 */
+    fun chaseLead(origin: Vec3, position: Vec3, current: Vec3, gravity: Double, elapsed: Int): Int? =
+        airTicks(origin, position, current, gravity, elapsed + 2)?.let { elapsed + 1 - it }
 
     /**
      * 同一帧可能先收完包再补算多个客户端刻。用同步速度匹配已经算过的空气阻力步数，
@@ -121,7 +125,12 @@ internal object InterceptSolver {
             // 同向追逐通常只有一次机会。保留至少约一倍标准差，再跨多刻选择余量最大的解。
             val spread = if (chase) SPREAD_PER_TICK * 0.5 else SPREAD_PER_TICK
             if (clearance < minOf(spread * ticks, 0.235)) return null
-            return Shot(RotationUtils.calculate(Vec3.ZERO, direction), point.subtract(0.0, CENTER_Y, 0.0), ticks, clearance)
+            return Shot(
+                RotationUtils.calculate(Vec3.ZERO, direction),
+                point.subtract(0.0, CENTER_Y, 0.0),
+                ticks,
+                clearance
+            )
         }
 
         val first = candidate(closest - delta)

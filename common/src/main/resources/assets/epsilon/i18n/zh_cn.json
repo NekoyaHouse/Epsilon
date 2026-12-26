@@ -1196,6 +1196,12 @@
         "_value": "风弹接珠",
         "delay": "发射延迟（毫秒）"
       },
+      "pearl flash": {
+        "_value": "珍珠闪光",
+        "range": "范围",
+        "ignore friends": "忽略好友",
+        "swing hand": "挥手"
+      },
       "pearl guard": {
         "_value": "珍珠拦截",
         "pause on screen": "打开界面时暂停",

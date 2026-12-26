@@ -3,11 +3,7 @@ package com.github.epsilon.modules.impl.combat.pearlcombat
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientEntityEvent
-import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.PacketEvent
-import com.github.epsilon.events.impl.RespawnEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
@@ -17,9 +13,11 @@ import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket
 import net.minecraft.util.Util
+import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.ProjectileUtil
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
@@ -41,10 +39,17 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
 
     private const val MAX_FLIGHT_TICKS = 32
     private const val PROCESSING_NANOS = 2_000_000L
+    private const val IMMEDIATE_RANGE = 8.0
 
     private val flight = PearlFlight()
     private val latency = PearlLatency()
     private val fired = mutableSetOf<Int>()
+
+    @Volatile
+    private var localPlayerId: Int? = null
+
+    @Volatile
+    private var lastWind: Long? = null
 
     init {
         onDisable {
@@ -67,11 +72,16 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
         handler<PacketEvent.Receive>(EventPriority.LOWEST) { event ->
             when (val packet = event.packet) {
                 is ClientboundPongResponsePacket -> latency.receive(packet.time, Util.getMillis())
+                is ClientboundAddEntityPacket if packet.type === EntityTypes.WIND_CHARGE -> {
+                    if (packet.data == localPlayerId) lastWind = System.nanoTime()
+                }
+
                 else -> flight.receive(packet)
             }
         }
 
         safeEventHandler<ClientTickEvent.Pre>(EventPriority.LOWEST) {
+            localPlayerId = player.id
             if (pauseOnScreen && mc.gui.screen() != null) return@safeEventHandler
             if (pauseOnEat && PlayerUtils.isEating()) return@safeEventHandler
 
@@ -82,7 +92,8 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
                 if (latency.request(now)) connection.send(ServerboundPingRequestPacket(now))
             }
             if (player.cooldowns.isOnCooldown(player.inventory.getItem(slot.slot))) return@safeEventHandler
-            val inherited = InterceptSolver.inherited(player.position().subtract(player.oldPosition()), player.onGround())
+            val inherited =
+                InterceptSolver.inherited(player.position().subtract(player.oldPosition()), player.onGround())
             val plan = findPlan(player.eyePosition, inherited) ?: return@safeEventHandler
 
             RotationManager.updateSmoothed(false)
@@ -118,19 +129,28 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
         val tickNanos = level.tickRateManager().nanosecondsPerTick().coerceAtLeast(1L)
         val pingTicks = (ping * 1e6 / tickNanos).coerceIn(0.0, 12.0)
         val now = System.nanoTime()
+        val windTime = lastWind
         var best: Plan? = null
         for (pearl in pearls) {
             val owner = pearl.owner as? Player ?: continue
             if (owner.uuid == player.uuid || ignoreFriends && FriendManager.isFriend(owner)) continue
-            if (!pearl.isAlive || pearl.id in fired || pearl.position().distanceToSqr(eye) > detectRange * detectRange) continue
+            val distanceSq = pearl.position().distanceToSqr(eye)
+            if (!pearl.isAlive || pearl.id in fired || distanceSq > detectRange * detectRange) continue
 
             val sync = flight.sync(pearl.id)
-            val estimate = sync?.let {
-                val elapsed = (now + PROCESSING_NANOS - it.received).toDouble() / tickNanos
-                InterceptSolver.estimate(
-                    pearl.positionCodec.base, it.velocity, pearl.deltaMovement, pearl.gravity, elapsed, pingTicks
-                )
-            }
+            // 单凭生成包无法区分刻首投珠和刻末生成。中远距离可等首个移动同步，贴脸时保留立即出手的机会。
+            if (sync != null && sync.spawned == sync.received && now - sync.spawned < tickNanos &&
+                distanceSq > IMMEDIATE_RANGE * IMMEDIATE_RANGE
+            ) continue
+            val estimate = sync?.estimate(
+                pearl.positionCodec.base,
+                pearl.deltaMovement,
+                pearl.gravity,
+                now + PROCESSING_NANOS,
+                tickNanos,
+                pingTicks,
+                windTime
+            )
             // 刚生成或刚收到位置同步时还没有本地飞行线段，不能把同步位移当作碰撞
             val from = if (pearl.tickCount == 0 || estimate != null && estimate.position == null) {
                 pearl.position()
@@ -173,6 +193,8 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
 
     private fun clearState() {
         fired.clear()
+        localPlayerId = null
+        lastWind = null
         flight.clear()
         latency.clear()
     }

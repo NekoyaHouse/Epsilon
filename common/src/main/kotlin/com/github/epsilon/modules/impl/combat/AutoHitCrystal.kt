@@ -13,11 +13,9 @@ import com.github.epsilon.kernel.math.MathUtils
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.movement.Scaffold
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.core.BlockPos
 import net.minecraft.tags.ItemTags
-import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.Item
@@ -28,16 +26,15 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import java.awt.Color
-import kotlin.ranges.rangeTo
 
 object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
 
     private val activateKey by keybindSetting("Activate Key", InputConstants.UNKNOWN.value)
     private val checkPlace by boolSetting("Check Place", false)
-    private val switchDelay by doubleSetting("Switch Delay", 0.0, 0.0.. 20.0, 1.0)
-    private val switchChance by doubleSetting("Switch Chance", 100.0, 0.0.. 100.0, 1.0)
+    private val switchDelay by doubleSetting("Switch Delay", 0.0, 0.0..20.0, 1.0)
+    private val switchChance by doubleSetting("Switch Chance", 100.0, 0.0..100.0, 1.0)
     private val placeDelay by doubleSetting("Place Delay", 0.0, 0.0..20.0, 1.0)
-    private val placeChance by doubleSetting("Place Chance", 100.0, 0.0.. 100.0, 1.0)
+    private val placeChance by doubleSetting("Place Chance", 100.0, 0.0..100.0, 1.0)
     private val workWithTotem by boolSetting("Work With Totem", false)
     private val workWithCrystal by boolSetting("Work With Crystal", false)
     private val workWithPickaxe by boolSetting("Work With Pickaxe", false)
@@ -48,8 +45,8 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
     private val fade by boolSetting("Fade", true, { render })
     private val fadeTime by intSetting("Fade Time", 500, 0..3000, 50, { render })
     private val shrink by boolSetting("Shrink", false, { render })
-    private val sideColor by colorSetting("Side Color", Color(255, 183, 197, 100),  visible = { render })
-    private val lineColor by colorSetting("Line Color", Color(255, 105, 180),  visible ={ render })
+    private val sideColor by colorSetting("Side Color", Color(255, 183, 197, 100), visible = { render })
+    private val lineColor by colorSetting("Line Color", Color(255, 105, 180), visible = { render })
     private val lineWidth by doubleSetting("Line Width", 2.0, 1.0..3.0, 0.5)
 
     private var placeClock = 0
@@ -220,7 +217,7 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
                 }
             }
 
-            if (mainHandStack.`is`(Items.END_CRYSTAL) && !mc.mouseHandler.isLeftPressed) {
+            if (mainHandStack.`is`(Items.END_CRYSTAL) && !KeybindUtils.isMouseButtonDown(InputConstants.MOUSE_BUTTON_LEFT)) {
                 event.cancel()
             }
         }
@@ -241,7 +238,17 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
         val result: InteractionResult = gameMode.useItemOn(player, hand, hit)
         if (result.consumesAction()) {
             SwingMode.of(swingHand).interactSwing(hand)
-            renderBoxes.add(RenderInfo(AABB(renderPos), lineColor, sideColor, lineWidth.toFloat(), System.currentTimeMillis(), fade, shrink))
+            renderBoxes.add(
+                RenderInfo(
+                    AABB(renderPos),
+                    lineColor,
+                    sideColor,
+                    lineWidth.toFloat(),
+                    System.currentTimeMillis(),
+                    fade,
+                    shrink
+                )
+            )
         }
     }
 

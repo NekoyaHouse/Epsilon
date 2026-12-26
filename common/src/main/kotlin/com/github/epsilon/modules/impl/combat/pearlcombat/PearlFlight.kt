@@ -16,7 +16,38 @@ import net.minecraft.world.phys.Vec3
 import java.util.concurrent.ConcurrentHashMap
 
 internal class PearlFlight {
-    data class Sync(val velocity: Vec3, val received: Long = System.nanoTime())
+    data class Sync(
+        val origin: Vec3,
+        val velocity: Vec3,
+        val received: Long = System.nanoTime(),
+        val spawned: Long = received
+    ) {
+        fun estimate(
+            base: Vec3, current: Vec3, gravity: Double, release: Long, tickNanos: Long, pingTicks: Double,
+            windTime: Long? = null
+        ): InterceptSolver.Estimate? {
+            val elapsed = (release - received).toDouble() / tickNanos
+            val age = InterceptSolver.airTicks(origin, base, velocity, gravity, 32)
+            // 玩家交互在服务端刻首处理，实体移动后才同步速度。同步已经包含的位移要扣除，
+            // 但生成到同步之间的耗时仍会影响交互赶上哪一刻。
+            val phase = when (age) {
+                null -> 0.0
+                0 -> if (received == spawned) 1.0 else 0.0
+                else -> {
+                    val delay = (received - spawned).toDouble() / tickNanos - (age - 1)
+                    // 两包接近相隔整刻时可能是刻末生成。上下行抖动会让 50 ms 看起来只有 43 ms，优先用最近自己的风弹生成包定位刻首。没有参考时使用更窄的容差
+                    when (delay) {
+                        in 0.8..1.2 if windTime != null && received - windTime in 0L..3_000_000_000L ->
+                            ((received - windTime).toDouble() / tickNanos % 1.0).takeIf { it < 0.9 } ?: 0.0
+
+                        in 0.0..0.9 -> delay
+                        else -> 0.0
+                    }
+                }
+            }
+            return InterceptSolver.estimate(base, velocity, current, gravity, elapsed, pingTicks + phase)
+        }
+    }
 
     private val syncs = ConcurrentHashMap<Int, Sync>()
     private val simulator = ProjectileEntitySimulator()
@@ -24,9 +55,12 @@ internal class PearlFlight {
     fun receive(packet: Packet<*>) {
         when (packet) {
             is ClientboundAddEntityPacket -> if (packet.type === EntityTypes.ENDER_PEARL) {
-                syncs[packet.id] = Sync(packet.movement)
+                syncs[packet.id] = Sync(Vec3(packet.x, packet.y, packet.z), packet.movement)
             }
-            is ClientboundSetEntityMotionPacket -> syncs.computeIfPresent(packet.id) { _, _ -> Sync(packet.movement) }
+
+            is ClientboundSetEntityMotionPacket -> syncs.computeIfPresent(packet.id) { _, previous ->
+                previous.copy(velocity = packet.movement, received = System.nanoTime())
+            }
         }
     }
 
@@ -60,7 +94,10 @@ internal class PearlFlight {
                 if (ticks > 0) {
                     val shot = InterceptSolver.solve(eye, inherited, ticks, from, to, pearl.tickCount + step, chase)
                     if (shot != null && shot.position.distanceToSqr(eye) <= range * range &&
-                        (best == null || shot.clearance / ticks > best.clearance / best.ticks) && nn.pathClear(eye, shot)
+                        (best == null || shot.clearance / ticks > best.clearance / best.ticks) && nn.pathClear(
+                            eye,
+                            shot
+                        )
                     ) {
                         if (!chase) return shot
                         best = shot
