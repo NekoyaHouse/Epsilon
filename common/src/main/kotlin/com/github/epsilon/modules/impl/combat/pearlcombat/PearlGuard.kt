@@ -1,13 +1,13 @@
-package com.github.epsilon.modules.impl.combat.pearlinterceptor
+package com.github.epsilon.modules.impl.combat.pearlcombat
 
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientEntityEvent
+import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.RespawnEvent
-import com.github.epsilon.events.impl.RightClickEvent
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
@@ -27,7 +27,7 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import kotlin.math.roundToInt
 
-object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
+object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
     private val pauseOnScreen by boolSetting("Pause On Screen", false)
     private val pauseOnEat by boolSetting("Pause On Eat", false)
     private val swingHand by boolSetting("Swing Hand", true)
@@ -64,7 +64,9 @@ object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
             flight.receive(event.packet)
         }
 
-        safeEventHandler<RightClickEvent>(EventPriority.LOWEST) {
+        // 打开界面时原版会跳过 handleKeybinds。客户端刻开始时仍可在实体更新和移动同步前出手。
+        safeEventHandler<ClientTickEvent.Pre>(EventPriority.LOWEST) {
+            if (mc.isPaused || !connection.hasClientLoaded() || !player.isAlive || player.isSpectator) return@safeEventHandler
             if (pauseOnScreen && mc.gui.screen() != null) return@safeEventHandler
             if (pauseOnEat && PlayerUtils.isEating()) return@safeEventHandler
 

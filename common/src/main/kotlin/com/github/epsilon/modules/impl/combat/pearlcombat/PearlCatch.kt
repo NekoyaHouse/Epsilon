@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat.pearlinterceptor
+package com.github.epsilon.modules.impl.combat.pearlcombat
 
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
@@ -8,7 +8,7 @@ import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.RespawnEvent
-import com.github.epsilon.events.impl.RightClickEvent
+import com.github.epsilon.events.impl.HandleKeybindsEvent
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
@@ -25,7 +25,6 @@ import net.minecraft.world.item.Items
 import net.minecraft.world.phys.Vec3
 import kotlin.math.roundToInt
 
-/** 一次开启只投一颗珍珠。延迟从使用珍珠开始计算，收到实体后再用实际弹道求解。 */
 object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
     private val delay by intSetting("Delay", 1, 1..20, 1)
     private val flight = PearlFlight()
@@ -70,7 +69,7 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
             }
         }
 
-        safeEventHandler<RightClickEvent>(EventPriority.HIGH) { event ->
+        safeEventHandler<HandleKeybindsEvent>(EventPriority.HIGH) { event ->
             if (event.isCancelled || mc.isPaused || mc.gui.screen() != null || !connection.hasClientLoaded()) return@safeEventHandler
             if (!player.isAlive || player.isSpectator || player.isPassenger || mc.cameraEntity !== player || player.isUsingItem) {
                 isEnabled = false

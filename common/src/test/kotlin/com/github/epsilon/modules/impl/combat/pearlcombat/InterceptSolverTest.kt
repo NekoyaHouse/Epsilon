@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat.pearlinterceptor
+package com.github.epsilon.modules.impl.combat.pearlcombat
 
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import net.minecraft.world.phys.AABB

@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat.pearlinterceptor
+package com.github.epsilon.modules.impl.combat.pearlcombat
 
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
@@ -13,7 +13,7 @@ internal object InterceptSolver {
     private const val HALF_SIZE = 0.3125 / 2
     private const val CENTER_Y = HALF_SIZE - 0.15f
     private const val SPEED = WindChargeItem.PROJECTILE_SHOOT_POWER.toDouble()
-    // Projectile.getMovementToShoot 每轴标准差约 0.01055 格/刻，短程留两倍标准差。
+    // Projectile.getMovementToShoot 每轴标准差约 0.01055 格/刻，短程留两倍标准差
     private const val SPREAD_PER_TICK = 0.021
 
     data class Shot(val rotation: Rotation, val position: Vec3, val ticks: Int, val clearance: Double) {

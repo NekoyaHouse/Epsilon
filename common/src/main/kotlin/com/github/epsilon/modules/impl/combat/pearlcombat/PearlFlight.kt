@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat.pearlinterceptor
+package com.github.epsilon.modules.impl.combat.pearlcombat
 
 import com.github.epsilon.kernel.gameplay.entity.simulator.ProjectileEntitySimulator
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -15,7 +15,6 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import java.util.concurrent.ConcurrentHashMap
 
-/** 每个模块单独持有。收包线程只记速度和到达时间，模拟和碰撞检测在客户端主线程执行。 */
 internal class PearlFlight {
     data class Sync(val velocity: Vec3, val received: Long = System.nanoTime())
 

@@ -13,8 +13,8 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.combat.*
 import com.github.epsilon.modules.impl.combat.automace.AutoMace
-import com.github.epsilon.modules.impl.combat.pearlinterceptor.PearlCatch
-import com.github.epsilon.modules.impl.combat.pearlinterceptor.PearlInterceptor
+import com.github.epsilon.modules.impl.combat.pearlcombat.PearlCatch
+import com.github.epsilon.modules.impl.combat.pearlcombat.PearlGuard
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.*
 import com.github.epsilon.modules.impl.player.*
@@ -66,7 +66,7 @@ object ModuleManager : AlwaysListening {
         addModule(KeyPearl)
         addModule(LegitTotem)
         addModule(PearlCatch)
-        addModule(PearlInterceptor)
+        addModule(PearlGuard)
         addModule(SafeAnchor)
         addModule(SilentAim)
         addModule(SpeedMine)
