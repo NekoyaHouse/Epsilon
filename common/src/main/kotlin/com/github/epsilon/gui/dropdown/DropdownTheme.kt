@@ -82,6 +82,10 @@ object DropdownTheme {
     const val HEADER_TEXT_SCALE = 8.7f
     const val HEADER_ICON_SCALE = 10.0f
 
+    const val HINT_TEXT_SCALE = 9.0f
+    const val HINT_LINE_HEIGHT = 14.0f
+    const val HINT_LINE_GAP = 6.0f
+
     fun panelBackground(): Color {
         return MD3Theme.SURFACE_CONTAINER
     }

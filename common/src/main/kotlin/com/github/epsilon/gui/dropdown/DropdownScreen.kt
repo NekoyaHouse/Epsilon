@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.graphics.text.IconMapping
+import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.render.animation.Easing
@@ -615,31 +616,30 @@ private fun DropdownHints(inner: Bounds, search: Bounds) {
             add(Tr.Gui.DROPDOWN_HINT_DRAG)
             if (snapHint) add(Tr.Gui.DROPDOWN_HINT_SNAP)
         }
-        val blockHeight = hints.size * 8f + (hints.size - 1) * 5f
-        val block = ComposeLayout.box(
-            inner.copy(x = search.right(), width = right - search.right()),
-            inner.width, blockHeight, Alignment.BottomEnd
-        )
+        val lineHeight = DropdownTheme.HINT_LINE_HEIGHT
+        val lineGap = DropdownTheme.HINT_LINE_GAP
+        val blockHeight = hints.size * lineHeight + (hints.size - 1) * lineGap
+        val block = ComposeLayout.box(inner, inner.width, blockHeight, Alignment.BottomEnd)
         Box(
             modifier = Modifier
                 .offset(block.x.dp, block.y.dp)
                 .size(block.width.dp, block.height.dp)
-                .clipToBounds()
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(lineGap.dp)
             ) {
                 for (hint in hints) {
                     Text(
                         text = observe { hint.getTranslatedName() },
-                        size = 6f,
+                        size = DropdownTheme.HINT_TEXT_SCALE,
                         color = Color.WHITE,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(8.dp),
+                            .height(lineHeight.dp),
                         alignment = Alignment.CenterEnd,
-                        shadow = true
+                        shadow = true,
+                        fontLoader = StaticFontLoader.DEFAULT_BOLD
                     )
                 }
             }
