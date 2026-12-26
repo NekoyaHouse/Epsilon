@@ -1209,6 +1209,8 @@
       "safe anchor": {
         "_value": "安全重生锚",
         "activate key": "激活按键",
+        "hold repeat": "长按连续放置",
+        "repeat delay": "连续放置间隔 (ms)",
         "min switch delay": "最小切换延迟 (ms)",
         "max switch delay": "最大切换延迟 (ms)",
         "block mode": {

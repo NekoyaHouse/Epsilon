@@ -51,6 +51,8 @@ object ModuleManager : AlwaysListening {
 
         // Combat
         addModule(AimBot)
+        addModule(AutoCrystal)
+        addModule(AutoHitCrystal)
         addModule(SpearLunge)
         addModule(AutoMace)
         addModule(CrystalOptimizer)
@@ -68,6 +70,7 @@ object ModuleManager : AlwaysListening {
         addModule(PearlCatch)
         addModule(PearlGuard)
         addModule(SafeAnchor)
+        addModule(SafeCrystal)
         addModule(SilentAim)
         addModule(SpeedMine)
         addModule(TriggerBot)

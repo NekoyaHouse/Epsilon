@@ -1209,6 +1209,8 @@
       "safe anchor": {
         "_value": "Safe Anchor",
         "activate key": "Activate Key",
+        "hold repeat": "Hold Repeat",
+        "repeat delay": "Repeat Delay",
         "min switch delay": "Min Switch Delay",
         "max switch delay": "Max Switch Delay",
         "block mode": {
