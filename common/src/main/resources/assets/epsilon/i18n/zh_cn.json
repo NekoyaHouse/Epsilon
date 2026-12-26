@@ -1192,8 +1192,15 @@
         "hotbar slot": "快捷栏槽位",
         "tick delay": "刻延迟"
       },
+      "pearl catch": {
+        "_value": "风弹接珠",
+        "delay": "发射延迟（刻）"
+      },
       "pearl interceptor": {
         "_value": "珍珠拦截",
+        "pause on screen": "打开界面时暂停",
+        "pause on eat": "进食时暂停",
+        "swing hand": "挥手",
         "detect range": "侦测范围",
         "intercept range": "最大拦截距离",
         "ignore friends": "忽略好友",

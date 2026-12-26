@@ -8,7 +8,6 @@ import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.RespawnEvent
 import com.github.epsilon.events.impl.RightClickEvent
-import com.github.epsilon.kernel.gameplay.entity.simulator.ProjectileEntitySimulator
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
@@ -18,19 +17,14 @@ import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
-import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket
-import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.ProjectileUtil
-import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
@@ -45,8 +39,7 @@ object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
     private const val MAX_FLIGHT_TICKS = 32
     private const val PROCESSING_NANOS = 2_000_000L
 
-    private val syncs = ConcurrentHashMap<Int, Sync>()
-    private val simulator = ProjectileEntitySimulator()
+    private val flight = PearlFlight()
     private val fired = mutableSetOf<Int>()
 
     init {
@@ -64,16 +57,11 @@ object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
 
         handler<ClientEntityEvent.Removed> {
             fired.remove(it.entity.id)
-            syncs.remove(it.entity.id)
+            flight.remove(it.entity.id)
         }
 
         handler<PacketEvent.Receive>(EventPriority.LOWEST) { event ->
-            when (val packet = event.packet) {
-                is ClientboundAddEntityPacket -> if (packet.type === EntityTypes.ENDER_PEARL) {
-                    syncs[packet.id] = Sync(packet.movement)
-                }
-                is ClientboundSetEntityMotionPacket -> syncs.computeIfPresent(packet.id) { _, _ -> Sync(packet.movement) }
-            }
+            flight.receive(event.packet)
         }
 
         safeEventHandler<RightClickEvent>(EventPriority.LOWEST) {
@@ -89,7 +77,7 @@ object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
             RotationManager.setRotations(plan.shot.rotation, 360.0, RotationPriority.Highest)
 
             // 转头会触发准星射线检测。期间若收到新速度或错过预计发射 tick，下一 tick 重新求解
-            if (plan.sync !== syncs[plan.pearl.id] || plan.deadline != null && System.nanoTime() - plan.deadline >= 0L
+            if (plan.sync !== flight.sync(plan.pearl.id) || plan.deadline != null && System.nanoTime() - plan.deadline >= 0L
             ) return@safeEventHandler
             if (!plan.shot.canHit(RotationManager.getRotation())) return@safeEventHandler
             val previous = player.inventory.selectedSlot
@@ -123,7 +111,7 @@ object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
             if (owner.uuid == player.uuid || ignoreFriends && FriendManager.isFriend(owner)) continue
             if (!pearl.isAlive || pearl.id in fired || pearl.position().distanceToSqr(eye) > detectRange * detectRange) continue
 
-            val sync = syncs[pearl.id]
+            val sync = flight.sync(pearl.id)
             val estimate = sync?.let {
                 val elapsed = (now + PROCESSING_NANOS - it.received).toDouble() / tickNanos
                 InterceptSolver.estimate(
@@ -131,37 +119,20 @@ object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
                 )
             }
             // 刚生成或刚收到位置同步时还没有本地飞行线段，不能把同步位移当作碰撞
-            var from = if (pearl.tickCount == 0 || estimate != null && estimate.position == null) {
+            val from = if (pearl.tickCount == 0 || estimate != null && estimate.position == null) {
                 pearl.position()
             } else {
                 predictionStart(pearl, owner, estimate?.position) ?: continue
             }
             val lead = estimate?.lead ?: (1 + pingTicks.roundToInt())
             val latency = (lead + pingOffset).coerceIn(-2, 12)
-            simulator.set(pearl)
-            simulator.pos.set(from.x, from.y, from.z)
             val limit = best?.shot?.ticks ?: MAX_FLIGHT_TICKS
-            for (step in 0 until (latency + limit)) {
-                val result = simulator.tick()
-                if (result.shouldStop && result.hitResults.isEmpty()) break
-                val to = Vec3(simulator.pos.x, simulator.pos.y, simulator.pos.z)
-                val flight = InterceptSolver.flightTicks(step, latency)
-                if (flight > 0) {
-                    val shot = InterceptSolver.solve(eye, inherited, flight, from, to, pearl.tickCount + step)
-                    if (shot != null && shot.position.distanceToSqr(eye) <= interceptRange * interceptRange &&
-                        (best == null || flight < best.shot.ticks || shot.clearance > best.shot.clearance) &&
-                        pathClear(eye, shot)
-                    ) {
-                        val deadline = estimate?.let { now + (it.remainingTicks * tickNanos).toLong() }
-                        best = Plan(pearl, shot, sync, deadline)
-                        break
-                    }
-                }
-                if (result.shouldStop) break
-                from = to
+            val shot = flight.findShot(pearl, from, eye, inherited, latency, limit, interceptRange) ?: continue
+            if (best == null || shot.ticks < best.shot.ticks || shot.clearance > best.shot.clearance) {
+                val deadline = estimate?.let { now + (it.remainingTicks * tickNanos).toLong() }
+                best = Plan(pearl, shot, sync, deadline)
             }
         }
-        simulator.reset()
         return best
     }
 
@@ -187,36 +158,15 @@ object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
         return if (hit == null) expected else null
     }
 
-    private fun NonNullContext.pathClear(eye: Vec3, shot: InterceptSolver.Shot): Boolean {
-        val context = ClipContext(eye, shot.position, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)
-        if (level.clipIncludingBorder(context).type != HitResult.Type.MISS) return false
-        val velocity = shot.position.subtract(eye).scale(1.0 / shot.ticks)
-        var from = eye
-        for (age in 1..shot.ticks) {
-            val to = from.add(velocity)
-            val hit = ProjectileUtil.getEntityHitResult(
-                level, player, from, to, AABB(from, to).inflate(1.0),
-                { it.canBeHitByProjectile() && !it.noPhysics && it !is AbstractWindCharge && it.type !== EntityTypes.END_CRYSTAL },
-                InterceptSolver.margin(age).toFloat()
-            )
-            if (hit != null) return false
-            from = to
-        }
-        return true
-    }
-
     private fun clearState() {
         fired.clear()
-        syncs.clear()
-        simulator.reset()
+        flight.clear()
     }
-
-    private data class Sync(val velocity: Vec3, val received: Long = System.nanoTime())
 
     private data class Plan(
         val pearl: ThrownEnderpearl,
         val shot: InterceptSolver.Shot,
-        val sync: Sync?,
+        val sync: PearlFlight.Sync?,
         val deadline: Long?
     )
 }

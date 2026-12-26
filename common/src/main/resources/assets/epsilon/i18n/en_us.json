@@ -1192,8 +1192,15 @@
         "hotbar slot": "Hotbar Slot",
         "tick delay": "Tick Delay"
       },
+      "pearl catch": {
+        "_value": "Pearl Catch",
+        "delay": "Delay (Ticks)"
+      },
       "pearl interceptor": {
         "_value": "Pearl Interceptor",
+        "pause on screen": "Pause On Screen",
+        "pause on eat": "Pause On Eat",
+        "swing hand": "Swing Hand",
         "detect range": "Detection Range",
         "intercept range": "Max Intercept Distance",
         "ignore friends": "Ignore Friends",

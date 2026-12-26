@@ -9,7 +9,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.sqrt
 
-/** 求本刻出手的解。下一刻重新读取实际位移，避免把起跳、落地或鞘翅转向前的速度沿用到出手时。 */
 internal object InterceptSolver {
     private const val HALF_SIZE = 0.3125 / 2
     private const val CENTER_Y = HALF_SIZE - 0.15f
@@ -38,6 +37,22 @@ internal object InterceptSolver {
 
     /** 按键阶段珍珠还未移动。零延迟时 lead 为 1，珍珠走第二段时风弹刚走完第一步。 */
     fun flightTicks(step: Int, latencyTicks: Int): Int = step + 1 - latencyTicks
+
+    /**
+     * 自投的两次交互走同一条连接，通常只差出手间隔，无需再加一次往返延迟。
+     * 首次位置同步可能已经包含一段飞行，而客户端 tickCount 仍为 0。
+     * 用当前速度逐段撤销位移、阻力和重力，回到出生点即可确定已模拟的步数。
+     */
+    fun chaseLead(origin: Vec3, position: Vec3, current: Vec3, gravity: Double, elapsed: Int): Int? {
+        var pos = position
+        var velocity = current
+        for (age in 0..elapsed + 2) {
+            if (pos.distanceToSqr(origin) < 0.0025) return elapsed + 1 - age
+            pos = pos.subtract(velocity)
+            velocity = velocity.scale(1.0 / 0.99f).add(0.0, gravity, 0.0)
+        }
+        return null
+    }
 
     /**
      * 同一帧可能先收完包再补算多个客户端刻。用同步速度匹配已经算过的空气阻力步数，
@@ -70,7 +85,7 @@ internal object InterceptSolver {
      * 已存在的珍珠先于新风弹 tick。风弹走完 k 步后，珍珠的第 k+1 条线段必须
      * 从外部进入风弹的碰撞箱。age 是该线段开始前的珍珠年龄。
      */
-    fun solve(eye: Vec3, inherited: Vec3, ticks: Int, from: Vec3, to: Vec3, age: Int): Shot? {
+    fun solve(eye: Vec3, inherited: Vec3, ticks: Int, from: Vec3, to: Vec3, age: Int, chase: Boolean = false): Shot? {
         val segment = to.subtract(from)
         val lengthSq = segment.lengthSqr()
         if (ticks <= 0 || lengthSq < 1.0e-10) return null
@@ -80,7 +95,8 @@ internal object InterceptSolver {
         val radius = SPEED * ticks
         val half = HALF_SIZE + margin(age + 1)
         val offset = from.subtract(center)
-        if (abs(offset.length() - radius) > sqrt(lengthSq) + half) return null
+        val reach = if (chase) half * sqrt(3.0) else half
+        if (abs(offset.length() - radius) > sqrt(lengthSq) + reach) return null
         val closest = -offset.dot(segment) / lengthSq
         val radialSq = offset.add(segment.scale(closest)).lengthSqr()
         val delta = sqrt(max(0.0, (radius * radius - radialSq) / lengthSq))
@@ -90,7 +106,7 @@ internal object InterceptSolver {
         fun candidate(t: Double): Shot? {
             val aim = offset.add(segment.scale(t.coerceIn(0.0, 1.0)))
             val length = aim.length()
-            if (length < 1.0e-6 || abs(length - radius) > half) return null
+            if (length < 1.0e-6 || abs(length - radius) > reach) return null
             val direction = aim.scale(1.0 / length)
             val point = center.add(direction.scale(radius))
             val box = AABB.ofSize(point, half * 2, half * 2, half * 2)
@@ -99,15 +115,25 @@ internal object InterceptSolver {
             val entry = from.subtract(point)
             val outside = maxOf(abs(entry.x), abs(entry.y), abs(entry.z)) - half
             val projection = point.subtract(from).dot(segment) / lengthSq
-            val miss = point.distanceTo(from.lerp(to, projection.coerceIn(0.0, 1.0)))
+            val error = point.subtract(from.lerp(to, projection.coerceIn(0.0, 1.0)))
+            val miss = if (chase) maxOf(abs(error.x), abs(error.y), abs(error.z)) else error.length()
             val clearance = minOf(outside, half - miss)
-            if (clearance < minOf(SPREAD_PER_TICK * ticks, 0.235)) return null
+            // 同向追逐通常只有一次机会。保留至少约一倍标准差，再跨多刻选择余量最大的解。
+            val spread = if (chase) SPREAD_PER_TICK * 0.5 else SPREAD_PER_TICK
+            if (clearance < minOf(spread * ticks, 0.235)) return null
             return Shot(RotationUtils.calculate(Vec3.ZERO, direction), point.subtract(0.0, CENTER_Y, 0.0), ticks, clearance)
         }
 
         val first = candidate(closest - delta)
-        if (delta == 0.0) return first
-        val second = candidate(closest + delta)
-        return if (second != null && (first == null || second.clearance > first.clearance)) second else first
+        val second = if (delta == 0.0) null else candidate(closest + delta)
+        var best = if (second != null && (first == null || second.clearance > first.clearance)) second else first
+        if (chase) {
+            // 斜向下落时球面交点可能离线段起点过近，沿线段偏移瞄点以留出入射空间。
+            for (i in 1..4) {
+                val shot = candidate(i * 0.25) ?: continue
+                if (best == null || shot.clearance > best.clearance) best = shot
+            }
+        }
+        return best
     }
 }
