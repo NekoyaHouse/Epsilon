@@ -2314,12 +2314,14 @@
         "health bar outline width": "血条轮廓宽度",
         "render box": "显示方框",
         "box outline": "方框轮廓",
+        "crosshair highlight": "准星对准变色",
         "players color": "玩家颜色",
         "friends color": "好友颜色",
         "creatures color": "生物颜色",
         "monsters color": "怪物颜色",
         "ambients color": "环境生物颜色",
         "others color": "其他颜色",
+        "crosshair color": "准星对准颜色",
         "health color": "血条颜色"
       },
       "filter": {

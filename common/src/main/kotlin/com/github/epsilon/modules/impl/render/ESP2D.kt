@@ -22,6 +22,8 @@ import java.awt.Color
 
 object ESP2D : Module("ESP 2D", Category.RENDER) {
 
+    private const val CROSSHAIR_RAY_DISTANCE = 256.0
+
     private val AABB_EDGES = arrayOf(
         intArrayOf(0, 1), intArrayOf(2, 3), intArrayOf(4, 5), intArrayOf(6, 7),
         intArrayOf(0, 2), intArrayOf(1, 3), intArrayOf(4, 6), intArrayOf(5, 7),
@@ -36,7 +38,7 @@ object ESP2D : Module("ESP 2D", Category.RENDER) {
     private val others by boolSetting("Others", false)
     private val renderHealth by boolSetting("Render Health", true)
     private val healthBarWidth by doubleSetting(
-        "Health Bar Width", 2.0, 0.5..6.0, 0.5,
+        "Health Bar Width", 0.5, 0.5..6.0, 0.5,
         { renderHealth }
     )
     private val healthBarOutline by boolSetting(
@@ -44,11 +46,12 @@ object ESP2D : Module("ESP 2D", Category.RENDER) {
         { renderHealth }
     )
     private val healthBarOutlineWidth by doubleSetting(
-        "Health Bar Outline Width", 1.0, 0.5..3.0, 0.5,
+        "Health Bar Outline Width", 0.5, 0.5..3.0, 0.5,
         { renderHealth && healthBarOutline }
     )
     private val renderBox by boolSetting("Render Box", true)
     private val boxOutline by boolSetting("Box Outline", true, { renderBox })
+    private val crosshairHighlight by boolSetting("Crosshair Highlight", false, { renderBox })
 
     private val playersColor by colorSetting("Players Color", Color(0xFF9200), false)
     private val friendsColor by colorSetting("Friends Color", Color(0x30FF00), false)
@@ -56,6 +59,10 @@ object ESP2D : Module("ESP 2D", Category.RENDER) {
     private val monstersColor by colorSetting("Monsters Color", Color(0xFF0000), false)
     private val ambientsColor by colorSetting("Ambients Color", Color(0x7B00FF), false)
     private val othersColor by colorSetting("Others Color", Color(0xFF0062), false)
+    private val crosshairColor by colorSetting(
+        "Crosshair Color", Color(0xFFFFFF), false,
+        { renderBox && crosshairHighlight }
+    )
     private val healthColor by colorSetting(
         "Health Color", Color(0x2FFF00), false,
         { renderHealth }
@@ -67,6 +74,11 @@ object ESP2D : Module("ESP 2D", Category.RENDER) {
             val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
             val screenWidth = LuminRenderSystem.getScaledWidth()
             val screenHeight = LuminRenderSystem.getScaledHeight()
+            val crosshairTarget = if (renderBox && crosshairHighlight) {
+                findCrosshairTarget(level.entitiesForRendering(), partialTick)
+            } else {
+                null
+            }
 
             for (entity in level.entitiesForRendering()) {
                 if (entity !is LivingEntity || !shouldRender(entity)) continue
@@ -90,7 +102,7 @@ object ESP2D : Module("ESP 2D", Category.RENDER) {
                         rectRenderer.addRect(x - 1.0f, endY - 1.0f, endX - x + 1.5f, 1.5f, black)
                     }
 
-                    val color = getEntityColor(entity)
+                    val color = if (entity === crosshairTarget) crosshairColor else getEntityColor(entity)
                     drawSolidBox(rectRenderer, x, y, endX, endY, color)
                 }
 
@@ -99,6 +111,45 @@ object ESP2D : Module("ESP 2D", Category.RENDER) {
                 }
             }
         }
+    }
+
+    private fun findCrosshairTarget(entities: Iterable<Entity>, partialTick: Float): LivingEntity? {
+        val picked = mc.crosshairPickEntity
+        if (picked is LivingEntity && shouldRender(picked)) {
+            return picked
+        }
+
+        val camera = mc.gameRenderer.mainCamera()
+        val rayOrigin = camera.position()
+        val forward = camera.forwardVector()
+        val rayEnd = rayOrigin.add(
+            forward.x() * CROSSHAIR_RAY_DISTANCE,
+            forward.y() * CROSSHAIR_RAY_DISTANCE,
+            forward.z() * CROSSHAIR_RAY_DISTANCE
+        )
+
+        var closestEntity: LivingEntity? = null
+        var closestDistanceSq = Double.POSITIVE_INFINITY
+
+        for (entity in entities) {
+            if (entity !is LivingEntity || !shouldRender(entity)) continue
+
+            val renderPosition = entity.getPosition(partialTick)
+            val box = entity.boundingBox.move(renderPosition.subtract(entity.position()))
+            val distanceSq = intersectCrosshairDistanceSq(box, rayOrigin, rayEnd) ?: continue
+            if (distanceSq < closestDistanceSq) {
+                closestDistanceSq = distanceSq
+                closestEntity = entity
+            }
+        }
+
+        return closestEntity
+    }
+
+    internal fun intersectCrosshairDistanceSq(box: AABB, rayOrigin: Vec3, rayEnd: Vec3): Double? {
+        if (box.contains(rayOrigin)) return 0.0
+        val hit = box.clip(rayOrigin, rayEnd).orElse(null) ?: return null
+        return rayOrigin.distanceToSqr(hit)
     }
 
     private fun projectBox(box: AABB, screenWidth: Float, screenHeight: Float): FloatArray? {

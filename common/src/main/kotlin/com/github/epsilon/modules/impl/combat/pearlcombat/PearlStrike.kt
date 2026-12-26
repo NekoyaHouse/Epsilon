@@ -17,8 +17,8 @@ import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
-import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlStrikeSolver
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlNetwork
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlStrikeSolver
 import net.minecraft.core.SectionPos
 import net.minecraft.util.Util
 import net.minecraft.world.effect.MobEffects

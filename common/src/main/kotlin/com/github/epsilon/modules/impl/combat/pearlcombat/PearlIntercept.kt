@@ -114,20 +114,21 @@ object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
                 return
             }
         }
-        val previous = player.inventory.selectedSlot
-        try {
-            val stack = player.inventory.getItem(slot.slot)
-            if (stack.item !== Items.WIND_CHARGE || player.cooldowns.isOnCooldown(stack)) return
-            if (slot.isMainHand()) player.inventory.selectedSlot = slot.slot
-            val hand = slot.getHand()
-            if (gameMode.useItem(player, hand).consumesAction()) {
-                fired.add(plan.pearl.id)
-                SwingMode.of(swingHand).interactSwing(hand)
-            }
-        } finally {
-            if (player.inventory.selectedSlot != previous) {
-                player.inventory.selectedSlot = previous
-            }
+
+        val previousSlot = player.inventory.selectedSlot
+
+        val stack = player.inventory.getItem(slot.slot)
+        if (stack.item !== Items.WIND_CHARGE || player.cooldowns.isOnCooldown(stack)) return
+        if (slot.isMainHand()) player.inventory.selectedSlot = slot.slot
+        val hand = slot.getHand()
+
+        if (gameMode.useItem(player, hand).consumesAction()) {
+            fired.add(plan.pearl.id)
+            SwingMode.of(swingHand).interactSwing(hand)
+        }
+
+        if (player.inventory.selectedSlot != previousSlot) {
+            player.inventory.selectedSlot = previousSlot
         }
     }
 

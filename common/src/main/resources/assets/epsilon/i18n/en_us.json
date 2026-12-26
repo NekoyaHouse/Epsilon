@@ -809,7 +809,7 @@
         }
       },
       "auto mace": {
-        "_value": "AutoMace",
+        "_value": "Auto Mace",
         "_description": "Automatically switches to a mace and strikes during fall attacks.",
         "attack": "Attack",
         "targets": "Targets",
@@ -2323,12 +2323,14 @@
         "health bar outline width": "Health Bar Outline Width",
         "render box": "Render Box",
         "box outline": "Box Outline",
+        "crosshair highlight": "Crosshair Highlight",
         "players color": "Players Color",
         "friends color": "Friends Color",
         "creatures color": "Creatures Color",
         "monsters color": "Monsters Color",
         "ambients color": "Ambients Color",
         "others color": "Others Color",
+        "crosshair color": "Crosshair Color",
         "health color": "Health Color"
       },
       "filter": {
