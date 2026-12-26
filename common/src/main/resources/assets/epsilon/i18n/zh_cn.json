@@ -1918,15 +1918,6 @@
         "_value": "自动疾跑",
         "_description": "向前移动时自动保持疾跑状态。"
       },
-      "blink": {
-        "_value": "闪现",
-        "_description": "暂存移动数据包并在关闭时一次性发送。",
-        "tick": "闪现刻数",
-        "slow release": "慢释放",
-        "slow move": "慢移动",
-        "slow move tick": "慢移动刻数",
-        "fake player": "假人"
-      },
       "eagle": {
         "_value": "自动蹲起搭",
         "_description": "搭路走到方块边缘时自动潜行防掉落。",

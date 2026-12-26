@@ -165,7 +165,14 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
                     InterceptSolver.canCatchAfterLanding(look, motion, drop, height, wait + 1)
                 ) return 0
                 val groundMotion = InterceptSolver.inherited(motion, true)
-                return if (InterceptSolver.canCatchAfterLanding(look, groundMotion, 0.0, height, delayTicks)) ticks else 0
+                return if (InterceptSolver.canCatchAfterLanding(
+                        look,
+                        groundMotion,
+                        0.0,
+                        height,
+                        delayTicks
+                    )
+                ) ticks else 0
             }
             step = Vec3(actual.x, (actual.y - gravity) * 0.98f, actual.z)
         }

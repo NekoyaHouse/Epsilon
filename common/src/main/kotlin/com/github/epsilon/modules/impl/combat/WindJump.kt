@@ -7,7 +7,6 @@ import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
-import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.math.MathUtils
@@ -15,11 +14,10 @@ import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.core.BlockPos
+import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.SwingAnimation
-import net.minecraft.util.Mth
-import java.util.concurrent.ThreadLocalRandom
 import kotlin.math.abs
 
 object WindJump : Module("WindJump", Category.COMBAT) {
@@ -113,7 +111,11 @@ object WindJump : Module("WindJump", Category.COMBAT) {
         if (targetRotation == null) {
             targetRotation = Rotation(player.yRot, lookDownAngle.toFloat())
         }
-        RotationManager.setRotations(targetRotation!!, MathUtils.getRandom(rotationSpeedMin, rotationSpeedMax).toDouble(), RotationPriority.High,)
+        RotationManager.setRotations(
+            targetRotation!!,
+            MathUtils.getRandom(rotationSpeedMin, rotationSpeedMax).toDouble(),
+            RotationPriority.High,
+        )
         if (rotationAimed()) {
             InvUtils.swap(windChargeSlot, false)
             throwWindCharge()
@@ -124,7 +126,11 @@ object WindJump : Module("WindJump", Category.COMBAT) {
 
     private fun NonNullContext.handleReturnRotation() {
         targetRotation = Rotation(player.yRot, player.xRot)
-        RotationManager.setRotations(targetRotation!!, MathUtils.getRandom(rotationBackSpeedMin, rotationBackSpeedMax).toDouble(), RotationPriority.High,)
+        RotationManager.setRotations(
+            targetRotation!!,
+            MathUtils.getRandom(rotationBackSpeedMin, rotationBackSpeedMax).toDouble(),
+            RotationPriority.High,
+        )
         if (rotationAimed()) returningRotation = false
     }
 
@@ -188,7 +194,8 @@ object WindJump : Module("WindJump", Category.COMBAT) {
         targetRotation = null
     }
 
-    private fun NonNullContext.isWindChargeOnCooldown(): Boolean = player.cooldowns.isOnCooldown(Items.WIND_CHARGE.defaultInstance)
+    private fun NonNullContext.isWindChargeOnCooldown(): Boolean =
+        player.cooldowns.isOnCooldown(Items.WIND_CHARGE.defaultInstance)
 
     private fun NonNullContext.hasGroundBelow(): Boolean {
         val pos = player.blockPosition()

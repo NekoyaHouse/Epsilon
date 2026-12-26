@@ -11,7 +11,6 @@ import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
-import com.github.epsilon.modules.impl.movement.Blink
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket
@@ -90,7 +89,6 @@ object AutoMine : Module("Auto Mine", Category.COMBAT) {
                 surroundRequest = null
                 return@safeEventHandler
             }
-            if (Blink.isEnabled) return@safeEventHandler
 
             val enemy = findTarget()
             if (target !== enemy) surroundRequest = null

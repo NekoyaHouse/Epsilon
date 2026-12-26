@@ -3,14 +3,7 @@ package com.github.epsilon.modules.impl.combat
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.HandleKeybindsEvent
-import com.github.epsilon.events.impl.KeyPressEvent
-import com.github.epsilon.events.impl.MousePressEvent
-import com.github.epsilon.events.impl.PacketEvent
-import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.events.impl.RespawnEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
@@ -41,12 +34,7 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.Projectile
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow
 import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile
-import net.minecraft.world.item.BowItem
-import net.minecraft.world.item.CrossbowItem
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.MaceItem
-import net.minecraft.world.item.ShieldItem
-import net.minecraft.world.item.TridentItem
+import net.minecraft.world.item.*
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
@@ -255,8 +243,8 @@ object QuickShield : Module("Quick Shield", Category.COMBAT) {
             }
 
             val autoWant = autoBlock &&
-                autoHoldTicksLeft > 0 &&
-                !(pauseOnEat && !blocking && (PlayerUtils.isEating() || NoSlowdown.isWorking()))
+                    autoHoldTicksLeft > 0 &&
+                    !(pauseOnEat && !blocking && (PlayerUtils.isEating() || NoSlowdown.isWorking()))
 
             val shouldBlock = manualWant || autoWant
             if (!shouldBlock) {
@@ -581,7 +569,7 @@ object QuickShield : Module("Quick Shield", Category.COMBAT) {
 
         // 1. Falling or Elytra-diving mace threat
         val isMaceDiver = mainHand.item is MaceItem &&
-            (other.fallDistance >= 1.5 || other.deltaMovement.y < -0.35 || other.isFallFlying)
+                (other.fallDistance >= 1.5 || other.deltaMovement.y < -0.35 || other.isFallFlying)
         if (isMaceDiver && distSq <= maceRange * maceRange && hasLineOfSight(aimPoint)) {
             return Threat(aimPoint, priority = 105, distanceSq = distSq)
         }
@@ -590,10 +578,10 @@ object QuickShield : Module("Quick Shield", Category.COMBAT) {
         if (distSq <= playerRange * playerRange) {
             val lookingAtUs = isFacingPlayer(other, maxAngleDeg = 70.0)
             val dangerousItem = mainHand.`is`(ItemTags.SWORDS) ||
-                mainHand.`is`(ItemTags.AXES) ||
-                mainHand.item is MaceItem ||
-                mainHand.item is TridentItem ||
-                mainHand.has(DataComponents.ATTACK_RANGE)
+                    mainHand.`is`(ItemTags.AXES) ||
+                    mainHand.item is MaceItem ||
+                    mainHand.item is TridentItem ||
+                    mainHand.has(DataComponents.ATTACK_RANGE)
             if (lookingAtUs && (other.isSwinging || dangerousItem) && hasLineOfSight(aimPoint)) {
                 return Threat(aimPoint, priority = 75, distanceSq = distSq)
             }
@@ -601,9 +589,10 @@ object QuickShield : Module("Quick Shield", Category.COMBAT) {
 
         // 3. Ranged player aiming bow / crossbow / trident at us
         if (distSq <= 16.0 * 16.0 && isFacingPlayer(other, maxAngleDeg = 22.0)) {
-            val drawingRanged = (other.isUsingItem && (other.useItem.item is BowItem || other.useItem.item is TridentItem)) ||
-                (mainHand.item is CrossbowItem && CrossbowItem.isCharged(mainHand)) ||
-                (other.offhandItem.item is CrossbowItem && CrossbowItem.isCharged(other.offhandItem))
+            val drawingRanged =
+                (other.isUsingItem && (other.useItem.item is BowItem || other.useItem.item is TridentItem)) ||
+                        (mainHand.item is CrossbowItem && CrossbowItem.isCharged(mainHand)) ||
+                        (other.offhandItem.item is CrossbowItem && CrossbowItem.isCharged(other.offhandItem))
             if (drawingRanged && hasLineOfSight(aimPoint)) {
                 return Threat(aimPoint, priority = 70, distanceSq = distSq)
             }

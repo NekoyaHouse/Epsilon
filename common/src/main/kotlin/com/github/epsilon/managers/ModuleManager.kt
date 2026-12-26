@@ -114,7 +114,6 @@ object ModuleManager : AlwaysListening {
         // Movement
         addModule(Dolphin)
         addModule(AutoSprint)
-        addModule(Blink)
         addModule(Eagle)
         addModule(Flight)
         addModule(GUIMove)

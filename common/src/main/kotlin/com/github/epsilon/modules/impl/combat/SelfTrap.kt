@@ -13,7 +13,6 @@ import com.github.epsilon.kernel.jvm.runSafeOrElse
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.movement.Blink
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.protocol.game.*
@@ -287,7 +286,7 @@ object SelfTrap : Module("Self Trap", Category.COMBAT) {
     }
 
     private fun NonNullContext.canAct(): Boolean {
-        if (!player.isAlive || Blink.isEnabled) return false
+        if (!player.isAlive) return false
         if (groundOnly && !player.onGround() && level.getBlockState(player.blockPosition()).block !is LadderBlock) return false
         if (pauseOnFlying && player.isFallFlying) return false
         if (pauseInFluid && (player.isInWater || player.isInLava)) return false

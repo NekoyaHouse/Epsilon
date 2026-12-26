@@ -83,6 +83,21 @@ internal class PearlTiming(
         return networkTicks
     }
 
+    // 服务端在 tick 开头处理使用物品包，末尾才发出移动快照。临近边界时，
+    // 留出本刻耗时和上行抖动的余量，跨过边界后按新位置重算。
+    fun retryDelay(received: Long): Long {
+        val elapsed = now - received + roundTripMs
+        val phase = elapsed.coerceAtLeast(0) % tickMs
+        val margin = if (roundTripMs < tickMs / 4) 0.24 else 0.55
+        val padding = minOf(tickMs * 0.1, roundTripMs * 0.2)
+        val wait = when {
+            phase < padding -> padding - phase
+            phase > tickMs * (1.0 - margin) -> tickMs - phase + padding
+            else -> return 0
+        }
+        return wait.toLong() + 1
+    }
+
     // 实体移动在服务端 tick 末尾同步。只计已经跨过的整刻，避免在临界点提前一刻。
     fun sinceUpdate(received: Long): Int =
         floor((now - received + roundTripMs).coerceAtLeast(0) / tickMs).toInt()
@@ -109,8 +124,10 @@ internal object PearlNetwork : ListenerOwner() {
     }
 
     private var users = 0
+
     @Volatile
     private var latency = PearlLatency()
+
     @Volatile
     private var serverTick: Long? = null
     private val spawns = ConcurrentHashMap<Int, Spawn>()
@@ -167,10 +184,17 @@ internal object PearlNetwork : ListenerOwner() {
     context(nn: NonNullContext)
     fun timing(): PearlTiming? {
         if (nn.connection.connection.isMemoryConnection) return null
+        return pearlTiming()
+    }
+
+    /** 房主使用内存连接，无网络往返时间，但客户端帧和内置服务器 tick 仍会错开。 */
+    context(nn: NonNullContext)
+    fun pearlTiming(): PearlTiming {
         val now = Util.getMillis()
+        val tickMs = nn.level.tickRateManager().millisecondsPerTick().toDouble().coerceAtLeast(1.0)
+        if (nn.connection.connection.isMemoryConnection) return PearlTiming(now, tickMs, 0, null)
         val ping = latency.measured(now) ?: nn.connection.getPlayerInfo(nn.player.uuid)?.latency?.takeIf { it > 0 }
         ?: nn.connection.serverData?.ping?.coerceIn(0L, 1_000L)?.toInt() ?: 0
-        val tickMs = nn.level.tickRateManager().millisecondsPerTick().toDouble().coerceAtLeast(1.0)
         return PearlTiming(now, tickMs, ping.coerceIn(0, 1_000), serverTick)
     }
 }

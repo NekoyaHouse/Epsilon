@@ -1,8 +1,9 @@
 #version 410 core
 
-float msdfCoverage(vec3 d, vec2 dimensions, vec2 uv) {
+float msdfCoverage(vec3 d, vec2 dimensions, vec2 dx, vec2 dy) {
     float median = max(min(d.r, d.g), min(max(d.r, d.g), d.b));
-    float range = max(0.5 * dot(8.0 / dimensions, 1.0 / max(fwidth(uv), vec2(1e-8))), 1.0);
+    vec2 uvDeriv = max(abs(dx) + abs(dy), vec2(1e-8));
+    float range = max(0.5 * dot(8.0 / dimensions, 1.0 / uvDeriv), 1.0);
     return clamp((median - 0.5) * range + 0.5, 0.0, 1.0);
 }
 
@@ -13,7 +14,7 @@ layout(location = 1) in vec2 glyphUV;
 uniform sampler2D Sampler0;
 
 void main() {
-    float alpha = msdfCoverage(texture(Sampler0, glyphUV).rgb, vec2(textureSize(Sampler0, 0)), glyphUV);
+    float alpha = msdfCoverage(texture(Sampler0, glyphUV).rgb, vec2(textureSize(Sampler0, 0)), dFdx(glyphUV), dFdy(glyphUV));
     fragColor = vec4(glyphColor.rgb, glyphColor.a * alpha);
     if (fragColor.a < 0.005) discard;
 }
@@ -335,6 +336,10 @@ void main() {
     int kind = int(material.x);
     float style = material.z;
     vec4 result = color;
+#ifdef UI_TEXTURES
+    vec2 uvDx = dFdx(uv);
+    vec2 uvDy = dFdy(uv);
+#endif
 #ifdef UI_SEGMENTS
     result = segmentedShadow();
 #elif defined(UI_GLITCH)
@@ -367,9 +372,9 @@ void main() {
         if (result.a < 0.001) discard;
     } else if (kind == 4 || kind == 5) {
         vec2 dimensions;
-        vec4 texel = sampleSlot(uv, dFdx(uv), dFdy(uv), dimensions);
+        vec4 texel = sampleSlot(uv, uvDx, uvDy, dimensions);
         if (kind == 4) {
-            result.a *= msdfCoverage(texel.rgb, dimensions, uv);
+            result.a *= msdfCoverage(texel.rgb, dimensions, uvDx, uvDy);
             if (result.a < 0.005) discard;
         } else {
             result *= texel;

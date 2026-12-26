@@ -14,7 +14,6 @@ import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.movement.Blink
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.protocol.game.*
@@ -281,7 +280,7 @@ object FeetTrap : Module("Feet Trap", Category.COMBAT) {
     }
 
     private fun NonNullContext.canAct(): Boolean = when {
-        !player.isAlive || player.isSpectator || Blink.isEnabled -> false
+        !player.isAlive || player.isSpectator -> false
         pauseOnFlying && player.isFallFlying -> false
         pauseInFluid && player.isInLiquid -> false
         pauseOnEat && player.isUsingItem -> false
