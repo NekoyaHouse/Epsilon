@@ -569,6 +569,7 @@
         },
         "open hud editor": "Open HUD Editor",
         "gui keybind": "Gui Keybind",
+        "command prefix": "Command Prefix",
         "gui mode": {
           "_value": "Gui Mode",
           "dropdown": "Drop Down",
@@ -1247,8 +1248,7 @@
         "swing hand": "Swing Hand",
         "detect range": "Detection Range",
         "intercept range": "Max Intercept Distance",
-        "ignore friends": "Ignore Friends",
-        "ping offset": "Latency Offset (Ticks)"
+        "ignore friends": "Ignore Friends"
       },
       "safe anchor": {
         "_value": "Safe Anchor",
@@ -2096,7 +2096,8 @@
         "heal color": "Heal Color",
         "damage color": "Damage Color",
         "font size": "Font Size",
-        "ticks": "Ticks"
+        "ticks": "Ticks",
+        "only own damage": "Only Own Damage"
       },
       "esp 2d": {
         "_value": "ESP 2D",
@@ -2825,6 +2826,35 @@
           "health": "Health"
         },
         "absorption health": "Absorption Health"
+      },
+      "quick shield": {
+        "_value": "Quick Shield",
+        "general": "General",
+        "auto danger": "Auto Danger",
+        "shield key": "Shield Key",
+        "key mode": {
+          "_value": "Key Mode",
+          "hold": "Hold",
+          "toggle": "Toggle"
+        },
+        "search inventory": "Search Inventory",
+        "swap back": "Swap Back",
+        "pause aura": "Pause Aura",
+        "silent rotate": "Silent Rotate",
+        "rotate on key": "Rotate On Key",
+        "rotation speed": "Rotation Speed",
+        "auto block": "Auto Block",
+        "hold ticks": "Hold Ticks",
+        "pause on eat": "Pause On Eat",
+        "ignore friends": "Ignore Friends",
+        "avoid axe": "Avoid Axe",
+        "block players": "Block Players",
+        "player range": "Player Range",
+        "mace range": "Mace Range",
+        "block projectiles": "Block Projectiles",
+        "projectile range": "Projectile Range",
+        "block mobs": "Block Mobs",
+        "block explosives": "Block Explosives"
       }
     },
     "elements": {
@@ -3216,6 +3246,90 @@
       },
       "translation": {
         "packet_error": "An error occurred while translating a packet! See more details in the logs!"
+      }
+    },
+    "command": {
+      "help": {
+        "title": "Help",
+        "usage": "Usage",
+        "aliases": "Aliases",
+        "description": "Description",
+        "examples": "Examples",
+        "click_example": "Click to try this example",
+        "list_header": "Available commands (%d, prefix '%s'):",
+        "unknown_command": "Command '%s' not found."
+      },
+      "did_you_mean": "Did you mean",
+      "desc": {
+        "help": "Lists all available commands or shows detailed help for a specific command",
+        "prefix": "Shows or changes the command prefix",
+        "module": "Lists enabled modules or toggles/sets a module state",
+        "bind": "Inspects or updates a module's keybind and bind mode",
+        "friend": "Manage your friend list",
+        "config": "Manage configuration profiles and module settings",
+        "reset": "Resets the Dropdown GUI layout, a module, a specific setting, or everything",
+        "hclip": "Teleports the player horizontally forward by a specified distance",
+        "vclip": "Teleports the player vertically by a specified distance",
+        "calc": "Evaluates a math expression (supports x, y, z, pi, e, stack, shulker, dub)"
+      },
+      "prefix": {
+        "current": "Current command prefix: %s",
+        "changed": "Command prefix set to '%s'.",
+        "invalid": "Prefix must be a single non-alphanumeric ASCII symbol (excluding spaces and '/')."
+      },
+      "module": {
+        "none_enabled": "No modules are currently enabled.",
+        "enabled_list": "Enabled modules",
+        "not_found": "Module '%s' not found.",
+        "already_state": "Module '%s' is already %s."
+      },
+      "bind": {
+        "current": "%s: key=%s, mode=%s",
+        "updated": "Bound %s to %s.",
+        "cleared": "Cleared keybind for %s.",
+        "unknown_key": "Unknown key '%s'.",
+        "invalid_mode": "Invalid bind mode '%s'. Use toggle or hold.",
+        "mode_updated": "Set %s bind mode to %s."
+      },
+      "friend": {
+        "empty": "Your friend list is empty.",
+        "list_header": "Friends (%d):",
+        "invalid_name": "Player name cannot be empty.",
+        "already_exists": "'%s' is already in your friend list.",
+        "added": "Added '%s' to your friend list.",
+        "not_found": "'%s' is not in your friend list.",
+        "removed": "Removed '%s' from your friend list.",
+        "cleared": "Cleared %d friend(s)."
+      },
+      "config": {
+        "list_header": "Configs (active: %s):",
+        "saved": "Saved config '%s'.",
+        "loaded": "Loaded config '%s'.",
+        "reloaded": "Reloaded config '%s'.",
+        "created": "Created and switched to config '%s'.",
+        "deleted": "Deleted config '%s'.",
+        "delete_failed": "Could not delete config '%s'.",
+        "reset_module": "Reset module '%s' to defaults.",
+        "reset_setting": "Reset %s -> %s to default.",
+        "setting_not_found": "Setting '%s' not found in module '%s'.",
+        "setting_updated": "Set %s -> %s = %s",
+        "invalid_enum": "Invalid mode '%s'. Available: %s",
+        "invalid_color": "Invalid hex color '%s'. Use RRGGBB or AARRGGBB.",
+        "invalid_id": "Invalid registry ID '%s'.",
+        "triggered": "Triggered %s -> %s."
+      },
+      "reset": {
+        "gui": "Reset Dropdown GUI layout to default.",
+        "all_modules": "Reset all %d module(s) and HUD elements to defaults.",
+        "all": "Reset %d module(s), HUD elements, and Dropdown GUI layout to defaults."
+      },
+      "player_not_in_world": "You must be in a world to run this command.",
+      "clip": {
+        "teleported": "Teleported %s blocks."
+      },
+      "calc": {
+        "invalid_expression": "Invalid expression.",
+        "not_finite": "The result is not a finite number."
       }
     }
   }

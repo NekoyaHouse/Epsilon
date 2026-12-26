@@ -240,7 +240,7 @@ object TriggerBot : Module("Trigger Bot", Category.COMBAT) {
                 if (breachSwap && keybindSwap) {
                     if (doBreachSwap) " - Breach" else " - Standby"
                 } else {
-                    ""
+                    null
                 }
 
     init {

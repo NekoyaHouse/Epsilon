@@ -6,7 +6,6 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
-import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
@@ -18,10 +17,6 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlFlight
-import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlLatency
-import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket
-import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket
-import net.minecraft.util.Util
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
@@ -29,14 +24,12 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
 import net.minecraft.world.phys.Vec3
 import kotlin.math.ceil
-import kotlin.math.roundToInt
 
 object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
     private val delay by intSetting("Delay", 50, 0..1000, 1)
 
     private val timer = TickTimer(TimeUnit.Milliseconds)
     private val flight = PearlFlight()
-    private val latency = PearlLatency()
     private var deferred: DeferredThrow? = null
     private var launch: Launch? = null
 
@@ -44,8 +37,6 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
         onDisable {
             deferred = null
             launch = null
-            flight.clear()
-            latency.clear()
         }
 
         handler<GameLeftEvent> {
@@ -56,24 +47,16 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
             isEnabled = false
         }
 
-        handler<PacketEvent.Receive>(EventPriority.LOWEST) {
-            when (val packet = it.packet) {
-                is ClientboundPongResponsePacket -> latency.receive(packet.time, Util.getMillis())
-                else -> flight.receive(packet)
-            }
-        }
-
         safeEventHandler<ClientEntityEvent.Added> { event ->
             val pending = launch ?: return@safeEventHandler
             val pearl = event.entity as? ThrownEnderpearl ?: return@safeEventHandler
-            // 原版生成包携带投掷者和初始位置。只认本轮发出后从自己眼前生成的第一颗。
+            // 只认本轮发出后从自己眼前生成的第一颗。
             if (pending.pearl == null && pearl.owner === player && pending.origin.distanceToSqr(pearl.position()) < 0.25) {
                 launch = pending.copy(origin = pearl.position(), pearl = pearl)
             }
         }
 
         handler<ClientEntityEvent.Removed> {
-            flight.remove(it.entity.id)
             if (it.entity === launch?.pearl) isEnabled = false
         }
 
@@ -84,7 +67,7 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
             }
         }
 
-        safeEventHandler<HandleKeybindsEvent>(EventPriority.HIGH) { event ->
+        safeEventHandler<HandleKeybindsEvent>(EventPriority.HIGH) {
             if (mc.isPaused || mc.gui.screen() != null || !connection.hasClientLoaded()) return@safeEventHandler
 
             if (!player.isAlive || player.isSpectator || player.isPassenger || mc.cameraEntity !== player || player.isUsingItem) {
@@ -116,8 +99,6 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
                     RotationManager.setRotations(aim, 360.0, RotationPriority.Highest)
                 }
                 deferred = null
-                val now = Util.getMillis()
-                if (!mc.hasSingleplayerServer() && latency.request(now)) connection.send(ServerboundPingRequestPacket(now))
                 val origin = player.eyePosition.subtract(0.0, 0.1f.toDouble(), 0.0)
                 launch = Launch(origin, player.tickCount, delay)
                 if (throwItem(slot)) timer.reset() else isEnabled = false
@@ -132,21 +113,11 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
                 return@safeEventHandler
             }
             val motion = InterceptSolver.launchMotion(player) ?: return@safeEventHandler
-            val sync = flight.sync(pearl.id)
-            val tickNanos = level.tickRateManager().nanosecondsPerTick().coerceAtLeast(1L)
-            val ping = if (mc.hasSingleplayerServer()) 0L else latency.millis(Util.getMillis(), PlayerUtils.getPing(player))
-            val pingTicks = (ping * 1e6 / tickNanos).coerceIn(0.0, 12.0)
-            // 客户端间隔和服务端实际出手间隔可能相差一刻。优先按珍珠同步时间定位风弹的首刻。
-            val now = System.nanoTime()
-            val estimate = if (ping > 0) sync?.estimate(
-                pearl.positionCodec.base, pearl.deltaMovement, pearl.gravity, now, tickNanos, pingTicks
-            ) else null
-            if (ping > 0 && sync != null && estimate == null && now - sync.received < tickNanos) return@safeEventHandler
-            val start = estimate?.position ?: pearl.position()
+            val start = pearl.position()
             val elapsed = player.tickCount - pending.tick
-            // 首个位置同步可能已包含服务端第一步，此时本地 tickCount 仍为零。
+            // 只按本地投珠间隔和珍珠已飞过的步数确定风弹从哪一段开始追。
             val timing = InterceptSolver.chaseTiming(pending.origin, start, pearl.deltaMovement, pearl.gravity, elapsed)
-            val lead = estimate?.lead ?: timing?.lead ?: (1 + pingTicks.roundToInt())
+            val lead = timing?.lead ?: 1
             val shot = flight.findShot(
                 pearl, start, player.eyePosition, motion, lead, limit = 60, chase = true,
                 startAge = timing?.age ?: pearl.tickCount
@@ -154,8 +125,7 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
 
             RotationManager.updateSmoothed(false)
             RotationManager.setRotations(shot.rotation, 360.0, RotationPriority.Highest)
-            if (flight.sync(pearl.id) !== sync || !shot.canHit(RotationManager.getRotation())) return@safeEventHandler
-            if (estimate != null && System.nanoTime() - now >= estimate.remainingTicks * tickNanos) return@safeEventHandler
+            if (!shot.canHit(RotationManager.getRotation())) return@safeEventHandler
             throwItem(wind)
             isEnabled = false
         }
@@ -181,7 +151,7 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
                 val drop = player.y - box.minY
                 val height = player.eyeHeight.toDouble()
                 val look = player.lookAngle
-                // 延迟到期和首个同步可能相差一刻，避免选中仅有一刻能赶上的贴地交点。
+                // 毫秒延迟可能跨过下一刻，避免选中仅有一刻能赶上的贴地交点。
                 if (InterceptSolver.canCatchAfterLanding(look, motion, drop, height, wait) &&
                     InterceptSolver.canCatchAfterLanding(look, motion, drop, height, wait + 1)
                 ) return 0

@@ -22,6 +22,11 @@ import kotlin.math.roundToInt
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
 object DropdownScreen : ComposeScreen("DropdownGui") {
+    /**
+     * 重置 Dropdown GUI 的面板位置与展开/显示状态，并清除已持久化的布局文件。
+     */
+    fun resetLayout(): Boolean = DropdownLayoutState.reset()
+
     @Composable
     internal override fun Content(bounds: Bounds) {
         var showInfo by remember { mutableStateOf(false) }
@@ -70,6 +75,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         }
         val order = remember { panels.toMutableStateList() }
         DisposableEffect(host) {
+            DropdownLayoutState.attach(panels)
             host.shortcuts = { event ->
                 when {
                     event.key() == InputConstants.KEY_F && event.hasControlDown() -> {
@@ -88,6 +94,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             onDispose {
                 host.shortcuts = null
                 DropdownLayoutState.save(panels)
+                DropdownLayoutState.detach(panels)
             }
         }
         val inner = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))

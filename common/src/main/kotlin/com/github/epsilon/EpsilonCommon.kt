@@ -11,9 +11,10 @@ object EpsilonCommon {
     fun init() {
         Constants.LOGGER.info("Welcome to ${Constants.NAME}.")
 
-        // 初始化客户端系统：模块与 HUD 元素必须在配置恢复之前完成注册
+        // 初始化客户端系统：模块与 HUD 元素必须在配置恢复与命令树构建之前完成注册
         ModuleManager.initModules()
         HudElementManager.initElements()
+        CommandManager.initCommands()
 
         // 预热 Managers
         AsyncManager.hashCode()

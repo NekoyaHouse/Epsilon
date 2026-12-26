@@ -30,6 +30,10 @@ internal class DropdownPanel(val id: String) {
         return open
     }
 
+    fun collapseAllModules() {
+        expandedModules = emptySet()
+    }
+
     var isOpened by mutableStateOf(true)
     var isVisible by mutableStateOf(true)
 }
@@ -40,6 +44,34 @@ internal object DropdownLayoutState {
     private const val FILE_NAME = "dropdown-layout.json"
 
     private val GSON: Gson = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
+
+    @Volatile
+    private var activePanels: List<DropdownPanel>? = null
+
+    fun attach(panels: List<DropdownPanel>) {
+        activePanels = panels
+    }
+
+    fun detach(panels: List<DropdownPanel>) {
+        if (activePanels === panels) {
+            activePanels = null
+        }
+    }
+
+    fun reset(): Boolean {
+        activePanels?.forEach { panel ->
+            panel.position = null
+            panel.isOpened = panel.id == "main"
+            panel.isVisible = panel.id == "main"
+            panel.collapseAllModules()
+        }
+        return try {
+            Files.deleteIfExists(getFile())
+        } catch (e: IOException) {
+            Constants.LOGGER.error("重置 Dropdown GUI 布局失败", e)
+            false
+        }
+    }
 
     fun load(panels: List<DropdownPanel>) {
         val file = getFile()

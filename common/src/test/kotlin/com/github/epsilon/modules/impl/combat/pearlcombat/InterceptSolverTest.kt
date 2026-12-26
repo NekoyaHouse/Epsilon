@@ -2,7 +2,6 @@ package com.github.epsilon.modules.impl.combat.pearlcombat
 
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
-import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlFlight
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import kotlin.test.Test
@@ -31,31 +30,6 @@ class InterceptSolverTest {
         check(7, 8, Vec3(10.52930, 128.40765, -1.46622), Vec3(10.52683, 128.14271, -0.08861))
         check(9, 15, Vec3(12.48547, 129.55587, 4.68230), Vec3(12.48458, 129.24000, 5.95340))
         check(11, 17, Vec3(8.35376, 129.36070, 14.39061), Vec3(8.34591, 129.01687, 15.61918))
-    }
-
-    @Test
-    fun motionPacketCanArriveBeforeTheEntityAdvances() {
-        val origin = Vec3(16.5, 130.92, -11.5)
-        val initial = Vec3(0.0034182, 0.1496673, 1.4981383)
-        val first = Vec3(0.0034182, 0.1185375, 1.4831227)
-        val sync = PearlFlight.Sync(origin, first, received = 22_300_000L, spawned = 0L)
-        // 高位横穿时同步包刚到，游戏线程仍在出生点，无法把当前速度与新同步匹配。
-        assertNull(sync.estimate(origin, initial, 0.03, 23_200_000L, 50_000_000L, 0.72))
-        val applied = assertNotNull(sync.estimate(origin.add(first), first, 0.03, 73_200_000L, 50_000_000L, 0.72))
-        assertEquals(3, applied.lead)
-    }
-
-    @Test
-    fun lateCrossingCanBeInterceptedBeforeTheFirstMotionUpdate() {
-        // 刻末平抛，收到生成包 26.5 ms 后发射。实测风弹首次移动时珍珠刚走完第二步。
-        val origin = Vec3(9.7, 129.52, -11.5)
-        val initial = Vec3(-0.01018, 0.01209, 1.49519)
-        val sync = PearlFlight.Sync(origin, initial, received = 1_020_000_000L)
-        val estimate = assertNotNull(
-            sync.estimate(origin, initial, 0.03, 1_046_500_000L, 50_000_000L, 0.72, windTime = 300_000_000L)
-        )
-        assertEquals(1, InterceptSolver.flightTicks(2, estimate.lead))
-        assertEquals(6, InterceptSolver.flightTicks(7, estimate.lead))
     }
 
     @Test
@@ -152,66 +126,56 @@ class InterceptSolverTest {
     }
 
     @Test
-    fun accountForExtraClientTickAndDelayedSync() {
-        val spawn = Vec3(-1.461637, 0.289202, -0.020021)
-        val first = Vec3(-1.447021, 0.256610, -0.019821)
-        val second = Vec3(-1.432551, 0.224344, -0.019622)
-        fun estimate(velocity: Vec3, elapsed: Double, ping: Double) =
-            InterceptSolver.estimate(Vec3.ZERO, spawn, velocity, 0.03, elapsed, ping)
-        assertEquals(-1, estimate(second, 0.8, 0.0)?.lead)
-        assertEquals(1, estimate(first, 1.3, 0.0)?.lead)
-        val delayed = assertNotNull(estimate(first, 0.5, 1.6))
-        assertEquals(2, delayed.lead)
-        assertEquals(0.9, delayed.remainingTicks, 1.0e-6)
-        assertEquals(0.01, assertNotNull(estimate(first, 0.39, 1.6)).remainingTicks, 1.0e-6)
-        // 处理按键时刚收到同步，客户端尚未执行本刻实体更新。
-        val incoming = assertNotNull(estimate(spawn, 0.01, 0.0))
-        assertEquals(1, incoming.lead)
-        assertNull(incoming.position)
-        assertNull(estimate(Vec3.ZERO, 0.5, 0.0))
-    }
-
-    @Test
-    fun beforeEntityTickTargetsTheSameSegmentAsAfterOneLocalStep() {
-        val spawn = Vec3(-1.461637, 0.289202, -0.020021)
-        val first = spawn.subtract(0.0, 0.03, 0.0).scale(0.99f.toDouble())
-        val before = assertNotNull(InterceptSolver.estimate(Vec3.ZERO, spawn, spawn, 0.03, 0.2, 0.0))
-        val after = assertNotNull(InterceptSolver.estimate(Vec3.ZERO, spawn, first, 0.03, 0.2, 0.0))
-        assertEquals(0, InterceptSolver.flightTicks(0, before.lead))
-        assertEquals(1, InterceptSolver.flightTicks(1, before.lead))
-        assertEquals(InterceptSolver.flightTicks(5, after.lead), InterceptSolver.flightTicks(6, before.lead))
+    fun existingPearlMovesOnceBeforeTheFirstWindStep() {
+        // 直接以当前实体为起点。风弹第一步对应珍珠接下来第二段轨迹。
+        assertEquals(0, InterceptSolver.flightTicks(0, lead = 1))
+        assertEquals(1, InterceptSolver.flightTicks(1, lead = 1))
+        assertEquals(6, InterceptSolver.flightTicks(6, lead = 1))
     }
 
     @Test
     fun recoverCrossingAfterClientClipsAgainstInterpolatedThrower() {
         // 内置服务器横穿样本。第三刻客户端撞到插值中的玩家，第四刻恢复移动但仍落后 1.4 格。
         val base = Vec3(10.5185546875, 129.760498046875, -8.04541015625)
-        val synced = Vec3(0.0184337423, 0.2404931942, 1.4546786303)
+        val initial = Vec3(0.0184337423, 0.2404931942, 1.4546786303)
         val current = Vec3(0.0178862422, 0.1451383409, 1.4114732611)
         val local = Vec3(10.555029885, 130.117343761, -5.167009805)
-        val estimate = assertNotNull(InterceptSolver.estimate(base, synced, current, 0.03, 2.7, 0.0))
-        assertEquals(0, estimate.lead)
-        val corrected = assertNotNull(estimate.position)
+        val corrected = assertNotNull(InterceptSolver.recoverPosition(base, initial, local, current, 0.03))
         assertTrue(corrected.distanceTo(Vec3(10.572757, 130.290629, -3.768074)) < 0.001)
         assertTrue(corrected.distanceTo(local) > 1.4)
+        assertNull(InterceptSolver.recoverPosition(base, initial, local, current.scale(0.8), 0.03))
     }
 
     @Test
-    fun replayServerCollisionAfterThreeTicksOfLatency() {
-        // 取自内置服务器，珍珠从 (16.5, 129.52, 3.5) 出发。接收时客户端已模拟第一步。
+    fun keepObservedPositionWhenOnlyVanillaRoundingDiffers() {
+        // 移动中迎面拦截。原版速度和位置分别取整，第二步产生约 0.00014 格的偏差。
+        val origin = Vec3(18.50743812, 129.52000000, -0.66610553)
+        val initial = Vec3(-1.46883965, 0.26063603, -0.00256363)
+        val position = Vec3(15.61357423, 129.94471444, -0.67123917)
+        val velocity = Vec3(-1.43964843, 0.19642342, -0.00253800)
+        assertEquals(2, InterceptSolver.airTicks(origin, position, velocity, 0.03, 64))
+        assertNull(InterceptSolver.recoverPosition(origin, initial, position, velocity, 0.03))
+    }
+
+    @Test
+    fun interceptFromTheCurrentPositionOfAnAirbornePearl() {
+        // 内置服务器实测。出手时这颗珍珠已经飞过三步。
         val eye = Vec3(0.5, 129.62, 0.5)
-        var pos = Vec3(16.5, 129.52, 3.5)
+        val origin = Vec3(16.5, 129.52, 3.5)
+        var pos = origin
         var velocity = Vec3(-1.46744649, 0.26975471, 0.01011123)
         val path = List(10) {
             velocity = velocity.subtract(0.0, 0.03, 0.0).scale(0.99f.toDouble())
             pos = pos.add(velocity)
             pos
         }
-        // 服务端出手时珍珠已走完三步，珍珠第 8 步时风弹刚走完第 4 步。
-        val flight = InterceptSolver.flightTicks(6, 3)
+        val age = assertNotNull(InterceptSolver.airTicks(origin, path[2], path[2].subtract(path[1]), 0.03, 64))
+        assertEquals(3, age)
+        // 珍珠进入第八段时风弹刚走完第四步。
+        val step = 7 - age
+        val flight = InterceptSolver.flightTicks(step, lead = 1)
         assertEquals(4, flight)
-        val shot = assertNotNull(InterceptSolver.solve(eye, Vec3.ZERO, flight, path[6], path[7], 7))
+        val shot = assertNotNull(InterceptSolver.solve(eye, Vec3.ZERO, flight, path[6], path[7], age + step))
         assertTrue(shot.position.distanceTo(eye) in 5.999..6.001)
-        assertTrue(InterceptSolver.flightTicks(0, 3) <= 0)
     }
 }

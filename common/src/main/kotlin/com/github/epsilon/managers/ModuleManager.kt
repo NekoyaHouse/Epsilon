@@ -74,11 +74,13 @@ object ModuleManager : AlwaysListening {
         addModule(PearlChaser)
         addModule(PearlFlash)
         addModule(PearlGuard)
+        addModule(QuickShield)
         addModule(SafeAnchor)
         addModule(SafeCrystal)
         addModule(SilentAim)
         addModule(SpeedMine)
         addModule(TriggerBot)
+        addModule(WindJump)
 
         // Player
         addModule(AutoArmor)

@@ -569,6 +569,7 @@
         },
         "open hud editor": "打开 HUD 编辑器",
         "gui keybind": "GUI 按键绑定",
+        "command prefix": "命令前缀",
         "gui mode": {
           "_value": "GUI 模式",
           "dropdown": "瀑布式",
@@ -1247,8 +1248,7 @@
         "swing hand": "挥手",
         "detect range": "侦测范围",
         "intercept range": "最大拦截距离",
-        "ignore friends": "忽略好友",
-        "ping offset": "延迟补偿偏移（刻）"
+        "ignore friends": "忽略好友"
       },
       "safe anchor": {
         "_value": "安全重生锚",
@@ -2096,7 +2096,8 @@
         "heal color": "治疗颜色",
         "damage color": "伤害颜色",
         "font size": "字体大小",
-        "ticks": "持续时间（tick）"
+        "ticks": "持续时间（tick）",
+        "only own damage": "仅自己打出的伤害"
       },
       "esp 2d": {
         "_value": "2D 透视",
@@ -2825,6 +2826,35 @@
           "health": "血量低于"
         },
         "absorption health": "吸收血量"
+      },
+      "quick shield": {
+        "_value": "快捷举盾",
+        "general": "常规",
+        "auto danger": "自动防御",
+        "shield key": "举盾快捷键",
+        "key mode": {
+          "_value": "按键模式",
+          "hold": "按住",
+          "toggle": "切换"
+        },
+        "search inventory": "搜索背包",
+        "swap back": "自动切回",
+        "pause aura": "暂停杀戮",
+        "silent rotate": "静默自瞄",
+        "rotate on key": "快捷键时自瞄",
+        "rotation speed": "转头速度",
+        "auto block": "遇险自动举盾",
+        "hold ticks": "保持格挡刻数",
+        "pause on eat": "进食时暂停",
+        "ignore friends": "忽略好友",
+        "avoid axe": "避开斧头",
+        "block players": "防御玩家",
+        "player range": "玩家检测距离",
+        "mace range": "重锤俯冲距离",
+        "block projectiles": "防御弹射物",
+        "projectile range": "弹射物检测距离",
+        "block mobs": "防御怪物",
+        "block explosives": "防御爆炸物"
       }
     },
     "elements": {
@@ -3216,6 +3246,90 @@
       },
       "translation": {
         "packet_error": "转译数据包时发生错误！请在日志中查看更多详细信息！"
+      }
+    },
+    "command": {
+      "help": {
+        "title": "帮助",
+        "usage": "用法",
+        "aliases": "别名",
+        "description": "说明",
+        "examples": "示例",
+        "click_example": "点击填充此示例",
+        "list_header": "可用命令（共 %d 个，前缀 '%s'）：",
+        "unknown_command": "未找到命令 '%s'。"
+      },
+      "did_you_mean": "你是不是想输入",
+      "desc": {
+        "help": "列出所有可用命令，或查看指定命令的详细帮助",
+        "prefix": "查看或修改命令前缀",
+        "module": "列出已启用模块，或切换/设置指定模块的开关状态",
+        "bind": "查看或修改模块的按键绑定及触发模式",
+        "friend": "管理你的好友列表",
+        "config": "管理配置文件方案以及模块设置",
+        "reset": "重置 Dropdown GUI 布局、单个模块、模块中的指定设置项或全部内容",
+        "hclip": "沿当前朝向水平传送指定距离",
+        "vclip": "沿垂直方向传送指定距离",
+        "calc": "计算数学表达式（支持 x、y、z、pi、e、stack、shulker、dub）"
+      },
+      "prefix": {
+        "current": "当前命令前缀：%s",
+        "changed": "命令前缀已修改为 '%s'。",
+        "invalid": "前缀必须是单个非字母数字的 ASCII 符号（不能包含空格或 '/'）。"
+      },
+      "module": {
+        "none_enabled": "当前没有已启用的模块。",
+        "enabled_list": "已启用模块",
+        "not_found": "未找到模块 '%s'。",
+        "already_state": "模块 '%s' 已经是%s状态。"
+      },
+      "bind": {
+        "current": "%s：按键=%s，模式=%s",
+        "updated": "已将 %s 绑定到 %s。",
+        "cleared": "已清除 %s 的按键绑定。",
+        "unknown_key": "未知按键 '%s'。",
+        "invalid_mode": "无效的绑定模式 '%s'，请使用 toggle 或 hold。",
+        "mode_updated": "已将 %s 的绑定模式设为 %s。"
+      },
+      "friend": {
+        "empty": "好友列表为空。",
+        "list_header": "好友列表（%d）：",
+        "invalid_name": "玩家名不能为空。",
+        "already_exists": "'%s' 已在好友列表中。",
+        "added": "已将 '%s' 添加到好友列表。",
+        "not_found": "'%s' 不在好友列表中。",
+        "removed": "已将 '%s' 移出好友列表。",
+        "cleared": "已清空 %d 位好友。"
+      },
+      "config": {
+        "list_header": "配置文件列表（当前：%s）：",
+        "saved": "已保存配置 '%s'。",
+        "loaded": "已加载配置 '%s'。",
+        "reloaded": "已重载配置 '%s'。",
+        "created": "已创建并切换到配置 '%s'。",
+        "deleted": "已删除配置 '%s'。",
+        "delete_failed": "无法删除配置 '%s'。",
+        "reset_module": "已将模块 '%s' 重置为默认值。",
+        "reset_setting": "已将 %s -> %s 重置为默认值。",
+        "setting_not_found": "模块 '%2$s' 中未找到设置 '%1$s'。",
+        "setting_updated": "已设置 %s -> %s = %s",
+        "invalid_enum": "无效的模式 '%s'，可用值：%s",
+        "invalid_color": "无效的十六进制颜色 '%s'，请使用 RRGGBB 或 AARRGGBB。",
+        "invalid_id": "无效的注册表 ID '%s'。",
+        "triggered": "已触发 %s -> %s。"
+      },
+      "reset": {
+        "gui": "已将 Dropdown GUI 布局重置为默认状态。",
+        "all_modules": "已将全部 %d 个模块与 HUD 元素重置为默认值。",
+        "all": "已重置全部 %d 个模块、HUD 元素与 Dropdown GUI 布局。"
+      },
+      "player_not_in_world": "必须在世界中才能执行此命令。",
+      "clip": {
+        "teleported": "已传送 %s 格。"
+      },
+      "calc": {
+        "invalid_expression": "无效的表达式。",
+        "not_finite": "计算结果不是有限数字。"
       }
     }
   }

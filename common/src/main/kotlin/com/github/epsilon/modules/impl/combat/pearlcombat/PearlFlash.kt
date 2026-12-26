@@ -6,10 +6,8 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientEntityEvent
 import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.RespawnEvent
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
-import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -20,11 +18,7 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlFlashSolver
-import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlLatency
 import net.minecraft.core.SectionPos
-import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket
-import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket
-import net.minecraft.util.Util
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.PositionPath
@@ -36,7 +30,6 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
     private val range by doubleSetting("Range", 16.0, 2.0..32.0, 1.0)
@@ -45,19 +38,18 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
     private val autoDisable by boolSetting("Auto Disable", true)
 
     private val tracks = mutableMapOf<Int, Track>()
-    private val latency = PearlLatency()
 
     init {
         onDisable {
-            clear()
+            tracks.clear()
         }
 
         handler<GameLeftEvent> {
-            clear()
+            tracks.clear()
         }
 
         handler<RespawnEvent> {
-            clear()
+            tracks.clear()
         }
 
         handler<ClientEntityEvent.Removed> {
@@ -66,11 +58,6 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
 
         handler<ClientEntityEvent.PlayerMovement> {
             tracks[it.player.id]?.record(it.path)
-        }
-
-        handler<PacketEvent.Receive>(EventPriority.LOWEST) {
-            val pong = it.packet as? ClientboundPongResponsePacket ?: return@handler
-            latency.receive(pong.time, Util.getMillis())
         }
 
         safeEventHandler<ClientTickEvent.Pre>(EventPriority.LOWEST) {
@@ -85,13 +72,8 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
 
             val slot = InvUtils.findInHotbar(Items.ENDER_PEARL)
             if (!slot.found()) return@safeEventHandler
-            val now = Util.getMillis()
-            val local = mc.hasSingleplayerServer()
-            if (!local && latency.request(now)) connection.send(ServerboundPingRequestPacket(now))
             if (player.cooldowns.isOnCooldown(player.inventory.getItem(slot.slot))) return@safeEventHandler
 
-            val ping = if (local) 0L else latency.millis(now, PlayerUtils.getPing(player))
-            val extra = (ping * 1e6 / level.tickRateManager().nanosecondsPerTick()).roundToInt().coerceIn(0, 10)
             val origin = player.eyePosition.subtract(0.0, 0.1f.toDouble(), 0.0)
             val inherited = InterceptSolver.launchMotion(player) ?: return@safeEventHandler
             val candidates = level.players().filter { other ->
@@ -104,7 +86,7 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
             for (target in candidates) {
                 val track = tracks[target.id] ?: continue
                 if (track.thrown) continue
-                val boxes = predict(target, track, tick - track.tick + extra)
+                val boxes = predict(target, track, tick - track.tick)
                 val rotation = PearlFlashSolver.aim(origin, inherited, boxes) ?: continue
                 fun clear(from: Vec3, to: Vec3, age: Int) = clearPath(target, from, to, age)
                 if (!PearlFlashSolver.hits(origin, inherited, boxes, rotation, ::clear)) continue
@@ -222,10 +204,5 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
             level, player, from, to, AABB(from, to).inflate(1.0),
             { it !== target && it.canBeHitByProjectile() }, InterceptSolver.margin(age).toFloat()
         ) == null
-    }
-
-    private fun clear() {
-        tracks.clear()
-        latency.clear()
     }
 }

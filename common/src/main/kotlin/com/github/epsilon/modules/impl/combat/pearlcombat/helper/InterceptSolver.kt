@@ -16,6 +16,7 @@ internal object InterceptSolver {
     private const val HALF_SIZE = 0.3125 / 2
     private const val CENTER_Y = HALF_SIZE - 0.15f
     private const val SPEED = WindChargeItem.PROJECTILE_SHOOT_POWER.toDouble()
+    private const val POSITION_TOLERANCE_SQR = 0.05 * 0.05
 
     // Projectile.getMovementToShoot 每轴标准差约 0.01055 格/刻，短程留两倍标准差
     private const val SPREAD_PER_TICK = 0.021
@@ -28,8 +29,6 @@ internal object InterceptSolver {
             return expected.distanceTo(direction) * SPEED * ticks <= clearance * 0.5
         }
     }
-
-    data class Estimate(val position: Vec3?, val lead: Int, val remainingTicks: Double)
 
     fun inherited(displacement: Vec3, grounded: Boolean): Vec3 = when {
         displacement.lengthSqr() <= 4.0e-8 -> Vec3.ZERO
@@ -49,8 +48,8 @@ internal object InterceptSolver {
 
     fun margin(age: Int): Double = ((age - 2) / 20f).coerceIn(0f, 0.3f).toDouble()
 
-    /** lead 包含出手前珍珠已走的步数，以及新风弹首次移动前珍珠先走的一步。 */
-    fun flightTicks(step: Int, latencyTicks: Int): Int = step + 1 - latencyTicks
+    /** 已有珍珠先于新风弹移动，默认先走一步。自投时还要扣除两次出手之间尚未模拟的步数。 */
+    fun flightTicks(step: Int, lead: Int): Int = step + 1 - lead
 
     /** 以落地后的眼高为原点，预检下落中投出的珍珠能否在触地前被地面风弹追上。 */
     fun canCatchAfterLanding(look: Vec3, motion: Vec3, drop: Double, eyeHeight: Double, delayTicks: Int): Boolean {
@@ -72,15 +71,12 @@ internal object InterceptSolver {
         return false
     }
 
-    /**
-     * 首次同步可能已经包含一段飞行，而客户端 tickCount 仍为 0。
-     * 从同一次同步的位置和速度反推，回到出生点即可确定已模拟的步数。
-     */
+    /** 从当前位置和速度回推到出生点，计算飞行步数。首段可能早于本地第一次 tick。 */
     fun airTicks(origin: Vec3, position: Vec3, current: Vec3, gravity: Double, limit: Int): Int? {
         var pos = position
         var velocity = current
         for (age in 0..limit) {
-            if (pos.distanceToSqr(origin) < 0.0025) return age
+            if (pos.distanceToSqr(origin) < POSITION_TOLERANCE_SQR) return age
             pos = pos.subtract(velocity)
             velocity = velocity.scale(1.0 / 0.99f).add(0.0, gravity, 0.0)
         }
@@ -89,32 +85,20 @@ internal object InterceptSolver {
 
     data class ChaseTiming(val age: Int, val lead: Int)
 
-    /** 自投的两次交互走同一条连接，通常只差出手间隔，无需再加一次往返延迟。 */
+    /** 出手间隔按玩家本地 tick 计算，已体现在珍珠位置里的步数不能重复计入。 */
     fun chaseTiming(origin: Vec3, position: Vec3, current: Vec3, gravity: Double, elapsed: Int): ChaseTiming? =
         airTicks(origin, position, current, gravity, elapsed + 2)?.let { ChaseTiming(it, elapsed + 1 - it) }
 
-    /**
-     * 同一帧可能先收完包再补算多个客户端刻。用同步速度匹配已经算过的空气阻力步数，
-     * 从同步位置重放到当前刻，避免把客户端碰撞造成的位置误差带进后续预判。
-     * 在按键阶段出手时，客户端可能刚收到同步，还没从该速度开始计算第一步。
-     * 入水、受外力或速度不匹配时沿用普通延迟补偿。
-     */
-    fun estimate(
-        base: Vec3, synced: Vec3, current: Vec3, gravity: Double, elapsedTicks: Double, pingTicks: Double
-    ): Estimate? {
-        if (elapsedTicks !in 0.0..11.0) return null
-        var position = base
-        var velocity = synced
-        // 零步时沿用实体实际位置。珍珠在新风弹之前更新，因此还需多预测一段。
-        val arrival = elapsedTicks + pingTicks
-        val serverSteps = arrival.toInt()
-        val remaining = serverSteps + 1 - arrival
-        if (synced.distanceToSqr(current) < 1.0e-8) return Estimate(null, serverSteps + 1, remaining)
-        for (step in 0..10) {
+    /** 珍珠可能在客户端撞到插值中的投掷者。仅在速度仍符合原轨迹时重建明显缺失的位移。 */
+    fun recoverPosition(origin: Vec3, initial: Vec3, actual: Vec3, current: Vec3, gravity: Double): Vec3? {
+        var position = origin
+        var velocity = initial
+        repeat(11) {
             velocity = velocity.subtract(0.0, gravity, 0.0).scale(0.99f.toDouble())
             position = position.add(velocity)
             if (velocity.distanceToSqr(current) < 1.0e-8) {
-                return Estimate(position, serverSteps - step, remaining)
+                // 原版分别量化位置与速度，微小的累积误差不能当作碰撞。
+                return position.takeIf { it.distanceToSqr(actual) >= POSITION_TOLERANCE_SQR }
             }
         }
         return null
