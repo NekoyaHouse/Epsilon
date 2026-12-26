@@ -165,6 +165,26 @@ object MultiActionsManager : AlwaysListening {
     }
 
     /**
+     * 检查客户端与服务端同步状态是否均已满足 [stopSprinting] 与 [cancelInput] 要求。
+     */
+    fun isReadyForAction(
+        player: LocalPlayer? = mc.player,
+        stopSprinting: Boolean = true,
+        cancelInput: Boolean = false,
+    ): Boolean {
+        if (player == null) return true
+        return isReady(player, stopSprinting, cancelInput)
+    }
+
+    /**
+     * 在当前 tick 剩余阶段保持禁止疾跑（直至位置同步或 tick 结束），防止同 tick 重新触发疾跑。
+     */
+    fun holdSprintUntilTickEnd(owner: Any) {
+        tickHoldSprintOwners.add(owner)
+        stopClientSprinting()
+    }
+
+    /**
      * 查询指定调用方当前是否正持有禁止疾跑请求或等待中的非疾跑动作。
      */
     fun isStopSprintingRequested(owner: Any): Boolean {

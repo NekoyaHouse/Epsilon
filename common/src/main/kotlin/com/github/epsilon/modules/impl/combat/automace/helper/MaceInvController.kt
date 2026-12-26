@@ -15,7 +15,9 @@ import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
-internal class MaceInvController {
+internal class MaceInvController(
+    private val prepareClick: NonNullContext.() -> Boolean = { true },
+) {
     internal class Exchange(val slot: Int, chest: ItemStack, source: ItemStack) {
         val stored = chest.copy()
         private val equipped = source.copy()
@@ -94,21 +96,30 @@ internal class MaceInvController {
     fun restoreElytra(): Boolean {
         val swap = temporary ?: return false
         if (!canSwap()) return false
-        temporary = null
         if (!swap.intact()) {
+            temporary = null
             original = null
             return false
         }
-        return exchangeChest(swap.slot) != null
+        val restored = exchangeChest(swap.slot) != null
+        if (restored) {
+            temporary = null
+        }
+        return restored
     }
 
     context(nn: NonNullContext)
     fun restoreOriginal() {
-        if (!canSwap()) return
+        if (!hasSwap || !canSwap()) return
         // 俯冲时可能已穿回最初的胸甲，不能再交换一次。
         if (temporary?.slot != original?.slot) {
-            restoreElytra()
-            original?.takeIf { it.intact() }?.let { exchangeChest(it.slot) }
+            if (temporary != null && !restoreElytra()) {
+                if (temporary != null) return
+            }
+            val orig = original
+            if (orig != null && orig.intact()) {
+                if (exchangeChest(orig.slot) == null) return
+            }
         }
         clear()
     }
@@ -120,6 +131,7 @@ internal class MaceInvController {
         val chest = nn.player.inventoryMenu.getSlot(CHEST_SLOT)
         val source = inventory.getItem(slot)
         if (!chest.mayPickup(nn.player) || !source.isEmpty && (!chest.mayPlace(source) || source.count != 1)) return null
+        if (!nn.prepareClick()) return null
         val swap = Exchange(slot, chest.item, source)
         if (Inventory.isHotbarSlot(slot)) {
             ClickSlotUtils.swap(CHEST_SLOT, slot)
@@ -173,6 +185,7 @@ internal class MaceInvController {
             inventory.selectedSlot = slot
             return action(InteractionHand.MAIN_HAND)
         }
+        if (!nn.prepareClick()) return false
         val menuSlot = if (slot == Inventory.SLOT_OFFHAND) InventoryMenu.SHIELD_SLOT else slot
         ClickSlotUtils.swap(menuSlot, selected)
         try {

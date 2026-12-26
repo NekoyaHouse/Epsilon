@@ -10,6 +10,7 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.managers.MultiActionsManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -43,6 +44,8 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
     private val smart by boolSetting("Smart", true)
     private val height by doubleSetting("Height", 15.0, 5.0..30.0, 0.5)
     private val angle by doubleSetting("Angle", 75.0, 45.0..90.0, 1.0)
+    private val stopSprinting by boolSetting("Stop Sprinting", true)
+    private val cancelInput by boolSetting("Cancel Input", true)
     private val render by boolSetting("Render", false)
     private val color by colorSetting("Color", Color(0xBD99FF), visible = { render })
 
@@ -55,7 +58,7 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
 
     private val swapLeadTicks get() = if (earlySwap) 3 else 2
 
-    private val equipment = MaceInvController()
+    private val equipment = MaceInvController { prepareInventoryClick() }
     private val renderer = MaceTargetRenderer()
     private val planner = MaceStrikePlanner()
     private var target: LivingEntity? = null
@@ -67,6 +70,7 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
     private var retryUntil = 0L
     private var lastBoost = -1000L
     private var lastFlight = -1000L
+    private var multiActionRequestedThisTick = false
 
     init {
         onEnable {
@@ -79,8 +83,16 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
 
         onDisable {
             resetFlight()
-            runSafe {
-                restoreEquipment()
+            val waitingForRestore = runSafe {
+                if (equipment.hasSwap) {
+                    restoreEquipment()
+                    equipment.hasSwap
+                } else {
+                    false
+                }
+            } ?: false
+            if (!waitingForRestore) {
+                releaseMultiActions()
             }
         }
 
@@ -98,15 +110,22 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
 
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH, alwaysListening = true) {
             jumpOverride = null
-            if (it.isCancelled) return@safeEventHandler
-            if (!isEnabled) {
-                if (equipment.hasSwap) restoreEquipment()
+            multiActionRequestedThisTick = false
+            try {
+                if (it.isCancelled) return@safeEventHandler
+                if (!isEnabled) {
+                    if (equipment.hasSwap) restoreEquipment()
+                    tickPendingGlide()
+                    return@safeEventHandler
+                }
+                if (striking && equipment.canStrike()) strike()
+                prepareTick()
                 tickPendingGlide()
-                return@safeEventHandler
+            } finally {
+                if (!multiActionRequestedThisTick) {
+                    releaseMultiActions()
+                }
             }
-            if (striking && equipment.canStrike()) strike()
-            prepareTick()
-            tickPendingGlide()
         }
 
         handler<KeyboardInputEvent>(alwaysListening = true) { event ->
@@ -157,6 +176,33 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
     private fun clearWorld() {
         resetFlight()
         equipment.clear()
+        multiActionRequestedThisTick = false
+        MultiActionsManager.cancel(this)
+    }
+
+    private fun NonNullContext.prepareInventoryClick(): Boolean {
+        if (!stopSprinting && !cancelInput) return true
+
+        if (MultiActionsManager.isReadyForAction(player, stopSprinting, cancelInput)) {
+            if (stopSprinting) {
+                MultiActionsManager.holdSprintUntilTickEnd(this@AutoMace)
+            }
+            return true
+        }
+
+        multiActionRequestedThisTick = true
+        if (stopSprinting) {
+            MultiActionsManager.requestStopSprinting(this@AutoMace)
+        }
+        if (cancelInput) {
+            MultiActionsManager.requestCancelInput(this@AutoMace)
+        }
+        return false
+    }
+
+    private fun releaseMultiActions() {
+        MultiActionsManager.releaseStopSprinting(this)
+        MultiActionsManager.releaseCancelInput(this)
     }
 
     private fun resetFlight() {

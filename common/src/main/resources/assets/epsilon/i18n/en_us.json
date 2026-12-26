@@ -798,6 +798,8 @@
         "smart": "Plan the dive",
         "height": "Climb height (m)",
         "angle": "Climb angle (°)",
+        "stop sprinting": "Stop Sprinting",
+        "cancel input": "Cancel Input",
         "render": "Show target ring",
         "color": "Ring color",
         "control": "Direct flight control",

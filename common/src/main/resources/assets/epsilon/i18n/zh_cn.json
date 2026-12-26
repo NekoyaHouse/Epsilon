@@ -798,6 +798,8 @@
         "smart": "智能规划俯冲路线",
         "height": "爬升高度（米）",
         "angle": "爬升角度（°）",
+        "stop sprinting": "停止疾跑",
+        "cancel input": "取消输入",
         "render": "显示目标光环",
         "color": "光环颜色",
         "control": "直接控制飞行",
