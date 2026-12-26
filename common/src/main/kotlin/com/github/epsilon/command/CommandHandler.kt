@@ -2,6 +2,7 @@ package com.github.epsilon.command
 
 import com.github.epsilon.Constants
 import com.github.epsilon.command.brigadier.CommandException
+import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.mixins.SuggestionBoxInvoker
 import com.github.epsilon.modules.impl.ClientSetting
@@ -13,6 +14,7 @@ import net.minecraft.commands.SuggestionBox
 import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+import java.awt.Color
 import kotlin.math.max
 import kotlin.math.min
 
@@ -38,6 +40,15 @@ object CommandHandler {
 
     val prefix: Char
         get() = normalizePrefix(ClientSetting.commandPrefix) ?: DEFAULT_PREFIX
+
+    /**
+     * 聊天栏进入 Epsilon 命令模式时输入框描边使用的主题强调色。
+     */
+    val inputOutlineColor: Color
+        get() = MD3Theme.PRIMARY
+
+    val inputOutlineArgb: Int
+        get() = inputOutlineColor.rgb
 
     fun normalizePrefix(raw: String?): Char? {
         val trimmed = raw?.trim() ?: return null

@@ -1,11 +1,13 @@
 package com.github.epsilon.modules.impl.render
 
+import com.github.epsilon.command.CommandHandler
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.impl.Render2DEvent
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.render2d.LayerQueue2D
 import com.github.epsilon.graphics.shaders.BlurShader
 import com.github.epsilon.interfaces.ChatComponentAccessor
+import com.github.epsilon.interfaces.ChatScreenAccessor
 import com.github.epsilon.kernel.render.animation.Animation
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Category
@@ -42,10 +44,13 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
     private const val CHAT_VISIBILITY_DURATION_MS = 180L
     private const val CHAT_RESIZE_DURATION_MS = 210L
     private const val INPUT_VISIBILITY_DURATION_MS = 150L
+    private const val COMMAND_OUTLINE_DURATION_MS = 140L
+    private const val COMMAND_OUTLINE_WIDTH = 1.0f
 
     private val chatVisibilityAnimation = Animation(Easing.EASE_OUT_CUBIC, CHAT_VISIBILITY_DURATION_MS)
     private val chatHeightAnimation = Animation(Easing.EASE_OUT_CUBIC, CHAT_RESIZE_DURATION_MS)
     private val inputVisibilityAnimation = Animation(Easing.EASE_OUT_CUBIC, INPUT_VISIBILITY_DURATION_MS)
+    private val commandOutlineAnimation = Animation(Easing.EASE_OUT_CUBIC, COMMAND_OUTLINE_DURATION_MS)
 
     private val scheduler: Supplier<LayerQueue2D> = Suppliers.memoize { LayerQueue2D() }
 
@@ -70,7 +75,10 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
     }
 
     private fun onRender2D(event: Render2DEvent.HUD) {
-        val focused = mc.gui.screen() is ChatScreen
+        val chatScreen = mc.gui.screen() as? ChatScreen
+        val focused = chatScreen != null
+        val isCommandMode = chatScreen != null &&
+            CommandHandler.isClientCommand((chatScreen as ChatScreenAccessor).getChatInputText())
         val screenWidth = event.guiGraphics.guiWidth().toFloat()
         val screenHeight = event.guiGraphics.guiHeight().toFloat()
         if (screenWidth <= 4.0f || screenHeight <= CHAT_BOTTOM_OFFSET) {
@@ -106,6 +114,7 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
         chatVisibilityAnimation.run(if (drawChatPanel) 1.0f else 0.0f)
         chatHeightAnimation.run(if (drawChatPanel) targetChatHeight else 0.0f)
         inputVisibilityAnimation.run(if (focused) 1.0f else 0.0f)
+        commandOutlineAnimation.run(if (isCommandMode) 1.0f else 0.0f)
 
         val chatProgress = chatVisibilityAnimation.value
         val inputProgress = inputVisibilityAnimation.value
@@ -186,6 +195,14 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
                 renderInputX, renderInputY, renderInputWidth, renderInputHeight,
                 renderInputRadius, withOpacity(inputBackgroundColor, inputProgress)
             )
+            val outlineProgress = commandOutlineAnimation.value * inputProgress
+            if (outlineProgress > 0.01f) {
+                layer.addOutline(
+                    renderInputX, renderInputY, renderInputWidth, renderInputHeight,
+                    renderInputRadius, COMMAND_OUTLINE_WIDTH * coordinateScale,
+                    withOpacity(CommandHandler.inputOutlineColor, outlineProgress)
+                )
+            }
         }
         renderScheduler.flushAndClear()
     }
@@ -215,6 +232,7 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
         resetAnimation(chatVisibilityAnimation)
         resetAnimation(chatHeightAnimation)
         resetAnimation(inputVisibilityAnimation)
+        resetAnimation(commandOutlineAnimation)
         lastChatBottom = 0.0f
         lastPanelOpacity = 1.0f
         chatTextScissor = null
