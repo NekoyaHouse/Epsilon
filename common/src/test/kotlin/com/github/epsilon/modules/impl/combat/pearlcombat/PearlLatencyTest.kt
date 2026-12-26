@@ -1,5 +1,8 @@
 package com.github.epsilon.modules.impl.combat.pearlcombat
 
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlFlight
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlLatency
 import net.minecraft.world.phys.Vec3
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -76,7 +79,8 @@ class PearlLatencyTest {
         latency.receive(1000, 1035)
         val velocity = Vec3(0.00366233, 0.246475, 1.45138253)
         val measured = latency.millis(1100, 0)
-        val estimate = assertNotNull(InterceptSolver.estimate(
+        val estimate = assertNotNull(
+            InterceptSolver.estimate(
             Vec3.ZERO, velocity, velocity, 0.03, 34.86 / 50, measured / 50.0
         ))
         // 同步时珍珠年龄为 1，风弹走完 1 步时服务端记录珍珠年龄为 3。

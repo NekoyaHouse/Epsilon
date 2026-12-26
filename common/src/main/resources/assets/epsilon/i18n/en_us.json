@@ -736,23 +736,42 @@
         "bow range": "Bow Range",
         "bow smooth": "Bow Smooth"
       },
+      "auto crystal": {
+        "_value": "",
+        "activate key": "",
+        "place delay": "",
+        "break delay": "",
+        "place chance": "",
+        "break chance": "",
+        "stop on kill": "",
+        "fake punch": "",
+        "click simulation": "",
+        "damage tick": "",
+        "anti-weakness": "",
+        "strict air check": "",
+        "particle chance": "",
+        "swing hand": ""
+      },
       "auto hit crystal": {
         "_value": "Auto Hit Crystal",
-        "stop in air": "Stop In Air",
-        "sword only": "Sword Only",
-        "pause on kill": "Pause On Kill",
-        "min place delay": "Min Place Delay",
-        "max place delay": "Max Place Delay",
-        "perfect timing": "Perfect Timing",
-        "crystal": {
-          "_value": "Crystal",
-          "none": "None",
-          "singletap": "Single Tap",
-          "doubletap": "Double Tap",
-          "infinite": "Infinite"
-        },
-        "min crystal delay": "Min Crystal Delay",
-        "max crystal delay": "Max Crystal Delay"
+        "activate key": "",
+        "check place": "",
+        "switch delay": "",
+        "switch chance": "",
+        "place delay": "",
+        "place chance": "",
+        "work with totem": "",
+        "work with crystal": "",
+        "work with pickaxe": "",
+        "sword swap": "",
+        "swing hand": "",
+        "render": "",
+        "fade": "",
+        "fade time": "",
+        "shrink": "",
+        "side color": "",
+        "line color": "",
+        "line width": ""
       },
       "spear lunge": {
         "_value": "Spear Lunge",
@@ -1200,7 +1219,8 @@
         "_value": "Pearl Flash",
         "range": "Range",
         "ignore friends": "Ignore Friends",
-        "swing hand": "Swing Hand"
+        "swing hand": "Swing Hand",
+        "auto disable": "Auto Disable"
       },
       "pearl guard": {
         "_value": "Pearl Guard",
@@ -1233,6 +1253,12 @@
         "side color": "Side Color",
         "line color": "Line Color",
         "line width": "Line Width"
+      },
+      "safe crystal": {
+        "_value": "",
+        "auto break": "",
+        "auto place": "",
+        "anti suicide": ""
       },
       "silent aim": {
         "_value": "Silent Aim",
@@ -2948,12 +2974,6 @@
         "blur strength": "Blur Strength",
         "theme color 1": "Theme Color 1",
         "theme color 2": "Theme Color 2"
-      },
-      "mtf": {
-        "_value": "MTF",
-        "size": "Size",
-        "speed": "Speed",
-        "color": "Color"
       },
       "potion": {
         "_value": "Potion",

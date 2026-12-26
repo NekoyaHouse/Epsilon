@@ -13,6 +13,9 @@ import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlFlight
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlLatency
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket
 import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket

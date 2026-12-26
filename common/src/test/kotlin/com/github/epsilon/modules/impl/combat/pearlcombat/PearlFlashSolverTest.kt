@@ -1,6 +1,7 @@
 package com.github.epsilon.modules.impl.combat.pearlcombat
 
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlFlashSolver
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import kotlin.test.Test

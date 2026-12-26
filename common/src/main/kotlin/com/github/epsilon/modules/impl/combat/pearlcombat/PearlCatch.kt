@@ -16,6 +16,8 @@ import com.github.epsilon.kernel.time.TimeUnit
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlFlight
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
@@ -69,11 +71,13 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
         }
 
         safeEventHandler<HandleKeybindsEvent>(EventPriority.HIGH) { event ->
-            if (event.isCancelled || mc.isPaused || mc.gui.screen() != null || !connection.hasClientLoaded()) return@safeEventHandler
+            if (mc.isPaused || mc.gui.screen() != null || !connection.hasClientLoaded()) return@safeEventHandler
+
             if (!player.isAlive || player.isSpectator || player.isPassenger || mc.cameraEntity !== player || player.isUsingItem) {
                 isEnabled = false
                 return@safeEventHandler
             }
+
             val pending = launch
             if (pending == null) {
                 val slot = available(Items.ENDER_PEARL)

@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat.pearlcombat
+package com.github.epsilon.modules.impl.combat.pearlcombat.helper
 
 import com.github.epsilon.kernel.gameplay.entity.simulator.ProjectileEntitySimulator
 import com.github.epsilon.kernel.jvm.NonNullContext

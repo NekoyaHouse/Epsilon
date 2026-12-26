@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat.pearlcombat
+package com.github.epsilon.modules.impl.combat.pearlcombat.helper
 
 /**
  * 玩家列表的延迟经过服务端平滑，进服后还可能长时间为零。用原版网络图的请求测量

@@ -1,6 +1,7 @@
 package com.github.epsilon.modules.impl.combat.pearlcombat
 
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import kotlin.test.Test
@@ -45,7 +46,8 @@ class InterceptSolverTest {
 
     @Test
     fun allowSensitivityRoundingButRejectAnUnrelatedRotation() {
-        val shot = assertNotNull(InterceptSolver.solve(
+        val shot = assertNotNull(
+            InterceptSolver.solve(
             Vec3.ZERO, Vec3.ZERO, 6, Vec3(9.0, 0.00625, -0.7), Vec3(9.0, 0.00625, 0.7), 7
         ))
         assertTrue(shot.canHit(Rotation(270.05f, -0.05f)))

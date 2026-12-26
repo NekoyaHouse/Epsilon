@@ -736,23 +736,42 @@
         "bow range": "弓瞄准距离",
         "bow smooth": "弓瞄平滑"
       },
+      "auto crystal": {
+        "_value": "自动水晶",
+        "activate key": "",
+        "place delay": "",
+        "break delay": "",
+        "place chance": "",
+        "break chance": "",
+        "stop on kill": "",
+        "fake punch": "",
+        "click simulation": "",
+        "damage tick": "",
+        "anti-weakness": "",
+        "strict air check": "",
+        "particle chance": "",
+        "swing hand": ""
+      },
       "auto hit crystal": {
-        "_value": "自动引爆水晶",
-        "stop in air": "空中暂停",
-        "sword only": "仅持剑",
-        "pause on kill": "击杀暂停",
-        "min place delay": "最小放置延迟",
-        "max place delay": "最大放置延迟",
-        "perfect timing": "完美时机",
-        "crystal": {
-          "_value": "水晶模式",
-          "none": "无",
-          "singletap": "单炸",
-          "doubletap": "双炸",
-          "infinite": "无限"
-        },
-        "min crystal delay": "最小水晶延迟",
-        "max crystal delay": "最大水晶延迟"
+        "_value": "自动水晶连招",
+        "activate key": "",
+        "check place": "",
+        "switch delay": "",
+        "switch chance": "",
+        "place delay": "",
+        "place chance": "",
+        "work with totem": "",
+        "work with crystal": "",
+        "work with pickaxe": "",
+        "sword swap": "",
+        "swing hand": "",
+        "render": "",
+        "fade": "",
+        "fade time": "",
+        "shrink": "",
+        "side color": "",
+        "line color": "",
+        "line width": ""
       },
       "spear lunge": {
         "_value": "长矛突刺",
@@ -1200,7 +1219,8 @@
         "_value": "珍珠闪光",
         "range": "范围",
         "ignore friends": "忽略好友",
-        "swing hand": "挥手"
+        "swing hand": "挥手",
+        "auto disable": "自动关闭"
       },
       "pearl guard": {
         "_value": "珍珠拦截",
@@ -1233,6 +1253,12 @@
         "side color": "填充颜色",
         "line color": "线条颜色",
         "line width": "线条宽度"
+      },
+      "safe crystal": {
+        "_value": "安全水晶",
+        "auto break": "",
+        "auto place": "",
+        "anti suicide": ""
       },
       "silent aim": {
         "_value": "静默瞄准",
@@ -2948,12 +2974,6 @@
         "blur strength": "模糊强度",
         "theme color 1": "主题颜色 1",
         "theme color 2": "主题颜色 2"
-      },
-      "mtf": {
-        "_value": "补佳乐",
-        "size": "大小",
-        "speed": "速度",
-        "color": "颜色"
       },
       "potion": {
         "_value": "药水效果",

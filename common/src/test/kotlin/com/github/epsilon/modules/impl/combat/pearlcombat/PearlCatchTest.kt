@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.combat.pearlcombat
 
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import kotlin.test.Test
