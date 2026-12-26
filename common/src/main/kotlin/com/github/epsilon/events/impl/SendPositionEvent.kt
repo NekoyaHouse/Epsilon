@@ -12,6 +12,6 @@ class SendPositionEvent(
     var yaw: Float,
     var pitch: Float,
     var isOnGround: Boolean
-) : Cancellable(), IEvent, IPosting by Companion {
+) : IEvent, IPosting by Companion {
     companion object : EventBus()
 }

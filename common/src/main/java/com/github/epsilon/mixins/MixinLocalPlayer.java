@@ -29,24 +29,6 @@ public class MixinLocalPlayer extends AbstractClientPlayer {
     @Shadow
     protected int sprintTriggerTime;
 
-    @Shadow
-    private double xLast;
-
-    @Shadow
-    private double yLast;
-
-    @Shadow
-    private double zLast;
-
-    @Shadow
-    private float yRotLast;
-
-    @Shadow
-    private float xRotLast;
-
-    @Shadow
-    private int positionReminder;
-
     @Unique
     private SendPositionEvent epsilon$sendPositionEvent;
 
@@ -78,15 +60,11 @@ public class MixinLocalPlayer extends AbstractClientPlayer {
         new PlayerTickEvent.Post().post();
     }
 
-    @Inject(method = "sendPosition", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "sendPosition", at = @At("HEAD"))
     private void onPreSendPosition(CallbackInfo ci) {
         LocalPlayer player = (LocalPlayer) (Object) this;
         epsilon$sendPositionEvent = new SendPositionEvent(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), player.onGround());
         epsilon$sendPositionEvent.post();
-        if (epsilon$sendPositionEvent.isCancelled()) {
-            ci.cancel();
-            new AfterSendPositionEvent().post();
-        }
     }
 
     @Inject(method = "sendPosition", at = @At("TAIL"))

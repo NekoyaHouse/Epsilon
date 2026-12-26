@@ -777,7 +777,7 @@
           "reset": "重置充能"
         }
       },
-      "automace": {
+      "auto mace": {
         "_value": "自动重锤",
         "attack": "攻击",
         "targets": "目标",
@@ -1191,6 +1191,13 @@
         "hotbar totem": "快捷栏补图腾",
         "hotbar slot": "快捷栏槽位",
         "tick delay": "刻延迟"
+      },
+      "pearl interceptor": {
+        "_value": "珍珠拦截",
+        "detect range": "侦测范围",
+        "intercept range": "最大拦截距离",
+        "ignore friends": "忽略好友",
+        "ping offset": "延迟补偿偏移（刻）"
       },
       "safe anchor": {
         "_value": "安全重生锚",

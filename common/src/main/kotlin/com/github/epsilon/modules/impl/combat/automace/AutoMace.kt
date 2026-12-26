@@ -55,7 +55,7 @@ import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 import kotlin.math.hypot
 
-object AutoMace : Module("AutoMace", Category.COMBAT) {
+object AutoMace : Module("Auto Mace", Category.COMBAT) {
 
     enum class EntitySortChoice {
         Distance,

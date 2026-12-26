@@ -777,7 +777,7 @@
           "reset": "Reset"
         }
       },
-      "automace": {
+      "auto mace": {
         "_value": "AutoMace",
         "attack": "Attack",
         "targets": "Targets",
@@ -1191,6 +1191,13 @@
         "hotbar totem": "Hotbar Totem",
         "hotbar slot": "Hotbar Slot",
         "tick delay": "Tick Delay"
+      },
+      "pearl interceptor": {
+        "_value": "Pearl Interceptor",
+        "detect range": "Detection Range",
+        "intercept range": "Max Intercept Distance",
+        "ignore friends": "Ignore Friends",
+        "ping offset": "Latency Offset (Ticks)"
       },
       "safe anchor": {
         "_value": "Safe Anchor",
