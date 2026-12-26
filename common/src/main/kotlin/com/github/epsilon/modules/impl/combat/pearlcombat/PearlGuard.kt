@@ -17,6 +17,9 @@ import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket
+import net.minecraft.network.protocol.ping.ServerboundPingRequestPacket
+import net.minecraft.util.Util
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.ProjectileUtil
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
@@ -40,6 +43,7 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
     private const val PROCESSING_NANOS = 2_000_000L
 
     private val flight = PearlFlight()
+    private val latency = PearlLatency()
     private val fired = mutableSetOf<Int>()
 
     init {
@@ -61,17 +65,23 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
         }
 
         handler<PacketEvent.Receive>(EventPriority.LOWEST) { event ->
-            flight.receive(event.packet)
+            when (val packet = event.packet) {
+                is ClientboundPongResponsePacket -> latency.receive(packet.time, Util.getMillis())
+                else -> flight.receive(packet)
+            }
         }
 
-        // 打开界面时原版会跳过 handleKeybinds。客户端刻开始时仍可在实体更新和移动同步前出手。
         safeEventHandler<ClientTickEvent.Pre>(EventPriority.LOWEST) {
-            if (mc.isPaused || !connection.hasClientLoaded() || !player.isAlive || player.isSpectator) return@safeEventHandler
             if (pauseOnScreen && mc.gui.screen() != null) return@safeEventHandler
             if (pauseOnEat && PlayerUtils.isEating()) return@safeEventHandler
 
             val slot = InvUtils.findInHotbar(Items.WIND_CHARGE)
-            if (!slot.found() || player.cooldowns.isOnCooldown(player.inventory.getItem(slot.slot))) return@safeEventHandler
+            if (!slot.found()) return@safeEventHandler
+            if (!mc.hasSingleplayerServer()) {
+                val now = Util.getMillis()
+                if (latency.request(now)) connection.send(ServerboundPingRequestPacket(now))
+            }
+            if (player.cooldowns.isOnCooldown(player.inventory.getItem(slot.slot))) return@safeEventHandler
             val inherited = InterceptSolver.inherited(player.position().subtract(player.oldPosition()), player.onGround())
             val plan = findPlan(player.eyePosition, inherited) ?: return@safeEventHandler
 
@@ -103,7 +113,8 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
     private fun NonNullContext.findPlan(eye: Vec3, inherited: Vec3): Plan? {
         val pearls = level.getEntitiesOfClass(ThrownEnderpearl::class.java, player.boundingBox.inflate(detectRange))
         if (pearls.isEmpty()) return null
-        val ping = if (mc.hasSingleplayerServer()) 0 else PlayerUtils.getPing(player)
+        // 从收到珍珠同步到风弹在服务器生成，需计算同步下行、客户端等待和交互上行
+        val ping = if (mc.hasSingleplayerServer()) 0L else latency.millis(Util.getMillis(), PlayerUtils.getPing(player))
         val tickNanos = level.tickRateManager().nanosecondsPerTick().coerceAtLeast(1L)
         val pingTicks = (ping * 1e6 / tickNanos).coerceIn(0.0, 12.0)
         val now = System.nanoTime()
@@ -127,9 +138,9 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
                 predictionStart(pearl, owner, estimate?.position) ?: continue
             }
             val lead = estimate?.lead ?: (1 + pingTicks.roundToInt())
-            val latency = (lead + pingOffset).coerceIn(-2, 12)
+            val leadTicks = (lead + pingOffset).coerceIn(-2, 12)
             val limit = best?.shot?.ticks ?: MAX_FLIGHT_TICKS
-            val shot = flight.findShot(pearl, from, eye, inherited, latency, limit, interceptRange) ?: continue
+            val shot = flight.findShot(pearl, from, eye, inherited, leadTicks, limit, interceptRange) ?: continue
             if (best == null || shot.ticks < best.shot.ticks || shot.clearance > best.shot.clearance) {
                 val deadline = estimate?.let { now + (it.remainingTicks * tickNanos).toLong() }
                 best = Plan(pearl, shot, sync, deadline)
@@ -163,6 +174,7 @@ object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
     private fun clearState() {
         fired.clear()
         flight.clear()
+        latency.clear()
     }
 
     private data class Plan(
