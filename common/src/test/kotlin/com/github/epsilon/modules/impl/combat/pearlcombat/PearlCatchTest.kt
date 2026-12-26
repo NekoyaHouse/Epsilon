@@ -5,6 +5,7 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -17,10 +18,30 @@ class PearlCatchTest {
         val velocity = Vec3(-0.006470, 0.732711, 1.553073)
         val synced = Vec3(0.493652, 130.215576, 4.023682)
         val first = Vec3(-0.006379, 0.695630, 1.537511)
-        assertEquals(2, InterceptSolver.chaseLead(origin, origin, velocity, 0.03, 1))
-        assertEquals(1, InterceptSolver.chaseLead(origin, synced, first, 0.03, 1))
-        assertEquals(3, InterceptSolver.chaseLead(origin, synced, first, 0.03, 3))
-        assertNull(InterceptSolver.chaseLead(origin, synced, first.scale(0.8), 0.03, 3))
+        assertEquals(InterceptSolver.ChaseTiming(0, 2), InterceptSolver.chaseTiming(origin, origin, velocity, 0.03, 1))
+        assertEquals(InterceptSolver.ChaseTiming(1, 1), InterceptSolver.chaseTiming(origin, synced, first, 0.03, 1))
+        assertEquals(InterceptSolver.ChaseTiming(1, 3), InterceptSolver.chaseTiming(origin, synced, first, 0.03, 3))
+        assertNull(InterceptSolver.chaseTiming(origin, synced, first.scale(0.8), 0.03, 3))
+    }
+
+    @Test
+    fun shallowThrowOnlyBecomesReachableAfterLanding() {
+        val look = Vec3.directionFromRotation(-20f, 87f)
+        val falling = Vec3(-0.15598, -0.65171, 0.04395)
+        val landed = Vec3(-0.15598, 0.0, 0.04395)
+        assertFalse(InterceptSolver.canCatchAfterLanding(look, falling, 1.35373, 1.62, 2))
+        assertTrue(InterceptSolver.canCatchAfterLanding(look, landed, 0.0, 1.62, 2))
+        val steep = Vec3.directionFromRotation(-48f, 18f)
+        assertTrue(InterceptSolver.canCatchAfterLanding(steep, falling, 1.35373, 1.62, 2))
+    }
+
+    @Test
+    fun fastDropLosesItsOnlyWindowWhenTheWindIsOneTickLater() {
+        val look = Vec3.directionFromRotation(-48f, 18f)
+        val falling = Vec3(0.0, -1.302977, 0.0)
+        assertTrue(InterceptSolver.canCatchAfterLanding(look, falling, 2.845859, 1.62, 3))
+        assertFalse(InterceptSolver.canCatchAfterLanding(look, falling, 2.845859, 1.62, 4))
+        assertTrue(InterceptSolver.canCatchAfterLanding(look, Vec3.ZERO, 0.0, 1.62, 2))
     }
 
     @Test
@@ -69,7 +90,7 @@ class PearlCatchTest {
             pos = pos.add(velocity)
             pos
         }
-        val lead = assertNotNull(InterceptSolver.chaseLead(origin, first, speed, 0.03, delay))
+        val lead = assertNotNull(InterceptSolver.chaseTiming(origin, first, speed, 0.03, delay)).lead
         val shot = assertNotNull((1 until path.lastIndex).mapNotNull { age ->
             val ticks = InterceptSolver.flightTicks(age - 1, lead)
             InterceptSolver.solve(eye, movement, ticks, path[age], path[age + 1], age, chase = true)

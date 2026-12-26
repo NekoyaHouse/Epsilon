@@ -4,6 +4,7 @@ import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.EnderpearlItem
 import net.minecraft.world.item.WindChargeItem
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
@@ -51,6 +52,26 @@ internal object InterceptSolver {
     /** lead 包含出手前珍珠已走的步数，以及新风弹首次移动前珍珠先走的一步。 */
     fun flightTicks(step: Int, latencyTicks: Int): Int = step + 1 - latencyTicks
 
+    /** 以落地后的眼高为原点，预检下落中投出的珍珠能否在触地前被地面风弹追上。 */
+    fun canCatchAfterLanding(look: Vec3, motion: Vec3, drop: Double, eyeHeight: Double, delayTicks: Int): Boolean {
+        val windMotion = inherited(motion, true)
+        val eye = windMotion.scale(delayTicks.toDouble())
+        var position = Vec3(0.0, drop - 0.1f, 0.0)
+        var velocity = look.scale(EnderpearlItem.PROJECTILE_SHOOT_POWER.toDouble()).add(motion)
+        for (age in 0..delayTicks + 60) {
+            velocity = velocity.subtract(0.0, 0.03, 0.0).scale(0.99f.toDouble())
+            val next = position.add(velocity)
+            if (next.y <= -eyeHeight) return false
+            val ticks = age - delayTicks
+            if (ticks > 0) {
+                val shot = solve(eye, windMotion, ticks, position, next, age, chase = true)
+                if (shot != null && shot.position.y > -eyeHeight + SPREAD_PER_TICK * ticks) return true
+            }
+            position = next
+        }
+        return false
+    }
+
     /**
      * 首次同步可能已经包含一段飞行，而客户端 tickCount 仍为 0。
      * 从同一次同步的位置和速度反推，回到出生点即可确定已模拟的步数。
@@ -66,9 +87,11 @@ internal object InterceptSolver {
         return null
     }
 
+    data class ChaseTiming(val age: Int, val lead: Int)
+
     /** 自投的两次交互走同一条连接，通常只差出手间隔，无需再加一次往返延迟。 */
-    fun chaseLead(origin: Vec3, position: Vec3, current: Vec3, gravity: Double, elapsed: Int): Int? =
-        airTicks(origin, position, current, gravity, elapsed + 2)?.let { elapsed + 1 - it }
+    fun chaseTiming(origin: Vec3, position: Vec3, current: Vec3, gravity: Double, elapsed: Int): ChaseTiming? =
+        airTicks(origin, position, current, gravity, elapsed + 2)?.let { ChaseTiming(it, elapsed + 1 - it) }
 
     /**
      * 同一帧可能先收完包再补算多个客户端刻。用同步速度匹配已经算过的空气阻力步数，
