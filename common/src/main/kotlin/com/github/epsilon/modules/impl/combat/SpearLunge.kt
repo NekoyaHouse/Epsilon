@@ -3,18 +3,20 @@ package com.github.epsilon.modules.impl.combat
 import com.github.epsilon.Constants
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
+import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.KeyPressEvent
 import com.github.epsilon.events.impl.MousePressEvent
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
+import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.impl.KeybindSetting
 import com.mojang.blaze3d.platform.InputConstants
-import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.component.DataComponents
 import net.minecraft.resources.Identifier
@@ -32,11 +34,6 @@ import kotlin.math.max
 import kotlin.math.min
 
 object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
-
-    private const val BUSY_LIMIT = 10
-    private const val PROBE_TICKS = 10
-    private const val LUNGE_SPEED = 0.4
-    private const val DEMOTE_FAILS_REQUIRED = 2
 
     internal enum class ServerProfile {
         FAST_KEPT,
@@ -64,7 +61,11 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
 
     private val learnedProfile = HashMap<String, ServerProfile>()
 
-    private val mode by enumSetting("Mode", Mode.Legit, onChanged = { cancel(true) })
+    private val mode by enumSetting("Mode", Mode.Legit, onChanged = {
+        runSafe {
+            restoreAndClear()
+        }
+    })
     private val activationKey by keybindSetting("Activation Key", InputConstants.KEY_V)
     private val chargeTolerance by intSetting("Charge Tolerance", 4, 0..5, 1)
     private val swapBack by boolSetting("Swap Back", true, { !blatant() })
@@ -88,12 +89,14 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         "Swap Rule",
         SwapRule.Detect,
         { chargeAfterSwap },
-        onChanged = { cancel(true) },
+        onChanged = {
+            runSafe {
+                restoreAndClear()
+            }
+        },
     )
 
     private var stage = Stage.IDLE
-    private var player: LocalPlayer? = null
-    private var level: ClientLevel? = null
     private var chargeRule = LungeSwapPlan.Rule.FAST_KEPT
     private var spearSlot = -1
     private var savedSlot = -1
@@ -104,6 +107,8 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
     private var chargeTicks = 0
     private var requiredCharge = 0
     private var restoreTicksLeft = 0
+    private var pendingRestoreSlot = -1
+    private var pendingRestoreFrom = -1
     private var pendingPress = false
     private var selectedBinding = KeybindUtils.NONE
     private var conflictCheck = 0
@@ -118,11 +123,15 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
     private var peakSpeed = 0.0
     private var start: Vec3 = Vec3.ZERO
 
+    private const val BUSY_LIMIT = 10
+    private const val PROBE_TICKS = 10
+    private const val LUNGE_SPEED = 0.4
+    private const val DEMOTE_FAILS_REQUIRED = 2
+
     init {
         onEnable {
             clear()
-            player = mc.player
-            level = mc.level
+            clearPendingRestore()
             selectedBinding = activationKey
             pendingPress = false
             conflictCheck = 0
@@ -132,29 +141,31 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         }
 
         onDisable {
-            cancel(true)
+            runSafe {
+                restoreAndClear()
+            }
+            clear()
+            clearPendingRestore()
             probeTicks = 0
             pendingPress = false
-            player = null
-            level = null
         }
 
         handler<GameLeftEvent> {
-            cancel(false)
-            player = null
-            level = null
+            clear()
+            clearPendingRestore()
             probeTicks = 0
+            consecutiveProbeFails = 0
             pendingPress = false
         }
 
-        handler<KeyPressEvent> { event ->
+        safeEventHandler<KeyPressEvent> { event ->
             val binding = activationKey
             if (event.action == InputConstants.PRESS && isBindingSet(binding) && event.getKey() == binding) {
                 if (canAct()) pendingPress = true
             }
         }
 
-        handler<MousePressEvent> { event ->
+        safeEventHandler<MousePressEvent> { event ->
             val binding = activationKey
             if (
                 event.action == InputConstants.PRESS &&
@@ -165,19 +176,10 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
             }
         }
 
-        handler<ClientTickEvent.Pre>(EventPriority.LOW) {
-            if (player !== mc.player || level !== mc.level) {
-                cancel(false)
-                player = mc.player
-                level = mc.level
-                probeTicks = 0
-                consecutiveProbeFails = 0
-                pendingPress = false
-            }
-
+        safeEventHandler<ClientTickEvent.Pre>(EventPriority.LOW) {
             val binding = activationKey
             if (selectedBinding != binding) {
-                cancel(true)
+                restoreAndClear()
                 selectedBinding = binding
                 conflictCheck = 0
                 pendingPress = false
@@ -188,9 +190,8 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
                 checkBinding(binding)
             }
 
-            val currentPlayer = player
-            if (probeTicks > 0 && currentPlayer != null) {
-                observeLunge(currentPlayer)
+            if (probeTicks > 0) {
+                observeLunge()
             }
 
             val playable = canAct()
@@ -198,20 +199,20 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
             pendingPress = false
 
             if (!playable) {
-                cancel(true)
+                restoreAndClear()
                 status = "Paused"
-                return@handler
+                return@safeEventHandler
             }
 
-            if (cancelReleasedHold()) return@handler
+            if (cancelReleasedHold()) return@safeEventHandler
 
             // 先完成延迟切回，保证连按或按住连刺可在同一 tick 发起下一次突刺。
             if (stage == Stage.SWAPPED) {
                 if (--restoreTicksLeft <= 0) {
-                    cancel(true)
+                    restoreAndClear()
                     status = "Ready"
                 } else {
-                    return@handler
+                    return@safeEventHandler
                 }
             }
 
@@ -228,30 +229,30 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
                 }
             }
         }
+
+        safeEventHandler<ClientTickEvent.Post> {
+            if (pendingRestoreSlot != -1) {
+                val dest = pendingRestoreSlot
+                val from = pendingRestoreFrom
+                clearPendingRestore()
+                if (
+                    dest in 0 until Inventory.getSelectionSize() &&
+                    (from < 0 || player.inventory.selectedSlot == from) &&
+                    player.inventory.selectedSlot != dest
+                ) {
+                    player.inventory.selectedSlot = dest
+                }
+            }
+        }
     }
 
     fun isWorking(): Boolean {
-        val currentPlayer = player
-        return isEnabled &&
-                stage != Stage.IDLE &&
-                currentPlayer != null &&
-                currentPlayer === mc.player &&
-                level === mc.level &&
-                (!holdToLunge || isActivationDown())
+        return isEnabled && stage != Stage.IDLE && (!holdToLunge || isActivationDown())
     }
 
     override fun getInfo(): String? {
         if (!isEnabled) return null
         return if (stage == Stage.IDLE && conflict.isNotEmpty()) "Bind conflict: $conflict" else status
-    }
-
-    override fun resetCustomState() {
-        cancel(true)
-        probeTicks = 0
-        consecutiveProbeFails = 0
-        pendingPress = false
-        conflict = ""
-        status = "Ready"
     }
 
     private fun blatant(): Boolean = mode == Mode.Blatant
@@ -266,20 +267,20 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         return isBindingSet(binding) && KeybindUtils.isPressed(binding)
     }
 
-    private fun executeReadyAction() {
+    private fun NonNullContext.executeReadyAction() {
         val blocked = owner()
         if (blocked != null) {
             waitFor(blocked)
             return
         }
 
-        val currentPlayer = player ?: return
         if (stage == Stage.WAITING) {
             val choice = plan()
             if (choice == null || (choice.ticks > 0 && !choice.resets)) return
             spearSlot = choice.spear.slot
             val changedItem = choice.swap && !choice.spear.sameItem
-            if (!swapToSpearIfNeeded(currentPlayer, spearSlot)) return
+
+            swapToSpearIfNeeded(spearSlot)
 
             if (choice.resets) {
                 requiredCharge = LungeSwapPlan.waitTicks(
@@ -294,43 +295,37 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
                 stage = Stage.CHARGING
                 status = "Charging spear ${LungeSwapPlan.seconds(requiredCharge)}"
             } else {
-                jab(currentPlayer, changedItem, chargeRule)
+                jab(changedItem, chargeRule)
             }
-        } else if (stage == Stage.CHARGING && currentPlayer.inventory.selectedSlot == spearSlot) {
-            jab(currentPlayer, detectSwap = false, usedRule = LungeSwapPlan.Rule.RESET)
+        } else if (stage == Stage.CHARGING && player.inventory.selectedSlot == spearSlot) {
+            jab(detectSwap = false, usedRule = LungeSwapPlan.Rule.RESET)
         }
     }
 
-    private fun canAct(): Boolean {
-        val currentPlayer = player ?: return false
-        val currentLevel = level ?: return false
-        return currentPlayer === mc.player &&
-                currentLevel === mc.level &&
-                mc.gameMode != null &&
-                currentPlayer.isAlive &&
-                !currentPlayer.isSpectator &&
-                currentPlayer.connection.hasClientLoaded() &&
+    private fun NonNullContext.canAct(): Boolean {
+        return player.isAlive &&
+                !player.isSpectator &&
+                player.connection.hasClientLoaded() &&
                 mc.gui.screen() == null &&
                 !mc.isPaused &&
                 mc.isWindowActive &&
-                mc.cameraEntity === currentPlayer
+                mc.cameraEntity === player
     }
 
-    private fun cancelReleasedHold(): Boolean {
+    private fun NonNullContext.cancelReleasedHold(): Boolean {
         if (!holdToLunge || isActivationDown()) return false
-        cancel(true)
+        restoreAndClear()
         status = "Ready"
         return true
     }
 
-    private fun blockReason(): String? {
-        val currentPlayer = player ?: return "the game"
+    private fun NonNullContext.blockReason(): String? {
         return LungeSwapPlan.blockReason(
-            foodLevel = currentPlayer.foodData.foodLevel,
-            instabuild = currentPlayer.abilities.instabuild,
-            inWater = currentPlayer.isInWater,
-            passenger = currentPlayer.isPassenger,
-            fallFlying = currentPlayer.isFallFlying,
+            foodLevel = player.foodData.foodLevel,
+            instabuild = player.abilities.instabuild,
+            inWater = player.isInWater,
+            passenger = player.isPassenger,
+            fallFlying = player.isFallFlying,
         )
     }
 
@@ -349,7 +344,7 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         return base
     }
 
-    private fun startPress(pressed: Boolean) {
+    private fun NonNullContext.startPress(pressed: Boolean) {
         val blocked = blockReason()
         if (blocked != null) {
             status = blocked
@@ -365,21 +360,20 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
             }
             status = "No Lunge spear in hotbar"
         }
+
         if (pressed) Constants.LOGGER.debug("SpearLunge: {}", status)
     }
 
-    private fun plan(): LungeSwapPlan.Choice? {
-        val currentPlayer = player ?: return null
-        val currentLevel = level ?: return null
+    private fun NonNullContext.plan(): LungeSwapPlan.Choice? {
         val candidates = ArrayList<LungeSwapPlan.Spear>()
-        val inventory = currentPlayer.inventory
-        val held = currentPlayer.mainHandItem
+        val inventory = player.inventory
+        val held = player.mainHandItem
         val selectionSize = Inventory.getSelectionSize()
 
         for (slot in 0 until selectionSize) {
             val item = inventory.getItem(slot)
             val lunge = lungeLevel(item)
-            if (lunge > 0 && item.isItemEnabled(currentLevel.enabledFeatures())) {
+            if (lunge > 0 && item.isItemEnabled(level.enabledFeatures())) {
                 val durability = if (item.isDamageableItem) {
                     item.maxDamage - item.damageValue
                 } else {
@@ -388,7 +382,7 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
                 candidates.add(
                     LungeSwapPlan.Spear(
                         slot = slot,
-                        attackDelay = getProjectedSpearAttackDelay(currentPlayer, item),
+                        attackDelay = getProjectedSpearAttackDelay(player, item),
                         minAttackCharge = item.getOrDefault(DataComponents.MINIMUM_ATTACK_CHARGE, 0.0f),
                         lungeLevel = lunge,
                         durability = durability,
@@ -403,8 +397,8 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
             candidates = candidates,
             selectedSlot = inventory.selectedSlot,
             rule = chargeRule,
-            attackStrengthTicker = currentPlayer.attackStrengthTicker,
-            currentAttackDelay = currentPlayer.currentItemAttackStrengthDelay,
+            attackStrengthTicker = player.attackStrengthTicker,
+            currentAttackDelay = player.currentItemAttackStrengthDelay,
             tolerance = effectiveTolerance(),
         )
     }
@@ -414,10 +408,10 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         return EnchantmentUtils.getEnchantmentLevel(item, Enchantments.LUNGE)
     }
 
-    private fun prepareJab() {
+    private fun NonNullContext.prepareJab() {
         val choice = plan()
         if (choice == null) {
-            cancel(false)
+            clear()
             status = "No Lunge spear in hotbar"
             return
         }
@@ -433,15 +427,9 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         }
     }
 
-    private fun prepareChargedJab() {
-        val currentPlayer = player
-        if (
-            currentPlayer == null ||
-            currentPlayer.inventory.selectedSlot != spearSlot ||
-            activeTargetSlot != spearSlot ||
-            lungeLevel(currentPlayer.mainHandItem) <= 0
-        ) {
-            cancel(false)
+    private fun NonNullContext.prepareChargedJab() {
+        if (player.inventory.selectedSlot != spearSlot || activeTargetSlot != spearSlot || lungeLevel(player.mainHandItem) <= 0) {
+            clear()
             status = "Swap interrupted"
             return
         }
@@ -453,7 +441,7 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         }
     }
 
-    private fun prepareAction() {
+    private fun NonNullContext.prepareAction() {
         val blocked = owner()
         if (blocked == null) {
             status = "Lunging"
@@ -463,22 +451,21 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         }
     }
 
-    private fun owner(): String? {
+    private fun NonNullContext.owner(): String? {
         if (!canAct()) return "the game"
-        val currentPlayer = player ?: return "the game"
-        if (currentPlayer.isUsingItem || currentPlayer.isHandsBusy || currentPlayer.isPassenger) {
+        if (player.isUsingItem || player.isHandsBusy || player.isPassenger) {
             return "free hands"
         }
         if (!blatant() && mc.missTime > 0) return "the miss delay"
         if (blockReason() != null) return "the Lunge conditions"
-        return if (spearSlot >= 0 && lungeLevel(currentPlayer.inventory.getItem(spearSlot)) > 0) {
+        return if (spearSlot >= 0 && lungeLevel(player.inventory.getItem(spearSlot)) > 0) {
             null
         } else {
             "the spear"
         }
     }
 
-    private fun waitFor(blocked: String) {
+    private fun NonNullContext.waitFor(blocked: String) {
         status = "Waiting for $blocked"
         if (lastBlocked != blocked) {
             lastBlocked = blocked
@@ -487,50 +474,34 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         if (++busyTicks > BUSY_LIMIT) lapse(blocked)
     }
 
-    private fun lapse(blocked: String) {
-        cancel(true)
+    private fun NonNullContext.lapse(blocked: String) {
+        restoreAndClear()
         status = "Lunge blocked by $blocked"
     }
 
-    private fun swapToSpearIfNeeded(currentPlayer: LocalPlayer, targetSlot: Int): Boolean {
-        val current = currentPlayer.inventory.selectedSlot
+    private fun NonNullContext.swapToSpearIfNeeded(targetSlot: Int) {
+        clearPendingRestore()
+        val current = player.inventory.selectedSlot
         if (current == targetSlot) {
             activeTargetSlot = targetSlot
-            return true
+            return
         }
         if (savedSlot < 0 && shouldRestore()) {
             savedSlot = current
         }
-        if (!swapSlotSync(currentPlayer, targetSlot)) return false
+        player.inventory.selectedSlot = targetSlot
         activeTargetSlot = targetSlot
-        return true
     }
 
-    private fun swapSlotSync(currentPlayer: LocalPlayer, targetSlot: Int): Boolean {
-        val gameMode = mc.gameMode ?: return false
-        if (targetSlot < 0 || targetSlot >= Inventory.getSelectionSize()) return false
-        currentPlayer.inventory.selectedSlot = targetSlot
-        gameMode.ensureHasSentCarriedItem()
-        return true
-    }
-
-    private fun jab(currentPlayer: LocalPlayer, detectSwap: Boolean, usedRule: LungeSwapPlan.Rule) {
-        val currentLevel = level
-        val gameMode = mc.gameMode
-        val spear = currentPlayer.mainHandItem
+    private fun NonNullContext.jab(detectSwap: Boolean, usedRule: LungeSwapPlan.Rule) {
+        val spear = player.mainHandItem
         val piercing = spear.get(DataComponents.PIERCING_WEAPON)
-        if (
-            currentLevel != null &&
-            gameMode != null &&
-            piercing != null &&
-            spear.isItemEnabled(currentLevel.enabledFeatures())
-        ) {
-            // MultiPlayerGameMode.piercingAttack 已包含 ensureHasSentCarriedItem、STAB 发包、onAttack、swing 与音效。
+        if (piercing != null && spear.isItemEnabled(level.enabledFeatures())) {
             gameMode.piercingAttack(spear.attackAnimation, piercing)
             probeTicks = PROBE_TICKS
             peakSpeed = 0.0
             probeCollided = false
-            start = currentPlayer.position()
+            start = player.position()
             probeServer = if (detectSwap) serverKey() else null
             probeRule = if (detectSwap) usedRule else null
             status = "Lunged"
@@ -545,8 +516,12 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
 
         val delayTicks = effectiveRestoreDelayTicks()
         if (delayTicks <= 0) {
-            // 同 tick 立即切回，避免下一 tick 主手变动再次重置 attackStrengthTicker
-            cancel(true)
+            if (blatant()) {
+                restoreAndClear()
+            } else {
+                scheduleRestore()
+                clear()
+            }
             status = "Ready"
         } else {
             stage = Stage.SWAPPED
@@ -554,16 +529,16 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         }
     }
 
-    private fun observeLunge(currentPlayer: LocalPlayer) {
-        peakSpeed = max(peakSpeed, currentPlayer.deltaMovement.horizontalDistance())
-        if (currentPlayer.horizontalCollision) probeCollided = true
+    private fun NonNullContext.observeLunge() {
+        peakSpeed = max(peakSpeed, player.deltaMovement.horizontalDistance())
+        if (player.horizontalCollision) probeCollided = true
         if (--probeTicks > 0) return
 
         val lunged = peakSpeed >= LUNGE_SPEED
         Constants.LOGGER.debug(
             "SpearLunge: {} blocks/tick peak, {} blocks moved (collided={}, {})",
             peakSpeed,
-            currentPlayer.position().subtract(start).horizontalDistance(),
+            player.position().subtract(start).horizontalDistance(),
             probeCollided,
             if (lunged) "push observed" else "no push observed",
         )
@@ -631,22 +606,28 @@ object SpearLunge : Module("Spear Lunge", Category.COMBAT) {
         conflict = other
     }
 
-    private fun cancel(restore: Boolean) {
-        val currentPlayer = player
-        val canRestore = restore &&
-                shouldRestore() &&
-                currentPlayer != null &&
-                currentPlayer === mc.player &&
-                level === mc.level &&
-                (activeTargetSlot < 0 || currentPlayer.inventory.selectedSlot == spearSlot)
+    private fun NonNullContext.scheduleRestore() {
+        if (!shouldRestore() || (activeTargetSlot >= 0 && player.inventory.selectedSlot != spearSlot)) {
+            return
+        }
+        val dest = if (swapBackToSlot) swapBackSlot - 1 else savedSlot
+        if (dest in 0 until Inventory.getSelectionSize() && player.inventory.selectedSlot != dest) {
+            pendingRestoreSlot = dest
+            pendingRestoreFrom = if (activeTargetSlot < 0) -1 else spearSlot
+        }
+    }
 
-        if (canRestore) {
+    private fun clearPendingRestore() {
+        pendingRestoreSlot = -1
+        pendingRestoreFrom = -1
+    }
+
+    private fun NonNullContext.restoreAndClear() {
+        clearPendingRestore()
+        if (shouldRestore() && (activeTargetSlot < 0 || player.inventory.selectedSlot == spearSlot)) {
             val dest = if (swapBackToSlot) swapBackSlot - 1 else savedSlot
-            if (
-                dest in 0 until Inventory.getSelectionSize() &&
-                currentPlayer.inventory.selectedSlot != dest
-            ) {
-                swapSlotSync(currentPlayer, dest)
+            if (dest in 0 until Inventory.getSelectionSize() && player.inventory.selectedSlot != dest) {
+                player.inventory.selectedSlot = dest
             }
         }
         clear()

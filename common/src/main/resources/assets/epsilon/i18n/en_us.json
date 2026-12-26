@@ -784,62 +784,6 @@
         "line color": "Line Color",
         "line width": "Line Width"
       },
-      "spear lunge": {
-        "_value": "Spear Lunge",
-        "_description": "Automatically lunges with a spear for burst melee attacks.",
-        "mode": {
-          "_value": "Mode",
-          "legit": "Legit",
-          "blatant": "Blatant"
-        },
-        "activation key": "Activation Key",
-        "charge tolerance": "Charge Tolerance",
-        "swap back": "Swap Back",
-        "swap back delay": "Swap Back Delay",
-        "randomize swap back delay": "Randomize Swap Back Delay",
-        "swap back to slot": "Swap Back To Slot",
-        "swap back slot": "Swap Back Slot",
-        "hold to lunge": "Hold To Lunge",
-        "charge after swap": "Charge After Swap",
-        "swap rule": {
-          "_value": "Swap Rule",
-          "detect": "Detect",
-          "kept": "Kept",
-          "reset": "Reset"
-        }
-      },
-      "auto mace": {
-        "_value": "Auto Mace",
-        "_description": "Automatically switches to a mace and strikes during fall attacks.",
-        "attack": "Attack",
-        "targets": "Targets",
-        "sorting": {
-          "_value": "Sorting",
-          "distance": "Distance",
-          "crosshair": "Crosshair",
-          "health": "Health"
-        },
-        "range": "Range",
-        "smart": "Smart",
-        "height": "Height",
-        "angle": "Angle",
-        "strict swap": "Strict Swap",
-        "auto attack": "Auto Attack",
-        "attack range": "Attack Range",
-        "wall range": "Wall Range",
-        "swing mode": {
-          "_value": "Swing Mode",
-          "both": "Both",
-          "packet": "Packet",
-          "client": "Client",
-          "none": "None"
-        },
-        "players": "Players",
-        "nakeds": "Nakeds",
-        "animals": "Animals",
-        "hostiles": "Hostiles",
-        "neutrals": "Neutrals"
-      },
       "crystal optimizer": {
         "_value": "Crystal Optimizer",
         "_description": "Removes broken end crystals client-side immediately to speed up placement.",
@@ -1387,6 +1331,30 @@
         "invisible": "Invisible",
         "range": "Range",
         "fov": "FOV"
+      },
+      "spear lunge": {
+        "_value": "Spear Lunge",
+        "_description": "Automatically lunges with a spear for burst melee attacks.",
+        "mode": {
+          "_value": "Mode",
+          "legit": "Legit",
+          "blatant": "Blatant"
+        },
+        "activation key": "Activation Key",
+        "charge tolerance": "Charge Tolerance",
+        "swap back": "Swap Back",
+        "swap back delay": "Swap Back Delay",
+        "randomize swap back delay": "Randomize Swap Back Delay",
+        "swap back to slot": "Swap Back To Slot",
+        "swap back slot": "Swap Back Slot",
+        "hold to lunge": "Hold To Lunge",
+        "charge after swap": "Charge After Swap",
+        "swap rule": {
+          "_value": "Swap Rule",
+          "detect": "Detect",
+          "kept": "Kept",
+          "reset": "Reset"
+        }
       },
       "speed mine": {
         "_value": "Speed Mine",

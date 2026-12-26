@@ -784,62 +784,6 @@
         "line color": "线条颜色",
         "line width": "线条宽度"
       },
-      "spear lunge": {
-        "_value": "长矛突刺",
-        "_description": "使用长矛自动突进进行爆发近战攻击。",
-        "mode": {
-          "_value": "模式",
-          "legit": "合法",
-          "blatant": "暴力"
-        },
-        "activation key": "激活按键",
-        "charge tolerance": "充能容差",
-        "swap back": "切换回原槽位",
-        "swap back delay": "切回延迟",
-        "randomize swap back delay": "随机切回延迟",
-        "swap back to slot": "切回指定槽位",
-        "swap back slot": "切回槽位",
-        "hold to lunge": "按住连刺",
-        "charge after swap": "切槽后蓄力",
-        "swap rule": {
-          "_value": "切槽规则",
-          "detect": "自动检测",
-          "kept": "保留充能",
-          "reset": "重置充能"
-        }
-      },
-      "auto mace": {
-        "_value": "自动重锤",
-        "_description": "下落攻击时自动切换重锤并发动攻击。",
-        "attack": "攻击",
-        "targets": "目标",
-        "sorting": {
-          "_value": "排序方式",
-          "distance": "距离",
-          "crosshair": "准星",
-          "health": "生命值"
-        },
-        "range": "搜索范围",
-        "smart": "智能俯冲",
-        "height": "爬升高度",
-        "angle": "爬升仰角",
-        "strict swap": "严格切甲",
-        "auto attack": "自动攻击",
-        "attack range": "攻击范围",
-        "wall range": "穿墙范围",
-        "swing mode": {
-          "_value": "挥手模式",
-          "both": "双向",
-          "packet": "仅发包",
-          "client": "仅客户端",
-          "none": "无"
-        },
-        "players": "玩家",
-        "nakeds": "无甲玩家",
-        "animals": "动物",
-        "hostiles": "敌对生物",
-        "neutrals": "中立生物"
-      },
       "crystal optimizer": {
         "_value": "水晶优化",
         "_description": "在客户端立即移除已击破的水晶以加快放置速度。",
@@ -1387,6 +1331,30 @@
         "invisible": "隐身",
         "range": "范围",
         "fov": "视野角度"
+      },
+      "spear lunge": {
+        "_value": "长矛突刺",
+        "_description": "使用长矛自动突进进行爆发近战攻击。",
+        "mode": {
+          "_value": "模式",
+          "legit": "合法",
+          "blatant": "暴力"
+        },
+        "activation key": "激活按键",
+        "charge tolerance": "充能容差",
+        "swap back": "切换回原槽位",
+        "swap back delay": "切回延迟",
+        "randomize swap back delay": "随机切回延迟",
+        "swap back to slot": "切回指定槽位",
+        "swap back slot": "切回槽位",
+        "hold to lunge": "按住连刺",
+        "charge after swap": "切槽后蓄力",
+        "swap rule": {
+          "_value": "切槽规则",
+          "detect": "自动检测",
+          "kept": "保留充能",
+          "reset": "重置充能"
+        }
       },
       "speed mine": {
         "_value": "快速挖掘",

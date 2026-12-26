@@ -12,7 +12,6 @@ import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.combat.*
-import com.github.epsilon.modules.impl.combat.automace.AutoMace
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlCatch
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlChase
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlIntercept
@@ -55,8 +54,6 @@ object ModuleManager : AlwaysListening {
         addModule(AimBot)
         addModule(AutoCrystal)
         addModule(AutoHitCrystal)
-        addModule(SpearLunge)
-        addModule(AutoMace)
         addModule(CrystalOptimizer)
         addModule(SelfTrap)
         addModule(AutoMend)
@@ -78,6 +75,7 @@ object ModuleManager : AlwaysListening {
         addModule(SafeAnchor)
         addModule(SafeCrystal)
         addModule(SilentAim)
+        addModule(SpearLunge)
         addModule(SpeedMine)
         addModule(TriggerBot)
         addModule(WindJump)

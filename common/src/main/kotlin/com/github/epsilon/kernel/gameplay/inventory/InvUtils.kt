@@ -141,24 +141,25 @@ object InvUtils {
      * 切换玩家当前选中的快捷栏槽位。
      *
      * @param slot     背包、容器或装备槽位
-     * @param saveSwap 是否保存切换前的槽位以便恢复
+     * @param swapBack 是否保存切换前的槽位以便恢复
      */
     context(nn: NonNullContext)
-    fun swap(slot: Int, saveSwap: Boolean) {
+    fun swap(slot: Int, swapBack: Boolean = false): Boolean {
         val inventory = nn.player.inventory
 
         if (slot == 40 || inventory.selectedSlot == slot) {
-            return
+            return true
         }
 
-        if (saveSwap && previousSlot == -1) {
+        if (swapBack && previousSlot == -1) {
             previousSlot = inventory.selectedSlot
-        } else if (!saveSwap) {
+        } else if (!swapBack) {
             previousSlot = -1
         }
 
         inventory.selectedSlot = slot
         nn.gameMode.ensureHasSentCarriedItem()
+        return true
     }
 
     /**
