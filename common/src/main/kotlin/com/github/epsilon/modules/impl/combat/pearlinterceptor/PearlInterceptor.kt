@@ -3,20 +3,19 @@ package com.github.epsilon.modules.impl.combat.pearlinterceptor
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.AfterSendPositionEvent
 import com.github.epsilon.events.impl.ClientEntityEvent
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.RespawnEvent
-import com.github.epsilon.events.impl.SendPositionEvent
-import com.github.epsilon.events.impl.UseItemEvent
+import com.github.epsilon.events.impl.RightClickEvent
 import com.github.epsilon.kernel.gameplay.entity.simulator.ProjectileEntitySimulator
-import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
+import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.FriendManager
+import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
@@ -35,36 +34,40 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
-    private const val MAX_FLIGHT_TICKS = 32
-    // 服务端在刻末刷新实体数据，下一刻开头处理使用物品包。为两端处理和发包留出 2 ms。
-    private const val PROCESSING_NANOS = 2_000_000L
-
+    private val pauseOnScreen by boolSetting("Pause On Screen", false)
+    private val pauseOnEat by boolSetting("Pause On Eat", false)
+    private val swingHand by boolSetting("Swing Hand", true)
     private val detectRange by doubleSetting("Detect Range", 32.0, 6.0..64.0, 1.0)
     private val interceptRange by doubleSetting("Intercept Range", 22.0, 3.0..42.0, 1.0)
     private val ignoreFriends by boolSetting("Ignore Friends", true)
     private val pingOffset by intSetting("Ping Offset", 0, -3..3, 1)
 
-    private data class Plan(val pearl: ThrownEnderpearl, val shot: InterceptSolver.Shot, val slot: FindItemResult)
-    private data class Sync(val velocity: Vec3, val received: Long = System.nanoTime())
+    private const val MAX_FLIGHT_TICKS = 32
+    private const val PROCESSING_NANOS = 2_000_000L
 
     private val syncs = ConcurrentHashMap<Int, Sync>()
     private val simulator = ProjectileEntitySimulator()
     private val fired = mutableSetOf<Int>()
-    private var pending: Plan? = null
-    private var throwing = false
 
     init {
-        onDisable { clearState() }
-        handler<GameLeftEvent> { clearState() }
-        handler<RespawnEvent> { clearState() }
+        onDisable {
+            clearState()
+        }
+
+        handler<GameLeftEvent> {
+            clearState()
+        }
+
+        handler<RespawnEvent> {
+            clearState()
+        }
+
         handler<ClientEntityEvent.Removed> {
             fired.remove(it.entity.id)
             syncs.remove(it.entity.id)
         }
 
-        // 收包线程只保存不可变快照。实体查询和模拟全部留到移动同步时执行。
         handler<PacketEvent.Receive>(EventPriority.LOWEST) { event ->
-            if (event.isCancelled) return@handler
             when (val packet = event.packet) {
                 is ClientboundAddEntityPacket -> if (packet.type === EntityTypes.ENDER_PEARL) {
                     syncs[packet.id] = Sync(packet.movement)
@@ -73,75 +76,67 @@ object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
             }
         }
 
-        // Minecraft.tick 在 tickEntities 后同步移动。此时可直接取得本刻实际位移和姿态眼高。
-        safeEventHandler<SendPositionEvent>(EventPriority.LOWEST - 1) { event ->
-            pending = null
-            if (mc.gui.screen() != null || mc.cameraEntity !== player || !player.isAlive || player.isSpectator ||
-                player.isPassenger || player.isUsingItem
-            ) return@safeEventHandler
+        safeEventHandler<RightClickEvent>(EventPriority.LOWEST) {
+            if (pauseOnScreen && mc.gui.screen() != null) return@safeEventHandler
+            if (pauseOnEat && PlayerUtils.isEating()) return@safeEventHandler
 
             val slot = InvUtils.findInHotbar(Items.WIND_CHARGE)
             if (!slot.found() || player.cooldowns.isOnCooldown(player.inventory.getItem(slot.slot))) return@safeEventHandler
-            val position = Vec3(event.x, event.y, event.z)
-            val eye = position.add(0.0, player.eyeHeight.toDouble(), 0.0)
-            val inherited = InterceptSolver.inherited(position.subtract(player.oldPosition()), event.isOnGround)
-            val plan = findPlan(eye, inherited, slot) ?: return@safeEventHandler
-            pending = plan
-            event.yaw = plan.shot.rotation.yaw
-            event.pitch = plan.shot.rotation.pitch
-        }
+            val inherited = InterceptSolver.inherited(player.position().subtract(player.oldPosition()), player.onGround())
+            val plan = findPlan(player.eyePosition, inherited) ?: return@safeEventHandler
 
-        // 只覆盖本次 useItem 的方向，不改变下一个移动刻的输入或鞘翅视角。
-        handler<UseItemEvent>(EventPriority.LOWEST) { event ->
-            if (!throwing) return@handler
-            val rotation = pending?.shot?.rotation ?: return@handler
-            event.yaw = rotation.yaw
-            event.pitch = rotation.pitch
-        }
+            RotationManager.updateSmoothed(false)
+            RotationManager.setRotations(plan.shot.rotation, 360.0, RotationPriority.Highest)
 
-        safeEventHandler<AfterSendPositionEvent>(EventPriority.HIGHEST - 1) {
-            val plan = pending ?: return@safeEventHandler
+            // 转头会触发准星射线检测。期间若收到新速度或错过预计发射 tick，下一 tick 重新求解
+            if (plan.sync !== syncs[plan.pearl.id] || plan.deadline != null && System.nanoTime() - plan.deadline >= 0L
+            ) return@safeEventHandler
+            if (!plan.shot.canHit(RotationManager.getRotation())) return@safeEventHandler
             val previous = player.inventory.selectedSlot
             try {
-                val stack = player.inventory.getItem(plan.slot.slot)
+                val stack = player.inventory.getItem(slot.slot)
                 if (stack.item !== Items.WIND_CHARGE || player.cooldowns.isOnCooldown(stack)) return@safeEventHandler
-                if (plan.slot.isMainHand()) player.inventory.selectedSlot = plan.slot.slot
-                val hand = plan.slot.getHand()
-                throwing = true
+                if (slot.isMainHand()) player.inventory.selectedSlot = slot.slot
+                val hand = slot.getHand()
                 if (gameMode.useItem(player, hand).consumesAction()) {
                     fired.add(plan.pearl.id)
-                    SwingMode.Both.interactSwing(hand)
+                    SwingMode.of(swingHand).interactSwing(hand)
                 }
             } finally {
-                throwing = false
-                pending = null
                 if (player.inventory.selectedSlot != previous) {
                     player.inventory.selectedSlot = previous
-                    gameMode.ensureHasSentCarriedItem()
                 }
             }
         }
     }
 
-    private fun NonNullContext.findPlan(eye: Vec3, inherited: Vec3, slot: FindItemResult): Plan? {
+    private fun NonNullContext.findPlan(eye: Vec3, inherited: Vec3): Plan? {
         val pearls = level.getEntitiesOfClass(ThrownEnderpearl::class.java, player.boundingBox.inflate(detectRange))
         if (pearls.isEmpty()) return null
         val ping = if (mc.hasSingleplayerServer()) 0 else PlayerUtils.getPing(player)
         val tickNanos = level.tickRateManager().nanosecondsPerTick().coerceAtLeast(1L)
         val pingTicks = (ping * 1e6 / tickNanos).coerceIn(0.0, 12.0)
-        val now = System.nanoTime() + PROCESSING_NANOS
+        val now = System.nanoTime()
         var best: Plan? = null
         for (pearl in pearls) {
             val owner = pearl.owner as? Player ?: continue
             if (owner.uuid == player.uuid || ignoreFriends && FriendManager.isFriend(owner)) continue
             if (!pearl.isAlive || pearl.id in fired || pearl.position().distanceToSqr(eye) > detectRange * detectRange) continue
 
-            val estimate = syncs[pearl.id]?.let {
-                val elapsed = (now - it.received).toDouble() / tickNanos
-                InterceptSolver.estimate(pearl.positionCodec.base, it.velocity, pearl.deltaMovement, pearl.gravity, elapsed, pingTicks)
+            val sync = syncs[pearl.id]
+            val estimate = sync?.let {
+                val elapsed = (now + PROCESSING_NANOS - it.received).toDouble() / tickNanos
+                InterceptSolver.estimate(
+                    pearl.positionCodec.base, it.velocity, pearl.deltaMovement, pearl.gravity, elapsed, pingTicks
+                )
             }
-            var from = predictionStart(pearl, owner, estimate?.position) ?: continue
-            val lead = estimate?.lead ?: pingTicks.roundToInt()
+            // 刚生成或刚收到位置同步时还没有本地飞行线段，不能把同步位移当作碰撞
+            var from = if (pearl.tickCount == 0 || estimate != null && estimate.position == null) {
+                pearl.position()
+            } else {
+                predictionStart(pearl, owner, estimate?.position) ?: continue
+            }
+            val lead = estimate?.lead ?: (1 + pingTicks.roundToInt())
             val latency = (lead + pingOffset).coerceIn(-2, 12)
             simulator.set(pearl)
             simulator.pos.set(from.x, from.y, from.z)
@@ -157,7 +152,8 @@ object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
                         (best == null || flight < best.shot.ticks || shot.clearance > best.shot.clearance) &&
                         pathClear(eye, shot)
                     ) {
-                        best = Plan(pearl, shot, slot)
+                        val deadline = estimate?.let { now + (it.remainingTicks * tickNanos).toLong() }
+                        best = Plan(pearl, shot, sync, deadline)
                         break
                     }
                 }
@@ -169,8 +165,6 @@ object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
         return best
     }
 
-    // 插值中的投掷者可能截短珍珠位移。后续几刻即使位移恢复正常，位置仍然落后。
-    // 只在同步位置已让开、没有方块或其他实体阻挡时补回距离，不修改客户端实体。
     private fun NonNullContext.predictionStart(pearl: ThrownEnderpearl, owner: Player, replay: Vec3?): Vec3? {
         val actual = pearl.position()
         val next = pearl.oldPosition().add(pearl.deltaMovement)
@@ -212,10 +206,17 @@ object PearlInterceptor : Module("Pearl Interceptor", Category.COMBAT) {
     }
 
     private fun clearState() {
-        pending = null
-        throwing = false
         fired.clear()
         syncs.clear()
         simulator.reset()
     }
+
+    private data class Sync(val velocity: Vec3, val received: Long = System.nanoTime())
+
+    private data class Plan(
+        val pearl: ThrownEnderpearl,
+        val shot: InterceptSolver.Shot,
+        val sync: Sync?,
+        val deadline: Long?
+    )
 }

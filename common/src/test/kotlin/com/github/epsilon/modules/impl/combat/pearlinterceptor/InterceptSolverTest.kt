@@ -1,9 +1,11 @@
 package com.github.epsilon.modules.impl.combat.pearlinterceptor
 
+import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -42,6 +44,16 @@ class InterceptSolverTest {
     }
 
     @Test
+    fun allowSensitivityRoundingButRejectAnUnrelatedRotation() {
+        val shot = assertNotNull(InterceptSolver.solve(
+            Vec3.ZERO, Vec3.ZERO, 6, Vec3(9.0, 0.00625, -0.7), Vec3(9.0, 0.00625, 0.7), 7
+        ))
+        assertTrue(shot.canHit(Rotation(270.05f, -0.05f)))
+        assertFalse(shot.canHit(Rotation(-90f, 5f)))
+        assertFalse(shot.canHit(Rotation(0f, 0f)))
+    }
+
+    @Test
     fun tangentialCrossingHitsBetweenEndpoints() {
         val from = Vec3(9.0, 0.00625, -0.7)
         val to = Vec3(9.0, 0.00625, 0.7)
@@ -77,12 +89,26 @@ class InterceptSolverTest {
             InterceptSolver.estimate(Vec3.ZERO, spawn, velocity, 0.03, elapsed, ping)
         assertEquals(-1, estimate(second, 0.8, 0.0)?.lead)
         assertEquals(1, estimate(first, 1.3, 0.0)?.lead)
-        assertEquals(2, estimate(first, 0.5, 1.6)?.lead)
-        // 实体 tick 已结束，下一份速度包刚到达，位置包尚未在客户端应用。
+        val delayed = assertNotNull(estimate(first, 0.5, 1.6))
+        assertEquals(2, delayed.lead)
+        assertEquals(0.9, delayed.remainingTicks, 1.0e-6)
+        assertEquals(0.01, assertNotNull(estimate(first, 0.39, 1.6)).remainingTicks, 1.0e-6)
+        // 处理按键时刚收到同步，客户端尚未执行本刻实体更新。
         val incoming = assertNotNull(estimate(spawn, 0.01, 0.0))
         assertEquals(1, incoming.lead)
         assertNull(incoming.position)
         assertNull(estimate(Vec3.ZERO, 0.5, 0.0))
+    }
+
+    @Test
+    fun beforeEntityTickTargetsTheSameSegmentAsAfterOneLocalStep() {
+        val spawn = Vec3(-1.461637, 0.289202, -0.020021)
+        val first = spawn.subtract(0.0, 0.03, 0.0).scale(0.99f.toDouble())
+        val before = assertNotNull(InterceptSolver.estimate(Vec3.ZERO, spawn, spawn, 0.03, 0.2, 0.0))
+        val after = assertNotNull(InterceptSolver.estimate(Vec3.ZERO, spawn, first, 0.03, 0.2, 0.0))
+        assertEquals(0, InterceptSolver.flightTicks(0, before.lead))
+        assertEquals(1, InterceptSolver.flightTicks(1, before.lead))
+        assertEquals(InterceptSolver.flightTicks(5, after.lead), InterceptSolver.flightTicks(6, before.lead))
     }
 
     @Test

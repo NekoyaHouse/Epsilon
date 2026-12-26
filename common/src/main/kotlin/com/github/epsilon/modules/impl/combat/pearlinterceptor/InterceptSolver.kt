@@ -17,8 +17,16 @@ internal object InterceptSolver {
     // Projectile.getMovementToShoot 每轴标准差约 0.01055 格/刻，短程留两倍标准差。
     private const val SPREAD_PER_TICK = 0.021
 
-    data class Shot(val rotation: Rotation, val position: Vec3, val ticks: Int, val clearance: Double)
-    data class Estimate(val position: Vec3?, val lead: Int)
+    data class Shot(val rotation: Rotation, val position: Vec3, val ticks: Int, val clearance: Double) {
+        // 用实际转头造成的落点偏移检查命中余量，允许灵敏度量化，避免沿其他模块的方向发射。
+        fun canHit(actual: Rotation): Boolean {
+            val expected = Vec3.directionFromRotation(rotation.pitch, rotation.yaw)
+            val direction = Vec3.directionFromRotation(actual.pitch, actual.yaw)
+            return expected.distanceTo(direction) * SPEED * ticks <= clearance * 0.5
+        }
+    }
+
+    data class Estimate(val position: Vec3?, val lead: Int, val remainingTicks: Double)
 
     fun inherited(displacement: Vec3, grounded: Boolean): Vec3 = when {
         displacement.lengthSqr() <= 4.0e-8 -> Vec3.ZERO
@@ -28,13 +36,13 @@ internal object InterceptSolver {
 
     fun margin(age: Int): Double = ((age - 2) / 20f).coerceIn(0f, 0.3f).toDouble()
 
-    /** 服务端在实体移动后同步。客户端已模拟一刻，零延迟时下条线段对应风弹走完第一步。 */
+    /** 按键阶段珍珠还未移动。零延迟时 lead 为 1，珍珠走第二段时风弹刚走完第一步。 */
     fun flightTicks(step: Int, latencyTicks: Int): Int = step + 1 - latencyTicks
 
     /**
      * 同一帧可能先收完包再补算多个客户端刻。用同步速度匹配已经算过的空气阻力步数，
      * 从同步位置重放到当前刻，避免把客户端碰撞造成的位置误差带进后续预判。
-     * 速度包可能在实体更新和出手之间到达，此时本地还没从该速度开始计算第一步。
+     * 在按键阶段出手时，客户端可能刚收到同步，还没从该速度开始计算第一步。
      * 入水、受外力或速度不匹配时沿用普通延迟补偿。
      */
     fun estimate(
@@ -43,14 +51,16 @@ internal object InterceptSolver {
         if (elapsedTicks !in 0.0..11.0) return null
         var position = base
         var velocity = synced
-        // 零步时位置包也可能还在主线程队列里，沿用实体实际位置。
-        val serverSteps = (elapsedTicks + pingTicks).toInt()
-        if (synced.distanceToSqr(current) < 1.0e-8) return Estimate(null, serverSteps + 1)
+        // 零步时沿用实体实际位置。珍珠在新风弹之前更新，因此还需多预测一段。
+        val arrival = elapsedTicks + pingTicks
+        val serverSteps = arrival.toInt()
+        val remaining = serverSteps + 1 - arrival
+        if (synced.distanceToSqr(current) < 1.0e-8) return Estimate(null, serverSteps + 1, remaining)
         for (step in 0..10) {
             velocity = velocity.subtract(0.0, gravity, 0.0).scale(0.99f.toDouble())
             position = position.add(velocity)
             if (velocity.distanceToSqr(current) < 1.0e-8) {
-                return Estimate(position, serverSteps - step)
+                return Estimate(position, serverSteps - step, remaining)
             }
         }
         return null
