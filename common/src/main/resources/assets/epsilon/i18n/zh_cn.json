@@ -601,7 +601,6 @@
         "close gui on outside": "点击空白关闭 GUI",
         "dropdown hints": "瀑布式提示词",
         "dropdown snap": "瀑布式吸附",
-        "dropdown auto layout": "瀑布式自动布局",
         "dropdown grid": {
           "_value": "瀑布式网格",
           "off": "关闭",

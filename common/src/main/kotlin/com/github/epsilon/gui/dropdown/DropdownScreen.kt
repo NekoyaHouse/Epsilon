@@ -225,6 +225,16 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val placements = ComposeLayout.windows(
             workspace, heights, visible.map { it.position }, visible.indexOf(main), viewport
         )
+        SideEffect {
+            if (workspace.width > 0f && workspace.height > 0f) {
+                visible.forEachIndexed { index, visiblePanel ->
+                    if (visiblePanel.position == null) {
+                        val current = placements[index]
+                        visiblePanel.position = Offset(current.x, current.y)
+                    }
+                }
+            }
+        }
         DropdownGridOverlay(gridSize, gridProgress * entrance.gridProgress(time))
         CompositionLocalProvider(LocalEntrance provides overlay) { DropdownHints(inner, baseSearch) }
         for (panel in order.filter { it.isVisible }) key(panel) {
@@ -243,12 +253,10 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                     }
                 },
                 onDragStart = {
-                    if (!ClientSetting.dropdownAutoLayout) {
-                        visible.forEachIndexed { index, visiblePanel ->
-                            if (visiblePanel.position == null) {
-                                val current = placements[index]
-                                visiblePanel.position = Offset(current.x, current.y)
-                            }
+                    visible.forEachIndexed { index, visiblePanel ->
+                        if (visiblePanel.position == null) {
+                            val current = placements[index]
+                            visiblePanel.position = Offset(current.x, current.y)
                         }
                     }
                     draggingPanel = panel

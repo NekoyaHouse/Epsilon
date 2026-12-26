@@ -601,7 +601,6 @@
         "close gui on outside": "Close Gui On Outside",
         "dropdown hints": "Dropdown Hints",
         "dropdown snap": "Dropdown Snap",
-        "dropdown auto layout": "Dropdown Auto Layout",
         "dropdown grid": {
           "_value": "Dropdown Grid",
           "off": "Off",

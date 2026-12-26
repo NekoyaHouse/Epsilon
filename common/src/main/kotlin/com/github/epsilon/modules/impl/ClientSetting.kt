@@ -229,12 +229,6 @@ object ClientSetting : Module("Client Setting", null) {
         { guiMode == GuiMode.Dropdown }
     ).group(sgGeneral)
 
-    val dropdownAutoLayout by boolSetting(
-        "Dropdown Auto Layout",
-        false,
-        { guiMode == GuiMode.Dropdown }
-    ).group(sgGeneral)
-
     val dropdownGrid by enumSetting(
         "Dropdown Grid",
         DropdownGridMode.Drag,
@@ -257,17 +251,17 @@ object ClientSetting : Module("Client Setting", null) {
     ).group(sgGeneral)
 
     val dropdownCategoryMaxHeight by intSetting(
-        "Dropdown Category Max Height", 350, 100..1000, 10,
+        "Dropdown Category Max Height", 1000, 100..1000, 10,
         { guiMode == GuiMode.Dropdown }
     ).group(sgGeneral)
 
     val dropdownMainMaxHeight by intSetting(
-        "Dropdown Main Max Height", 260, 100..1000, 10,
+        "Dropdown Main Max Height", 1000, 100..1000, 10,
         { guiMode == GuiMode.Dropdown }
     ).group(sgGeneral)
 
     val dropdownUtilityMaxHeight by intSetting(
-        "Dropdown Utility Max Height", 220, 100..1000, 10,
+        "Dropdown Utility Max Height", 1000, 100..1000, 10,
         { guiMode == GuiMode.Dropdown }
     ).group(sgGeneral)
 

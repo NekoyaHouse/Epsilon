@@ -24,7 +24,6 @@ internal class DropdownPanel(val id: String) {
     // 主面板标题按实际文字大小命中，与悬停背景共用布局范围。
     var titleBounds: Bounds? = null
 
-    // 未拖动的面板由 Compose 按当前视口排列，拖动后才记录首选位置。
     var position by mutableStateOf<Offset?>(null)
     var expandedModules by mutableStateOf(emptySet<Module>())
         private set
