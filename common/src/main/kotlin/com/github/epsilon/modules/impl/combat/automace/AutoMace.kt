@@ -44,7 +44,6 @@ import java.awt.Color
 import java.util.Locale
 import kotlin.math.abs
 
-/** 自动锁定目标、爬升、俯冲并在退出滑翔后挥锤。攻击和换装由同一目标驱动。 */
 object AutoMace : Module("Auto Mace", Category.COMBAT) {
 
     private val targets = MaceTargets(this)
@@ -131,7 +130,6 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
             if (player.isFallFlying) lastFlight = Util.getMillis()
         }
 
-        // 在 CLIENT_TICK_END 之后恢复快捷栏，下一 tick 的 gameMode.tick() 会自动同步，避免触发 PacketOrderE。
         safeEventHandler<ClientTickEvent.Post>(alwaysListening = true) {
             equipment.restoreHotbarSlot()
         }

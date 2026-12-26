@@ -40,6 +40,10 @@ object DropdownTheme {
     const val MODULE_HEIGHT = 19.0f
     const val MODULE_PADDING_X = 7.0f
     const val MODULE_TEXT_SCALE = 7.4f
+    const val MODULE_CARD_RADIUS = GROUP_CARD_RADIUS
+    const val MODULE_CARD_MARGIN_Y = 2.0f
+    const val MODULE_CARD_INSET_X = 2.0f
+    const val MODULE_CARD_INSET_Y = 4.0f
 
     const val SETTING_PADDING_X = 6.0f
     const val SETTING_HEIGHT = 16.0f
@@ -163,6 +167,21 @@ object DropdownTheme {
     /** 在保留主题遮罩颜色和透明度的基础上应用入场进度。 */
     @JvmOverloads
     fun scrim(progress: Float = 1f) = MD3Theme.scrim(50, progress)
+
+    /** 展开模块卡片背景，与主面板分组卡片保持同一表面层级过渡。 */
+    fun moduleCardBackground(expandProgress: Float): Color {
+        return MD3Theme.lerp(
+            MD3Theme.SURFACE_CONTAINER,
+            MD3Theme.SURFACE_CONTAINER_HIGH,
+            expandProgress.coerceIn(0.0f, 1.0f)
+        )
+    }
+
+    /** 展开模块卡片圆角：折叠时保持模块行圆角，展开后过渡到卡片圆角。 */
+    fun moduleCardRadius(expandProgress: Float): Float {
+        val progress = expandProgress.coerceIn(0.0f, 1.0f)
+        return MODULE_RADIUS + (MODULE_CARD_RADIUS - MODULE_RADIUS) * progress
+    }
 
     fun groupText(): Color {
         return MD3Theme.TEXT_PRIMARY

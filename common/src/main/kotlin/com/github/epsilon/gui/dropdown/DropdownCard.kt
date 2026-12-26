@@ -276,26 +276,77 @@ internal fun Rows.DropdownModules(panel: DropdownPanel, modules: List<Module>) {
     val expanded = panel.expandedModules
     for (module in modules) key(module) {
         val progress = expansion(module in expanded, DropdownTheme.ANIM_EXPAND)
-        item(module) { area ->
-            ModuleRow(
-                modifier = area,
-                module = module,
-                expansion = progress,
-                scale = scale
-            ) {
-                panel.toggleModule(module)
-            }
-        }
-        if (progress > 0f) {
-            val children = Rows(scale, spacing, DropdownTheme.SETTING_HEIGHT)
-            children.DropdownSettings(module)
-            if (module !is HudModule) {
-                children.item("actions" to module, 20f) { area ->
-                    ModuleActions(area, module, scale)
+        if (module is HudModule) {
+            item(module) { area ->
+                ModuleRow(
+                    modifier = area,
+                    module = module,
+                    expansion = progress,
+                    scale = scale
+                ) {
+                    panel.toggleModule(module)
                 }
             }
-            reveal(children, progress)
+            if (progress > 0f) {
+                val children = Rows(scale, spacing, DropdownTheme.SETTING_HEIGHT)
+                children.DropdownSettings(module)
+                reveal(children, progress)
+            }
+            continue
         }
+        val children = if (progress > 0f) {
+            Rows(scale, DropdownTheme.SETTING_GAP * scale, DropdownTheme.SETTING_HEIGHT)
+        } else null
+        if (children != null) {
+            children.DropdownSettings(module)
+            children.item("actions" to module, 20f) { area ->
+                ModuleActions(area, module, scale)
+            }
+        }
+        val collapsedInset = 0.5f * scale
+        val expandedMarginY = DropdownTheme.MODULE_CARD_MARGIN_Y * scale
+        val cardMarginY = collapsedInset + (expandedMarginY - collapsedInset) * progress
+        val cardHeaderHeight = (DropdownTheme.MODULE_HEIGHT - 1f) * scale
+        val bodyPaddingX = DropdownTheme.MODULE_CARD_INSET_X * scale
+        val bodyPaddingY = DropdownTheme.MODULE_CARD_INSET_Y * scale
+        val bodyHeight = if (children == null) 0f else children.height() + bodyPaddingY * 2f
+        val totalHeight =
+            DropdownTheme.MODULE_HEIGHT * scale + (bodyHeight + (expandedMarginY - collapsedInset) * 2f) * progress
+        // 保持 item.id 为 Module 以兼容收藏计数和稳定键，仅把说明气泡绑定在标题行避免设置项误触发。
+        append(Rows.Item(module, totalHeight) { area ->
+            val description = observe { module.translatedDescription }
+            val title = if (description != null) observe { module.translatedName } else null
+            val cardRadius = DropdownTheme.moduleCardRadius(progress) * scale
+            Column(
+                modifier = area
+                    .padding(horizontal = collapsedInset.dp, vertical = cardMarginY.dp)
+                    .clipToBounds()
+                    .drawBehind {
+                        if (progress > 0.001f) {
+                            fill(it, DropdownTheme.moduleCardBackground(progress), cardRadius)
+                        }
+                    }
+            ) {
+                ModuleRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(cardHeaderHeight.dp)
+                        .descriptionTooltip(module, description, title),
+                    module = module,
+                    expansion = progress,
+                    scale = scale
+                ) {
+                    panel.toggleModule(module)
+                }
+                if (children != null) RowGroup(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(bodyPaddingX.dp, bodyPaddingY.dp),
+                    rows = children
+                )
+            }
+        })
     }
 }
 
@@ -307,7 +358,7 @@ private fun ModuleActions(modifier: Modifier, module: Module, scale: Float) {
     Row(
         modifier = modifier
             .padding(horizontal = (2f * scale).dp)
-            .background(MD3Theme.SURFACE_CONTAINER_HIGH, (DropdownTheme.MODULE_RADIUS * scale).dp)
+            .background(MD3Theme.SURFACE_CONTAINER, (DropdownTheme.MODULE_RADIUS * scale).dp)
             .padding((2f * scale).dp),
         horizontalArrangement = Arrangement.spacedBy((2f * scale).dp)
     ) {
@@ -343,7 +394,7 @@ private fun ModuleAction(
     } else labelSize
     val progress = motion(if (hover.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
     val ink = if (selected) MD3Theme.ON_SECONDARY_CONTAINER else MD3Theme.ON_SURFACE_VARIANT
-    val surface = if (selected) MD3Theme.SECONDARY_CONTAINER else MD3Theme.SURFACE_CONTAINER_HIGH
+    val surface = if (selected) MD3Theme.SECONDARY_CONTAINER else MD3Theme.SURFACE_CONTAINER
     Row(
         modifier = modifier.fillMaxHeight()
             .hoverable(hover)
@@ -412,9 +463,24 @@ private fun ModuleRow(
                         it.x, it.y, it.width, it.height, bg, DropdownTheme.moduleDivider(), 0.5f * scale, scale
                     )
                 } else {
-                    val idle = MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER, MD3Theme.SURFACE_CONTAINER_HIGH, expansion)
-                    val surface = MD3Theme.lerp(idle, MD3Theme.SECONDARY_CONTAINER, active)
-                    fill(it.inset(0.5f * scale), MD3Theme.hoverSurface(surface, ink, highlight), DropdownTheme.MODULE_RADIUS * scale)
+                    val radius = DropdownTheme.moduleCardRadius(expansion) * scale
+                    if (expansion > 0.001f) {
+                        // 外层卡片已绘制背景，展开态标题行仅叠加启用态或悬浮层，避免圆角边缘重复抗锯齿。
+                        if (active >= 0.999f) {
+                            fill(it, MD3Theme.hoverSurface(MD3Theme.SECONDARY_CONTAINER, ink, highlight), radius)
+                        } else {
+                            if (active > 0.001f) {
+                                val enabled = MD3Theme.SECONDARY_CONTAINER
+                                fill(it, MD3Theme.withAlpha(enabled, (enabled.alpha * active).toInt()), radius)
+                            }
+                            if (highlight > 0.001f) {
+                                fill(it, MD3Theme.hoverLayer(ink, highlight), radius)
+                            }
+                        }
+                    } else if (active > 0.001f || highlight > 0.001f) {
+                        val surface = MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER, MD3Theme.SECONDARY_CONTAINER, active)
+                        fill(it, MD3Theme.hoverSurface(surface, ink, highlight), radius)
+                    }
                 }
             }
     ) {
