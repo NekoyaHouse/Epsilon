@@ -937,7 +937,9 @@
         "_description": "自动将不死图腾补充到副手。",
         "strict": "严格模式",
         "health": "生命值",
-        "check gapple": "检查金苹果"
+        "check gapple": "检查金苹果",
+        "stop sprinting": "停止疾跑",
+        "cancel input": "取消输入"
       },
       "auto weapon": {
         "_value": "自动武器",

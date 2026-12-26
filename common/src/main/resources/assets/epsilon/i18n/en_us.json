@@ -937,7 +937,9 @@
         "_description": "Automatically moves a totem of undying into your offhand.",
         "strict": "Strict",
         "health": "Health",
-        "check gapple": "Check Gapple"
+        "check gapple": "Check Gapple",
+        "stop sprinting": "Stop Sprinting",
+        "cancel input": "Cancel Input"
       },
       "auto weapon": {
         "_value": "Auto Weapon",
