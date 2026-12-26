@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
+import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.render.animation.Easing
 import java.awt.Color
 
@@ -59,6 +60,8 @@ internal fun MarqueeText(
     color: Color,
     scale: Float = 1f,
     fontLoader: TtfFontLoader = StaticFontLoader.DEFAULT_REGULAR,
+    highlight: String = "",
+    highlightAlpha: Float = 0f,
 ) {
     val width = remember { WidthState() }
     val textWidth = observe { textMetrics.getWidth(text, size, fontLoader) }
@@ -88,14 +91,31 @@ internal fun MarqueeText(
         }
     }
     Canvas(
-        modifier = modifier.then(width.modifier),
+        modifier = modifier.then(width.modifier).clipToBounds(),
         paint = {
-            if (hasOverflow) {
-                val line = it.copy(x = it.x - offset, width = textWidth + 2f)
-                caption(line, text, size, color, Alignment.CenterStart, fontLoader = fontLoader)
-            } else {
-                caption(it, text, size, color, Alignment.CenterStart, fontLoader = fontLoader)
+            val line = if (hasOverflow) it.copy(x = it.x - offset, width = textWidth + 2f) else it
+            if (highlight.isNotEmpty() && highlightAlpha > 0.01f) {
+                val start = text.indexOf(highlight, ignoreCase = true)
+                if (start >= 0) {
+                    val prefixW = textMetrics.getWidth(text.substring(0, start), size, fontLoader)
+                    val matchW = textMetrics.getWidth(text.substring(start, start + highlight.length), size, fontLoader)
+                    val textH = textMetrics.getHeight(size, fontLoader)
+                    val textBox = ComposeLayout.box(line, textWidth, textH, Alignment.CenterStart)
+                    val padX = 1.2f * scale
+                    val padY = 0.8f * scale
+                    fill(
+                        Bounds(
+                            textBox.x + prefixW - padX,
+                            textBox.y - padY,
+                            matchW + padX * 2f,
+                            textBox.height + padY * 2f
+                        ),
+                        MD3Theme.withAlpha(MD3Theme.PRIMARY, (68 * highlightAlpha).toInt()),
+                        2.5f * scale
+                    )
+                }
             }
+            caption(line, text, size, color, Alignment.CenterStart, fontLoader = fontLoader)
         }
     )
 }

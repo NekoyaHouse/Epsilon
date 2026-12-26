@@ -11,7 +11,8 @@ object StaticFontLoader {
 
     val ICONS: TtfFontLoader = TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/icons.ttf"))
 
-    val CINZEL_DECORATIVE: TtfFontLoader = TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/cinzeldecorative.ttf"))
+    val CINZEL_DECORATIVE: TtfFontLoader =
+        TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/cinzeldecorative.ttf"))
 
     val OSAKA_CHIPS: TtfFontLoader = TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/osakachips.ttf"))
 

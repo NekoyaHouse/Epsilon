@@ -111,6 +111,7 @@ internal class MaceStrikePlanner {
         private val motion = flight.targetVelocity.let {
             Vec3(it.x, 0.0, it.z).scale(1.0 / maxOf(1.0, it.horizontalDistance()))
         }
+
         // 同一轮搜索共用一个短环形缓冲，记录预测换装时的起点和惯性。
         private val positions = Array(flight.swapLeadTicks) { flight.position }
         private val velocities = Array(flight.swapLeadTicks) { flight.velocity }
@@ -189,7 +190,8 @@ internal class MaceStrikePlanner {
                 if (!movementClear(position, velocity)) return false
                 position = position.add(velocity)
                 if (it > 0 && inRange(position, release + it + 1, flight.strikeEyeHeight)) return true
-                velocity = velocity.add(0.0, -flight.gravity, 0.0).multiply(0.91f.toDouble(), 0.98f.toDouble(), 0.91f.toDouble())
+                velocity = velocity.add(0.0, -flight.gravity, 0.0)
+                    .multiply(0.91f.toDouble(), 0.98f.toDouble(), 0.91f.toDouble())
             }
             return false
         }
@@ -208,7 +210,7 @@ internal class MaceStrikePlanner {
             for (tick in 0 until 80) {
                 val target = flight.target.add(motion.scale(tick.toDouble()))
                 if (waypoint != null && (alreadyInRange || position.y < flight.target.y + waypoint.y ||
-                        position.distanceToSqr(target.add(waypoint)) <= 9.0)
+                            position.distanceToSqr(target.add(waypoint)) <= 9.0)
                 ) waypoint = null
                 val delta = target.add(waypoint ?: AIM_OFFSET).subtract(position)
                 val boosted = flight.rocket && position.distanceToSqr(target) > flight.boostCutoff * flight.boostCutoff
@@ -220,7 +222,7 @@ internal class MaceStrikePlanner {
                     val horizontal = delta.horizontalDistance()
                     val speed = minOf(control.speed, target.subtract(position).horizontalDistance(), 1.0)
                     descending = delta.y < 0 && control.verticalSpeed > 0 &&
-                        (descending || horizontal <= -delta.y / control.verticalSpeed * speed)
+                            (descending || horizontal <= -delta.y / control.verticalSpeed * speed)
                     val scale = if (horizontal < 1.0e-4) 0.0 else speed / horizontal
                     val dy = if (descending) -control.verticalSpeed else -control.glide
                     controlled = Vec3(delta.x * scale, dy, delta.z * scale)
@@ -297,7 +299,11 @@ internal class MaceStrikePlanner {
                     val amount = -speed * Mth.sin(angle.toDouble()) * 0.04
                     next = next.add(-look.x * amount / horizontal, amount * 3.2, -look.z * amount / horizontal)
                 }
-                next = next.add((look.x / horizontal * speed - next.x) * 0.1, 0.0, (look.z / horizontal * speed - next.z) * 0.1)
+                next = next.add(
+                    (look.x / horizontal * speed - next.x) * 0.1,
+                    0.0,
+                    (look.z / horizontal * speed - next.z) * 0.1
+                )
             }
             return next.multiply(0.99f.toDouble(), 0.98f.toDouble(), 0.99f.toDouble())
         }
@@ -329,8 +335,10 @@ internal class MaceStrikePlanner {
             if (fraction > 0.1f && fraction < 0.9f) scale -= 0.05
             fun lower(a: Double, b: Double, v: Double) =
                 minOf(0.0, maxOf(-1.0, minOf(0.0, a) + minOf(0.0, b)) * scale - v)
+
             fun upper(a: Double, b: Double, v: Double) =
                 maxOf(0.0, minOf(1.0, maxOf(0.0, a) + maxOf(0.0, b)) * scale - v)
+
             val bounds = AABB(
                 lower(look.x, last.x, movement.x), lower(look.y, last.y, movement.y), lower(look.z, last.z, movement.z),
                 upper(look.x, last.x, movement.x), upper(look.y, last.y, movement.y), upper(look.z, last.z, movement.z),

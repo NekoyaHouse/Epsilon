@@ -13,6 +13,7 @@ import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.render.animation.Easing
+import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.input.KeyEvent
@@ -98,10 +99,23 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             }
         }
         val inner = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))
-        val search = inner.box(
+        var searchFocused by remember { mutableStateOf(false) }
+        val searchActive = searchFocused || query.isNotEmpty()
+        val searchExpand = motion(
+            if (searchActive) 1f else 0f,
+            DropdownTheme.ANIM_SEARCH,
+            start = if (searchActive) 1f else 0f,
+            easing = Easing.EASE_OUT_CUBIC
+        )
+        val baseSearch = inner.box(
             Modifier.size(DropdownTheme.SEARCH_WIDTH.dp, DropdownTheme.SEARCH_HEIGHT.dp), Alignment.TopCenter
         )
-        val top = minOf(inner.bottom(), search.bottom() + DropdownTheme.SEARCH_GAP)
+        val searchWidth =
+            minOf(inner.width, DropdownTheme.SEARCH_WIDTH + DropdownTheme.SEARCH_EXPAND_WIDTH * searchExpand)
+        val search = inner.box(
+            Modifier.size(searchWidth.dp, DropdownTheme.SEARCH_HEIGHT.dp), Alignment.TopCenter
+        )
+        val top = minOf(inner.bottom(), baseSearch.bottom() + DropdownTheme.SEARCH_GAP)
         val workspace = inner.copy(y = top, height = inner.bottom() - top)
         // 浮动面板仍可贴边，标题栏始终留在搜索框下方。
         val viewport = bounds.copy(y = top, height = bounds.bottom() - top)
@@ -113,6 +127,12 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val lists = mutableMapOf<DropdownPanel, Rows>()
         val heights = ArrayList<Float>()
         val opening = ArrayList<Float>()
+        val panelSearchMatch = mutableMapOf<DropdownPanel, Float>()
+        val panelTitleMatch = mutableMapOf<DropdownPanel, Float>()
+        val panelDimAlpha = mutableMapOf<DropdownPanel, Float>()
+        val trimmedQuery = query.trim()
+        val searching = trimmedQuery.isNotEmpty()
+        val matchedModules = HashSet<Module>()
         var draggingPanel by remember { mutableStateOf<DropdownPanel?>(null) }
         var currentSnap by remember { mutableStateOf(DropdownGridSnap.SnapResult.none()) }
         val activeDragging = draggingPanel?.takeIf { it.isVisible }
@@ -140,22 +160,57 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
             val rows = Rows(spacing = spacing, itemHeight = DropdownTheme.MODULE_HEIGHT)
             val progress = expansion(panel.isOpened, DropdownTheme.ANIM_OPEN)
             opening.add(progress)
-            if (progress > 0f) key(panel.page) {
-                when {
-                    group != null -> {
-                        val text = query.trim()
-                        val queryText = if (observe { group.matchesTitle(text) }) "" else text
-                        rows.DropdownModules(panel, filtered(group, queryText))
-                    }
-
-                    panel.page == DropdownPage.Friends -> rows.DropdownFriends()
-                    panel.page == DropdownPage.Config -> rows.DropdownConfigs()
+            var hasMatches = true
+            var titleMatches = false
+            if (group != null) {
+                val allModules = filtered(group, "")
+                titleMatches = searching && observe { group.matchesTitle(trimmedQuery) }
+                val queryText = if (titleMatches) "" else trimmedQuery
+                val hits = observe { allModules.filter { it.matchesQuery(queryText) } }
+                if (searching) matchedModules.addAll(hits)
+                hasMatches = !searching || hits.isNotEmpty()
+                if (progress > 0f) key(panel.page) {
+                    rows.DropdownModules(panel, allModules, queryText)
+                }
+            } else if (progress > 0f) key(panel.page) {
+                when (panel.page) {
+                    DropdownPage.Friends -> rows.DropdownFriends()
+                    DropdownPage.Config -> rows.DropdownConfigs()
                     else -> {
                         rows.Shortcuts(panels) { main.page = it }
                         rows.DropdownSettings(ClientSetting)
                     }
                 }
             }
+            val contentReveal = motion(
+                if (hasMatches) 1f else 0f,
+                DropdownTheme.ANIM_SEARCH,
+                start = if (hasMatches) 1f else 0f,
+                easing = Easing.EASE_OUT_CUBIC
+            )
+            val matchGlow = motion(
+                if (searching && group != null && hasMatches) 1f else 0f,
+                DropdownTheme.ANIM_SEARCH,
+                start = if (searching && group != null && hasMatches) 1f else 0f,
+                easing = Easing.EASE_OUT_CUBIC
+            )
+            val titleGlow = motion(
+                if (titleMatches) 1f else 0f,
+                DropdownTheme.ANIM_SEARCH,
+                start = if (titleMatches) 1f else 0f,
+                easing = Easing.EASE_OUT_CUBIC
+            )
+            val targetDim = when {
+                !searching -> 1f
+                group != null && hasMatches -> 1f
+                group != null -> 0.45f
+                else -> 0.62f
+            }
+            val dimAlpha =
+                motion(targetDim, DropdownTheme.ANIM_SEARCH, start = targetDim, easing = Easing.EASE_OUT_CUBIC)
+            panelSearchMatch[panel] = matchGlow
+            panelTitleMatch[panel] = titleGlow
+            panelDimAlpha[panel] = dimAlpha
             val limit = observe {
                 when {
                     group != null -> ClientSetting.dropdownCategoryMaxHeight
@@ -164,13 +219,13 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 }
             }
             lists[panel] = rows
-            heights.add(rows.dropdownHeight(panel, minOf(limit.toFloat(), maxHeight), progress))
+            heights.add(rows.dropdownHeight(panel, minOf(limit.toFloat(), maxHeight), progress, contentReveal))
         }
         val placements = ComposeLayout.windows(
             workspace, heights, visible.map { it.position }, visible.indexOf(main), viewport
         )
         DropdownGridOverlay(gridSize, gridProgress * entrance.gridProgress(time))
-        CompositionLocalProvider(LocalEntrance provides overlay) { DropdownHints(inner, search) }
+        CompositionLocalProvider(LocalEntrance provides overlay) { DropdownHints(inner, baseSearch) }
         for (panel in order.filter { it.isVisible }) key(panel) {
             val index = visible.indexOf(panel)
             val slot = placements[index]
@@ -225,7 +280,9 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                     }
                 },
             )
-            CompositionLocalProvider(LocalEntrance provides entrance.transform(slot, t)) {
+            val panelTransform = entrance.transform(slot, t)
+            val dim = panelDimAlpha[panel] ?: 1f
+            CompositionLocalProvider(LocalEntrance provides panelTransform.copy(alpha = panelTransform.alpha * dim)) {
                 Box(
                     modifier = Modifier
                         .offset(area.x.dp, area.y.dp)
@@ -237,7 +294,9 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                         rows = lists.getValue(panel),
                         query = query,
                         events = events,
-                        openProgress = opening[index]
+                        openProgress = opening[index],
+                        searchMatch = panelSearchMatch[panel] ?: 0f,
+                        titleMatch = panelTitleMatch[panel] ?: 0f
                     )
                 }
             }
@@ -254,7 +313,9 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                     .offset(search.x.dp, search.y.dp)
                     .size(search.width.dp, search.height.dp),
                 value = query,
-                focusId = searchId
+                focusId = searchId,
+                matchCount = if (searching) matchedModules.size else -1,
+                onFocusChange = { searchFocused = it }
             ) {
                 query = it
             }

@@ -28,11 +28,13 @@ internal class ModuleGroup private constructor(private val category: Category?) 
     }
 }
 
+internal fun Module.matchesQuery(query: String): Boolean =
+    query.isEmpty() || name.contains(query, true) || translatedName.contains(query, true)
+
 @Composable
 internal fun filtered(group: ModuleGroup, query: String): List<Module> = observe {
     ModuleManager.getModules().filter {
-        it in group &&
-                (it.name.contains(query, true) || it.translatedName.contains(query, true))
+        it in group && it.matchesQuery(query)
     }
         .sortedWith(ClientSetting.moduleSort.comparator())
 }

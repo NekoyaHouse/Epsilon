@@ -2,9 +2,9 @@ package com.github.epsilon.modules.impl.movement
 
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
+import com.github.epsilon.managers.MultiActionsManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.player.InvManager
 
 object AutoSprint : Module("Auto Sprint", Category.MOVEMENT) {
 
@@ -16,9 +16,7 @@ object AutoSprint : Module("Auto Sprint", Category.MOVEMENT) {
         }
 
         safeEventHandler<ClientTickEvent.Post> {
-            val guiCheck = mc.gui.screen() == null
-            val sprintTransition = InvManager.isEnabled && InvManager.isSprintTransitionPending
-            mc.options.keySprint.isDown = guiCheck && !sprintTransition
+            mc.options.keySprint.isDown = mc.gui.screen() == null && !MultiActionsManager.shouldPreventSprinting()
         }
     }
 

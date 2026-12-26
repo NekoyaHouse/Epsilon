@@ -1,7 +1,7 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.events.impl.*;
-import com.github.epsilon.modules.impl.player.InvManager;
+import com.github.epsilon.managers.MultiActionsManager;
 import com.github.epsilon.modules.impl.player.JumpCooldown;
 import com.github.epsilon.modules.impl.render.HandView;
 import com.github.epsilon.modules.impl.render.NoRender;
@@ -29,9 +29,8 @@ import static com.github.epsilon.kernel.MinecraftWrapper.mc;
 public class MixinLivingEntity {
 
     @Inject(method = "setSprinting", at = @At("HEAD"), cancellable = true)
-    private void preventSprintDuringInventorySorting(boolean sprinting, CallbackInfo ci) {
-        InvManager invManager = InvManager.INSTANCE;
-        if (sprinting && (Object) this == mc.player && invManager.isEnabled() && invManager.isSprintTransitionPending()) {
+    private void preventSprintDuringMultiActions(boolean sprinting, CallbackInfo ci) {
+        if (sprinting && (Object) this == mc.player && MultiActionsManager.INSTANCE.shouldPreventSprinting()) {
             ci.cancel();
         }
     }

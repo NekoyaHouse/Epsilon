@@ -1,8 +1,13 @@
 package com.github.epsilon.modules.impl.player
 
+import com.github.epsilon.events.api.handler
+import com.github.epsilon.events.impl.GameLeftEvent
+import com.github.epsilon.events.impl.LevelUpdateEvent
+import com.github.epsilon.events.impl.RespawnEvent
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.managers.MultiActionsManager
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -27,29 +32,55 @@ object ChestSwap : Module("Chest Swap", Category.PLAYER) {
     private val chestplate by enumSetting("Chestplate", Chestplate.PreferNetherite)
     private val stayOn by boolSetting("Stay On", false)
     private val closeInventory by boolSetting("Close Inventory", true)
+    private val stopSprinting by boolSetting("Stop Sprinting", true)
+    private val cancelInput by boolSetting("Cancel Input", true)
+
+    private enum class PendingSwap {
+        NONE,
+        ENABLE,
+        DISABLE,
+    }
+
+    private var pendingSwap = PendingSwap.NONE
 
     init {
         onEnable {
-            swap()
-            if (!stayOn) toggle()
+            if (pendingSwap == PendingSwap.DISABLE) {
+                pendingSwap = PendingSwap.NONE
+                MultiActionsManager.cancelPendingAction(this)
+                if (!stayOn) toggle()
+                return@onEnable
+            }
+            triggerSwap(fromEnable = true)
         }
 
         onDisable {
-            if (stayOn) swap()
+            if (pendingSwap == PendingSwap.ENABLE) {
+                pendingSwap = PendingSwap.NONE
+                MultiActionsManager.cancelPendingAction(this)
+                return@onDisable
+            }
+            if (stayOn) {
+                triggerSwap(fromEnable = false)
+            }
+        }
+
+        handler<GameLeftEvent>(alwaysListening = true) {
+            clearPendingSwap()
+        }
+
+        handler<LevelUpdateEvent>(alwaysListening = true) {
+            clearPendingSwap()
+        }
+
+        handler<RespawnEvent>(alwaysListening = true) {
+            clearPendingSwap()
         }
     }
 
     fun swap() {
         runSafe {
-            val currentItem = player.getItemBySlot(EquipmentSlot.CHEST)
-
-            if (currentItem.has(DataComponents.GLIDER)) {
-                equipChestplate()
-            } else if (currentItem.get(DataComponents.EQUIPPABLE)?.slot() == EquipmentSlot.CHEST) {
-                equipElytra()
-            } else {
-                if (!equipChestplate()) equipElytra()
-            }
+            performSwap()
         }
     }
 
@@ -61,27 +92,85 @@ object ChestSwap : Module("Chest Swap", Category.PLAYER) {
         }
     }
 
-    private fun NonNullContext.equipChestplate(): Boolean {
+    private fun triggerSwap(fromEnable: Boolean) {
+        val completedImmediately = runSafe {
+            if (findSwapSlot() == -1) {
+                return@runSafe true
+            }
+
+            if (!stopSprinting && !cancelInput) {
+                performSwap()
+                return@runSafe true
+            }
+
+            pendingSwap = if (fromEnable) PendingSwap.ENABLE else PendingSwap.DISABLE
+            MultiActionsManager.runWhenReady(
+                owner = this@ChestSwap,
+                stopSprinting = stopSprinting,
+                cancelInput = cancelInput,
+            ) {
+                pendingSwap = PendingSwap.NONE
+                performSwap()
+                if (fromEnable && !stayOn && isEnabled) {
+                    toggle()
+                }
+            }
+        } ?: true
+
+        if (completedImmediately && fromEnable && !stayOn && isEnabled) {
+            toggle()
+        }
+    }
+
+    private fun clearPendingSwap() {
+        val wasPendingEnable = pendingSwap == PendingSwap.ENABLE
+        pendingSwap = PendingSwap.NONE
+        MultiActionsManager.cancel(this)
+        if (wasPendingEnable && !stayOn && isEnabled) {
+            toggle()
+        }
+    }
+
+    private fun NonNullContext.performSwap() {
+        val slot = findSwapSlot()
+        if (slot != -1) {
+            equip(slot)
+        }
+    }
+
+    private fun NonNullContext.findSwapSlot(): Int {
+        if (player.containerMenu !== player.inventoryMenu) return -1
+
+        val currentItem = player.getItemBySlot(EquipmentSlot.CHEST)
+
+        return if (currentItem.has(DataComponents.GLIDER)) {
+            findChestplateSlot()
+        } else if (currentItem.get(DataComponents.EQUIPPABLE)?.slot() == EquipmentSlot.CHEST) {
+            findElytraSlot()
+        } else {
+            val chestplateSlot = findChestplateSlot()
+            if (chestplateSlot != -1) chestplateSlot else findElytraSlot()
+        }
+    }
+
+    private fun NonNullContext.findChestplateSlot(): Int {
         val items = player.inventory.nonEquipmentItems
-        val bestSlot = findBestChestplateSlot(
+        return findBestChestplateSlot(
             size = items.size,
             isDiamond = { items[it].item === Items.DIAMOND_CHESTPLATE },
             isNetherite = { items[it].item === Items.NETHERITE_CHESTPLATE },
             mode = chestplate,
         )
-
-        if (bestSlot != -1) equip(bestSlot)
-        return bestSlot != -1
     }
 
-    private fun NonNullContext.equipElytra() {
+    private fun NonNullContext.findElytraSlot(): Int {
         val items = player.inventory.nonEquipmentItems
         for (i in 0 until items.size) {
             if (items[i].has(DataComponents.GLIDER)) {
-                equip(i)
-                break
+                return i
             }
         }
+        return -1
     }
 
     private fun NonNullContext.equip(slot: Int) {

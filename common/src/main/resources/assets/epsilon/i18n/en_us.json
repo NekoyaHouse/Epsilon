@@ -1713,7 +1713,9 @@
           "prefernetherite": "Prefer Netherite"
         },
         "stay on": "Stay On",
-        "close inventory": "Close Inventory"
+        "close inventory": "Close Inventory",
+        "stop sprinting": "Stop Sprinting",
+        "cancel input": "Cancel Input"
       },
       "disabler": {
         "_value": "Disabler",

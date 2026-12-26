@@ -1,8 +1,8 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.events.impl.*;
+import com.github.epsilon.managers.MultiActionsManager;
 import com.github.epsilon.modules.impl.movement.Velocity;
-import com.github.epsilon.modules.impl.player.InvManager;
 import com.github.epsilon.modules.impl.render.NoRender;
 import com.github.epsilon.modules.impl.render.TotemAnimation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -37,9 +37,8 @@ public class MixinLocalPlayer extends AbstractClientPlayer {
     }
 
     @WrapMethod(method = "canStartSprinting")
-    private boolean preventSprintDuringInventorySorting(Operation<Boolean> original) {
-        InvManager invManager = InvManager.INSTANCE;
-        if (invManager.isEnabled() && invManager.isSprintTransitionPending()) {
+    private boolean preventSprintDuringMultiActions(Operation<Boolean> original) {
+        if (MultiActionsManager.INSTANCE.shouldPreventSprinting()) {
             this.sprintTriggerTime = 0;
             return false;
         }

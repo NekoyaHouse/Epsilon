@@ -8,11 +8,7 @@ import com.github.epsilon.settings.SettingHost
 import com.github.epsilon.settings.group
 import net.minecraft.core.BlockPos
 import net.minecraft.util.Mth
-import net.minecraft.world.entity.AgeableMob
-import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.EquipmentSlot
-import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.NeutralMob
+import net.minecraft.world.entity.*
 import net.minecraft.world.entity.animal.fish.AbstractFish
 import net.minecraft.world.entity.monster.Enderman
 import net.minecraft.world.entity.monster.Enemy
@@ -80,6 +76,7 @@ internal class MaceTargets(host: SettingHost) {
                 PiglinArmPose.CROSSBOW_CHARGE, PiglinArmPose.CROSSBOW_HOLD, PiglinArmPose.ATTACKING_WITH_MELEE_WEAPON -> true
                 else -> false
             }
+
             is NeutralMob -> entity.isAngry
             else -> false
         }
@@ -94,6 +91,7 @@ internal class MaceTargets(host: SettingHost) {
             val direction = other.eyePosition.subtract(eye)
             return if (direction.lengthSqr() < 1.0e-4) 1.0 else view.dot(direction.normalize())
         }
+
         val playerAlignment = alignment(nn.player)
         return playerAlignment > 0.5 && nn.level.getEntities(entity, entity.boundingBox.inflate(16.0)) {
             it is LivingEntity && it !== nn.player && it.isAlive && alignment(it) > playerAlignment
@@ -112,7 +110,9 @@ internal class MaceTargets(host: SettingHost) {
                 else -> {
                     obstacle = true
                     val neighbors = BlockPos.betweenClosed(AABB(pos).inflate(0.5, -0.5, 0.5))
-                    if (neighbors.count { level.getBlockState(it).getCollisionShape(level, it).isEmpty } > 2) null else false
+                    if (neighbors.count {
+                            level.getBlockState(it).getCollisionShape(level, it).isEmpty
+                        } > 2) null else false
                 }
             }
         }, { true })

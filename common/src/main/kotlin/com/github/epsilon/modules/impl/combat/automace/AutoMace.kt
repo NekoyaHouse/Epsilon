@@ -3,15 +3,7 @@ package com.github.epsilon.modules.impl.combat.automace
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.events.impl.FallFlyingMovementEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.KeyboardInputEvent
-import com.github.epsilon.events.impl.LevelUpdateEvent
-import com.github.epsilon.events.impl.PacketEvent
-import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.events.impl.Render3DEvent
-import com.github.epsilon.events.impl.RespawnEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
@@ -41,7 +33,7 @@ import net.minecraft.world.item.MaceItem
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.CollisionContext
 import java.awt.Color
-import java.util.Locale
+import java.util.*
 import kotlin.math.abs
 
 object AutoMace : Module("Auto Mace", Category.COMBAT) {
@@ -141,13 +133,25 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
         }
 
         handler<Render3DEvent> {
-            if (render) renderer.render(it.renderer, mc.deltaTracker.getGameTimeDeltaPartialTick(true), color, Util.getMillis())
+            if (render) renderer.render(
+                it.renderer,
+                mc.deltaTracker.getGameTimeDeltaPartialTick(true),
+                color,
+                Util.getMillis()
+            )
         }
     }
 
     override fun getInfo(): String? {
         val entity = target as? Player ?: return null
-        return runSafe { String.format(Locale.ROOT, "%s, %.1f", entity.name.string, RotationUtils.getEyeDistanceToEntity(entity)) }
+        return runSafe {
+            String.format(
+                Locale.ROOT,
+                "%s, %.1f",
+                entity.name.string,
+                RotationUtils.getEyeDistanceToEntity(entity)
+            )
+        }
     }
 
     private fun clearWorld() {

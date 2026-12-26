@@ -1,10 +1,7 @@
 package com.github.epsilon.gui.dropdown
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.NonRestartableComposable
-import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -13,6 +10,7 @@ import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.platform.InputConstants
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
@@ -22,13 +20,20 @@ private val DropdownPanel.headerHeight
     get() = if (id == "hud") DropdownTheme.HUD_HEADER_HEIGHT else DropdownTheme.PANEL_HEADER_HEIGHT
 private val DropdownPanel.topPadding get() = if (id == "hud") 0f else DropdownTheme.PANEL_TOP_PADDING
 
-internal fun Rows.dropdownHeight(panel: DropdownPanel, limit: Float, progress: Float): Float {
+internal fun Rows.dropdownHeight(
+    panel: DropdownPanel,
+    limit: Float,
+    progress: Float,
+    contentReveal: Float = 1f,
+): Float {
     val header = panel.headerHeight * scale
-    if (progress <= 0f || (entries.isEmpty() && panel.page == null)) return header
+    val reveal = contentReveal.coerceIn(0f, 1f)
+    if (progress <= 0f || (entries.isEmpty() && panel.page == null && reveal <= 0.001f)) return header
     val divider = if (panel.id == "hud") 0f else DropdownTheme.DIVIDER_THICKNESS
     // 返回行固定在滚动区外，收藏为空时也要留出返回主面板的空间。
     val back = if (panel.page == null) 0f else DropdownTheme.PAGE_HEADER_HEIGHT
-    val frame = header + (divider + back + panel.topPadding + DropdownTheme.PANEL_BOTTOM_PADDING) * scale
+    val chrome = (divider + panel.topPadding + DropdownTheme.PANEL_BOTTOM_PADDING) * scale * reveal
+    val frame = header + back * scale + chrome
     val full = minOf(frame + height(), limit).coerceAtLeast(header)
     return header + (full - header) * progress
 }
@@ -40,7 +45,9 @@ internal fun DropdownCard(
     rows: Rows,
     query: String,
     events: Events,
-    openProgress: Float
+    openProgress: Float,
+    searchMatch: Float = 0f,
+    titleMatch: Float = 0f,
 ) {
     val scale = rows.scale
     val header = Modifier
@@ -62,6 +69,13 @@ internal fun DropdownCard(
                 .fillMaxSize()
                 .events(Events(press = { _, _ -> }, scroll = {}))
                 .background(DropdownTheme.panelBackground(), radius.dp)
+                .then(
+                    if (searchMatch > 0.01f) Modifier.border(
+                        (0.8f * scale).dp,
+                        MD3Theme.withAlpha(MD3Theme.PRIMARY, (115 * searchMatch).toInt()),
+                        radius.dp
+                    ) else Modifier
+                )
                 .clipToBounds()
         ) {
             Row(modifier = header.events(events)) {
@@ -101,7 +115,7 @@ internal fun DropdownCard(
                         modifier = Modifier.fillMaxSize(),
                         text = title,
                         size = size,
-                        color = MD3Theme.TEXT_PRIMARY,
+                        color = MD3Theme.lerp(MD3Theme.TEXT_PRIMARY, MD3Theme.PRIMARY, titleMatch),
                         fontLoader = StaticFontLoader.DEFAULT_BOLD,
                         alignment = Alignment.CenterStart,
                         ellipsis = true
@@ -272,9 +286,17 @@ private fun Shortcut(unit: Float, glyph: String, label: String, active: Boolean 
 
 @Composable
 @NonRestartableComposable
-internal fun Rows.DropdownModules(panel: DropdownPanel, modules: List<Module>) {
+internal fun Rows.DropdownModules(panel: DropdownPanel, modules: List<Module>, query: String = "") {
     val expanded = panel.expandedModules
     for (module in modules) key(module) {
+        val matched = observe { module.matchesQuery(query) }
+        val visibility = motion(
+            if (matched) 1f else 0f,
+            DropdownTheme.ANIM_SEARCH,
+            start = if (matched) 1f else 0f,
+            easing = Easing.EASE_OUT_CUBIC
+        )
+        if (visibility <= 0.001f) continue
         val progress = expansion(module in expanded, DropdownTheme.ANIM_EXPAND)
         if (module is HudModule) {
             item(module) { area ->
@@ -312,39 +334,57 @@ internal fun Rows.DropdownModules(panel: DropdownPanel, modules: List<Module>) {
         val bodyHeight = if (children == null) 0f else children.height() + bodyPaddingY * 2f
         val totalHeight =
             DropdownTheme.MODULE_HEIGHT * scale + (bodyHeight + (expandedMarginY - collapsedInset) * 2f) * progress
+        val animatedHeight = totalHeight * visibility
         // 保持 item.id 为 Module 以兼容收藏计数和稳定键，仅把说明气泡绑定在标题行避免设置项误触发。
-        append(Rows.Item(module, totalHeight) { area ->
+        append(Rows.Item(module, animatedHeight) { area ->
             val description = observe { module.translatedDescription }
             val title = if (description != null) observe { module.translatedName } else null
             val cardRadius = DropdownTheme.moduleCardRadius(progress) * scale
-            Column(
-                modifier = area
-                    .padding(horizontal = collapsedInset.dp, vertical = cardMarginY.dp)
-                    .clipToBounds()
-                    .drawBehind {
-                        if (progress > 0.001f) {
-                            fill(it, DropdownTheme.moduleCardBackground(progress), cardRadius)
+            val content: @Composable (Modifier) -> Unit = { slot ->
+                Column(
+                    modifier = slot
+                        .padding(horizontal = collapsedInset.dp, vertical = cardMarginY.dp)
+                        .clipToBounds()
+                        .drawBehind {
+                            if (progress > 0.001f) {
+                                fill(it, DropdownTheme.moduleCardBackground(progress), cardRadius)
+                            }
                         }
-                    }
-            ) {
-                ModuleRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(cardHeaderHeight.dp)
-                        .descriptionTooltip(module, description, title),
-                    module = module,
-                    expansion = progress,
-                    scale = scale
                 ) {
-                    panel.toggleModule(module)
+                    ModuleRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(cardHeaderHeight.dp)
+                            .descriptionTooltip(module, description, title),
+                        module = module,
+                        expansion = progress,
+                        scale = scale,
+                        searchQuery = if (matched) query else ""
+                    ) {
+                        panel.toggleModule(module)
+                    }
+                    if (children != null) RowGroup(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(bodyPaddingX.dp, bodyPaddingY.dp),
+                        rows = children
+                    )
                 }
-                if (children != null) RowGroup(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(bodyPaddingX.dp, bodyPaddingY.dp),
-                    rows = children
+            }
+            if (visibility >= 0.999f) {
+                content(area)
+            } else {
+                val parentEntrance = LocalEntrance.current
+                val rowEntrance = parentEntrance.copy(
+                    y = parentEntrance.y - (1f - visibility) * 4f * scale * parentEntrance.scale,
+                    alpha = parentEntrance.alpha * visibility
                 )
+                Box(modifier = area.clipToBounds()) {
+                    CompositionLocalProvider(LocalEntrance provides rowEntrance) {
+                        content(Modifier.fillMaxWidth().requiredHeight(totalHeight.dp))
+                    }
+                }
             }
         })
     }
@@ -421,6 +461,7 @@ private fun ModuleRow(
     module: Module,
     expansion: Float,
     scale: Float,
+    searchQuery: String = "",
     expand: () -> Unit
 ) {
     val enabled = observe { module.isEnabled }
@@ -428,12 +469,20 @@ private fun ModuleRow(
     val hud = module is HudModule
     val hidden = hud && observe { module.isHidden }
     val name = observe { module.translatedName }
+    val searchHighlight = motion(
+        if (searchQuery.isNotEmpty()) 1f else 0f,
+        180L,
+        start = if (searchQuery.isNotEmpty()) 1f else 0f,
+        easing = Easing.EASE_OUT_CUBIC
+    )
+    val matchByInternalName = searchQuery.isNotEmpty() && name.indexOf(searchQuery, ignoreCase = true) < 0
     val interaction = rememberHoverState()
     val hover = interaction.hovered
     val highlight = motion(if (hover) 1f else 0f, DropdownTheme.ANIM_HOVER)
     val target = if (enabled) 1f else 0f
     val active = motion(target, DropdownTheme.ANIM_TOGGLE, start = target)
-    val reveal = motion(if ((hud && hover) || favorite) 1f else 0f, DropdownTheme.ANIM_HOVER, start = if (favorite) 1f else 0f)
+    val reveal =
+        motion(if ((hud && hover) || favorite) 1f else 0f, DropdownTheme.ANIM_HOVER, start = if (favorite) 1f else 0f)
     val favoriteTarget = if (favorite) 1f else 0f
     val favoriteProgress = motion(favoriteTarget, DropdownTheme.ANIM_HOVER, start = favoriteTarget)
     val nameShift = 11f * scale * reveal
@@ -481,6 +530,14 @@ private fun ModuleRow(
                         val surface = MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER, MD3Theme.SECONDARY_CONTAINER, active)
                         fill(it, MD3Theme.hoverSurface(surface, ink, highlight), radius)
                     }
+                    if (matchByInternalName && searchHighlight > 0.01f) {
+                        val barH = it.height * 0.48f
+                        fill(
+                            Bounds(it.x + 1.5f * scale, it.y + (it.height - barH) * 0.5f, 1.5f * scale, barH),
+                            MD3Theme.withAlpha(MD3Theme.PRIMARY, (210 * searchHighlight).toInt()),
+                            0.75f * scale
+                        )
+                    }
                 }
             }
     ) {
@@ -500,7 +557,9 @@ private fun ModuleRow(
                 size = DropdownTheme.MODULE_TEXT_SCALE * scale,
                 color = ink,
                 scale = scale,
-                fontLoader = if (enabled && !hud) StaticFontLoader.DEFAULT_BOLD else StaticFontLoader.DEFAULT_REGULAR
+                fontLoader = if (enabled && !hud) StaticFontLoader.DEFAULT_BOLD else StaticFontLoader.DEFAULT_REGULAR,
+                highlight = searchQuery,
+                highlightAlpha = searchHighlight
             )
             if (eye > 0f) {
                 val visibility = rememberHoverState()

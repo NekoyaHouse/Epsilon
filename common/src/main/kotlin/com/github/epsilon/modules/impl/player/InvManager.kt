@@ -1,9 +1,8 @@
 package com.github.epsilon.modules.impl.player
 
-import com.github.epsilon.events.api.EventPriority
+import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.events.impl.PacketEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils
 import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getArmorStack
@@ -35,6 +34,7 @@ import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.math.MathUtils
 import com.github.epsilon.kernel.time.TickTimer
+import com.github.epsilon.managers.MultiActionsManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.KillAura
@@ -148,20 +148,14 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
 
     init {
         onEnable {
-            clickOffHand = false
-            inventoryOpen = false
-            actionState = ActionState.IDLE
-            actionConsumed = false
+            resetRuntimeState()
             delayMs = MathUtils.getRandom(minDelay, maxDelay)
             timer.reset()
         }
 
         onDisable {
             val closeSilentInventory = inventoryOpen && mode == Mode.Silent
-            clickOffHand = false
-            inventoryOpen = false
-            actionState = ActionState.IDLE
-            actionConsumed = false
+            resetRuntimeState()
             delayMs = 0
             if (closeSilentInventory) {
                 runSafe {
@@ -170,12 +164,24 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
             }
         }
 
+        handler<GameLeftEvent>(alwaysListening = true) {
+            resetRuntimeState()
+        }
+
+        handler<LevelUpdateEvent>(alwaysListening = true) {
+            resetRuntimeState()
+        }
+
+        handler<RespawnEvent>(alwaysListening = true) {
+            resetRuntimeState()
+        }
+
         safeEventHandler<PacketEvent.Send> { event ->
             val packet = event.packet
             if (packet is ServerboundContainerClosePacket) {
                 this@InvManager.inventoryOpen = false
                 if (actionState == ActionState.WAITING_FOR_INVENTORY_CLOSE) {
-                    actionState = ActionState.IDLE
+                    setActionState(ActionState.IDLE)
                 }
             }
             if (this@InvManager.inventoryOpen && mode == Mode.Silent) {
@@ -195,6 +201,16 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
 
         safeEventHandler<ClientTickEvent.Pre> {
             actionConsumed = false
+
+            if (!shouldStopSprinting()) {
+                if (actionState == ActionState.WAITING_FOR_SPRINT_STOP || actionState == ActionState.READY_TO_EXECUTE) {
+                    setActionState(ActionState.IDLE)
+                } else {
+                    MultiActionsManager.releaseStopSprinting(this@InvManager)
+                }
+            } else if (actionState == ActionState.WAITING_FOR_SPRINT_STOP && MultiActionsManager.isSprintStopped(player)) {
+                setActionState(ActionState.READY_TO_EXECUTE)
+            }
 
             if (shouldDisableFeatures()) {
                 cancelPendingAction()
@@ -517,16 +533,7 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
             }
 
             if (actionState == ActionState.READY_TO_EXECUTE && !actionConsumed) {
-                actionState = ActionState.IDLE
-            }
-        }
-
-        safeEventHandler<ClientTickEvent.Pre>(EventPriority.HIGHEST) {
-            if (shouldStopSprinting() && actionState == ActionState.WAITING_FOR_SPRINT_STOP) {
-                player.isSprinting = false
-                if (!player.wasSprinting) {
-                    actionState = ActionState.READY_TO_EXECUTE
-                }
+                setActionState(ActionState.IDLE)
             }
         }
     }
@@ -624,17 +631,30 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
         }
     }
 
-    val isSprintTransitionPending: Boolean
-        get() = shouldStopSprinting() && actionState != ActionState.IDLE
-
     private fun shouldStopSprinting(): Boolean {
         return mode == Mode.Silent && stopSprinting
+    }
+
+    private fun setActionState(state: ActionState) {
+        actionState = state
+        if (shouldStopSprinting() && state != ActionState.IDLE) {
+            MultiActionsManager.requestStopSprinting(this)
+        } else {
+            MultiActionsManager.releaseStopSprinting(this)
+        }
+    }
+
+    private fun resetRuntimeState() {
+        clickOffHand = false
+        inventoryOpen = false
+        actionConsumed = false
+        setActionState(ActionState.IDLE)
     }
 
     fun prepareInventoryAction(): Boolean {
         if (!shouldStopSprinting()) {
             if (actionState == ActionState.WAITING_FOR_SPRINT_STOP) {
-                actionState = ActionState.IDLE
+                setActionState(ActionState.IDLE)
             }
             return true
         }
@@ -645,10 +665,8 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
             return true
         }
 
-        val player = mc.player ?: return true
-        if (player.isSprinting || player.wasSprinting) {
-            actionState = ActionState.WAITING_FOR_SPRINT_STOP
-            player.isSprinting = false
+        if (!MultiActionsManager.isSprintStopped()) {
+            setActionState(ActionState.WAITING_FOR_SPRINT_STOP)
             return false
         }
 
@@ -660,7 +678,7 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
         delayMs = MathUtils.getRandom(minDelay, maxDelay)
         this.inventoryOpen = true
         actionConsumed = true
-        actionState = if (mode == Mode.Silent) ActionState.WAITING_FOR_INVENTORY_CLOSE else ActionState.IDLE
+        setActionState(if (mode == Mode.Silent) ActionState.WAITING_FOR_INVENTORY_CLOSE else ActionState.IDLE)
     }
 
     private fun canExecuteInventoryAction(): Boolean {
@@ -669,7 +687,7 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
 
     private fun cancelPendingAction() {
         if (actionState != ActionState.IDLE && actionState != ActionState.WAITING_FOR_INVENTORY_CLOSE) {
-            actionState = ActionState.IDLE
+            setActionState(ActionState.IDLE)
         }
     }
 

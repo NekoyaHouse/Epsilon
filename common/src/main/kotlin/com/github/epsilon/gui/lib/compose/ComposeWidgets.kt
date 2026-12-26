@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.gui.theme.ThemeRole
+import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.modules.Module
 import com.mojang.blaze3d.platform.InputConstants
@@ -51,48 +52,128 @@ internal fun Field(
     submit: (() -> Unit)? = null,
     dismiss: (() -> Unit)? = null,
     onFocusChange: ((Boolean) -> Unit)? = null,
+    onSelectAllChange: ((Boolean) -> Unit)? = null,
     content: (@Composable (display: String, cursor: Int?) -> Unit)? = null,
     change: (String) -> Unit,
 ) {
     val host = LocalScene.current
     var focused by remember { mutableStateOf(false) }
     var cursor by remember { mutableIntStateOf(value.length) }
+    var selectAll by remember { mutableStateOf(false) }
+    if (selectAll && (!focused || value.isEmpty())) selectAll = false
+    val selected = focused && selectAll && value.isNotEmpty()
+    SideEffect { onSelectAllChange?.invoke(selected) }
     val index = cursor.coerceIn(0, value.length)
     val colors = LocalColorScheme.current
     val color = if (focused) colors[ThemeRole.PRIMARY] else colors[ThemeRole.ON_SURFACE]
+    fun replaceOrInsert(input: String) {
+        if (selected) {
+            selectAll = false
+            cursor = input.length
+            change(input)
+        } else {
+            change(value.take(index) + input + value.drop(index))
+            cursor = index + input.length
+        }
+    }
     Box(
         modifier = modifier.fillMaxSize(),
         events = Events(
             focusId = focusId,
-            press = { _, _ -> cursor = value.length },
+            press = { _, _ ->
+                selectAll = false
+                cursor = value.length
+            },
             focus = {
                 focused = it
+                if (!it) selectAll = false
                 if (it) IMEFocusHelper.activate() else IMEFocusHelper.deactivate()
                 onFocusChange?.invoke(it)
             },
             key = { event ->
-                when (event.key()) {
-                    InputConstants.KEY_ESCAPE -> dismiss?.invoke() ?: host.focus(null)
-                    InputConstants.KEY_RETURN -> submit?.invoke() ?: host.focus(null)
-                    InputConstants.KEY_LEFT -> if (index > 0) cursor = value.offsetByCodePoints(index, -1)
-                    InputConstants.KEY_RIGHT -> if (index < value.length) cursor = value.offsetByCodePoints(index, 1)
-                    InputConstants.KEY_HOME -> cursor = 0
-                    InputConstants.KEY_END -> cursor = value.length
-                    InputConstants.KEY_BACKSPACE -> if (index > 0) {
-                        cursor = value.offsetByCodePoints(index, -1)
-                        change(value.removeRange(cursor, index))
+                when {
+                    event.key() == InputConstants.KEY_ESCAPE -> {
+                        selectAll = false
+                        dismiss?.invoke() ?: host.focus(null)
                     }
 
-                    InputConstants.KEY_DELETE -> if (index < value.length) {
-                        change(value.removeRange(index, value.offsetByCodePoints(index, 1)))
+                    event.key() == InputConstants.KEY_RETURN -> {
+                        selectAll = false
+                        submit?.invoke() ?: host.focus(null)
+                    }
+
+                    event.isSelectAll -> {
+                        if (value.isNotEmpty()) {
+                            selectAll = true
+                            cursor = value.length
+                        }
+                    }
+
+                    event.isCopy -> {
+                        if (value.isNotEmpty()) mc.keyboardHandler.clipboard = value
+                    }
+
+                    event.isCut -> {
+                        if (value.isNotEmpty()) {
+                            mc.keyboardHandler.clipboard = value
+                            selectAll = false
+                            cursor = 0
+                            change("")
+                        }
+                    }
+
+                    event.isPaste -> {
+                        val pasted = mc.keyboardHandler.clipboard.replace("\r", "").replace("\n", "")
+                        if (pasted.isNotEmpty()) replaceOrInsert(pasted)
+                    }
+
+                    event.key() == InputConstants.KEY_LEFT -> {
+                        cursor = if (selected) 0 else if (index > 0) value.offsetByCodePoints(index, -1) else 0
+                        selectAll = false
+                    }
+
+                    event.key() == InputConstants.KEY_RIGHT -> {
+                        cursor = if (selected) value.length else if (index < value.length) value.offsetByCodePoints(
+                            index,
+                            1
+                        ) else value.length
+                        selectAll = false
+                    }
+
+                    event.key() == InputConstants.KEY_HOME -> {
+                        cursor = 0
+                        selectAll = false
+                    }
+
+                    event.key() == InputConstants.KEY_END -> {
+                        cursor = value.length
+                        selectAll = false
+                    }
+
+                    event.key() == InputConstants.KEY_BACKSPACE -> {
+                        if (selected) {
+                            selectAll = false
+                            cursor = 0
+                            change("")
+                        } else if (index > 0) {
+                            cursor = value.offsetByCodePoints(index, -1)
+                            change(value.removeRange(cursor, index))
+                        }
+                    }
+
+                    event.key() == InputConstants.KEY_DELETE -> {
+                        if (selected) {
+                            selectAll = false
+                            cursor = 0
+                            change("")
+                        } else if (index < value.length) {
+                            change(value.removeRange(index, value.offsetByCodePoints(index, 1)))
+                        }
                     }
                 }
                 true
             },
-            text = {
-                change(value.take(index) + it + value.drop(index))
-                cursor = index + it.length
-            }
+            text = ::replaceOrInsert
         ),
     ) {
         val display = if (focused) value.take(index) + "|" + value.drop(index) else value.ifBlank { hint }

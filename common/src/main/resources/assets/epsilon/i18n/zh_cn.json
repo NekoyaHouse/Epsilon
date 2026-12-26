@@ -1713,7 +1713,9 @@
           "prefernetherite": "优先下界合金胸甲"
         },
         "stay on": "保持开启",
-        "close inventory": "关闭背包"
+        "close inventory": "关闭背包",
+        "stop sprinting": "停止疾跑",
+        "cancel input": "取消输入"
       },
       "disabler": {
         "_value": "反作弊干扰",

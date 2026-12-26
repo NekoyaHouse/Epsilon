@@ -23,7 +23,7 @@ internal class MaceInvController {
         // 胸甲和鞘翅都可能在一次俯冲中损耗，名称、附魔等其他组件仍须吻合。
         fun matches(inSlot: ItemStack, onChest: ItemStack): Boolean =
             ItemStack.matchesIgnoringComponents(stored, inSlot) { it == DataComponents.DAMAGE } &&
-                ItemStack.matchesIgnoringComponents(equipped, onChest) { it == DataComponents.DAMAGE }
+                    ItemStack.matchesIgnoringComponents(equipped, onChest) { it == DataComponents.DAMAGE }
 
         context(nn: NonNullContext)
         fun intact() = matches(nn.player.inventory.getItem(slot), nn.player.getItemBySlot(EquipmentSlot.CHEST))
@@ -66,7 +66,7 @@ internal class MaceInvController {
         if (temporary != null || original != null) return false
         val slot = findStorage { stack ->
             stack.`is`(Items.ELYTRA) && LivingEntity.canGlideUsing(stack, EquipmentSlot.CHEST) &&
-                (stack.maxDamage - stack.damageValue) * 100L >= 2L * stack.maxDamage
+                    (stack.maxDamage - stack.damageValue) * 100L >= 2L * stack.maxDamage
         } ?: return false
         original = exchangeChest(slot)
         return original != null

@@ -11,15 +11,17 @@ object DropdownTheme {
     const val HUD_HEADER_HEIGHT = 28f
     const val DIVIDER_THICKNESS = 0.5f
     const val DIVIDER_INSET = 5f
+
     // 分割线靠近标题，正文从更低的位置开始，避免与首行内容贴合。
     const val DIVIDER_OFFSET = -1.5f
     const val PANEL_TOP_PADDING = 4f
     const val PAGE_HEADER_HEIGHT = 20f
     const val PANEL_RADIUS = 10.0f
     const val PANEL_GAP = 4f
-    const val SEARCH_WIDTH = 220f
-    const val SEARCH_HEIGHT = 28f
-    const val SEARCH_GAP = 10f
+    const val SEARCH_WIDTH = 180f
+    const val SEARCH_EXPAND_WIDTH = 24f
+    const val SEARCH_HEIGHT = 20f
+    const val SEARCH_GAP = 8f
     const val MODULE_RADIUS = 6f
     const val PANEL_MARGIN_X = 20.0f
     const val PANEL_MARGIN_Y = 20.0f
@@ -76,6 +78,7 @@ object DropdownTheme {
     const val ANIM_HOVER = 120L
     const val ANIM_EXPAND = 220L
     const val ANIM_GROUP = 180L
+    const val ANIM_SEARCH = 220L
 
     const val HEADER_TEXT_SCALE = 8.7f
     const val HEADER_ICON_SCALE = 10.0f
