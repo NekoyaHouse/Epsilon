@@ -1687,6 +1687,8 @@
         "unstackable": "Unstackable",
         "same enchants": "Same Enchants",
         "search hotbar": "Search Hotbar",
+        "stop sprinting": "Stop Sprinting",
+        "cancel input": "Cancel Input",
         "excluded items": "Excluded Items"
       },
       "auto tool": {

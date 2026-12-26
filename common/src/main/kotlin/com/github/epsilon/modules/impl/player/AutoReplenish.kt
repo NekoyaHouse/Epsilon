@@ -1,9 +1,14 @@
 package com.github.epsilon.modules.impl.player
 
+import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.ClientTickEvent
+import com.github.epsilon.events.impl.GameLeftEvent
+import com.github.epsilon.events.impl.LevelUpdateEvent
+import com.github.epsilon.events.impl.RespawnEvent
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.managers.MultiActionsManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.AutoTotem
@@ -19,56 +24,83 @@ object AutoReplenish : Module("Auto Replenish", Category.PLAYER) {
     private val unstackable by boolSetting("Unstackable", true)
     private val sameEnchants by boolSetting("Same Enchants", true, { unstackable })
     private val searchHotbar by boolSetting("Search Hotbar", false)
+    private val stopSprinting by boolSetting("Stop Sprinting", true)
+    private val cancelInput by boolSetting("Cancel Input", true)
     private val excludedItems by itemListSetting("Excluded Items", emptyList())
 
     private val items = Array(Inventory.SELECTION_SIZE + 1) { ItemStack.EMPTY }
     private var trackedPlayer: LocalPlayer? = null
     private var refreshItems = true
     private var tickDelayLeft = 0
+    private var requestedThisTick = false
 
     init {
         onEnable {
             resetTracking()
+            releaseMultiActions()
         }
 
         onDisable {
             resetTracking()
+            releaseMultiActions()
+        }
+
+        handler<GameLeftEvent>(alwaysListening = true) {
+            resetTracking()
+            MultiActionsManager.cancel(this)
+        }
+
+        handler<LevelUpdateEvent>(alwaysListening = true) {
+            resetTracking()
+            MultiActionsManager.cancel(this)
+        }
+
+        handler<RespawnEvent>(alwaysListening = true) {
+            resetTracking()
+            MultiActionsManager.cancel(this)
         }
 
         safeEventHandler<ClientTickEvent.Pre> {
-            if (trackedPlayer !== player) {
-                trackedPlayer = player
-                refreshItems = true
-                tickDelayLeft = delay
-            }
+            requestedThisTick = false
+            try {
+                if (trackedPlayer !== player) {
+                    trackedPlayer = player
+                    refreshItems = true
+                    tickDelayLeft = delay
+                }
 
-            if (mc.gui.screen() != null || player.containerMenu !== player.inventoryMenu ||
-                !player.inventoryMenu.carried.isEmpty
-            ) {
-                refreshItems = true
-                return@safeEventHandler
-            }
+                if (mc.gui.screen() != null || player.containerMenu !== player.inventoryMenu ||
+                    !player.inventoryMenu.carried.isEmpty
+                ) {
+                    refreshItems = true
+                    return@safeEventHandler
+                }
 
-            if (refreshItems) {
+                if (refreshItems) {
+                    fillItems()
+                    refreshItems = false
+                }
+
+                if (tickDelayLeft > 0) {
+                    tickDelayLeft--
+                    return@safeEventHandler
+                }
+
+                for (slot in 0 until Inventory.SELECTION_SIZE) {
+                    if (!checkSlot(slot, player.inventory.getItem(slot))) return@safeEventHandler
+                }
+
+                if (offhand && !AutoTotem.isOffhandLocked) {
+                    if (!checkSlot(Inventory.SELECTION_SIZE, player.offhandItem)) return@safeEventHandler
+                }
+
                 fillItems()
-                refreshItems = false
+                tickDelayLeft = delay
+            } finally {
+                if (!requestedThisTick) {
+                    releaseMultiActions()
+                }
             }
-
-            if (tickDelayLeft > 0) {
-                tickDelayLeft--
-                return@safeEventHandler
-            }
-
-            for (slot in 0 until Inventory.SELECTION_SIZE) {
-                checkSlot(slot, player.inventory.getItem(slot))
-            }
-
-            if (offhand && !AutoTotem.isOffhandLocked) {
-                checkSlot(Inventory.SELECTION_SIZE, player.offhandItem)
-            }
-
-            fillItems()
-            tickDelayLeft = delay
         }
     }
 
@@ -76,12 +108,38 @@ object AutoReplenish : Module("Auto Replenish", Category.PLAYER) {
         trackedPlayer = null
         refreshItems = true
         tickDelayLeft = delay
+        requestedThisTick = false
         items.fill(ItemStack.EMPTY)
     }
 
-    private fun NonNullContext.checkSlot(snapshotSlot: Int, stack: ItemStack) {
+    private fun NonNullContext.prepareInventoryClick(): Boolean {
+        if (!stopSprinting && !cancelInput) return true
+
+        if (MultiActionsManager.isReadyForAction(player, stopSprinting, cancelInput)) {
+            if (stopSprinting) {
+                MultiActionsManager.holdSprintUntilTickEnd(this@AutoReplenish)
+            }
+            return true
+        }
+
+        requestedThisTick = true
+        if (stopSprinting) {
+            MultiActionsManager.requestStopSprinting(this@AutoReplenish)
+        }
+        if (cancelInput) {
+            MultiActionsManager.requestCancelInput(this@AutoReplenish)
+        }
+        return false
+    }
+
+    private fun releaseMultiActions() {
+        MultiActionsManager.releaseStopSprinting(this)
+        MultiActionsManager.releaseCancelInput(this)
+    }
+
+    private fun NonNullContext.checkSlot(snapshotSlot: Int, stack: ItemStack): Boolean {
         val previous = items[snapshotSlot]
-        if (stack.item in excludedItems || previous.item in excludedItems) return
+        if (stack.item in excludedItems || previous.item in excludedItems) return true
 
         val slot = if (snapshotSlot == Inventory.SELECTION_SIZE) Inventory.SLOT_OFFHAND else snapshotSlot
         val fromSlot = when {
@@ -93,7 +151,8 @@ object AutoReplenish : Module("Auto Replenish", Category.PLAYER) {
 
             else -> -1
         }
-        if (fromSlot == -1) return
+        if (fromSlot == -1) return true
+        if (!prepareInventoryClick()) return false
 
         val source = menuSlot(fromSlot)
         ClickSlotUtils.click(source)
@@ -101,6 +160,7 @@ object AutoReplenish : Module("Auto Replenish", Category.PLAYER) {
         if (!player.inventoryMenu.carried.isEmpty) {
             ClickSlotUtils.click(source)
         }
+        return true
     }
 
     private fun NonNullContext.findItem(

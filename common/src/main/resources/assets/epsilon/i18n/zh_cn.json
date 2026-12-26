@@ -1687,6 +1687,8 @@
         "unstackable": "不可堆叠",
         "same enchants": "相同附魔",
         "search hotbar": "搜索快捷栏",
+        "stop sprinting": "停止疾跑",
+        "cancel input": "取消输入",
         "excluded items": "排除物品"
       },
       "auto tool": {
