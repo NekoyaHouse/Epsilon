@@ -66,18 +66,31 @@ internal fun Field(
     var selectAll by remember { mutableStateOf(false) }
     if (selectAll && (!focused || value.isEmpty())) selectAll = false
     val selected = focused && selectAll && value.isNotEmpty()
-    SideEffect { onSelectAllChange?.invoke(selected) }
-    val index = cursor.coerceIn(0, value.length)
+    val displayIndex = cursor.coerceIn(0, value.length)
     val colors = LocalColorScheme.current
     val color = if (focused) colors[ThemeRole.PRIMARY] else colors[ThemeRole.ON_SURFACE]
+
+    // 输入法一次上屏会在重组前逐码点回调。事件共享本轮最新文本，重组后以外部校验过的 value 为准。
+    var text by remember { mutableStateOf(value) }
+    if (text != value) SideEffect {
+        text = value
+        cursor = displayIndex
+    }
+    SideEffect { onSelectAllChange?.invoke(selected) }
+
+    fun edit(next: String, nextCursor: Int) {
+        text = next
+        cursor = nextCursor
+        selectAll = false
+        change(next)
+    }
+
     fun replaceOrInsert(input: String) {
-        if (selected) {
-            selectAll = false
-            cursor = input.length
-            change(input)
+        if (selectAll) {
+            edit(input, input.length)
         } else {
-            change(value.take(index) + input + value.drop(index))
-            cursor = index + input.length
+            val index = cursor.coerceIn(0, text.length)
+            edit(text.take(index) + input + text.drop(index), index + input.length)
         }
     }
     Box(
@@ -86,7 +99,7 @@ internal fun Field(
             focusId = focusId,
             press = { _, _ ->
                 selectAll = false
-                cursor = value.length
+                cursor = text.length
             },
             focus = {
                 focused = it
@@ -95,6 +108,7 @@ internal fun Field(
                 onFocusChange?.invoke(it)
             },
             key = { event ->
+                val index = cursor.coerceIn(0, text.length)
                 when {
                     event.key() == InputConstants.KEY_ESCAPE -> {
                         selectAll = false
@@ -107,22 +121,20 @@ internal fun Field(
                     }
 
                     event.isSelectAll -> {
-                        if (value.isNotEmpty()) {
+                        if (text.isNotEmpty()) {
                             selectAll = true
-                            cursor = value.length
+                            cursor = text.length
                         }
                     }
 
                     event.isCopy -> {
-                        if (value.isNotEmpty()) mc.keyboardHandler.clipboard = value
+                        if (text.isNotEmpty()) mc.keyboardHandler.clipboard = text
                     }
 
                     event.isCut -> {
-                        if (value.isNotEmpty()) {
-                            mc.keyboardHandler.clipboard = value
-                            selectAll = false
-                            cursor = 0
-                            change("")
+                        if (text.isNotEmpty()) {
+                            mc.keyboardHandler.clipboard = text
+                            edit("", 0)
                         }
                     }
 
@@ -132,15 +144,12 @@ internal fun Field(
                     }
 
                     event.key() == InputConstants.KEY_LEFT -> {
-                        cursor = if (selected) 0 else if (index > 0) value.offsetByCodePoints(index, -1) else 0
+                        cursor = if (selectAll || index == 0) 0 else text.offsetByCodePoints(index, -1)
                         selectAll = false
                     }
 
                     event.key() == InputConstants.KEY_RIGHT -> {
-                        cursor = if (selected) value.length else if (index < value.length) value.offsetByCodePoints(
-                            index,
-                            1
-                        ) else value.length
+                        cursor = if (selectAll || index == text.length) text.length else text.offsetByCodePoints(index, 1)
                         selectAll = false
                     }
 
@@ -150,28 +159,24 @@ internal fun Field(
                     }
 
                     event.key() == InputConstants.KEY_END -> {
-                        cursor = value.length
+                        cursor = text.length
                         selectAll = false
                     }
 
                     event.key() == InputConstants.KEY_BACKSPACE -> {
-                        if (selected) {
-                            selectAll = false
-                            cursor = 0
-                            change("")
+                        if (selectAll) {
+                            edit("", 0)
                         } else if (index > 0) {
-                            cursor = value.offsetByCodePoints(index, -1)
-                            change(value.removeRange(cursor, index))
+                            val start = text.offsetByCodePoints(index, -1)
+                            edit(text.removeRange(start, index), start)
                         }
                     }
 
                     event.key() == InputConstants.KEY_DELETE -> {
-                        if (selected) {
-                            selectAll = false
-                            cursor = 0
-                            change("")
-                        } else if (index < value.length) {
-                            change(value.removeRange(index, value.offsetByCodePoints(index, 1)))
+                        if (selectAll) {
+                            edit("", 0)
+                        } else if (index < text.length) {
+                            edit(text.removeRange(index, text.offsetByCodePoints(index, 1)), index)
                         }
                     }
                 }
@@ -180,8 +185,8 @@ internal fun Field(
             text = ::replaceOrInsert
         ),
     ) {
-        val display = if (focused) value.take(index) + "|" + value.drop(index) else value.ifBlank { hint }
-        if (content != null) content(display, if (focused) index else null)
+        val display = if (focused) value.take(displayIndex) + "|" + value.drop(displayIndex) else value.ifBlank { hint }
+        if (content != null) content(display, if (focused) displayIndex else null)
         else ListItemText(
             modifier = Modifier
                 .fillMaxSize()
