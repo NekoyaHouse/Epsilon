@@ -13,7 +13,6 @@ import com.github.epsilon.gui.lib.Text
 import com.github.epsilon.gui.lib.UiScope
 import com.github.epsilon.kernel.render.animation.Animation
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.modules.impl.ClientSetting
 import java.util.function.Supplier
 
 class BalanceInstance(
@@ -31,7 +30,7 @@ class BalanceInstance(
 
         val textRenderer = textRendererSupplier.get()
         val boldFont = resolveBoldFont()
-        val regularFont = StaticFontLoader.defaultFont()
+        val regularFont = StaticFontLoader.DEFAULT_REGULAR
 
         val iconWidth = textRenderer.getWidth(IconMapping.TIMER, ICON_SCALE, StaticFontLoader.ICONS)
         val iconHeight = textRenderer.getHeight(ICON_SCALE, StaticFontLoader.ICONS)
@@ -51,7 +50,7 @@ class BalanceInstance(
 
         val textRenderer = textRendererSupplier.get()
         val boldFont = resolveBoldFont()
-        val regularFont = StaticFontLoader.defaultFont()
+        val regularFont = StaticFontLoader.DEFAULT_REGULAR
 
         val balance = maxOf(0L, balanceSupplier.get())
         val valueText = "${balance}ms"
@@ -110,13 +109,7 @@ class BalanceInstance(
         }
     }
 
-    private fun resolveBoldFont(): TtfFontLoader {
-        return if (ClientSetting.font == ClientSetting.FontMode.Default) {
-            StaticFontLoader.DEFAULT_BOLD
-        } else {
-            StaticFontLoader.defaultFont()
-        }
-    }
+    private fun resolveBoldFont(): TtfFontLoader = StaticFontLoader.DEFAULT_BOLD
 
     companion object {
 

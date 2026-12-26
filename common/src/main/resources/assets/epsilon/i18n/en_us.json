@@ -596,12 +596,6 @@
         "custom language": "Custom Language",
         "render scale": "Render Scale",
         "i18n fallback": "I18n Fallback",
-        "font": {
-          "_value": "Font",
-          "default": "Default",
-          "custom": "Custom"
-        },
-        "custom font": "Custom Font",
         "font glyphs per frame": "Font Glyphs Per Frame",
         "replace minecraft font": "Replace Minecraft Font",
         "close gui on outside": "Close Gui On Outside",

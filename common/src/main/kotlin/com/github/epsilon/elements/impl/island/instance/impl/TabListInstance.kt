@@ -56,7 +56,7 @@ class TabListInstance(
 
     override fun update() {
         resetLayout()
-        font = StaticFontLoader.defaultFont()
+        font = StaticFontLoader.DEFAULT_REGULAR
 
         val connection: ClientPacketListener? = mc.connection
         val scoreboard: Scoreboard? = runSafe { level.scoreboard }

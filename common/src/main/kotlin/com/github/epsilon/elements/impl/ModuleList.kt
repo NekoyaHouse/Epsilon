@@ -614,7 +614,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
 
     private val font
         get() = when (fontMode) {
-            FontMode.Regular -> StaticFontLoader.defaultFont()
+            FontMode.Regular -> StaticFontLoader.DEFAULT_REGULAR
             FontMode.Bold -> StaticFontLoader.DEFAULT_BOLD
         }
 

@@ -181,7 +181,7 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         fontLoader: TtfFontLoader? = null, end: Color = color, blur: Float = 0f, glitch: BatchEffect.Glitch? = null
     ) {
         if (text.isEmpty() || !fontSize.isFinite() || fontSize <= 0f || (color.alpha == 0 && end.alpha == 0)) return
-        val font = fontLoader ?: StaticFontLoader.defaultFont()
+        val font = fontLoader ?: StaticFontLoader.DEFAULT_REGULAR
         font.prepareChars(text)
         val layout = layouts.layoutFor(text, font)
         val gradient = color.rgb != end.rgb

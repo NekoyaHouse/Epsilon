@@ -13,7 +13,6 @@ import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.media.MediaArtwork
 import com.github.epsilon.kernel.media.MediaSessionSnapshot
-import com.github.epsilon.modules.impl.ClientSetting
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.GpuFormat
@@ -200,7 +199,7 @@ class MusicInstance(
         viewportWidth: Float,
         scale: Float,
         color: Color,
-        font: TtfFontLoader = StaticFontLoader.defaultFont(),
+        font: TtfFontLoader = StaticFontLoader.DEFAULT_REGULAR,
     ) {
         val textWidth = renderer.getWidth(text, scale, font)
         if (textWidth <= viewportWidth) {
@@ -263,13 +262,7 @@ class MusicInstance(
         }
     }
 
-    private fun resolveBoldFont(): TtfFontLoader {
-        return if (ClientSetting.font == ClientSetting.FontMode.Default) {
-            StaticFontLoader.DEFAULT_BOLD
-        } else {
-            StaticFontLoader.defaultFont()
-        }
-    }
+    private fun resolveBoldFont(): TtfFontLoader = StaticFontLoader.DEFAULT_BOLD
 
     private fun sourceName(source: String): String =
         source.substringAfterLast('!').replace(Regex("\\.exe$", RegexOption.IGNORE_CASE), "")

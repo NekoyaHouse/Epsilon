@@ -1,6 +1,5 @@
 package com.github.epsilon.gui.lib.state
 
-import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.jvm.hooks.ViaFabricPlusHooks
 import com.github.epsilon.managers.ConfigManager
@@ -9,6 +8,5 @@ import com.github.epsilon.managers.ConfigManager
 fun prepareLuminDataSources() {
     ViaFabricPlusHooks.refreshUiVersion()
     ConfigManager.listConfigs()
-    StaticFontLoader.defaultFont()
     MD3Theme.syncFromSettings()
 }

@@ -142,11 +142,6 @@ object ClientSetting : Module("Client Setting", null) {
         Vanilla,
     }
 
-    enum class FontMode {
-        Default,
-        Custom,
-    }
-
     private val sgGeneral: SettingGroup = settingGroup("General")
     private val sgTeams: SettingGroup = settingGroup("Teams")
     private val sgAntiCheat: SettingGroup = settingGroup("Anti Cheat")
@@ -205,14 +200,6 @@ object ClientSetting : Module("Client Setting", null) {
         true,
         onChanged = { TranslationManager.refresh() }
     ).group(sgGeneral)
-
-    val font by enumSetting("Font", FontMode.Default).group(sgGeneral)
-
-    val customFont by stringSetting(
-        "Custom Font",
-        "",
-        { font == FontMode.Custom }
-    ).group(sgGeneral).applyWhenRelease()
 
     val fontGlyphsPerFrame by intSetting(
         "Font Glyphs Per Frame",

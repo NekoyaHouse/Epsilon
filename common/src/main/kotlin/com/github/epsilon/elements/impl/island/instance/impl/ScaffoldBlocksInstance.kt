@@ -12,7 +12,6 @@ import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.render.animation.Animation
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.kernel.time.TickTimer
-import com.github.epsilon.modules.impl.ClientSetting
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.ItemStack
@@ -269,13 +268,7 @@ class ScaffoldBlocksInstance(
         return textRenderer.getWidth(c.toString(), TEXT_SCALE, font)
     }
 
-    private fun resolveCountFont(): TtfFontLoader {
-        return if (ClientSetting.font == ClientSetting.FontMode.Default) {
-            StaticFontLoader.DEFAULT_BOLD
-        } else {
-            StaticFontLoader.defaultFont()
-        }
-    }
+    private fun resolveCountFont(): TtfFontLoader = StaticFontLoader.DEFAULT_BOLD
 
     private companion object {
 

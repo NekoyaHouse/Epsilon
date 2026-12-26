@@ -71,7 +71,7 @@ object LuminRenderSystem {
         ShaderUniforms.closeAll()
         RenderTargetManager.destroyAll()
         RendererManager.destroyAll()
-        StaticFontLoader.destroyDefault()
+        StaticFontLoader.destroyAll()
     }
 
     fun <T : DynamicGpuDataStorage.DynamicGpuData> writeDynamicUniform(

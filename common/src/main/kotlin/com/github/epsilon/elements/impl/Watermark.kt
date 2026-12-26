@@ -189,7 +189,7 @@ object Watermark : HudModule("Watermark", 0f, 0f, 200f, 28f) {
 
     private fun font(): TtfFontLoader {
         return when (fontMode) {
-            FontMode.Regular -> StaticFontLoader.defaultFont()
+            FontMode.Regular -> StaticFontLoader.DEFAULT_REGULAR
             FontMode.Bold -> StaticFontLoader.DEFAULT_BOLD
             FontMode.OsakaChips -> StaticFontLoader.OSAKA_CHIPS
         }

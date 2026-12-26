@@ -211,7 +211,8 @@ private fun Rows.DropdownSections(
                         DropdownBinding(
                             modifier = Modifier.width((DropdownTheme.KEYBIND_WIDTH * scale).dp),
                             code = code,
-                            scale = scale
+                            scale = scale,
+                            clearOnEscape = true
                         ) {
                             value.value = it
                         }

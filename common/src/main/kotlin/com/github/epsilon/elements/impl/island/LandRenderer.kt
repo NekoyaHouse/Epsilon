@@ -15,7 +15,6 @@ import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.jvm.runSafeOrElse
 import com.github.epsilon.kernel.render.animation.Animation
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.modules.impl.ClientSetting
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.client.multiplayer.ServerData
 import java.awt.Color
@@ -289,10 +288,10 @@ class LandRenderer(
     }
 
     private fun resolveTextFont(bold: Boolean): TtfFontLoader {
-        return if (bold && ClientSetting.font == ClientSetting.FontMode.Default) {
+        return if (bold) {
             StaticFontLoader.DEFAULT_BOLD
         } else {
-            StaticFontLoader.defaultFont()
+            StaticFontLoader.DEFAULT_REGULAR
         }
     }
 

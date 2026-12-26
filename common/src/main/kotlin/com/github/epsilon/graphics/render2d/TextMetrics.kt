@@ -8,12 +8,12 @@ import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 class TextMetrics {
     private val layouts = TextLayoutCache()
 
-    fun getHeight(fontSize: Float, fontLoader: TtfFontLoader = StaticFontLoader.defaultFont()): Float {
+    fun getHeight(fontSize: Float, fontLoader: TtfFontLoader = StaticFontLoader.DEFAULT_REGULAR): Float {
         if (!fontSize.isFinite() || fontSize <= 0.0f) return 0.0f
         return fontLoader.fontFile.fontHeightEm * fontLoader.getRenderScale() * fontSize
     }
 
-    fun getWidth(text: String, fontSize: Float, fontLoader: TtfFontLoader = StaticFontLoader.defaultFont()): Float {
+    fun getWidth(text: String, fontSize: Float, fontLoader: TtfFontLoader = StaticFontLoader.DEFAULT_REGULAR): Float {
         if (text.isEmpty() || !fontSize.isFinite() || fontSize <= 0.0f) return 0.0f
         return layouts.baseWidth(text, fontLoader) * fontSize
     }

@@ -596,12 +596,6 @@
         "custom language": "自定义语言",
         "render scale": "界面缩放",
         "i18n fallback": "无国际化自动生成",
-        "font": {
-          "_value": "字体",
-          "default": "默认",
-          "custom": "自定义"
-        },
-        "custom font": "自定义字体",
         "font glyphs per frame": "每帧写入字形数",
         "replace minecraft font": "替换 Minecraft 字体",
         "close gui on outside": "点击空白关闭 GUI",

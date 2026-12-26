@@ -66,12 +66,12 @@ private data class Glyphs(
         val width = when {
             limits.minWidth == limits.width -> limits.width
             icon -> textMetrics.getWidth(value, size, StaticFontLoader.ICONS)
-            else -> textMetrics.getWidth(value, size, fontLoader ?: StaticFontLoader.defaultFont()) + inset * 2
+            else -> textMetrics.getWidth(value, size, fontLoader ?: StaticFontLoader.DEFAULT_REGULAR) + inset * 2
         }
         val height = when {
             limits.minHeight == limits.height -> limits.height
             icon -> textMetrics.getHeight(size, StaticFontLoader.ICONS)
-            else -> textMetrics.getHeight(size, fontLoader ?: StaticFontLoader.defaultFont())
+            else -> textMetrics.getHeight(size, fontLoader ?: StaticFontLoader.DEFAULT_REGULAR)
         }
         return Measured(limits.size(width, height)) {}
     }
@@ -216,7 +216,7 @@ private fun Canvas2D.ellipsizedText(
     shadow: Boolean = false, fontLoader: TtfFontLoader? = null,
 ) {
     val visible = ellipsize(text, area.width) {
-        textMetrics.getWidth(it, size, fontLoader ?: StaticFontLoader.defaultFont())
+        textMetrics.getWidth(it, size, fontLoader ?: StaticFontLoader.DEFAULT_REGULAR)
     }
     if (visible.isNotEmpty()) {
         caption(area, visible, size, color, align, shadow = shadow, fontLoader = fontLoader)

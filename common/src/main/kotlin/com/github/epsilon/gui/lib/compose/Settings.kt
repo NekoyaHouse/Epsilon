@@ -122,7 +122,8 @@ internal fun Rows.Setting(s: Setting<*>) {
                         is KeybindSetting -> Binding(
                             modifier = control,
                             code = value as Int,
-                            size = 6.4f
+                            size = 6.4f,
+                            clearOnEscape = true
                         ) { s.value = it }
 
                         is StringSetting -> PanelField(

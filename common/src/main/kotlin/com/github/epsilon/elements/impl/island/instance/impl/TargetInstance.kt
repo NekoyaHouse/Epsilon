@@ -14,7 +14,6 @@ import com.github.epsilon.kernel.render.animation.Animation
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.HealthManager
-import com.github.epsilon.modules.impl.ClientSetting
 import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.LivingEntity
@@ -40,7 +39,7 @@ class TargetInstance(
 
         val textRenderer = textRendererSupplier.get()
         val boldFont = resolveBoldFont()
-        val regularFont = StaticFontLoader.defaultFont()
+        val regularFont = StaticFontLoader.DEFAULT_REGULAR
 
         val maxHealth = maxOf(1.0f, target.maxHealth + maxOf(0.0f, target.absorptionAmount))
         val health = HealthManager.getHealth(target).coerceIn(0f, maxHealth)
@@ -82,7 +81,7 @@ class TargetInstance(
 
         val textRenderer = textRendererSupplier.get()
         val boldFont = resolveBoldFont()
-        val regularFont = StaticFontLoader.defaultFont()
+        val regularFont = StaticFontLoader.DEFAULT_REGULAR
 
         val headX = PADDING
         val headY = (height - HEAD_SIZE) * 0.5f
@@ -210,13 +209,7 @@ class TargetInstance(
         String.format(Locale.ROOT, "%.1fm", player.distanceTo(target))
     }
 
-    private fun resolveBoldFont(): TtfFontLoader {
-        return if (ClientSetting.font == ClientSetting.FontMode.Default) {
-            StaticFontLoader.DEFAULT_BOLD
-        } else {
-            StaticFontLoader.defaultFont()
-        }
-    }
+    private fun resolveBoldFont(): TtfFontLoader = StaticFontLoader.DEFAULT_BOLD
 
     override val isClosed: Boolean
         get() = checkPattern() && timer.tick(1200L)
