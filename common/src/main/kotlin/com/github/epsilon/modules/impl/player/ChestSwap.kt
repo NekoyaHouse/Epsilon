@@ -97,7 +97,6 @@ object ChestSwap : Module("Chest Swap", Category.PLAYER) {
         }
 
         if (closeInventory) {
-            // 原版客户端在操作背包后即使未发送过打开容器包，也会发送容器 ID 为 0 的关闭包。
             connection.send(ServerboundContainerClosePacket(InventoryMenu.CONTAINER_ID))
         }
     }
