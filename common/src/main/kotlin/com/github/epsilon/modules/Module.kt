@@ -43,7 +43,7 @@ open class Module(
             enabledState.value = value
             if (value) subscribe() else unsubscribe()
             runSafe {
-                NotificationManager.moduleState(this@Module.translatedName, notificationHash, value)
+                notifyStateChange(value)
             }
             val callbacks = if (value) enableCallbacks else disableCallbacks
             for (callback in callbacks) {
@@ -97,7 +97,14 @@ open class Module(
         this.isHidden = defaultHidden
     }
 
-    private val notificationHash: Int
+    /**
+     * 发送模块开关状态通知；一次性触发类模块可覆写此方法自定义反馈。
+     */
+    protected open fun notifyStateChange(enabled: Boolean) {
+        NotificationManager.moduleState(this@Module.translatedName, notificationHash, enabled)
+    }
+
+    protected val notificationHash: Int
         get() = "epsilon:$name".hashCode()
 
     open fun reset() {

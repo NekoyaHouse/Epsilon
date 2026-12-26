@@ -21,7 +21,8 @@
       "state": {
         "prefix": "",
         "enabled": "开启",
-        "disabled": "关闭"
+        "disabled": "关闭",
+        "triggered": "触发"
       }
     },
     "gui": {
@@ -334,7 +335,7 @@
           "spectator": "[旁观模式]"
         },
         "unknown_gamemode": "[未知]",
-        "_description": "",
+        "_description": "在附近玩家出现或触发指定条件时发出提醒。",
         "general": "通用",
         "join": "玩家上线",
         "leave": "玩家下线",
@@ -391,7 +392,7 @@
       "feet trap": {
         "_value": "脚部包围",
         "no_block_found": "未找到可用方块",
-        "_description": "",
+        "_description": "在脚下周围放置方块以防爆炸伤害。",
         "timing": {
           "_value": "时机",
           "vanilla": "原版",
@@ -466,7 +467,7 @@
         "packet_mine_required": "需要先启用数据包挖掘",
         "packet_mine_enabled": "已自动启用数据包挖掘",
         "packet_mine_disabled": "数据包挖掘已关闭，自动挖掘已暂停",
-        "_description": "",
+        "_description": "自动挖掘你或敌人周围的目标方块。",
         "selection": {
           "_value": "方块筛选",
           "all": "全部",
@@ -501,7 +502,7 @@
           "retrying": "正在重试",
           "downloading": "正在下载 %d%%"
         },
-        "_description": "",
+        "_description": "将近战武器替换为三角洲行动刀具模型、动作与音效。",
         "visual": "视觉",
         "audio": "音频",
         "knife": {
@@ -556,7 +557,7 @@
       },
       "client setting": {
         "_value": "客户端设置",
-        "_description": "",
+        "_description": "配置客户端全局行为、主题与聊天前缀等选项。",
         "general": "常规",
         "teams": {
           "_value": "队伍",
@@ -720,7 +721,7 @@
       },
       "aim bot": {
         "_value": "瞄准辅助",
-        "_description": "",
+        "_description": "自动瞄准范围内的目标。",
         "mode": {
           "_value": "模式",
           "aimassist": "瞄准辅助",
@@ -746,46 +747,46 @@
       },
       "auto crystal": {
         "_value": "自动水晶",
-        "_description": "",
-        "activate key": "",
-        "place delay": "",
-        "break delay": "",
-        "place chance": "",
-        "break chance": "",
-        "stop on kill": "",
-        "fake punch": "",
-        "click simulation": "",
-        "damage tick": "",
-        "anti-weakness": "",
-        "strict air check": "",
-        "particle chance": "",
-        "swing hand": ""
+        "_description": "自动在目标附近放置并引爆末影水晶。",
+        "activate key": "激活按键",
+        "place delay": "放置延迟",
+        "break delay": "破坏延迟",
+        "place chance": "放置概率",
+        "break chance": "破坏概率",
+        "stop on kill": "击杀后停止",
+        "fake punch": "假挥手",
+        "click simulation": "模拟点击",
+        "damage tick": "伤害刻",
+        "anti-weakness": "防虚弱",
+        "strict air check": "严格空气检测",
+        "particle chance": "粒子概率",
+        "swing hand": "挥手"
       },
       "auto hit crystal": {
         "_value": "自动水晶连招",
-        "_description": "",
-        "activate key": "",
-        "check place": "",
-        "switch delay": "",
-        "switch chance": "",
-        "place delay": "",
-        "place chance": "",
-        "work with totem": "",
-        "work with crystal": "",
-        "work with pickaxe": "",
-        "sword swap": "",
-        "swing hand": "",
-        "render": "",
-        "fade": "",
-        "fade time": "",
-        "shrink": "",
-        "side color": "",
-        "line color": "",
-        "line width": ""
+        "_description": "按下触发键后自动放置并击破末影水晶。",
+        "activate key": "激活按键",
+        "check place": "检查放置",
+        "switch delay": "切换延迟",
+        "switch chance": "切换概率",
+        "place delay": "放置延迟",
+        "place chance": "放置概率",
+        "work with totem": "手持图腾时生效",
+        "work with crystal": "手持水晶时生效",
+        "work with pickaxe": "手持镐子时生效",
+        "sword swap": "切剑",
+        "swing hand": "挥手",
+        "render": "渲染",
+        "fade": "淡出",
+        "fade time": "淡出时间",
+        "shrink": "收缩",
+        "side color": "面颜色",
+        "line color": "线条颜色",
+        "line width": "线条宽度"
       },
       "spear lunge": {
         "_value": "长矛突刺",
-        "_description": "",
+        "_description": "使用长矛自动突进进行爆发近战攻击。",
         "mode": {
           "_value": "模式",
           "legit": "合法",
@@ -809,7 +810,7 @@
       },
       "auto mace": {
         "_value": "自动重锤",
-        "_description": "",
+        "_description": "下落攻击时自动切换重锤并发动攻击。",
         "attack": "攻击",
         "targets": "目标",
         "sorting": {
@@ -841,7 +842,7 @@
       },
       "crystal optimizer": {
         "_value": "水晶优化",
-        "_description": "",
+        "_description": "在客户端立即移除已击破的水晶以加快放置速度。",
         "remove entities": "客户端移除实体",
         "fast crystal": "快速水晶",
         "chance": "触发概率",
@@ -849,7 +850,7 @@
       },
       "self trap": {
         "_value": "自我封闭",
-        "_description": "",
+        "_description": "用方块包裹自身以抵御水晶和近战攻击。",
         "timing": {
           "_value": "时机",
           "tick": "游戏刻",
@@ -925,7 +926,7 @@
       },
       "auto mend": {
         "_value": "自动修补",
-        "_description": "",
+        "_description": "自动投掷附魔之瓶修复受损装备。",
         "switch mode": {
           "_value": "切换模式",
           "normal": "普通",
@@ -935,7 +936,7 @@
       },
       "auto pot": {
         "_value": "自动喷药",
-        "_description": "",
+        "_description": "自动投掷喷溅药水以回复生命或施加增益。",
         "general": "常规",
         "healing": "治疗阈值",
         "effects": "药水效果",
@@ -943,7 +944,7 @@
           "_value": "切换模式",
           "normal": "普通",
           "silent": "静默",
-          "invswitch": ""
+          "invswitch": "背包切换"
         },
         "delay": "投掷延迟",
         "effect retry delay": "效果重试间隔",
@@ -968,14 +969,14 @@
       },
       "auto totem": {
         "_value": "自动图腾",
-        "_description": "",
+        "_description": "自动将不死图腾补充到副手。",
         "strict": "严格模式",
         "health": "生命值",
         "check gapple": "检查金苹果"
       },
       "auto weapon": {
         "_value": "自动武器",
-        "_description": "",
+        "_description": "攻击时自动切换到最佳武器。",
         "general": "通用",
         "swapping": "切换策略",
         "sword enchants": "剑附魔",
@@ -1018,7 +1019,7 @@
       },
       "crystal aura": {
         "_value": "水晶光环",
-        "_description": "",
+        "_description": "持续计算并放置/引爆最优位置的末影水晶。",
         "general": "通用",
         "switch": "切换",
         "place": "放置",
@@ -1131,11 +1132,11 @@
       },
       "criticals": {
         "_value": "刀暴",
-        "_description": ""
+        "_description": "尝试在每次近战攻击时打出暴击。"
       },
       "kill aura": {
         "_value": "杀戮光环",
-        "_description": "",
+        "_description": "自动攻击范围内的有效目标。",
         "general": "常规",
         "auto block": "自动格挡",
         "targets": "目标",
@@ -1252,7 +1253,7 @@
       },
       "key pearl": {
         "_value": "按键珍珠",
-        "_description": "",
+        "_description": "按下按键即可快速投掷末影珍珠。",
         "activate key": "激活按键",
         "pause on eat": "进食时暂停",
         "delay": "延迟",
@@ -1262,7 +1263,7 @@
       },
       "legit totem": {
         "_value": "合法图腾",
-        "_description": "",
+        "_description": "更接近原版操作手感的自动切换图腾。",
         "auto switch to totem": "自动切换至图腾",
         "hotbar totem": "快捷栏补图腾",
         "hotbar slot": "快捷栏槽位",
@@ -1270,12 +1271,12 @@
       },
       "pearl catch": {
         "_value": "风弹接珠",
-        "_description": "",
+        "_description": "自动拦截或应对飞来的末影珍珠。",
         "delay": "发射延迟（毫秒）"
       },
       "pearl chaser": {
         "_value": "珍珠追踪",
-        "_description": "",
+        "_description": "自动投掷珍珠追踪目标的末影珍珠。",
         "ignore friends": "忽略好友",
         "low health pause": "传送伤害致命时暂停",
         "using item pause": "使用物品时暂停",
@@ -1293,7 +1294,7 @@
       },
       "pearl flash": {
         "_value": "珍珠闪光",
-        "_description": "",
+        "_description": "根据计算轨迹自动快速向别人身上投掷末影珍珠。",
         "range": "范围",
         "ignore friends": "忽略好友",
         "swing hand": "挥手",
@@ -1301,7 +1302,7 @@
       },
       "pearl guard": {
         "_value": "珍珠拦截",
-        "_description": "",
+        "_description": "自动用风弹拦截别人发射的珍珠。",
         "pause on screen": "打开界面时暂停",
         "pause on eat": "进食时暂停",
         "swing hand": "挥手",
@@ -1311,7 +1312,7 @@
       },
       "quick shield": {
         "_value": "快捷举盾",
-        "_description": "",
+        "_description": "快速切换并举起盾牌格挡攻击。",
         "general": "常规",
         "auto danger": "自动防御",
         "shield key": "举盾快捷键",
@@ -1341,7 +1342,7 @@
       },
       "safe anchor": {
         "_value": "安全重生锚",
-        "_description": "",
+        "_description": "安全地放置并引爆重生锚。",
         "activate key": "激活按键",
         "hold repeat": "长按连续放置",
         "repeat delay": "连续放置间隔 (ms)",
@@ -1364,14 +1365,14 @@
       },
       "safe crystal": {
         "_value": "安全水晶",
-        "_description": "",
-        "auto break": "",
-        "auto place": "",
-        "anti suicide": ""
+        "_description": "在优先保证自身安全的前提下放置并引爆水晶。",
+        "auto break": "自动破坏",
+        "auto place": "自动放置",
+        "anti suicide": "防自杀"
       },
       "silent aim": {
         "_value": "静默瞄准",
-        "_description": "",
+        "_description": "在服务端静默转向以瞄准目标。",
         "weapon only": "仅武器",
         "player": "玩家",
         "mob": "怪物",
@@ -1383,7 +1384,7 @@
       },
       "speed mine": {
         "_value": "快速挖掘",
-        "_description": "",
+        "_description": "通过发包或优化挖掘流程加快方块破坏速度。",
         "mode": {
           "_value": "模式",
           "damage": "进度",
@@ -1509,7 +1510,7 @@
       },
       "trigger bot": {
         "_value": "自动攻击",
-        "_description": "",
+        "_description": "自动攻击准星所指的实体。",
         "general": "常规",
         "attack": "攻击",
         "weapons": "武器",
@@ -1597,23 +1598,23 @@
         "aim offset": "瞄准偏移容差"
       },
       "windjump": {
-        "_value": "",
-        "_description": "",
-        "trigger key": "",
-        "rotate": "",
-        "rotation speed min": "",
-        "rotation speed max": "",
-        "rotation back speed min": "",
-        "rotation back speed max": "",
-        "look down angle": "",
-        "delay": "",
-        "auto jump": "",
-        "switch back": "",
-        "switch delay": ""
+        "_value": "风弹跳",
+        "_description": "在脚下使用风弹实现快速起跳升空。",
+        "trigger key": "触发按键",
+        "rotate": "转向",
+        "rotation speed min": "转向速度最小值",
+        "rotation speed max": "转向速度最大值",
+        "rotation back speed min": "回正速度最小值",
+        "rotation back speed max": "回正速度最大值",
+        "look down angle": "低头角度",
+        "delay": "延迟",
+        "auto jump": "自动跳跃",
+        "switch back": "切回原物品",
+        "switch delay": "切换延迟"
       },
       "auto armor": {
         "_value": "自动穿甲",
-        "_description": "",
+        "_description": "自动穿戴背包中最好的护甲。",
         "head": {
           "_value": "头盔附魔优先级",
           "blast": "爆炸保护",
@@ -1649,7 +1650,7 @@
       },
       "auto firework": {
         "_value": "自动烟花",
-        "_description": "",
+        "_description": "使用鞘翅滑翔时自动使用烟花火箭加速。",
         "activate key": "激活按键",
         "delay": "延迟",
         "switch back": "切换回来",
@@ -1657,7 +1658,7 @@
       },
       "auto kou zi": {
         "_value": "自动扣字",
-        "_description": "",
+        "_description": "按间隔从内置或自定义文本文件中抽取句子发送到聊天栏。",
         "mode": {
           "_value": "模式",
           "txt": "文本",
@@ -1668,7 +1669,7 @@
       },
       "auto ban": {
         "_value": "自动封禁",
-        "_description": "",
+        "_description": "在 3 秒倒计时后按顺序或随机向聊天栏发送默认词库中的词语。",
         "order": {
           "_value": "发送顺序",
           "sequential": "依次",
@@ -1678,13 +1679,13 @@
       },
       "auto mlg": {
         "_value": "自动落地水",
-        "_description": "",
+        "_description": "落地前自动放置水桶或方块以免疫摔落伤害。",
         "interact delay": "交互延迟",
         "collect delay ticks": "收水延迟刻数"
       },
       "auto replenish": {
         "_value": "自动补货",
-        "_description": "",
+        "_description": "自动补充快捷栏中数量不足的物品堆叠。",
         "min count": "最小数量",
         "delay": "延迟",
         "offhand": "副手",
@@ -1695,13 +1696,13 @@
       },
       "auto tool": {
         "_value": "自动工具",
-        "_description": "",
+        "_description": "挖掘方块时自动切换到最快的工具。",
         "swap back": "切换回来",
         "swap back delay": "切换回来延迟"
       },
       "bed nuker": {
         "_value": "自动挖床",
-        "_description": "",
+        "_description": "自动破坏附近的床。",
         "range": "范围",
         "through walls": "穿墙",
         "rotate": "转头",
@@ -1711,12 +1712,12 @@
       },
       "break cooldown": {
         "_value": "自定义挖掘冷却",
-        "_description": "",
+        "_description": "移除或缩短连续挖掘方块之间的冷却时间。",
         "cooldown": "冷却时间"
       },
       "chest aura": {
         "_value": "箱子光环",
-        "_description": "",
+        "_description": "自动打开附近的箱子与容器。",
         "chests": "箱子",
         "furnaces": "熔炉",
         "blast furnaces": "高炉",
@@ -1733,15 +1734,28 @@
         "turn speed": "转头速度",
         "disable in hypixel lobby": "在 Hypixel 大厅中禁用"
       },
+      "chest swap": {
+        "_value": "胸甲切换",
+        "_description": "自动在胸甲与鞘翅之间切换。",
+        "chestplate": {
+          "_value": "胸甲类型",
+          "diamond": "钻石胸甲",
+          "netherite": "下界合金胸甲",
+          "preferdiamond": "优先钻石胸甲",
+          "prefernetherite": "优先下界合金胸甲"
+        },
+        "stay on": "保持开启",
+        "close inventory": "关闭背包"
+      },
       "disabler": {
         "_value": "反作弊干扰",
-        "_description": "",
+        "_description": "尝试修改或延迟数据包以适配特定环境。",
         "multiactionsc": "MultiActionsC",
         "aimmodulo360": "视角取模 360"
       },
       "elytra swap": {
         "_value": "鞘翅切换",
-        "_description": "",
+        "_description": "在胸甲与鞘翅之间快速切换。",
         "activate key": "激活按键",
         "delay": "延迟",
         "switch back": "切换回来",
@@ -1751,7 +1765,7 @@
       },
       "fake player": {
         "_value": "假人",
-        "_description": "",
+        "_description": "在客户端生成一个用于测试的假玩家。",
         "record / stop": "录制 / 停止",
         "play / stop": "回放 / 停止",
         "copy inventory": "复制背包",
@@ -1759,11 +1773,11 @@
       },
       "ghost hand": {
         "_value": "幽灵手",
-        "_description": ""
+        "_description": "允许穿透障碍物与方块或实体交互。"
       },
       "inv manager": {
         "_value": "背包管理",
-        "_description": "",
+        "_description": "自动整理背包、丢弃无用物品并优化物品位置。",
         "mode": {
           "_value": "模式",
           "inventory": "背包",
@@ -1822,29 +1836,29 @@
       },
       "jump cooldown": {
         "_value": "自定义跳跃冷却",
-        "_description": "",
+        "_description": "移除连续跳跃之间的冷却延迟。",
         "cooldown": "冷却时间"
       },
       "key friend": {
         "_value": "按键好友",
-        "_description": "",
+        "_description": "按下按键即可将准星所指玩家添加或移出好友列表。",
         "activate key": "激活按键"
       },
       "multi task": {
         "_value": "多任务",
-        "_description": ""
+        "_description": "允许在使用物品的同时攻击或挖掘方块。"
       },
       "no rotate": {
         "_value": "禁止旋转",
-        "_description": ""
+        "_description": "阻止服务端强制重置你的视角朝向。"
       },
       "packet eat": {
         "_value": "发包进食",
-        "_description": ""
+        "_description": "利用数据包机制更快地进食。"
       },
       "sound fx": {
         "_value": "音效",
-        "_description": "",
+        "_description": "为客户端事件播放自定义音效。",
         "volume": "音量",
         "delay": "延迟",
         "hit sound": {
@@ -1862,7 +1876,7 @@
       },
       "stealer": {
         "_value": "小偷",
-        "_description": "",
+        "_description": "自动拿取已打开容器中的物品。",
         "min delay": "最小延迟",
         "max delay": "最大延迟",
         "auto close": "自动关闭",
@@ -1871,7 +1885,7 @@
       },
       "timer": {
         "_value": "变速",
-        "_description": "",
+        "_description": "调整游戏刻（Tick）的运行倍率。",
         "mode": {
           "_value": "模式",
           "always": "始终",
@@ -1885,12 +1899,12 @@
       },
       "use cooldown": {
         "_value": "自定义使用冷却",
-        "_description": "",
+        "_description": "移除或缩短连续使用物品之间的冷却时间。",
         "cooldown": "冷却时间"
       },
       "auto queue": {
         "_value": "自动排队",
-        "_description": "",
+        "_description": "自动加入下一场匹配队列。",
         "queue mode": {
           "_value": "排队模式",
           "xin_2b2t": "2b2t.xin"
@@ -1898,15 +1912,15 @@
       },
       "dolphin": {
         "_value": "海豚",
-        "_description": ""
+        "_description": "提升你在水中的上浮与移动速度。"
       },
       "auto sprint": {
         "_value": "自动疾跑",
-        "_description": ""
+        "_description": "向前移动时自动保持疾跑状态。"
       },
       "blink": {
         "_value": "闪现",
-        "_description": "",
+        "_description": "暂存移动数据包并在关闭时一次性发送。",
         "tick": "闪现刻数",
         "slow release": "慢释放",
         "slow move": "慢移动",
@@ -1915,7 +1929,7 @@
       },
       "eagle": {
         "_value": "自动蹲起搭",
-        "_description": "",
+        "_description": "搭路走到方块边缘时自动潜行防掉落。",
         "min delay": "最小延迟",
         "max delay": "最大延迟",
         "direction check": "方向检查",
@@ -1926,19 +1940,19 @@
       },
       "flight": {
         "_value": "飞行",
-        "_description": "",
+        "_description": "允许你在生存模式下自由飞行。",
         "stop on disable": "关闭时重置加速度",
         "horizontal speed": "水平速度",
         "vertical speed": "垂直速度"
       },
       "gui move": {
         "_value": "GUI移动",
-        "_description": "",
+        "_description": "允许在打开背包或客户端界面时继续移动。",
         "sneak": "潜行"
       },
       "hole snap": {
         "_value": "拉坑",
-        "_description": "",
+        "_description": "将你平滑拉入附近的安全坑位中。",
         "general": "常规",
         "speed": "速度",
         "hole": "坑洞",
@@ -1965,11 +1979,11 @@
       },
       "jump reset": {
         "_value": "跳跃重置",
-        "_description": ""
+        "_description": "受击时自动跳跃以减少击退。"
       },
       "keep sprint": {
         "_value": "保持疾跑",
-        "_description": "",
+        "_description": "防止攻击时中断疾跑状态。",
         "mode": {
           "_value": "模式",
           "vanilla": "原版",
@@ -1978,11 +1992,11 @@
       },
       "movement fix": {
         "_value": "移动修复",
-        "_description": ""
+        "_description": "将移动输入方向与静默转向保持一致。"
       },
       "no fall": {
         "_value": "防摔落",
-        "_description": "",
+        "_description": "避免或减少摔落伤害。",
         "mode": {
           "_value": "模式",
           "groundspoof": "地面欺骗"
@@ -1991,7 +2005,7 @@
       },
       "no slowdown": {
         "_value": "无减速",
-        "_description": "",
+        "_description": "阻止使用物品、蜘蛛网或方块降低你的移动速度。",
         "mode": {
           "_value": "模式",
           "vanilla": "原版",
@@ -2006,14 +2020,14 @@
       },
       "reverse step": {
         "_value": "反向踏步",
-        "_description": "",
+        "_description": "走下台阶或边缘时加快下落速度。",
         "fall speed": "下落速度",
         "fall distance": "下落距离",
         "vehicles": "载具"
       },
       "safe walk": {
         "_value": "安全行走",
-        "_description": "",
+        "_description": "防止你不小心走下悬浮方块边缘。",
         "motion": "移动倍率",
         "speed motion": "速度效果移动倍率",
         "air": "空中",
@@ -2024,10 +2038,10 @@
       },
       "scaffold": {
         "_value": "自动搭路",
-        "_description": "",
+        "_description": "行走时自动在脚下放置方块搭路。",
         "blacklisted blocks": "黑名单方块",
         "toggle on teleport": "传送时切换",
-        "auto clutch": "",
+        "auto clutch": "自动救场",
         "mode": {
           "_value": "模式",
           "tellybridge": "Telly桥",
@@ -2070,7 +2084,7 @@
       },
       "speed": {
         "_value": "移动加速",
-        "_description": "",
+        "_description": "通过选定模式提升你的移动速度。",
         "damage boost": "受伤加速",
         "strict": "严格模式",
         "use timer": "使用计时器",
@@ -2078,7 +2092,7 @@
       },
       "step": {
         "_value": "跨步",
-        "_description": "",
+        "_description": "允许你直接跨上更高的方块。",
         "mode": {
           "_value": "模式",
           "vanilla": "原版",
@@ -2095,11 +2109,11 @@
       },
       "stuck": {
         "_value": "卡空",
-        "_description": ""
+        "_description": "通过暂停移动发包将角色暂时停留在空中。"
       },
       "target strafe": {
         "_value": "目标环绕",
-        "_description": "",
+        "_description": "自动围绕当前目标进行环形走位。",
         "radius": "环绕半径",
         "points": "路径点数",
         "require jump": "需要跳跃",
@@ -2108,7 +2122,7 @@
       },
       "velocity": {
         "_value": "反击退",
-        "_description": "",
+        "_description": "修改或抵消受到的击退速度。",
         "mode": {
           "_value": "模式",
           "cancel": "取消",
@@ -2127,7 +2141,7 @@
       },
       "absorption": {
         "_value": "伤害吸收效果",
-        "_description": "",
+        "_description": "根据其他玩家的伤害吸收值在其周围渲染粒子球体效果。",
         "color mode": {
           "_value": "颜色模式",
           "custom": "自定义",
@@ -2140,7 +2154,7 @@
       },
       "kill effect": {
         "_value": "击杀特效",
-        "_description": "",
+        "_description": "击杀目标时播放视觉特效。",
         "only players": "仅限玩家",
         "lightning": "闪电",
         "explosion": "爆炸",
@@ -2149,7 +2163,7 @@
       },
       "anti alias": {
         "_value": "抗锯齿",
-        "_description": "",
+        "_description": "通过抗锯齿平滑画面边缘锯齿。",
         "mode": {
           "_value": "模式",
           "fxaa": "FXAA",
@@ -2163,12 +2177,12 @@
       },
       "aspect ratio": {
         "_value": "画面比例",
-        "_description": "",
+        "_description": "自定义游戏画面的宽高比。",
         "ratio": "比例"
       },
       "better chat": {
         "_value": "聊天栏美化",
-        "_description": "",
+        "_description": "增强聊天栏外观并提供额外显示选项。",
         "background color": "聊天背景颜色",
         "input background color": "输入框背景颜色",
         "chat radius": "聊天圆角半径",
@@ -2180,7 +2194,7 @@
       },
       "better scoreboard": {
         "_value": "计分板美化",
-        "_description": "",
+        "_description": "自定义并优化计分板的显示效果。",
         "background color": "背景颜色",
         "radius": "圆角半径",
         "x offset": "X 偏移",
@@ -2193,7 +2207,7 @@
       },
       "block esp": {
         "_value": "方块透视",
-        "_description": "",
+        "_description": "透视高亮显示指定的方块。",
         "block list": "方块列表",
         "illegals": "非法方块",
         "range": "范围",
@@ -2204,7 +2218,7 @@
       },
       "block highlight": {
         "_value": "方块高亮",
-        "_description": "",
+        "_description": "自定义准星所指方块的描边与填充效果。",
         "mode": {
           "_value": "模式",
           "both": "两者",
@@ -2222,7 +2236,7 @@
       },
       "break indicators": {
         "_value": "破坏指示器",
-        "_description": "",
+        "_description": "在正在挖掘的方块上显示破坏进度指示。",
         "start side color": "起始填充颜色",
         "start line color": "起始线条颜色",
         "end side color": "结束填充颜色",
@@ -2231,11 +2245,11 @@
       },
       "buff effect": {
         "_value": "增益特效",
-        "_description": ""
+        "_description": "在喷溅药水破裂时渲染自定义粒子与光晕特效。"
       },
       "camera clip": {
         "_value": "相机穿透",
-        "_description": "",
+        "_description": "允许第三人称视角穿过方块而不被拉近。",
         "distance": "距离",
         "action": "动作",
         "action smoothness": "动作平滑度",
@@ -2244,7 +2258,7 @@
       },
       "chams": {
         "_value": "透视模型",
-        "_description": "",
+        "_description": "使用自定义颜色渲染实体并支持透视显示。",
         "players": "玩家",
         "self": "自身",
         "friends": "好友",
@@ -2257,7 +2271,7 @@
       },
       "crystal chams": {
         "_value": "水晶透视",
-        "_description": "",
+        "_description": "自定义末影水晶的渲染颜色与透视效果。",
         "through walls": "穿墙",
         "scale": "缩放",
         "spin speed": "旋转速度",
@@ -2268,7 +2282,7 @@
       },
       "custom sky": {
         "_value": "自定义天空",
-        "_description": "",
+        "_description": "自定义天空颜色、时间外观与氛围效果。",
         "shader": {
           "_value": "着色器",
           "cine": "Cine",
@@ -2281,7 +2295,7 @@
       },
       "damage particles": {
         "_value": "伤害粒子",
-        "_description": "",
+        "_description": "实体受击时显示漂浮伤害数字或粒子效果。",
         "heal color": "治疗颜色",
         "damage color": "伤害颜色",
         "font size": "字体大小",
@@ -2290,7 +2304,7 @@
       },
       "esp 2d": {
         "_value": "2D 透视",
-        "_description": "",
+        "_description": "在实体周围绘制 2D 方框与信息叠加层。",
         "players": "玩家",
         "friends": "好友",
         "creatures": "生物",
@@ -2313,7 +2327,7 @@
       },
       "filter": {
         "_value": "滤镜",
-        "_description": "",
+        "_description": "通过着色器或光照贴图覆盖为画面应用自定义颜色滤镜。",
         "mode": {
           "_value": "模式",
           "shader": "着色器",
@@ -2323,7 +2337,7 @@
       },
       "free camera": {
         "_value": "自由视角",
-        "_description": "",
+        "_description": "将视角与玩家分离以自由观察周围环境。",
         "speed": "移动速度",
         "speed scroll sensitivity": "滚轮调速灵敏度",
         "stay sneaking": "保持潜行",
@@ -2337,7 +2351,7 @@
       },
       "fullbright": {
         "_value": "全亮",
-        "_description": "",
+        "_description": "提高画面亮度使黑暗区域清晰可见。",
         "mode": {
           "_value": "模式",
           "gamma": "伽马",
@@ -2346,13 +2360,13 @@
       },
       "game animation": {
         "_value": "游戏动画",
-        "_description": "",
+        "_description": "为快捷栏切换和背包打开添加平滑过渡动画。",
         "hotbar": "快捷栏",
         "inventory": "物品栏"
       },
       "hand view": {
         "_value": "手部视图",
-        "_description": "",
+        "_description": "调整手持物品的位置、缩放与旋转角度。",
         "main hand": "主手",
         "off hand": "副手",
         "arm": "空手手臂",
@@ -2411,7 +2425,7 @@
       },
       "hat": {
         "_value": "帽子",
-        "_description": "",
+        "_description": "在角色头顶渲染装饰性帽子。",
         "mode": {
           "_value": "模式",
           "astolfo": "Astolfo",
@@ -2427,7 +2441,7 @@
       },
       "hit particles": {
         "_value": "受击粒子",
-        "_description": "",
+        "_description": "攻击实体时生成额外的自定义粒子效果。",
         "mode": {
           "_value": "模式",
           "stars": "星星",
@@ -2453,7 +2467,7 @@
       },
       "hole esp": {
         "_value": "安全洞透视",
-        "_description": "",
+        "_description": "高亮显示附近的基岩与黑曜石安全坑位。",
         "obby hole": "黑曜石洞",
         "2 blocks hole": "双格洞",
         "4 blocks hole": "四格洞",
@@ -2484,11 +2498,11 @@
       },
       "item physics": {
         "_value": "物品物理",
-        "_description": ""
+        "_description": "让掉落物呈现物理平躺与旋转效果。"
       },
       "item tags": {
         "_value": "物品标签",
-        "_description": "",
+        "_description": "在掉落物上方显示漂浮名称与数量标签。",
         "range": "范围",
         "scale": "缩放",
         "limit min scale": "限制最小缩放",
@@ -2520,7 +2534,7 @@
       },
       "jump circle": {
         "_value": "跳跃圆环",
-        "_description": "",
+        "_description": "跳跃时在脚下绘制扩散圆环特效。",
         "mode": {
           "_value": "模式",
           "default": "默认",
@@ -2533,7 +2547,7 @@
       },
       "logout spots": {
         "_value": "登出位置",
-        "_description": "",
+        "_description": "标记玩家下线时的最后位置。",
         "notifications": "通知",
         "ignore bots": "忽略机器人",
         "render mode": {
@@ -2548,7 +2562,7 @@
       },
       "motion blur": {
         "_value": "动态模糊",
-        "_description": "",
+        "_description": "在转动视角时添加平滑的动态模糊效果。",
         "strength": "强度",
         "samples": "采样数",
         "algorithm": {
@@ -2562,7 +2576,7 @@
       },
       "name tags": {
         "_value": "名字标签",
-        "_description": "",
+        "_description": "渲染带有血量、延迟和护甲信息的增强名牌。",
         "range": "范围",
         "scale": "缩放",
         "corner radius": "圆角半径",
@@ -2589,7 +2603,7 @@
       },
       "no render": {
         "_value": "移除渲染",
-        "_description": "",
+        "_description": "禁用多余的视觉效果，如雾气、火焰或受击抖动。",
         "overlay": "屏幕遮罩",
         "hud": "HUD",
         "world": "世界",
@@ -2649,7 +2663,7 @@
       },
       "particles": {
         "_value": "环境粒子",
-        "_description": "",
+        "_description": "自定义世界与战斗粒子的显示效果。",
         "mode": {
           "_value": "贴图",
           "star": "星星",
@@ -2683,7 +2697,7 @@
       },
       "pop chams": {
         "_value": "死亡透视",
-        "_description": "",
+        "_description": "当玩家触发不死图腾时渲染渐隐残影。",
         "ignore self": "忽略自身",
         "render time": "渲染时间",
         "y modifier": "Y轴修正",
@@ -2726,7 +2740,7 @@
       },
       "shaders": {
         "_value": "着色器",
-        "_description": "",
+        "_description": "为游戏画面应用后处理着色器效果。",
         "targets": "渲染目标",
         "entity shader": "实体着色器",
         "hands shader": "手部着色器",
@@ -2860,7 +2874,7 @@
       },
       "skeleton": {
         "_value": "玩家骨架",
-        "_description": "",
+        "_description": "绘制玩家骨骼线条以显示其准确姿态。",
         "friends": "显示好友",
         "self": "显示自身",
         "invisibles": "显示隐身玩家",
@@ -2871,7 +2885,7 @@
       },
       "sneak tweak": {
         "_value": "潜行优化",
-        "_description": "",
+        "_description": "平滑或自定义潜行时的视角过渡动画。",
         "smoothing": "平滑",
         "speed percentage": "速度百分比",
         "sneaking eye height": {
@@ -2886,7 +2900,7 @@
       },
       "title replace": {
         "_value": "标题替换",
-        "_description": "",
+        "_description": "替换标题、副标题与物品栏上方提示中“祝你好运”后的文本，支持渐变色。",
         "value": "替换文本",
         "gradient": "渐变",
         "color": "颜色",
@@ -2895,7 +2909,7 @@
       },
       "totem animation": {
         "_value": "图腾动画",
-        "_description": "",
+        "_description": "自定义不死图腾触发动画的大小与位置。",
         "mode": {
           "_value": "模式",
           "fadeout": "淡出",
@@ -2910,7 +2924,7 @@
       },
       "tracers": {
         "_value": "追踪线",
-        "_description": "",
+        "_description": "从屏幕中心向目标实体绘制追踪线。",
         "general": "常规",
         "appearance": "外观",
         "colors": "颜色",
@@ -2949,7 +2963,7 @@
       },
       "trajectories": {
         "_value": "弹道预测",
-        "_description": "",
+        "_description": "预测并渲染投掷物的飞行轨迹。",
         "general": "常规",
         "render": "渲染",
         "items": "物品",
@@ -2969,7 +2983,7 @@
       },
       "world tweaks": {
         "_value": "世界调整",
-        "_description": "",
+        "_description": "调整时间、天气与光照等世界视觉效果。",
         "fog modify": "修改迷雾",
         "fog start": "迷雾起点",
         "fog end": "迷雾终点",
@@ -2979,7 +2993,7 @@
       },
       "xray": {
         "_value": "X光",
-        "_description": "",
+        "_description": "使选定方块透明以便查看矿物。",
         "plugin": {
           "_value": "插件",
           "old": "旧版",
@@ -3006,7 +3020,7 @@
       },
       "zoom": {
         "_value": "缩放",
-        "_description": "",
+        "_description": "按住按键时平滑放大游戏视角。",
         "zoom": "缩放倍率",
         "scroll sensitivity": "滚轮灵敏度",
         "smooth": "平滑过渡",
@@ -3024,7 +3038,7 @@
         "pops": "图腾",
         "direction": "朝向",
         "empty": "附近没有玩家",
-        "_description": "",
+        "_description": "显示玩家坐标、速度等基础信息。",
         "scale": "缩放",
         "width": "宽度",
         "text glow": "文字辉光",
@@ -3050,7 +3064,7 @@
           "title": "常驻模式",
           "message": "拖动调整位置"
         },
-        "_description": "",
+        "_description": "显示模块开关与事件的弹窗通知。",
         "style": {
           "_value": "样式",
           "nvidia": "英伟达",
@@ -3079,7 +3093,7 @@
       },
       "armor": {
         "_value": "护甲显示",
-        "_description": "",
+        "_description": "显示当前穿戴的护甲及耐久度。",
         "scale": "缩放",
         "classic": "经典布局",
         "armor count": "护甲数量",
@@ -3089,7 +3103,7 @@
       },
       "health": {
         "_value": "血量显示",
-        "_description": "",
+        "_description": "显示自定义生命值与吸收值状态条。",
         "scale": "缩放",
         "show text": "显示文字",
         "show hearts": "显示心形",
@@ -3102,7 +3116,7 @@
       },
       "keybinds": {
         "_value": "按键绑定",
-        "_description": "",
+        "_description": "列出已绑定按键的模块列表。",
         "scale": "缩放",
         "background color": "背景颜色",
         "keybind color": "按键文字颜色",
@@ -3121,7 +3135,7 @@
       },
       "inventory hud": {
         "_value": "背包 HUD",
-        "_description": "",
+        "_description": "在屏幕上紧凑预览背包物品栏。",
         "scale": "缩放",
         "corner radius": "圆角半径",
         "background color": "背景颜色",
@@ -3135,7 +3149,7 @@
       },
       "island": {
         "_value": "灵动岛",
-        "_description": "",
+        "_description": "显示包含客户端实时状态的灵动岛组件。",
         "target": "目标",
         "scaffold blocks": "脚手架方块",
         "timer balance": "计时器余额",
@@ -3164,7 +3178,7 @@
       },
       "module list": {
         "_value": "模块列表",
-        "_description": "",
+        "_description": "以列表形式显示当前已启用的模块。",
         "mode": {
           "_value": "模式",
           "simple": "简洁",
@@ -3223,7 +3237,7 @@
       },
       "potion": {
         "_value": "药水效果",
-        "_description": "",
+        "_description": "显示当前生效的药水效果及剩余时间。",
         "layout": {
           "_value": "排列方向",
           "vertical": "纵向",
@@ -3268,7 +3282,7 @@
       },
       "scaffold block": {
         "_value": "搭路方块",
-        "_description": "",
+        "_description": "搭路时显示当前可用方块数量。",
         "scale": "缩放",
         "corner radius": "圆角半径",
         "background color": "背景颜色",
@@ -3284,7 +3298,7 @@
       },
       "target hud": {
         "_value": "目标 HUD",
-        "_description": "",
+        "_description": "显示当前战斗目标的状态信息。",
         "style": {
           "_value": "样式",
           "modern": "现代",
@@ -3316,7 +3330,7 @@
       },
       "victory banner": {
         "_value": "胜利横幅",
-        "_description": "",
+        "_description": "在胜利或击杀事件时显示提示横幅。",
         "general": "常规",
         "trigger": "触发",
         "appearance": "外观",
@@ -3343,7 +3357,7 @@
       },
       "watermark": {
         "_value": "水印",
-        "_description": "",
+        "_description": "显示客户端水印与运行信息。",
         "text": "文本",
         "style": {
           "_value": "风格",

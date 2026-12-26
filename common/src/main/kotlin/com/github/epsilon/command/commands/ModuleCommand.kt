@@ -1,13 +1,13 @@
 package com.github.epsilon.command.commands
 
 import com.github.epsilon.assets.i18n.EpsilonTranslations
+import com.github.epsilon.command.Command
 import com.github.epsilon.command.CommandFeedback.appendJoined
 import com.github.epsilon.command.CommandFeedback.findModule
 import com.github.epsilon.command.CommandFeedback.findSimilarStrings
 import com.github.epsilon.command.CommandFeedback.suggestable
 import com.github.epsilon.command.CommandFeedback.toCommandName
 import com.github.epsilon.command.CommandHandler
-import com.github.epsilon.command.Command
 import com.github.epsilon.command.brigadier.CommandBuilder
 import com.github.epsilon.command.brigadier.CommandResult.Companion.failure
 import com.github.epsilon.command.brigadier.CommandResult.Companion.success

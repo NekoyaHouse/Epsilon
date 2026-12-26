@@ -1,10 +1,10 @@
 package com.github.epsilon.command.commands
 
 import com.github.epsilon.assets.i18n.EpsilonTranslations
+import com.github.epsilon.command.Command
 import com.github.epsilon.command.CommandFeedback.findModule
 import com.github.epsilon.command.CommandFeedback.toCommandName
 import com.github.epsilon.command.CommandKeybindParser
-import com.github.epsilon.command.Command
 import com.github.epsilon.command.brigadier.CommandBuilder
 import com.github.epsilon.command.brigadier.CommandResult.Companion.failure
 import com.github.epsilon.command.brigadier.CommandResult.Companion.success

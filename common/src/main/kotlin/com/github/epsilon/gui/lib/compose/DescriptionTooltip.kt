@@ -124,8 +124,9 @@ internal fun DescriptionTooltipHost(
     if (!pointer.x.isFinite() || !pointer.y.isFinite() || pointer.x < 0f || pointer.y < 0f) return
 
     val title = entry.title?.takeIf { it.isNotBlank() }
-    val innerMaxWidth = (minOf(TOOLTIP_MAX_WIDTH, viewport.width - TOOLTIP_VIEWPORT_MARGIN * 2f) - TOOLTIP_PADDING_X * 2f)
-        .coerceAtLeast(48f)
+    val innerMaxWidth =
+        (minOf(TOOLTIP_MAX_WIDTH, viewport.width - TOOLTIP_VIEWPORT_MARGIN * 2f) - TOOLTIP_PADDING_X * 2f)
+            .coerceAtLeast(48f)
 
     val lines = observe {
         wrapText(entry.text, innerMaxWidth) { textMetrics.getWidth(it, TOOLTIP_BODY_SIZE) }
@@ -147,8 +148,8 @@ internal fun DescriptionTooltipHost(
     val lineHeight = observe { textMetrics.getHeight(TOOLTIP_BODY_SIZE) }
     val bodyHeight = lines.size * lineHeight + (lines.size - 1).coerceAtLeast(0) * TOOLTIP_LINE_GAP
     val totalHeight = TOOLTIP_PADDING_Y * 2f +
-        (if (title != null) titleHeight + TOOLTIP_TITLE_GAP else 0f) +
-        bodyHeight
+            (if (title != null) titleHeight + TOOLTIP_TITLE_GAP else 0f) +
+            bodyHeight
     val totalWidth = contentWidth + TOOLTIP_PADDING_X * 2f
 
     val safe = viewport.inset(TOOLTIP_VIEWPORT_MARGIN)

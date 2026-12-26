@@ -26,6 +26,7 @@ object EpsilonTranslations {
         Module.STATE_PREFIX,
         Module.STATE_ENABLED,
         Module.STATE_DISABLED,
+        Module.STATE_TRIGGERED,
         Gui.RAINBOW,
         Gui.RAINBOW_SPEED,
         Gui.SEARCH,
@@ -273,6 +274,7 @@ object EpsilonTranslations {
         val STATE_PREFIX: TranslateComponent = create("module", "state.prefix")
         val STATE_ENABLED: TranslateComponent = create("module", "state.enabled")
         val STATE_DISABLED: TranslateComponent = create("module", "state.disabled")
+        val STATE_TRIGGERED: TranslateComponent = create("module", "state.triggered")
     }
 
     object Gui {

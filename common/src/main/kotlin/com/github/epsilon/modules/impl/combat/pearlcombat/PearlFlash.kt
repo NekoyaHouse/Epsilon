@@ -82,9 +82,9 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
             val inherited = InterceptSolver.launchMotion(player) ?: return@safeEventHandler
             val candidates = level.players().filter { other ->
                 other !== player && other.canBeHitByProjectile() && !other.onGround() && !other.isPassenger &&
-                    !other.isInWater && !other.isInLava && !other.onClimbable() &&
-                    other.positionCodec.base.distanceToSqr(origin) <= range * range &&
-                    (!ignoreFriends || !FriendManager.isFriend(other)) && !TargetManager.isSameTeam(other)
+                        !other.isInWater && !other.isInLava && !other.onClimbable() &&
+                        other.positionCodec.base.distanceToSqr(origin) <= range * range &&
+                        (!ignoreFriends || !FriendManager.isFriend(other)) && !TargetManager.isSameTeam(other)
             }.sortedBy { it.positionCodec.base.distanceToSqr(origin) }
 
             val timing = PearlNetwork.timing()
@@ -188,7 +188,12 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
                 val gravity = gravity(target, motion.y)
                 motion = when {
                     target.isFallFlying -> PearlFlashSolver.glide(motion, look, gravity)
-                    levitation != null -> Vec3(motion.x, (motion.y * 0.8 + 0.01 * (levitation.amplifier + 1)) * 0.98f, motion.z)
+                    levitation != null -> Vec3(
+                        motion.x,
+                        (motion.y * 0.8 + 0.01 * (levitation.amplifier + 1)) * 0.98f,
+                        motion.z
+                    )
+
                     else -> Vec3(motion.x, (motion.y - gravity) * 0.98f, motion.z)
                 }
                 val actual = Entity.collideBoundingBox(target, motion, box, level, emptyList())
@@ -206,7 +211,11 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
         if (dy <= 0 && target.hasEffect(MobEffects.SLOW_FALLING)) minOf(target.gravity, 0.01) else target.gravity
 
     private fun NonNullContext.clearPath(target: Player, from: Vec3, to: Vec3, age: Int): Boolean {
-        if (!level.chunkSource.hasChunk(SectionPos.blockToSectionCoord(to.x), SectionPos.blockToSectionCoord(to.z))) return false
+        if (!level.chunkSource.hasChunk(
+                SectionPos.blockToSectionCoord(to.x),
+                SectionPos.blockToSectionCoord(to.z)
+            )
+        ) return false
         val context = ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, player)
         if (level.clipIncludingBorder(context).type != HitResult.Type.MISS) return false
         return ProjectileUtil.getEntityHitResult(

@@ -1,18 +1,10 @@
 package com.github.epsilon.command.brigadier.argument
 
-import com.github.epsilon.command.brigadier.ArgumentDescriptor
-import com.github.epsilon.command.brigadier.ArgumentReader
-import com.github.epsilon.command.brigadier.BrigadierDsl
-import com.github.epsilon.command.brigadier.RequiredArgumentConstructor
-import com.github.epsilon.command.brigadier.argument
+import com.github.epsilon.command.brigadier.*
 import com.mojang.brigadier.arguments.ArgumentType
 import net.minecraft.commands.arguments.blocks.BlockInput
 import net.minecraft.commands.arguments.blocks.BlockStateArgument
-import net.minecraft.commands.arguments.coordinates.BlockPosArgument
-import net.minecraft.commands.arguments.coordinates.Coordinates
-import net.minecraft.commands.arguments.coordinates.LocalCoordinates
-import net.minecraft.commands.arguments.coordinates.Vec3Argument
-import net.minecraft.commands.arguments.coordinates.WorldCoordinates
+import net.minecraft.commands.arguments.coordinates.*
 import net.minecraft.commands.arguments.item.ItemArgument
 import net.minecraft.commands.arguments.item.ItemInput
 import net.minecraft.core.BlockPos

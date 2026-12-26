@@ -71,7 +71,12 @@ internal object PearlChaseSolver {
             radius += speed
         }
         // 最大射程附近可能只有切点，或仅能落在容许误差内。
-        if (best == null && nearest <= maxError && closest != null) evaluate(RotationUtils.calculate(Vec3.ZERO, closest))
+        if (best == null && nearest <= maxError && closest != null) evaluate(
+            RotationUtils.calculate(
+                Vec3.ZERO,
+                closest
+            )
+        )
         return best
     }
 }

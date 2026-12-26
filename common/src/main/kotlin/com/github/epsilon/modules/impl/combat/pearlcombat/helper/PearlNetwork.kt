@@ -4,11 +4,7 @@ import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.ListenerOwner
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientEntityEvent
-import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.PacketEvent
-import com.github.epsilon.events.impl.RespawnEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.jvm.NonNullContext
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket
@@ -113,8 +109,10 @@ internal object PearlNetwork : ListenerOwner() {
     }
 
     private var users = 0
-    @Volatile private var latency = PearlLatency()
-    @Volatile private var serverTick: Long? = null
+    @Volatile
+    private var latency = PearlLatency()
+    @Volatile
+    private var serverTick: Long? = null
     private val spawns = ConcurrentHashMap<Int, Spawn>()
 
     init {
@@ -132,6 +130,7 @@ internal object PearlNetwork : ListenerOwner() {
                 is ClientboundAddEntityPacket -> if (packet.type === EntityTypes.ENDER_PEARL) {
                     spawns[packet.id] = Spawn(Vec3(packet.x, packet.y, packet.z), packet.movement, Util.getMillis())
                 }
+
                 is ClientboundSetEntityMotionPacket -> spawns.computeIfPresent(packet.id) { _, spawn ->
                     spawn.copy(motion = Motion(packet.movement, Util.getMillis()))
                 }
@@ -170,7 +169,7 @@ internal object PearlNetwork : ListenerOwner() {
         if (nn.connection.connection.isMemoryConnection) return null
         val now = Util.getMillis()
         val ping = latency.measured(now) ?: nn.connection.getPlayerInfo(nn.player.uuid)?.latency?.takeIf { it > 0 }
-            ?: nn.connection.serverData?.ping?.coerceIn(0L, 1_000L)?.toInt() ?: 0
+        ?: nn.connection.serverData?.ping?.coerceIn(0L, 1_000L)?.toInt() ?: 0
         val tickMs = nn.level.tickRateManager().millisecondsPerTick().toDouble().coerceAtLeast(1.0)
         return PearlTiming(now, tickMs, ping.coerceIn(0, 1_000), serverTick)
     }

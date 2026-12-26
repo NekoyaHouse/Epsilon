@@ -21,7 +21,8 @@
       "state": {
         "prefix": "has been ",
         "enabled": "enabled",
-        "disabled": "disabled"
+        "disabled": "disabled",
+        "triggered": "triggered"
       }
     },
     "gui": {
@@ -334,7 +335,7 @@
           "spectator": "[Spectator]"
         },
         "unknown_gamemode": "[Unknown]",
-        "_description": "",
+        "_description": "Alerts you when nearby players appear or trigger configured conditions.",
         "general": "General",
         "join": "Join",
         "leave": "Leave",
@@ -391,7 +392,7 @@
       "feet trap": {
         "_value": "Feet Trap",
         "no_block_found": "No block found",
-        "_description": "",
+        "_description": "Surrounds your feet with blocks to protect against explosions.",
         "timing": {
           "_value": "Timing",
           "vanilla": "Vanilla",
@@ -466,7 +467,7 @@
         "packet_mine_required": "Packet Mine must be enabled first",
         "packet_mine_enabled": "Packet Mine has been enabled automatically",
         "packet_mine_disabled": "Packet Mine is disabled, Auto Mine is paused",
-        "_description": "",
+        "_description": "Automatically mines target blocks around you or enemies.",
         "selection": {
           "_value": "Block Selection",
           "all": "All",
@@ -501,7 +502,7 @@
           "retrying": "Retrying",
           "downloading": "Downloading %d%%"
         },
-        "_description": "",
+        "_description": "Replaces melee weapons with Delta Force knife models, animations, and sounds.",
         "visual": "Visual",
         "audio": "Audio",
         "knife": {
@@ -556,7 +557,7 @@
       },
       "client setting": {
         "_value": "Client Setting",
-        "_description": "",
+        "_description": "Configures global client behavior, theme, and chat prefix settings.",
         "general": "General",
         "teams": {
           "_value": "Teams",
@@ -720,7 +721,7 @@
       },
       "aim bot": {
         "_value": "Aim Bot",
-        "_description": "",
+        "_description": "Automatically aims at nearby targets within range.",
         "mode": {
           "_value": "Mode",
           "aimassist": "Aim Assist",
@@ -745,47 +746,47 @@
         "bow smooth": "Bow Smooth"
       },
       "auto crystal": {
-        "_value": "",
-        "_description": "",
-        "activate key": "",
-        "place delay": "",
-        "break delay": "",
-        "place chance": "",
-        "break chance": "",
-        "stop on kill": "",
-        "fake punch": "",
-        "click simulation": "",
-        "damage tick": "",
-        "anti-weakness": "",
-        "strict air check": "",
-        "particle chance": "",
-        "swing hand": ""
+        "_value": "Auto Crystal",
+        "_description": "Automatically places and breaks end crystals near targets.",
+        "activate key": "Activate Key",
+        "place delay": "Place Delay",
+        "break delay": "Break Delay",
+        "place chance": "Place Chance",
+        "break chance": "Break Chance",
+        "stop on kill": "Stop On Kill",
+        "fake punch": "Fake Punch",
+        "click simulation": "Click Simulation",
+        "damage tick": "Damage Tick",
+        "anti-weakness": "Anti-Weakness",
+        "strict air check": "Strict Air Check",
+        "particle chance": "Particle Chance",
+        "swing hand": "Swing Hand"
       },
       "auto hit crystal": {
         "_value": "Auto Hit Crystal",
-        "_description": "",
-        "activate key": "",
-        "check place": "",
-        "switch delay": "",
-        "switch chance": "",
-        "place delay": "",
-        "place chance": "",
-        "work with totem": "",
-        "work with crystal": "",
-        "work with pickaxe": "",
-        "sword swap": "",
-        "swing hand": "",
-        "render": "",
-        "fade": "",
-        "fade time": "",
-        "shrink": "",
-        "side color": "",
-        "line color": "",
-        "line width": ""
+        "_description": "Places and breaks end crystals when triggered with a key.",
+        "activate key": "Activate Key",
+        "check place": "Check Place",
+        "switch delay": "Switch Delay",
+        "switch chance": "Switch Chance",
+        "place delay": "Place Delay",
+        "place chance": "Place Chance",
+        "work with totem": "Work With Totem",
+        "work with crystal": "Work With Crystal",
+        "work with pickaxe": "Work With Pickaxe",
+        "sword swap": "Sword Swap",
+        "swing hand": "Swing Hand",
+        "render": "Render",
+        "fade": "Fade",
+        "fade time": "Fade Time",
+        "shrink": "Shrink",
+        "side color": "Side Color",
+        "line color": "Line Color",
+        "line width": "Line Width"
       },
       "spear lunge": {
         "_value": "Spear Lunge",
-        "_description": "",
+        "_description": "Automatically lunges with a spear for burst melee attacks.",
         "mode": {
           "_value": "Mode",
           "legit": "Legit",
@@ -809,7 +810,7 @@
       },
       "auto mace": {
         "_value": "AutoMace",
-        "_description": "",
+        "_description": "Automatically switches to a mace and strikes during fall attacks.",
         "attack": "Attack",
         "targets": "Targets",
         "sorting": {
@@ -841,7 +842,7 @@
       },
       "crystal optimizer": {
         "_value": "Crystal Optimizer",
-        "_description": "",
+        "_description": "Removes broken end crystals client-side immediately to speed up placement.",
         "remove entities": "Remove Entities",
         "fast crystal": "Fast Crystal",
         "chance": "Chance",
@@ -849,7 +850,7 @@
       },
       "self trap": {
         "_value": "Self Trap",
-        "_description": "",
+        "_description": "Surrounds yourself with blocks to block incoming crystal and melee attacks.",
         "timing": {
           "_value": "Timing",
           "tick": "Tick",
@@ -925,7 +926,7 @@
       },
       "auto mend": {
         "_value": "Auto Mend",
-        "_description": "",
+        "_description": "Automatically throws experience bottles to repair damaged gear.",
         "switch mode": {
           "_value": "Switch Mode",
           "normal": "Normal",
@@ -935,7 +936,7 @@
       },
       "auto pot": {
         "_value": "Auto Pot",
-        "_description": "",
+        "_description": "Automatically throws splash potions to heal or buff yourself.",
         "general": "General",
         "healing": "Healing",
         "effects": "Effects",
@@ -943,7 +944,7 @@
           "_value": "Switch Mode",
           "normal": "Normal",
           "silent": "Silent",
-          "invswitch": ""
+          "invswitch": "InvSwitch"
         },
         "delay": "Delay",
         "effect retry delay": "Effect Retry Delay",
@@ -968,14 +969,14 @@
       },
       "auto totem": {
         "_value": "Auto Totem",
-        "_description": "",
+        "_description": "Automatically moves a totem of undying into your offhand.",
         "strict": "Strict",
         "health": "Health",
         "check gapple": "Check Gapple"
       },
       "auto weapon": {
         "_value": "Auto Weapon",
-        "_description": "",
+        "_description": "Automatically switches to the best weapon when attacking.",
         "general": "General",
         "swapping": "Swapping",
         "sword enchants": "Sword Enchants",
@@ -1018,7 +1019,7 @@
       },
       "crystal aura": {
         "_value": "Crystal Aura",
-        "_description": "",
+        "_description": "Continuously calculates and places/breaks optimal end crystals.",
         "general": "General",
         "switch": "Switch",
         "place": "Place",
@@ -1131,11 +1132,11 @@
       },
       "criticals": {
         "_value": "Criticals",
-        "_description": ""
+        "_description": "Attempts to deal critical hits on every melee attack."
       },
       "kill aura": {
         "_value": "Kill Aura",
-        "_description": "",
+        "_description": "Automatically attacks valid targets within range.",
         "general": "General",
         "auto block": "Auto Block",
         "targets": "Targets",
@@ -1252,7 +1253,7 @@
       },
       "key pearl": {
         "_value": "Key Pearl",
-        "_description": "",
+        "_description": "Throws an ender pearl with a single key press.",
         "activate key": "Activate Key",
         "pause on eat": "Pause On Eat",
         "delay": "Delay",
@@ -1262,7 +1263,7 @@
       },
       "legit totem": {
         "_value": "Legit Totem",
-        "_description": "",
+        "_description": "More legit-style automatic totem swapping.",
         "auto switch to totem": "Auto Switch To Totem",
         "hotbar totem": "Hotbar Totem",
         "hotbar slot": "Hotbar Slot",
@@ -1270,12 +1271,12 @@
       },
       "pearl catch": {
         "_value": "Pearl Catch",
-        "_description": "",
+        "_description": "Automatically catches or intercepts incoming ender pearls.",
         "delay": "Delay (ms)"
       },
       "pearl chaser": {
         "_value": "Pearl Chaser",
-        "_description": "",
+        "_description": "Automatically throws a pearl to chase a target's ender pearl.",
         "ignore friends": "Ignore Friends",
         "low health pause": "Pause on Lethal Pearl Damage",
         "using item pause": "Pause While Using Items",
@@ -1293,7 +1294,7 @@
       },
       "pearl flash": {
         "_value": "Pearl Flash",
-        "_description": "",
+        "_description": "Automatically throws an ender pearl using calculated flash trajectories.",
         "range": "Range",
         "ignore friends": "Ignore Friends",
         "swing hand": "Swing Hand",
@@ -1301,7 +1302,7 @@
       },
       "pearl guard": {
         "_value": "Pearl Guard",
-        "_description": "",
+        "_description": "Guards against nearby enemy ender pearls.",
         "pause on screen": "Pause On Screen",
         "pause on eat": "Pause On Eat",
         "swing hand": "Swing Hand",
@@ -1311,7 +1312,7 @@
       },
       "quick shield": {
         "_value": "Quick Shield",
-        "_description": "",
+        "_description": "Quickly equips and raises your shield to block attacks.",
         "general": "General",
         "auto danger": "Auto Danger",
         "shield key": "Shield Key",
@@ -1341,7 +1342,7 @@
       },
       "safe anchor": {
         "_value": "Safe Anchor",
-        "_description": "",
+        "_description": "Places and detonates respawn anchors safely.",
         "activate key": "Activate Key",
         "hold repeat": "Hold Repeat",
         "repeat delay": "Repeat Delay",
@@ -1363,15 +1364,15 @@
         "line width": "Line Width"
       },
       "safe crystal": {
-        "_value": "",
-        "_description": "",
-        "auto break": "",
-        "auto place": "",
-        "anti suicide": ""
+        "_value": "Safe Crystal",
+        "_description": "Places and breaks crystals while prioritizing self-safety.",
+        "auto break": "Auto Break",
+        "auto place": "Auto Place",
+        "anti suicide": "Anti Suicide"
       },
       "silent aim": {
         "_value": "Silent Aim",
-        "_description": "",
+        "_description": "Silently rotates your view server-side to aim at targets.",
         "weapon only": "Weapon Only",
         "player": "Player",
         "mob": "Mob",
@@ -1383,7 +1384,7 @@
       },
       "speed mine": {
         "_value": "Speed Mine",
-        "_description": "",
+        "_description": "Breaks blocks faster using packet or optimized mining.",
         "mode": {
           "_value": "Mode",
           "damage": "Damage",
@@ -1509,7 +1510,7 @@
       },
       "trigger bot": {
         "_value": "Trigger Bot",
-        "_description": "",
+        "_description": "Automatically attacks entities under your crosshair.",
         "general": "General",
         "attack": "Attack",
         "weapons": "Weapons",
@@ -1597,23 +1598,23 @@
         "aim offset": "Aim Offset"
       },
       "windjump": {
-        "_value": "",
-        "_description": "",
-        "trigger key": "",
-        "rotate": "",
-        "rotation speed min": "",
-        "rotation speed max": "",
-        "rotation back speed min": "",
-        "rotation back speed max": "",
-        "look down angle": "",
-        "delay": "",
-        "auto jump": "",
-        "switch back": "",
-        "switch delay": ""
+        "_value": "Wind Jump",
+        "_description": "Uses a wind charge below you to launch upward.",
+        "trigger key": "Trigger Key",
+        "rotate": "Rotate",
+        "rotation speed min": "Rotation Speed Min",
+        "rotation speed max": "Rotation Speed Max",
+        "rotation back speed min": "Rotation Back Speed Min",
+        "rotation back speed max": "Rotation Back Speed Max",
+        "look down angle": "Look Down Angle",
+        "delay": "Delay",
+        "auto jump": "Auto Jump",
+        "switch back": "Switch Back",
+        "switch delay": "Switch Delay"
       },
       "auto armor": {
         "_value": "Auto Armor",
-        "_description": "",
+        "_description": "Automatically equips the best available armor.",
         "head": {
           "_value": "Head",
           "blast": "Blast Protection",
@@ -1649,7 +1650,7 @@
       },
       "auto firework": {
         "_value": "Auto Firework",
-        "_description": "",
+        "_description": "Automatically uses firework rockets while gliding with an elytra.",
         "activate key": "Activate Key",
         "delay": "Delay",
         "switch back": "Switch Back",
@@ -1657,7 +1658,7 @@
       },
       "auto kou zi": {
         "_value": "Auto Kou Zi",
-        "_description": "",
+        "_description": "Periodically sends sentences or keywords from a loaded text file to chat.",
         "mode": {
           "_value": "Mode",
           "txt": "Text",
@@ -1668,7 +1669,7 @@
       },
       "auto ban": {
         "_value": "Auto Ban",
-        "_description": "",
+        "_description": "Sends words from the default word list to chat after a 3-second countdown.",
         "order": {
           "_value": "Order",
           "sequential": "Sequential",
@@ -1678,13 +1679,13 @@
       },
       "auto mlg": {
         "_value": "Auto MLG",
-        "_description": "",
+        "_description": "Automatically places a water bucket or block before hitting the ground.",
         "interact delay": "Interact Delay",
         "collect delay ticks": "Collect Delay Ticks"
       },
       "auto replenish": {
         "_value": "Auto Replenish",
-        "_description": "",
+        "_description": "Automatically refills low item stacks in your hotbar.",
         "min count": "Min Count",
         "delay": "Delay",
         "offhand": "Offhand",
@@ -1695,13 +1696,13 @@
       },
       "auto tool": {
         "_value": "Auto Tool",
-        "_description": "",
+        "_description": "Automatically switches to the fastest tool for the block you mine.",
         "swap back": "Swap Back",
         "swap back delay": "Swap Back Delay"
       },
       "bed nuker": {
         "_value": "Bed Nuker",
-        "_description": "",
+        "_description": "Automatically breaks nearby beds.",
         "range": "Range",
         "through walls": "Through Walls",
         "rotate": "Rotate",
@@ -1711,12 +1712,12 @@
       },
       "break cooldown": {
         "_value": "Break Cooldown",
-        "_description": "",
+        "_description": "Removes or reduces the delay between breaking blocks.",
         "cooldown": "Cooldown"
       },
       "chest aura": {
         "_value": "Chest Aura",
-        "_description": "",
+        "_description": "Automatically opens nearby chests and containers.",
         "chests": "Chests",
         "furnaces": "Furnaces",
         "blast furnaces": "Blast Furnaces",
@@ -1733,15 +1734,28 @@
         "turn speed": "Turn Speed",
         "disable in hypixel lobby": "Disable In Hypixel Lobby"
       },
+      "chest swap": {
+        "_value": "Chest Swap",
+        "_description": "Automatically swaps between a chestplate and an elytra.",
+        "chestplate": {
+          "_value": "Chestplate",
+          "diamond": "Diamond",
+          "netherite": "Netherite",
+          "preferdiamond": "Prefer Diamond",
+          "prefernetherite": "Prefer Netherite"
+        },
+        "stay on": "Stay On",
+        "close inventory": "Close Inventory"
+      },
       "disabler": {
         "_value": "Disabler",
-        "_description": "",
+        "_description": "Attempts to modify or delay packets to bypass certain checks.",
         "multiactionsc": "MultiActionsC",
         "aimmodulo360": "Aim Modulo 360"
       },
       "elytra swap": {
         "_value": "Elytra Swap",
-        "_description": "",
+        "_description": "Quickly swaps between your chestplate and elytra.",
         "activate key": "Activate Key",
         "delay": "Delay",
         "switch back": "Switch Back",
@@ -1751,7 +1765,7 @@
       },
       "fake player": {
         "_value": "Fake Player",
-        "_description": "",
+        "_description": "Spawns a client-side fake player for testing.",
         "record / stop": "Record / Stop",
         "play / stop": "Play / Stop",
         "copy inventory": "Copy Inventory",
@@ -1759,11 +1773,11 @@
       },
       "ghost hand": {
         "_value": "Ghost Hand",
-        "_description": ""
+        "_description": "Allows interacting with blocks or entities through obstacles."
       },
       "inv manager": {
         "_value": "Inv Manager",
-        "_description": "",
+        "_description": "Automatically sorts, drops useless items, and organizes your inventory.",
         "mode": {
           "_value": "Mode",
           "inventory": "Inventory",
@@ -1822,29 +1836,29 @@
       },
       "jump cooldown": {
         "_value": "Jump Cooldown",
-        "_description": "",
+        "_description": "Removes the delay between consecutive jumps.",
         "cooldown": "Cooldown"
       },
       "key friend": {
         "_value": "Key Friend",
-        "_description": "",
+        "_description": "Adds or removes the aimed player as a friend with a key press.",
         "activate key": "Activate Key"
       },
       "multi task": {
         "_value": "Multi Task",
-        "_description": ""
+        "_description": "Allows attacking or breaking blocks while using an item."
       },
       "no rotate": {
         "_value": "No Rotate",
-        "_description": ""
+        "_description": "Prevents the server from forcing your camera rotation."
       },
       "packet eat": {
         "_value": "Packet Eat",
-        "_description": ""
+        "_description": "Uses packets to consume food more quickly."
       },
       "sound fx": {
         "_value": "Sound FX",
-        "_description": "",
+        "_description": "Plays custom sound effects for client events.",
         "volume": "Volume",
         "delay": "Delay",
         "hit sound": {
@@ -1862,7 +1876,7 @@
       },
       "stealer": {
         "_value": "Stealer",
-        "_description": "",
+        "_description": "Automatically takes items from opened containers.",
         "min delay": "Min Delay",
         "max delay": "Max Delay",
         "auto close": "Auto Close",
@@ -1871,7 +1885,7 @@
       },
       "timer": {
         "_value": "Timer",
-        "_description": "",
+        "_description": "Adjusts the game tick speed multiplier.",
         "mode": {
           "_value": "Mode",
           "always": "Always",
@@ -1885,12 +1899,12 @@
       },
       "use cooldown": {
         "_value": "Use Cooldown",
-        "_description": "",
+        "_description": "Removes or reduces the delay between using items.",
         "cooldown": "Cooldown"
       },
       "auto queue": {
         "_value": "Auto Queue",
-        "_description": "",
+        "_description": "Automatically joins the next match queue.",
         "queue mode": {
           "_value": "Queue Mode",
           "xin_2b2t": "2b2t.xin"
@@ -1898,15 +1912,15 @@
       },
       "dolphin": {
         "_value": "Dolphin",
-        "_description": ""
+        "_description": "Boosts your vertical movement speed in water."
       },
       "auto sprint": {
         "_value": "Auto Sprint",
-        "_description": ""
+        "_description": "Automatically sprints while moving forward."
       },
       "blink": {
         "_value": "Blink",
-        "_description": "",
+        "_description": "Temporarily holds outgoing movement packets and sends them in a burst.",
         "tick": "Tick",
         "slow release": "Slow Release",
         "slow move": "Slow Move",
@@ -1915,7 +1929,7 @@
       },
       "eagle": {
         "_value": "Eagle",
-        "_description": "",
+        "_description": "Automatically sneaks at the edge of blocks while bridging.",
         "min delay": "Min Delay",
         "max delay": "Max Delay",
         "direction check": "Direction Check",
@@ -1926,19 +1940,19 @@
       },
       "flight": {
         "_value": "Flight",
-        "_description": "",
+        "_description": "Allows you to fly freely in survival mode.",
         "stop on disable": "Stop On Disable",
         "horizontal speed": "Horizontal Speed",
         "vertical speed": "Vertical Speed"
       },
       "gui move": {
         "_value": "GUI Move",
-        "_description": "",
+        "_description": "Allows moving while inventory or client GUIs are open.",
         "sneak": "Sneak"
       },
       "hole snap": {
         "_value": "Hole Snap",
-        "_description": "",
+        "_description": "Smoothly pulls you into nearby safe bedrock/obsidian holes.",
         "general": "General",
         "speed": "Speed",
         "hole": "Hole",
@@ -1965,11 +1979,11 @@
       },
       "jump reset": {
         "_value": "Jump Reset",
-        "_description": ""
+        "_description": "Automatically jumps when hit to reduce knockback."
       },
       "keep sprint": {
         "_value": "Keep Sprint",
-        "_description": "",
+        "_description": "Prevents attacking from canceling your sprint.",
         "mode": {
           "_value": "Mode",
           "vanilla": "Vanilla",
@@ -1978,11 +1992,11 @@
       },
       "movement fix": {
         "_value": "Movement Fix",
-        "_description": ""
+        "_description": "Aligns movement input with silent rotations."
       },
       "no fall": {
         "_value": "No Fall",
-        "_description": "",
+        "_description": "Prevents or reduces fall damage.",
         "mode": {
           "_value": "Mode",
           "groundspoof": "Ground Spoof"
@@ -1991,7 +2005,7 @@
       },
       "no slowdown": {
         "_value": "No Slowdown",
-        "_description": "",
+        "_description": "Prevents items, webs, or blocks from slowing your movement.",
         "mode": {
           "_value": "Mode",
           "vanilla": "Vanilla",
@@ -2006,14 +2020,14 @@
       },
       "reverse step": {
         "_value": "Reverse Step",
-        "_description": "",
+        "_description": "Pulls you down ledges faster when walking off edges.",
         "fall speed": "Fall Speed",
         "fall distance": "Fall Distance",
         "vehicles": "Vehicles"
       },
       "safe walk": {
         "_value": "Safe Walk",
-        "_description": "",
+        "_description": "Prevents you from walking off the edge of blocks.",
         "motion": "Motion",
         "speed motion": "Speed Motion",
         "air": "Air",
@@ -2024,10 +2038,10 @@
       },
       "scaffold": {
         "_value": "Scaffold",
-        "_description": "",
+        "_description": "Automatically places blocks beneath you while walking.",
         "blacklisted blocks": "Blacklisted Blocks",
         "toggle on teleport": "Toggle On Teleport",
-        "auto clutch": "",
+        "auto clutch": "Auto Clutch",
         "mode": {
           "_value": "Mode",
           "tellybridge": "Telly Bridge",
@@ -2070,7 +2084,7 @@
       },
       "speed": {
         "_value": "Speed",
-        "_description": "",
+        "_description": "Increases your movement speed using selected modes.",
         "damage boost": "Damage Boost",
         "strict": "Strict",
         "use timer": "Use Timer",
@@ -2078,7 +2092,7 @@
       },
       "step": {
         "_value": "Step",
-        "_description": "",
+        "_description": "Allows you to step up taller blocks instantly.",
         "mode": {
           "_value": "Mode",
           "vanilla": "Vanilla",
@@ -2095,11 +2109,11 @@
       },
       "stuck": {
         "_value": "Stuck",
-        "_description": ""
+        "_description": "Freezes your position in mid-air by suspending movement packets."
       },
       "target strafe": {
         "_value": "Target Strafe",
-        "_description": "",
+        "_description": "Automatically strafes in a circle around your current target.",
         "radius": "Radius",
         "points": "Points",
         "require jump": "Require Jump",
@@ -2108,7 +2122,7 @@
       },
       "velocity": {
         "_value": "Velocity",
-        "_description": "",
+        "_description": "Modifies or cancels incoming knockback velocity.",
         "mode": {
           "_value": "Mode",
           "cancel": "Cancel",
@@ -2127,7 +2141,7 @@
       },
       "absorption": {
         "_value": "Absorption",
-        "_description": "",
+        "_description": "Renders floating particle spheres around other players based on their absorption amount.",
         "color mode": {
           "_value": "Color Mode",
           "custom": "Custom",
@@ -2140,7 +2154,7 @@
       },
       "kill effect": {
         "_value": "Kill Effect",
-        "_description": "",
+        "_description": "Plays visual effects when you eliminate a target.",
         "only players": "Only Players",
         "lightning": "Lightning",
         "explosion": "Explosion",
@@ -2149,7 +2163,7 @@
       },
       "anti alias": {
         "_value": "Anti Alias",
-        "_description": "",
+        "_description": "Smooths jagged edges using anti-aliasing.",
         "mode": {
           "_value": "Mode",
           "fxaa": "FXAA",
@@ -2163,12 +2177,12 @@
       },
       "aspect ratio": {
         "_value": "Aspect Ratio",
-        "_description": "",
+        "_description": "Overrides the game viewport aspect ratio.",
         "ratio": "Ratio"
       },
       "better chat": {
         "_value": "Better Chat",
-        "_description": "",
+        "_description": "Improves chat appearance with extra options and formatting.",
         "background color": "Background Color",
         "input background color": "Input Background Color",
         "chat radius": "Chat Radius",
@@ -2180,7 +2194,7 @@
       },
       "better scoreboard": {
         "_value": "Better Scoreboard",
-        "_description": "",
+        "_description": "Customizes and enhances the scoreboard display.",
         "background color": "Background Color",
         "radius": "Radius",
         "x offset": "X Offset",
@@ -2193,7 +2207,7 @@
       },
       "block esp": {
         "_value": "Block ESP",
-        "_description": "",
+        "_description": "Highlights selected blocks through walls.",
         "block list": "Block List",
         "illegals": "Illegals",
         "range": "Range",
@@ -2204,7 +2218,7 @@
       },
       "block highlight": {
         "_value": "Block Highlight",
-        "_description": "",
+        "_description": "Customizes the outline and fill of the block you look at.",
         "mode": {
           "_value": "Mode",
           "both": "Both",
@@ -2222,7 +2236,7 @@
       },
       "break indicators": {
         "_value": "Break Indicators",
-        "_description": "",
+        "_description": "Displays mining progress indicators on blocks being broken.",
         "start side color": "Start Side Color",
         "start line color": "Start Line Color",
         "end side color": "End Side Color",
@@ -2231,11 +2245,11 @@
       },
       "buff effect": {
         "_value": "Buff Effect",
-        "_description": ""
+        "_description": "Renders custom burst particles and glow effects when splash potions break."
       },
       "camera clip": {
         "_value": "Camera Clip",
-        "_description": "",
+        "_description": "Prevents the third-person camera from clipping into blocks.",
         "distance": "Distance",
         "action": "Action",
         "action smoothness": "Action Smoothness",
@@ -2244,7 +2258,7 @@
       },
       "chams": {
         "_value": "Chams",
-        "_description": "",
+        "_description": "Renders entities with custom colors and visibility through walls.",
         "players": "Players",
         "self": "Self",
         "friends": "Friends",
@@ -2257,7 +2271,7 @@
       },
       "crystal chams": {
         "_value": "Crystal Chams",
-        "_description": "",
+        "_description": "Customizes end crystal rendering colors and visibility.",
         "through walls": "Through Walls",
         "scale": "Scale",
         "spin speed": "Spin Speed",
@@ -2268,7 +2282,7 @@
       },
       "custom sky": {
         "_value": "Custom Sky",
-        "_description": "",
+        "_description": "Customizes sky colors, time visuals, and atmosphere.",
         "shader": {
           "_value": "Shader",
           "cine": "Cine",
@@ -2281,7 +2295,7 @@
       },
       "damage particles": {
         "_value": "Damage Particles",
-        "_description": "",
+        "_description": "Shows floating damage numbers or particles when entities are hit.",
         "heal color": "Heal Color",
         "damage color": "Damage Color",
         "font size": "Font Size",
@@ -2290,7 +2304,7 @@
       },
       "esp 2d": {
         "_value": "ESP 2D",
-        "_description": "",
+        "_description": "Draws 2D boxes and info overlays around entities.",
         "players": "Players",
         "friends": "Friends",
         "creatures": "Creatures",
@@ -2313,7 +2327,7 @@
       },
       "filter": {
         "_value": "Filter",
-        "_description": "",
+        "_description": "Applies a color tint filter to the screen using a shader or lightmap override.",
         "mode": {
           "_value": "Mode",
           "shader": "Shader",
@@ -2323,7 +2337,7 @@
       },
       "free camera": {
         "_value": "Free Camera",
-        "_description": "",
+        "_description": "Detaches the camera from your player so you can fly around freely.",
         "speed": "Speed",
         "speed scroll sensitivity": "Scroll Speed Sensitivity",
         "stay sneaking": "Keep Sneaking",
@@ -2337,7 +2351,7 @@
       },
       "fullbright": {
         "_value": "Fullbright",
-        "_description": "",
+        "_description": "Increases gamma/brightness so dark areas are clearly visible.",
         "mode": {
           "_value": "Mode",
           "gamma": "Gamma",
@@ -2346,13 +2360,13 @@
       },
       "game animation": {
         "_value": "Game Animation",
-        "_description": "",
+        "_description": "Adds smooth animations to hotbar selection switching and inventory opening.",
         "hotbar": "Hotbar",
         "inventory": "Inventory"
       },
       "hand view": {
         "_value": "Hand View",
-        "_description": "",
+        "_description": "Adjusts the position, scale, and rotation of your held item.",
         "main hand": "Main Hand",
         "off hand": "Off Hand",
         "arm": "Arm",
@@ -2411,7 +2425,7 @@
       },
       "hat": {
         "_value": "Hat",
-        "_description": "",
+        "_description": "Renders a decorative hat above your player's head.",
         "mode": {
           "_value": "Mode",
           "astolfo": "Astolfo",
@@ -2427,7 +2441,7 @@
       },
       "hit particles": {
         "_value": "Hit Particles",
-        "_description": "",
+        "_description": "Spawns extra custom particles when hitting entities.",
         "mode": {
           "_value": "Mode",
           "stars": "Stars",
@@ -2453,7 +2467,7 @@
       },
       "hole esp": {
         "_value": "Hole ESP",
-        "_description": "",
+        "_description": "Highlights nearby safe bedrock and obsidian holes.",
         "obby hole": "Obsidian Holes",
         "2 blocks hole": "Double Holes",
         "4 blocks hole": "Quad Holes",
@@ -2484,11 +2498,11 @@
       },
       "item physics": {
         "_value": "Item Physics",
-        "_description": ""
+        "_description": "Makes dropped items lie flat and rotate with physics."
       },
       "item tags": {
         "_value": "Item Tags",
-        "_description": "",
+        "_description": "Displays floating labels above dropped items.",
         "range": "Range",
         "scale": "Scale",
         "limit min scale": "Limit Min Scale",
@@ -2520,7 +2534,7 @@
       },
       "jump circle": {
         "_value": "Jump Circle",
-        "_description": "",
+        "_description": "Draws an expanding ring effect under your feet when jumping.",
         "mode": {
           "_value": "Mode",
           "default": "Default",
@@ -2533,7 +2547,7 @@
       },
       "logout spots": {
         "_value": "Logout Spots",
-        "_description": "",
+        "_description": "Marks the last position where players logged out.",
         "notifications": "Notifications",
         "ignore bots": "Ignore Bots",
         "render mode": {
@@ -2548,7 +2562,7 @@
       },
       "motion blur": {
         "_value": "Motion Blur",
-        "_description": "",
+        "_description": "Adds a subtle motion blur effect during camera movement.",
         "strength": "Strength",
         "samples": "Samples",
         "algorithm": {
@@ -2562,7 +2576,7 @@
       },
       "name tags": {
         "_value": "Name Tags",
-        "_description": "",
+        "_description": "Renders enhanced nameplates with health, ping, and armor info.",
         "range": "Range",
         "scale": "Scale",
         "corner radius": "Corner Radius",
@@ -2589,7 +2603,7 @@
       },
       "no render": {
         "_value": "No Render",
-        "_description": "",
+        "_description": "Disables unwanted visual effects such as fog, fire, or hurt cam.",
         "overlay": "Overlay",
         "hud": "HUD",
         "world": "World",
@@ -2649,7 +2663,7 @@
       },
       "particles": {
         "_value": "Particles",
-        "_description": "",
+        "_description": "Customizes world and combat particle appearance.",
         "mode": {
           "_value": "Mode",
           "star": "Star",
@@ -2683,7 +2697,7 @@
       },
       "pop chams": {
         "_value": "Pop Chams",
-        "_description": "",
+        "_description": "Renders a fading ghost model when a player pops a totem.",
         "ignore self": "Ignore Self",
         "render time": "Render Time",
         "y modifier": "Y Modifier",
@@ -2726,7 +2740,7 @@
       },
       "shaders": {
         "_value": "Shaders",
-        "_description": "",
+        "_description": "Applies post-processing shader effects to the screen.",
         "targets": "Targets",
         "entity shader": "Entity Shader",
         "hands shader": "Hands Shader",
@@ -2860,7 +2874,7 @@
       },
       "skeleton": {
         "_value": "Skeleton",
-        "_description": "",
+        "_description": "Draws player skeleton bones to show their exact pose.",
         "friends": "Friends",
         "self": "Self",
         "invisibles": "Invisibles",
@@ -2871,7 +2885,7 @@
       },
       "sneak tweak": {
         "_value": "Sneak Tweak",
-        "_description": "",
+        "_description": "Smooths or customizes the sneaking camera animation.",
         "smoothing": "Smoothing",
         "speed percentage": "Speed Percentage",
         "sneaking eye height": {
@@ -2886,7 +2900,7 @@
       },
       "title replace": {
         "_value": "Title Replace",
-        "_description": "",
+        "_description": "Replaces matched text after \"祝你好运\" in title, subtitle, and action bar packets.",
         "value": "Replacement Text",
         "gradient": "Gradient",
         "color": "Color",
@@ -2895,7 +2909,7 @@
       },
       "totem animation": {
         "_value": "Totem Animation",
-        "_description": "",
+        "_description": "Customizes the totem pop animation size and position.",
         "mode": {
           "_value": "Mode",
           "fadeout": "Fade Out",
@@ -2910,7 +2924,7 @@
       },
       "tracers": {
         "_value": "Tracers",
-        "_description": "",
+        "_description": "Draws lines from your crosshair or screen center to entities.",
         "general": "General",
         "appearance": "Appearance",
         "colors": "Colors",
@@ -2949,7 +2963,7 @@
       },
       "trajectories": {
         "_value": "Trajectories",
-        "_description": "",
+        "_description": "Predicts and renders the flight path of projectiles.",
         "general": "General",
         "render": "Render",
         "items": "Items",
@@ -2969,7 +2983,7 @@
       },
       "world tweaks": {
         "_value": "World Tweaks",
-        "_description": "",
+        "_description": "Adjusts world visuals like time, weather, and lighting.",
         "fog modify": "Modify Fog",
         "fog start": "Fog Start",
         "fog end": "Fog End",
@@ -2979,7 +2993,7 @@
       },
       "xray": {
         "_value": "Xray",
-        "_description": "",
+        "_description": "Makes selected blocks transparent to see valuable ores.",
         "plugin": {
           "_value": "Plugin",
           "old": "Old",
@@ -3006,7 +3020,7 @@
       },
       "zoom": {
         "_value": "Zoom",
-        "_description": "",
+        "_description": "Smoothly zooms your camera in when holding a key.",
         "zoom": "Zoom",
         "scroll sensitivity": "Scroll Sensitivity",
         "smooth": "Smooth",
@@ -3024,7 +3038,7 @@
         "pops": "Pops",
         "direction": "Dir",
         "empty": "No players nearby",
-        "_description": "",
+        "_description": "Displays local player coordinates, speed, and basic stats.",
         "scale": "Scale",
         "width": "Width",
         "text glow": "Text Glow",
@@ -3050,7 +3064,7 @@
           "title": "Resident Mode",
           "message": "Drag to adjust position"
         },
-        "_description": "",
+        "_description": "Shows toast notifications for module toggles and events.",
         "style": {
           "_value": "Style",
           "nvidia": "NVIDIA",
@@ -3079,7 +3093,7 @@
       },
       "armor": {
         "_value": "Armor",
-        "_description": "",
+        "_description": "Displays equipped armor pieces and their durability.",
         "scale": "Scale",
         "classic": "Classic",
         "armor count": "Armor Count",
@@ -3089,7 +3103,7 @@
       },
       "health": {
         "_value": "Health",
-        "_description": "",
+        "_description": "Displays a custom health and absorption bar.",
         "scale": "Scale",
         "show text": "Show Text",
         "show hearts": "Show Hearts",
@@ -3102,7 +3116,7 @@
       },
       "keybinds": {
         "_value": "Keybinds",
-        "_description": "",
+        "_description": "Lists active modules and their bound keys.",
         "scale": "Scale",
         "background color": "Background Color",
         "keybind color": "Keybind Color",
@@ -3121,7 +3135,7 @@
       },
       "inventory hud": {
         "_value": "Inventory HUD",
-        "_description": "",
+        "_description": "Shows a compact preview of your inventory slots.",
         "scale": "Scale",
         "corner radius": "Corner Radius",
         "background color": "Background Color",
@@ -3135,7 +3149,7 @@
       },
       "island": {
         "_value": "Island",
-        "_description": "",
+        "_description": "Displays a dynamic island widget with live client status.",
         "target": "Target",
         "scaffold blocks": "Scaffold Blocks",
         "timer balance": "Timer Balance",
@@ -3164,7 +3178,7 @@
       },
       "module list": {
         "_value": "Module List",
-        "_description": "",
+        "_description": "Displays currently enabled modules in an array list.",
         "mode": {
           "_value": "Mode",
           "simple": "Simple",
@@ -3223,7 +3237,7 @@
       },
       "potion": {
         "_value": "Potion",
-        "_description": "",
+        "_description": "Displays active potion effects and remaining durations.",
         "layout": {
           "_value": "Layout",
           "vertical": "Vertical",
@@ -3268,7 +3282,7 @@
       },
       "scaffold block": {
         "_value": "Scaffold Block",
-        "_description": "",
+        "_description": "Displays the remaining block count while scaffolding.",
         "scale": "Scale",
         "corner radius": "Corner Radius",
         "background color": "Background Color",
@@ -3284,7 +3298,7 @@
       },
       "target hud": {
         "_value": "Target HUD",
-        "_description": "",
+        "_description": "Shows information about your current combat target.",
         "style": {
           "_value": "Style",
           "modern": "Modern",
@@ -3316,7 +3330,7 @@
       },
       "victory banner": {
         "_value": "Victory Banner",
-        "_description": "",
+        "_description": "Displays a celebratory banner on victory or kill events.",
         "general": "General",
         "trigger": "Trigger",
         "appearance": "Appearance",
@@ -3343,7 +3357,7 @@
       },
       "watermark": {
         "_value": "Watermark",
-        "_description": "",
+        "_description": "Displays the client watermark and runtime info.",
         "text": "Text",
         "style": {
           "_value": "Style",

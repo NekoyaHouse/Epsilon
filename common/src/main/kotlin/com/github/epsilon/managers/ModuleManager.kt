@@ -93,6 +93,7 @@ object ModuleManager : AlwaysListening {
         addModule(BedNuker)
         addModule(BreakCooldown)
         addModule(ChestAura)
+        addModule(ChestSwap)
         addModule(Disabler)
         addModule(ElytraSwap)
         addModule(FakePlayer)

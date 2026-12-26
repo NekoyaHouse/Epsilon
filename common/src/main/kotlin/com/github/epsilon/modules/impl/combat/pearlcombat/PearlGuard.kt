@@ -3,7 +3,10 @@ package com.github.epsilon.modules.impl.combat.pearlcombat
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.*
+import com.github.epsilon.events.impl.ClientEntityEvent
+import com.github.epsilon.events.impl.ClientTickEvent
+import com.github.epsilon.events.impl.GameLeftEvent
+import com.github.epsilon.events.impl.RespawnEvent
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode

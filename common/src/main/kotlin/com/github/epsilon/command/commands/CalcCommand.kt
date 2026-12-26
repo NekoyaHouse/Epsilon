@@ -12,7 +12,7 @@ import com.github.epsilon.command.brigadier.required
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.util.Locale
+import java.util.*
 import kotlin.math.*
 
 object CalcCommand : Command(
@@ -112,11 +112,13 @@ object CalcCommand : Command(
                         if (right == 0.0) throw ArithmeticException("Division by zero")
                         left / right
                     }
+
                     match('%') -> {
                         val right = parseUnary()
                         if (right == 0.0) throw ArithmeticException("Division by zero")
                         left % right
                     }
+
                     else -> return left
                 }
             }
@@ -248,7 +250,12 @@ object CalcCommand : Command(
             }
         }
 
-        private inline fun requireArgs(name: String, args: List<Double>, expected: Int, block: (List<Double>) -> Double): Double {
+        private inline fun requireArgs(
+            name: String,
+            args: List<Double>,
+            expected: Int,
+            block: (List<Double>) -> Double
+        ): Double {
             if (args.size != expected) {
                 throw IllegalArgumentException("Function '$name' expects $expected argument(s), got ${args.size}")
             }

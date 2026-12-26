@@ -150,7 +150,8 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                 return@mapNotNull null
             }
             val distance = origin.distanceTo(landing.position)
-            val wait = if (pearl === locked) (rotateDelay - (player.tickCount - lockedAt)).coerceAtLeast(0) else rotateDelay
+            val wait =
+                if (pearl === locked) (rotateDelay - (player.tickCount - lockedAt)).coerceAtLeast(0) else rotateDelay
             val late = maxOf(0.0, distance / 1.35 + wait - landing.ticks)
             val score = late * 1.8 + landing.ticks * 0.1 + distance * 0.015
             Choice(pearl, owner, landing, score)
@@ -180,7 +181,15 @@ object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
                     SectionPos.blockToSectionCoord(to.x), SectionPos.blockToSectionCoord(to.z)
                 )
             ) return null
-            val block = level.clipIncludingBorder(ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, source))
+            val block = level.clipIncludingBorder(
+                ClipContext(
+                    from,
+                    to,
+                    ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE,
+                    source
+                )
+            )
             val end = if (block.type == HitResult.Type.MISS) to else block.location
             val entity = ProjectileUtil.getEntityHitResult(
                 level, source, from, end, AABB(from, end).inflate(1.0),

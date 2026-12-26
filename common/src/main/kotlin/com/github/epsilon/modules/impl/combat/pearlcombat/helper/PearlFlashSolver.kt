@@ -61,11 +61,14 @@ internal object PearlFlashSolver {
             val safe = safeBox(box, index + 1)
             val reach = safe.center.distanceTo(Vec3(safe.maxX, safe.maxY, safe.maxZ))
             if (endError < reach && startError > -reach) {
-                val fraction = if (startError > endError) (startError / (startError - endError)).coerceIn(0.0, 1.0) else 0.5
+                val fraction =
+                    if (startError > endError) (startError / (startError - endError)).coerceIn(0.0, 1.0) else 0.5
                 val direction = offset.subtract(velocity.scale(fraction)).normalize()
                 val from = base.add(direction.scale(radius))
                 val to = base.add(velocity).add(direction.scale(radius + speed))
-                if (safe.clip(from, to).isPresent && box.inflate(InterceptSolver.margin(index + 1)).clip(from, to).isPresent) {
+                if (safe.clip(from, to).isPresent && box.inflate(InterceptSolver.margin(index + 1))
+                        .clip(from, to).isPresent
+                ) {
                     return RotationUtils.calculate(Vec3.ZERO, direction)
                 }
             }

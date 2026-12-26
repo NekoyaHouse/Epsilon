@@ -10,17 +10,13 @@ import com.github.epsilon.command.CommandFeedback.findSimilarStrings
 import com.github.epsilon.command.CommandFeedback.suggestable
 import com.github.epsilon.command.CommandFeedback.toCommandName
 import com.github.epsilon.command.CommandHandler
-import com.github.epsilon.command.brigadier.CommandBuilder
-import com.github.epsilon.command.brigadier.CommandResult
+import com.github.epsilon.command.brigadier.*
 import com.github.epsilon.command.brigadier.CommandResult.Companion.failure
 import com.github.epsilon.command.brigadier.CommandResult.Companion.success
 import com.github.epsilon.command.brigadier.argument.greedyString
 import com.github.epsilon.command.brigadier.argument.literal
 import com.github.epsilon.command.brigadier.argument.string
 import com.github.epsilon.command.brigadier.argument.value
-import com.github.epsilon.command.brigadier.execute
-import com.github.epsilon.command.brigadier.executeWithResult
-import com.github.epsilon.command.brigadier.required
 import com.github.epsilon.gui.dropdown.DropdownLayoutState
 import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.jvm.runSafe
@@ -177,9 +173,11 @@ object ResetCommand : Command(
                 setting === ClientSetting.themeModeSetting || setting === ClientSetting.themePresetSetting -> {
                     MD3Theme.syncFromSettings()
                 }
+
                 setting.name.equals("Language", ignoreCase = true) -> {
                     syncLanguageIfGameReady()
                 }
+
                 setting.name.equals("Font Glyphs Per Frame", ignoreCase = true) -> {
                     ClientSetting.syncFontGlyphUploadBudget()
                 }

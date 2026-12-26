@@ -7,11 +7,7 @@ import com.github.epsilon.command.brigadier.BrigadierDsl
 import com.github.epsilon.command.brigadier.DefaultArgumentConstructor
 import com.github.epsilon.command.brigadier.DefaultArgumentReader
 import com.github.epsilon.command.brigadier.argument
-import com.mojang.brigadier.arguments.BoolArgumentType
-import com.mojang.brigadier.arguments.DoubleArgumentType
-import com.mojang.brigadier.arguments.FloatArgumentType
-import com.mojang.brigadier.arguments.IntegerArgumentType
-import com.mojang.brigadier.arguments.LongArgumentType
+import com.mojang.brigadier.arguments.*
 
 @JvmName("valueBoolArg")
 @BrigadierDsl

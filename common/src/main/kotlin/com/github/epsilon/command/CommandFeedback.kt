@@ -12,7 +12,7 @@ import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
-import java.util.Locale
+import java.util.*
 
 object CommandFeedback {
 
@@ -266,9 +266,10 @@ object CommandKeybindParser {
             MOUSE_ALIASES["mouse.$suffix"]?.let { button ->
                 return KeybindUtils.encodeMouseButton(button)
             }
-            suffix.toIntOrNull()?.takeIf { it in InputConstants.MOUSE_BUTTON_LEFT..InputConstants.MOUSE_BUTTON_8 }?.let {
-                return KeybindUtils.encodeMouseButton(it)
-            }
+            suffix.toIntOrNull()?.takeIf { it in InputConstants.MOUSE_BUTTON_LEFT..InputConstants.MOUSE_BUTTON_8 }
+                ?.let {
+                    return KeybindUtils.encodeMouseButton(it)
+                }
         }
 
         val canonical = when {
