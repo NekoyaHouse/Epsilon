@@ -1904,7 +1904,7 @@
       },
       "auto queue": {
         "_value": "Auto Queue",
-        "_description": "Automatically joins the next match queue.",
+        "_description": "Automatically join the queue on the 2b2t.xin server.",
         "queue mode": {
           "_value": "Queue Mode",
           "xin_2b2t": "2b2t.xin"

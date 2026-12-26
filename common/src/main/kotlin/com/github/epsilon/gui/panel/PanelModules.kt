@@ -306,20 +306,24 @@ internal fun ModuleDetail(modifier: Modifier = Modifier, module: Module?) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(34.dp)
-                .padding(horizontal = 3.dp),
+                .sizeIn(minHeight = 34.dp)
+                .padding(horizontal = 3.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                text = name,
-                size = 8.3f,
-                color = T.TEXT_PRIMARY,
-                alignment = Alignment.CenterStart,
-                ellipsis = true
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    modifier = Modifier.fillMaxWidth().height(12.dp),
+                    text = name,
+                    size = 8.3f,
+                    color = T.TEXT_PRIMARY,
+                    alignment = Alignment.CenterStart,
+                    ellipsis = true
+                )
+                if (!description.isNullOrBlank()) {
+                    WrappedDescriptionText(modifier = Modifier.fillMaxWidth(), text = description)
+                }
+            }
             if (module == null) Spacer(modifier = Modifier.width(20.dp))
             else PanelIcon(
                 modifier = Modifier.size(20.dp),
@@ -331,17 +335,6 @@ internal fun ModuleDetail(modifier: Modifier = Modifier, module: Module?) {
             }
         }
         if (module == null) return@Column
-        if (!description.isNullOrBlank()) {
-            WrappedDescriptionText(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 3.dp),
-                text = description,
-                size = 6.2f,
-                color = T.TEXT_SECONDARY
-            )
-            Spacer(modifier = Modifier.height(5.dp))
-        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()

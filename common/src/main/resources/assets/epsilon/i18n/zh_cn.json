@@ -1904,7 +1904,7 @@
       },
       "auto queue": {
         "_value": "自动排队",
-        "_description": "自动在2b2t.xin服务器排队。",
+        "_description": "自动在 2b2t.xin 服务器排队。",
         "queue mode": {
           "_value": "排队模式",
           "xin_2b2t": "2b2t.xin"
