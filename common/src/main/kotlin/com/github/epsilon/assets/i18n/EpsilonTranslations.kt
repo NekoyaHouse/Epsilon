@@ -99,6 +99,7 @@ object EpsilonTranslations {
         Gui.CONFIG_ERROR_DELETE_LAST,
         Gui.CONFIG_EXPORT_SUCCESS_TITLE,
         Gui.CONFIG_EXPORT_SUCCESS_MESSAGE,
+        Gui.DROPDOWN_HUD,
         Gui.DROPDOWN_COLLAPSE_ALL,
         Gui.DROPDOWN_STATUS_SAVED,
         Gui.DROPDOWN_STATUS_RELOADED,
@@ -351,6 +352,7 @@ object EpsilonTranslations {
         val CONFIG_ERROR_DELETE_LAST: TranslateComponent = create("gui", "config.error.delete_last")
         val CONFIG_EXPORT_SUCCESS_TITLE: TranslateComponent = create("gui", "config.export.success.title")
         val CONFIG_EXPORT_SUCCESS_MESSAGE: TranslateComponent = create("gui", "config.export.success.message")
+        val DROPDOWN_HUD: TranslateComponent = create("gui", "dropdown.hud")
         val DROPDOWN_COLLAPSE_ALL: TranslateComponent = create("gui", "dropdown.collapse_all")
         val DROPDOWN_STATUS_SAVED: TranslateComponent = create("gui", "dropdown.status.saved")
         val DROPDOWN_STATUS_RELOADED: TranslateComponent = create("gui", "dropdown.status.reloaded")

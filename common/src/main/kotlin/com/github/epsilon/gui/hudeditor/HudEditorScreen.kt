@@ -13,7 +13,6 @@ import com.github.epsilon.gui.lib.scene.UiScene
 import com.github.epsilon.gui.lib.state.prepareLuminDataSources
 import com.github.epsilon.gui.theme.EpsilonUiTheme
 import com.github.epsilon.gui.theme.MD3Theme
-import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.HudElementManager
 import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.modules.impl.ClientSetting
@@ -74,26 +73,23 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
 
     @Composable
     internal override fun Content(bounds: Bounds) {
-        SettingPopupHost(bounds) { WorkspaceContent(bounds) }
+        val workspace = bounds.dropdownWorkspace()
+        val panels = remember {
+            listOf(DropdownPanel(ModuleGroup.hud).apply { position = Offset(workspace.x, workspace.y) })
+        }
+        SettingPopupHost(bounds) {
+            DropdownPanels(panels, bounds, workspace, background = { areas ->
+                EditorCanvas(bounds, areas)
+            })
+        }
     }
 
     @Composable
-    private fun WorkspaceContent(bounds: Bounds) {
+    private fun EditorCanvas(bounds: Bounds, panelAreas: List<Bounds>) {
         val scene = LocalScene.current
-        val elements = HudElementManager.getElements()
+        val pointer = pointerPosition()
+        val overPanel = panelAreas.any { pointer in it }
         val accent = MD3Theme.PRIMARY
-        val panel = remember { DropdownPanel("hud") }
-        val rows = Rows(spacing = 0f, itemHeight = DropdownTheme.MODULE_HEIGHT)
-        val progress = expansion(panel.isOpened, DropdownTheme.ANIM_OPEN)
-        val intro = motion(1f, 120L, easing = Easing.EASE_OUT_SINE)
-        if (progress > 0f) rows.DropdownModules(panel, elements)
-        val workspace = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))
-        val limit = minOf(bounds.height * 0.72f, 350f)
-        val slot = workspace.box(
-            Modifier.size(DropdownTheme.PANEL_WIDTH.dp, rows.dropdownHeight(panel, limit, progress).dp)
-        )
-        val placed = panel.position?.let { slot.at(it, workspace) } ?: slot
-        val area = placed.copy(y = placed.y - (1f - intro) * 10f, height = placed.height * intro)
         DisposableEffect(scene) {
             scene.shortcuts = ::handleEditorKey
             onDispose { scene.shortcuts = null }
@@ -111,13 +107,13 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                 if (!snap.horizontalLineY.isNaN()) addRect(0f, snap.horizontalLineY, it.width, 1f, accent)
             }
         )
-        for (element in elements) key(element) {
+        for (element in HudElementManager.getElements()) key(element) {
             if (observe { element.isEnabled }) {
                 val rect = observe { Bounds(element.x, element.y, element.width, element.height) }
                 var grab by remember { mutableStateOf(Offset.Zero) }
                 val selected = selectedElement === element
                 val frame = rect.inset(-3f)
-                val hover = scene.pointer in frame && scene.pointer !in area
+                val hover = !overPanel && pointer in frame
                 val color = if (selected) accent else MD3Theme.withAlpha(MD3Theme.OUTLINE, if (hover) 220 else 140)
                 val anchor = observe {
                     Offset(
@@ -164,20 +160,6 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                     )
                 }
             }
-        }
-        Box(
-            modifier = Modifier
-                .offset(area.x.dp, area.y.dp)
-                .size(area.width.dp, area.height.dp)
-        ) {
-            DropdownCard(
-                modifier = Modifier.fillMaxSize(),
-                panel = panel,
-                rows = rows,
-                query = "",
-                events = panel.headerEvents(area, workspace),
-                openProgress = progress
-            )
         }
     }
 

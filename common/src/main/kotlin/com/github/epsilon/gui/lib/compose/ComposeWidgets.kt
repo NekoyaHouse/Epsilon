@@ -341,30 +341,6 @@ internal class Rows(val scale: Float = 1f, val spacing: Float = ROW_GAP, private
 
     fun height(gap: Float = spacing) = index(gap).total
 
-    /** 从上到下揭示子列表，末行使用同一裁剪区限制绘制和点击。 */
-    fun reveal(children: Rows, progress: Float) {
-        if (progress >= 1f) {
-            items.addAll(children.entries)
-            index = null
-            return
-        }
-        var remaining = children.height() * progress
-        for (entry in children.entries) {
-            if (remaining <= 0f) break
-            if (remaining >= entry.height) append(entry)
-            else append(Item(entry.id, remaining) { slot ->
-                Box(modifier = slot.clipToBounds()) {
-                    entry.content(
-                        Modifier
-                            .fillMaxWidth()
-                            .requiredHeight(entry.height.dp)
-                    )
-                }
-            })
-            remaining -= entry.height + children.spacing
-        }
-    }
-
     fun item(id: Any, height: Float = itemHeight, content: @Composable (Modifier) -> Unit) {
         val wrapped: @Composable (Modifier) -> Unit = if (id is Module) {
             { slot ->

@@ -31,7 +31,16 @@ internal class DropdownEntrance(panels: List<DropdownPanel>) {
         return ((time - index * stagger) / duration).coerceIn(0f, 1f)
     }
 
-    fun reveal(t: Float) = if (mode == Mode.Classic && t < 1f) Easing.EASE_OUT_SINE.function.apply(t) else 1f
+    data class Window(val area: Bounds, val transform: Entrance)
+
+    fun window(slot: Bounds, time: Float, panel: DropdownPanel): Window {
+        val t = progress(time, panel)
+        val reveal = reveal(t)
+        val area = slot.copy(y = slot.y - (1f - reveal) * 10f, height = slot.height * reveal)
+        return Window(area, transform(slot, t))
+    }
+
+    private fun reveal(t: Float) = if (mode == Mode.Classic && t < 1f) Easing.EASE_OUT_SINE.function.apply(t) else 1f
 
     fun transform(area: Bounds, t: Float): Entrance {
         if (t >= 1f) return Entrance.None

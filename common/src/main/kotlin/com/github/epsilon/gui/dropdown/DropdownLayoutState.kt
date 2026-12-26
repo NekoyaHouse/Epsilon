@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import com.github.epsilon.Constants
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.Bounds
+import com.github.epsilon.gui.lib.compose.ModuleGroup
 import com.github.epsilon.managers.ConfigManager
 import com.github.epsilon.modules.Module
 import com.google.gson.*
@@ -18,7 +20,14 @@ import java.nio.file.StandardOpenOption
 /** 主面板内的临时页面，不参与窗口定位、吸附和布局持久化。 */
 internal enum class DropdownPage { Favorites, Friends, Config }
 
-internal class DropdownPanel(val id: String) {
+/** 无固定分组的是主面板，打开收藏页时临时展示收藏分组。 */
+internal class DropdownPanel(private val category: ModuleGroup? = null) {
+    val id = category?.id ?: "main"
+    val isMain = category == null
+    val title get() = category?.getName() ?: Constants.NAME
+    val icon = category?.icon ?: IconMapping.EPSILON
+    val group get() = if (page == DropdownPage.Favorites) ModuleGroup.favorites else category
+
     var page by mutableStateOf<DropdownPage?>(null)
 
     // 主面板标题按实际文字大小命中，与悬停背景共用布局范围。
@@ -38,11 +47,11 @@ internal class DropdownPanel(val id: String) {
         expandedModules = emptySet()
     }
 
-    // 只有分类和主面板参与工作区布局。HUD 编辑器单独创建自己的面板。
     var isOpened by mutableStateOf(true)
     var isVisible by mutableStateOf(true)
 }
 
+/** 只保存主菜单的面板布局，编辑器每次打开都从左上角开始。 */
 internal object DropdownLayoutState {
 
     private const val LAYOUT_VERSION = 2

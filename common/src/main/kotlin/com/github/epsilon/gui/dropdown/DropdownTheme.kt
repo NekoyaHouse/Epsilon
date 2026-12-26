@@ -8,7 +8,6 @@ object DropdownTheme {
     const val MAIN_PANEL_WIDTH = 140f
     const val PANEL_WIDTH = 130.0f
     const val PANEL_HEADER_HEIGHT = 24f
-    const val HUD_HEADER_HEIGHT = 28f
     const val DIVIDER_THICKNESS = 0.5f
     const val DIVIDER_INSET = 5f
 
@@ -91,22 +90,8 @@ object DropdownTheme {
         return MD3Theme.shadow(PANEL_SHADOW_ALPHA)
     }
 
-    fun moduleDivider(): Color {
-        return MD3Theme.withAlpha(MD3Theme.OUTLINE, 24)
-    }
-
     fun moduleEnabled(hoverProgress: Float) =
         MD3Theme.hoverSurface(MD3Theme.PRIMARY_CONTAINER, MD3Theme.ON_PRIMARY_CONTAINER, hoverProgress)
-
-    fun moduleDisabled(hoverProgress: Float) = MD3Theme.rowSurface(hoverProgress)
-
-    fun moduleTextEnabled(): Color {
-        return MD3Theme.ON_PRIMARY_CONTAINER
-    }
-
-    fun moduleTextDisabled(hoverProgress: Float): Color {
-        return MD3Theme.lerp(MD3Theme.TEXT_SECONDARY, MD3Theme.TEXT_PRIMARY, hoverProgress)
-    }
 
     fun settingLabel(): Color {
         return MD3Theme.TEXT_PRIMARY

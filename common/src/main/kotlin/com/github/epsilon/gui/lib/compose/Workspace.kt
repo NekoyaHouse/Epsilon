@@ -2,29 +2,46 @@ package com.github.epsilon.gui.lib.compose
 
 import androidx.compose.runtime.Composable
 import com.github.epsilon.graphics.text.IconMapping
+import com.github.epsilon.managers.HudElementManager
 import com.github.epsilon.managers.ModuleManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.assets.i18n.EpsilonTranslations as Tr
 
-/** 收藏是跨分类的动态列表，模块仍归属原分类。 */
-internal class ModuleGroup private constructor(private val category: Category?) {
-    val id = if (category == null) "favorites" else "category:$category"
-    val icon = category?.icon ?: IconMapping.STAR
+/** 分组提供标题、图标和模块来源，排序与筛选由所有模块列表共用。 */
+internal class ModuleGroup private constructor(
+    val id: String,
+    val icon: String,
+    private val title: () -> String,
+    private val source: () -> List<Module> = { ModuleManager.getModules() },
+    private val accepts: (Module) -> Boolean = { true },
+) {
+    operator fun contains(module: Module) = accepts(module)
 
-    fun getName() = category?.getName() ?: Tr.Module.FAVORITE.getTranslatedName()
+    fun matching(query: String) = source().filter { it in this && it.matchesQuery(query) }
+
+    fun getName() = title()
 
     fun matchesTitle(query: String) =
-        getName().contains(query, true) || (category?.name ?: id).contains(query, true)
-
-    operator fun contains(module: Module) =
-        if (category == null) module.isFavorite else module.category == category
+        getName().contains(query, true) || id.substringAfter(':').contains(query, true)
 
     companion object {
-        val categories = Category.entries.map { ModuleGroup(it) }
-        val favorites = ModuleGroup(null)
+        val categories = Category.entries.map { category ->
+            ModuleGroup("category:$category", category.icon, category::getName) {
+                it.category == category
+            }
+        }
+        val favorites = ModuleGroup("favorites", IconMapping.STAR, { Tr.Module.FAVORITE.getTranslatedName() }) {
+            it.isFavorite
+        }
         val entries = categories + favorites
+
+        // HUD 只在编辑器中提供，不加入主菜单的分类和收藏列表。
+        val hud = ModuleGroup(
+            "hud", IconMapping.WIDGETS, { Tr.Gui.DROPDOWN_HUD.getTranslatedName() },
+            source = { HudElementManager.getElements() }
+        )
     }
 }
 
@@ -33,14 +50,5 @@ internal fun Module.matchesQuery(query: String): Boolean =
 
 @Composable
 internal fun filtered(group: ModuleGroup, query: String): List<Module> = observe {
-    ModuleManager.getModules().filter {
-        it in group && it.matchesQuery(query)
-    }
-        .sortedWith(ClientSetting.moduleSort.comparator())
+    group.matching(query).sortedWith(ClientSetting.moduleSort.comparator())
 }
-
-private const val HEADER_HEIGHT = 28f
-private const val BODY_PADDING = 4f
-
-internal fun Rows.windowHeight(opened: Boolean) =
-    if (opened && entries.isNotEmpty()) (HEADER_HEIGHT + BODY_PADDING * 2) * scale + height() else HEADER_HEIGHT * scale

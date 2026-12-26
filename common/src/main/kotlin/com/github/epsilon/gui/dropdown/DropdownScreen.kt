@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.Constants
 import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
@@ -63,14 +62,13 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val host = LocalScene.current
         val searchId = remember { Any() }
         var query by remember { mutableStateOf("") }
-        val main = remember { DropdownPanel("main") }
+        val main = remember { DropdownPanel() }
         val panels = remember {
-            val windows = ModuleGroup.categories.map { DropdownPanel(it.id) } + main
+            val windows = ModuleGroup.categories.map(::DropdownPanel) + main
             DropdownLayoutState.load(windows)
             main.isVisible = true
             windows
         }
-        val order = remember { panels.toMutableStateList() }
         DisposableEffect(host) {
             DropdownLayoutState.attach(panels)
             host.shortcuts = { event ->
@@ -99,7 +97,7 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
                 DropdownLayoutState.detach(panels)
             }
         }
-        val inner = bounds.inset(minOf(DropdownTheme.PANEL_MARGIN_X, bounds.height * 0.045f))
+        val inner = bounds.dropdownWorkspace()
         var searchFocused by remember { mutableStateOf(false) }
         val searchActive = searchFocused || query.isNotEmpty()
         val searchExpand = motion(
@@ -120,215 +118,239 @@ object DropdownScreen : ComposeScreen("DropdownGui") {
         val workspace = inner.copy(y = top, height = inner.bottom() - top)
         // 浮动面板仍可贴边，标题栏始终留在搜索框下方。
         val viewport = bounds.copy(y = top, height = bounds.bottom() - top)
-        val entrance = remember { DropdownEntrance(panels) }
-        val time = entrance.time()
-        val overlay = entrance.transform(bounds, entrance.progress(time))
-        val visible = panels.filter { it.isVisible }
-        val maxHeight = bounds.height * observe { ClientSetting.dropdownHeightPercent } / 100f
-        val lists = mutableMapOf<DropdownPanel, Rows>()
-        val heights = ArrayList<Float>()
-        val opening = ArrayList<Float>()
-        val panelSearchMatch = mutableMapOf<DropdownPanel, Float>()
-        val panelTitleMatch = mutableMapOf<DropdownPanel, Float>()
-        val panelDimAlpha = mutableMapOf<DropdownPanel, Float>()
-        val trimmedQuery = query.trim()
-        val searching = trimmedQuery.isNotEmpty()
-        val matchedModules = HashSet<Module>()
-        var draggingPanel by remember { mutableStateOf<DropdownPanel?>(null) }
-        var currentSnap by remember { mutableStateOf(DropdownGridSnap.SnapResult.none()) }
-        val activeDragging = draggingPanel?.takeIf { it.isVisible }
-        val gridMode = observe { ClientSetting.dropdownGrid }
-        val gridSize = observe { ClientSetting.dropdownGridSize }.coerceIn(4, 40).toFloat()
-        val snapEnabled = observe { ClientSetting.dropdownSnap }
-        val snapDistance = observe { ClientSetting.dropdownSnapDistance }.coerceIn(2, 16).toFloat()
-        val shouldShowGrid = when (gridMode) {
-            ClientSetting.DropdownGridMode.Off -> false
-            ClientSetting.DropdownGridMode.Drag -> activeDragging != null
-            ClientSetting.DropdownGridMode.Always -> true
-        }
-        val gridInitial = remember {
-            if (ClientSetting.dropdownGrid == ClientSetting.DropdownGridMode.Always) 1f else 0f
-        }
-        val gridProgress =
-            motion(if (shouldShowGrid) 1f else 0f, 160L, start = gridInitial, easing = Easing.EASE_OUT_SINE)
-        for (panel in visible) key(panel) {
-            val group = panel.group
-            val spacing = when {
-                group != null -> 0f
-                panel.page != null -> 4f
-                else -> DropdownTheme.SETTING_GAP
-            }
-            val rows = Rows(spacing = spacing, itemHeight = DropdownTheme.MODULE_HEIGHT)
-            val progress = expansion(panel.isOpened, DropdownTheme.ANIM_OPEN)
-            opening.add(progress)
-            var hasMatches = true
-            var titleMatches = false
-            if (group != null) {
-                val allModules = filtered(group, "")
-                titleMatches = searching && observe { group.matchesTitle(trimmedQuery) }
-                val queryText = if (titleMatches) "" else trimmedQuery
-                val hits = observe { allModules.filter { it.matchesQuery(queryText) } }
-                if (searching) matchedModules.addAll(hits)
-                hasMatches = !searching || hits.isNotEmpty()
-                if (progress > 0f) key(panel.page) {
-                    rows.DropdownModules(panel, allModules, queryText)
-                }
-            } else if (progress > 0f) key(panel.page) {
-                when (panel.page) {
-                    DropdownPage.Friends -> rows.DropdownFriends()
-                    DropdownPage.Config -> rows.DropdownConfigs()
-                    else -> {
-                        rows.Shortcuts(panels) { main.page = it }
-                        rows.DropdownSettings(ClientSetting)
-                    }
-                }
-            }
-            val contentReveal = motion(
-                if (hasMatches) 1f else 0f,
-                DropdownTheme.ANIM_SEARCH,
-                start = if (hasMatches) 1f else 0f,
-                easing = Easing.EASE_OUT_CUBIC
-            )
-            val matchGlow = motion(
-                if (searching && group != null && hasMatches) 1f else 0f,
-                DropdownTheme.ANIM_SEARCH,
-                start = if (searching && group != null && hasMatches) 1f else 0f,
-                easing = Easing.EASE_OUT_CUBIC
-            )
-            val titleGlow = motion(
-                if (titleMatches) 1f else 0f,
-                DropdownTheme.ANIM_SEARCH,
-                start = if (titleMatches) 1f else 0f,
-                easing = Easing.EASE_OUT_CUBIC
-            )
-            val targetDim = when {
-                !searching -> 1f
-                group != null && hasMatches -> 1f
-                group != null -> 0.45f
-                else -> 0.62f
-            }
-            val dimAlpha =
-                motion(targetDim, DropdownTheme.ANIM_SEARCH, start = targetDim, easing = Easing.EASE_OUT_CUBIC)
-            panelSearchMatch[panel] = matchGlow
-            panelTitleMatch[panel] = titleGlow
-            panelDimAlpha[panel] = dimAlpha
-            val limit = observe {
-                when {
-                    group != null -> ClientSetting.dropdownCategoryMaxHeight
-                    panel.page != null -> ClientSetting.dropdownUtilityMaxHeight
-                    else -> ClientSetting.dropdownMainMaxHeight
-                }
-            }
-            lists[panel] = rows
-            heights.add(rows.dropdownHeight(panel, minOf(limit.toFloat(), maxHeight), progress, contentReveal))
-        }
-        val placements = ComposeLayout.windows(
-            workspace, heights, visible.map { it.position }, visible.indexOf(main), viewport
-        )
-        SideEffect {
-            if (workspace.width > 0f && workspace.height > 0f) {
-                visible.forEachIndexed { index, visiblePanel ->
-                    if (visiblePanel.position == null) {
-                        val current = placements[index]
-                        visiblePanel.position = Offset(current.x, current.y)
-                    }
-                }
-            }
-        }
-        DropdownGridOverlay(gridSize, gridProgress * entrance.gridProgress(time))
-        CompositionLocalProvider(LocalEntrance provides overlay) { DropdownHints(inner, baseSearch) }
-        for (panel in order.filter { it.isVisible }) key(panel) {
-            val index = visible.indexOf(panel)
-            val slot = placements[index]
-            val t = entrance.progress(time, panel)
-            val reveal = entrance.reveal(t)
-            val area = slot.copy(y = slot.y - (1f - reveal) * 10f, height = slot.height * reveal)
-            val events = panel.headerEvents(
-                area = area,
-                workspace = viewport,
-                onTitleClick = if (panel === main) openInfo else null,
-                raise = {
-                    if (order.last() !== panel) {
-                        order.remove(panel); order.add(panel)
-                    }
-                },
-                onDragStart = {
-                    visible.forEachIndexed { index, visiblePanel ->
-                        if (visiblePanel.position == null) {
-                            val current = placements[index]
-                            visiblePanel.position = Offset(current.x, current.y)
-                        }
-                    }
-                    draggingPanel = panel
-                    currentSnap = DropdownGridSnap.SnapResult(slot.x, slot.y, null, null)
-                },
-                resolveDrag = { raw ->
-                    val clamped = slot.at(raw, viewport)
-                    val result = if (snapEnabled && !isSnapBypassed()) {
-                        val otherRects = visible.indices.mapNotNull { i ->
-                            if (visible[i] !== panel) placements[i] else null
-                        }
-                        DropdownGridSnap.compute(
-                            draggingRect = clamped,
-                            otherRects = otherRects,
-                            viewport = viewport,
-                            gridSize = gridSize,
-                            snapDistance = snapDistance,
-                        )
-                    } else {
-                        DropdownGridSnap.SnapResult(clamped.x, clamped.y, null, null)
-                    }
-                    draggingPanel = panel
-                    currentSnap = result
-                    Offset(result.x, result.y)
-                },
-                onDragEnd = {
-                    if (draggingPanel === panel) {
-                        draggingPanel = null
-                        currentSnap = DropdownGridSnap.SnapResult.none()
-                    }
-                },
-            )
-            val panelTransform = entrance.transform(slot, t)
-            val dim = panelDimAlpha[panel] ?: 1f
-            CompositionLocalProvider(LocalEntrance provides panelTransform.copy(alpha = panelTransform.alpha * dim)) {
-                Box(
-                    modifier = Modifier
-                        .offset(area.x.dp, area.y.dp)
-                        .size(area.width.dp, area.height.dp)
-                ) {
-                    DropdownCard(
-                        modifier = Modifier.fillMaxSize(),
-                        panel = panel,
-                        rows = lists.getValue(panel),
-                        query = query,
-                        events = events,
-                        openProgress = opening[index],
-                        searchMatch = panelSearchMatch[panel] ?: 0f,
-                        titleMatch = panelTitleMatch[panel] ?: 0f
-                    )
-                }
-            }
-        }
-        val draggingSlot = activeDragging?.let { panel ->
-            visible.indexOf(panel).takeIf { it >= 0 }?.let { placements[it] }
-        }
-        if (draggingSlot != null) {
-            DropdownSnapOverlay(draggingSlot, currentSnap)
-        }
-        CompositionLocalProvider(LocalEntrance provides overlay) {
+        DropdownPanels(
+            panels, bounds, workspace, viewport,
+            query = query,
+            openInfo = openInfo,
+            hints = { DropdownHints(inner, baseSearch) },
+        ) { count ->
             DropdownSearch(
                 modifier = Modifier
                     .offset(search.x.dp, search.y.dp)
                     .size(search.width.dp, search.height.dp),
                 value = query,
                 focusId = searchId,
-                matchCount = if (searching) matchedModules.size else -1,
+                matchCount = count,
                 onFocusChange = { searchFocused = it }
             ) {
                 query = it
             }
         }
+    }
+}
+
+internal fun Bounds.dropdownWorkspace() = inset(minOf(DropdownTheme.PANEL_MARGIN_X, height * 0.045f))
+
+/** 分类面板和编辑器共用布局、图层与拖动逻辑，底层画布按入场变换后的面板范围避让。 */
+@Composable
+internal fun DropdownPanels(
+    panels: List<DropdownPanel>,
+    bounds: Bounds,
+    workspace: Bounds,
+    viewport: Bounds = workspace,
+    query: String = "",
+    openInfo: (() -> Unit)? = null,
+    background: (@Composable (List<Bounds>) -> Unit)? = null,
+    hints: @Composable () -> Unit = {},
+    search: @Composable (Int) -> Unit = {},
+) {
+    val order = remember(panels) { panels.toMutableStateList() }
+    val entrance = remember(panels) { DropdownEntrance(panels) }
+    val time = entrance.time()
+    val overlay = entrance.transform(bounds, entrance.progress(time))
+    val visible = panels.filter { it.isVisible }
+    val maxHeight = bounds.height * observe { ClientSetting.dropdownHeightPercent } / 100f
+    val lists = mutableMapOf<DropdownPanel, Rows>()
+    val heights = ArrayList<Float>()
+    val opening = ArrayList<Float>()
+    val panelSearchMatch = mutableMapOf<DropdownPanel, Float>()
+    val panelTitleMatch = mutableMapOf<DropdownPanel, Float>()
+    val panelDimAlpha = mutableMapOf<DropdownPanel, Float>()
+    val trimmedQuery = query.trim()
+    val searching = trimmedQuery.isNotEmpty()
+    val matchedModules = HashSet<Module>()
+    var draggingPanel by remember { mutableStateOf<DropdownPanel?>(null) }
+    var currentSnap by remember { mutableStateOf(DropdownGridSnap.SnapResult.none()) }
+    val activeDragging = draggingPanel?.takeIf { it.isVisible }
+    val gridMode = observe { ClientSetting.dropdownGrid }
+    val gridSize = observe { ClientSetting.dropdownGridSize }.coerceIn(4, 40).toFloat()
+    val snapEnabled = observe { ClientSetting.dropdownSnap }
+    val snapDistance = observe { ClientSetting.dropdownSnapDistance }.coerceIn(2, 16).toFloat()
+    val shouldShowGrid = when (gridMode) {
+        ClientSetting.DropdownGridMode.Off -> false
+        ClientSetting.DropdownGridMode.Drag -> activeDragging != null
+        ClientSetting.DropdownGridMode.Always -> true
+    }
+    val gridInitial = remember {
+        if (ClientSetting.dropdownGrid == ClientSetting.DropdownGridMode.Always) 1f else 0f
+    }
+    val gridProgress =
+        motion(if (shouldShowGrid) 1f else 0f, 160L, start = gridInitial, easing = Easing.EASE_OUT_SINE)
+    for (panel in visible) key(panel) {
+        val group = panel.group
+        val spacing = when {
+            group != null -> 0f
+            panel.page != null -> 4f
+            else -> DropdownTheme.SETTING_GAP
+        }
+        val rows = Rows(spacing = spacing, itemHeight = DropdownTheme.MODULE_HEIGHT)
+        val progress = expansion(panel.isOpened, DropdownTheme.ANIM_OPEN)
+        opening.add(progress)
+        var hasMatches = true
+        var titleMatches = false
+        if (group != null) {
+            val allModules = filtered(group, "")
+            titleMatches = searching && observe { group.matchesTitle(trimmedQuery) }
+            val queryText = if (titleMatches) "" else trimmedQuery
+            if (searching) {
+                val hits = observe { allModules.filter { it.matchesQuery(queryText) } }
+                matchedModules.addAll(hits)
+                hasMatches = hits.isNotEmpty()
+            }
+            if (progress > 0f) key(panel.page) {
+                rows.DropdownModules(panel, allModules, queryText)
+            }
+        } else if (progress > 0f) key(panel.page) {
+            when (panel.page) {
+                DropdownPage.Friends -> rows.DropdownFriends()
+                DropdownPage.Config -> rows.DropdownConfigs()
+                else -> {
+                    rows.Shortcuts(panels) { panel.page = it }
+                    rows.DropdownSettings(ClientSetting)
+                }
+            }
+        }
+        val contentReveal = motion(
+            if (hasMatches) 1f else 0f,
+            DropdownTheme.ANIM_SEARCH,
+            start = if (hasMatches) 1f else 0f,
+            easing = Easing.EASE_OUT_CUBIC
+        )
+        val matchGlow = motion(
+            if (searching && group != null && hasMatches) 1f else 0f,
+            DropdownTheme.ANIM_SEARCH,
+            start = if (searching && group != null && hasMatches) 1f else 0f,
+            easing = Easing.EASE_OUT_CUBIC
+        )
+        val titleGlow = motion(
+            if (titleMatches) 1f else 0f,
+            DropdownTheme.ANIM_SEARCH,
+            start = if (titleMatches) 1f else 0f,
+            easing = Easing.EASE_OUT_CUBIC
+        )
+        val targetDim = when {
+            !searching -> 1f
+            group != null && hasMatches -> 1f
+            group != null -> 0.45f
+            else -> 0.62f
+        }
+        val dimAlpha =
+            motion(targetDim, DropdownTheme.ANIM_SEARCH, start = targetDim, easing = Easing.EASE_OUT_CUBIC)
+        panelSearchMatch[panel] = matchGlow
+        panelTitleMatch[panel] = titleGlow
+        panelDimAlpha[panel] = dimAlpha
+        val limit = observe {
+            when {
+                group != null -> ClientSetting.dropdownCategoryMaxHeight
+                panel.page != null -> ClientSetting.dropdownUtilityMaxHeight
+                else -> ClientSetting.dropdownMainMaxHeight
+            }
+        }
+        lists[panel] = rows
+        heights.add(rows.dropdownHeight(panel, minOf(limit.toFloat(), maxHeight), progress, contentReveal))
+    }
+    val placements = ComposeLayout.windows(
+        workspace, heights, visible.map { it.position }, visible.indexOfFirst { it.isMain }, viewport
+    )
+    fun storeInitialPositions() {
+        visible.forEachIndexed { index, panel ->
+            if (panel.position == null) {
+                val current = placements[index]
+                panel.position = Offset(current.x, current.y)
+            }
+        }
+    }
+    SideEffect {
+        if (workspace.width > 0f && workspace.height > 0f) storeInitialPositions()
+    }
+    val windows = visible.mapIndexed { index, panel ->
+        entrance.window(placements[index], time, panel)
+    }
+    background?.invoke(windows.mapNotNull { if (it.transform.alpha > 0f) it.transform.map(it.area) else null })
+    DropdownGridOverlay(gridSize, gridProgress * entrance.gridProgress(time))
+    CompositionLocalProvider(LocalEntrance provides overlay, content = hints)
+    for (panel in order.filter { it.isVisible }) key(panel) {
+        val index = visible.indexOf(panel)
+        val slot = placements[index]
+        val (area, panelTransform) = windows[index]
+        val events = panel.headerEvents(
+            area = area,
+            onTitleClick = if (panel.isMain) openInfo else null,
+            raise = {
+                if (order.last() !== panel) {
+                    order.remove(panel); order.add(panel)
+                }
+            },
+            onDragStart = {
+                storeInitialPositions()
+                draggingPanel = panel
+                currentSnap = DropdownGridSnap.SnapResult(slot.x, slot.y, null, null)
+            },
+            resolveDrag = { raw ->
+                val clamped = slot.at(raw, viewport)
+                val result = if (snapEnabled && !isSnapBypassed()) {
+                    val otherRects = visible.indices.mapNotNull { i ->
+                        if (visible[i] !== panel) placements[i] else null
+                    }
+                    DropdownGridSnap.compute(
+                        draggingRect = clamped,
+                        otherRects = otherRects,
+                        viewport = viewport,
+                        gridSize = gridSize,
+                        snapDistance = snapDistance,
+                    )
+                } else {
+                    DropdownGridSnap.SnapResult(clamped.x, clamped.y, null, null)
+                }
+                draggingPanel = panel
+                currentSnap = result
+                Offset(result.x, result.y)
+            },
+            onDragEnd = {
+                if (draggingPanel === panel) {
+                    draggingPanel = null
+                    currentSnap = DropdownGridSnap.SnapResult.none()
+                }
+            },
+        )
+        val dim = panelDimAlpha[panel] ?: 1f
+        CompositionLocalProvider(LocalEntrance provides panelTransform.copy(alpha = panelTransform.alpha * dim)) {
+            Box(
+                modifier = Modifier
+                    .offset(area.x.dp, area.y.dp)
+                    .size(area.width.dp, area.height.dp)
+            ) {
+                DropdownCard(
+                    modifier = Modifier.fillMaxSize(),
+                    panel = panel,
+                    rows = lists.getValue(panel),
+                    query = query,
+                    events = events,
+                    openProgress = opening[index],
+                    searchMatch = panelSearchMatch[panel] ?: 0f,
+                    titleMatch = panelTitleMatch[panel] ?: 0f
+                )
+            }
+        }
+    }
+    val draggingSlot = activeDragging?.let { panel ->
+        visible.indexOf(panel).takeIf { it >= 0 }?.let { placements[it] }
+    }
+    if (draggingSlot != null) {
+        DropdownSnapOverlay(draggingSlot, currentSnap)
+    }
+    CompositionLocalProvider(LocalEntrance provides overlay) {
+        search(if (searching) matchedModules.size else -1)
     }
 }
 
@@ -359,17 +381,13 @@ internal fun DropdownMouseShortcut(
 }
 
 @Composable
-internal fun DropdownPanel.headerEvents(
+private fun DropdownPanel.headerEvents(
     area: Bounds,
-    workspace: Bounds,
-    onTitleClick: (() -> Unit)? = null,
-    raise: () -> Unit = {},
-    onDragStart: () -> Unit = {},
-    resolveDrag: (Offset) -> Offset = { raw ->
-        val moved = area.at(raw, workspace)
-        Offset(moved.x, moved.y)
-    },
-    onDragEnd: () -> Unit = {},
+    onTitleClick: (() -> Unit)?,
+    raise: () -> Unit,
+    onDragStart: () -> Unit,
+    resolveDrag: (Offset) -> Offset,
+    onDragEnd: () -> Unit,
 ): Events {
     var titlePressed by remember(this) { mutableStateOf(false) }
     var grab by remember(this) { mutableStateOf<Offset?>(null) }
@@ -628,10 +646,6 @@ private fun DropdownHints(inner: Bounds, search: Bounds) {
     }
 }
 
-internal val DropdownPanel.group
-    get() = if (page == DropdownPage.Favorites) ModuleGroup.favorites
-    else ModuleGroup.categories.firstOrNull { id == it.id }
-
 internal val DropdownPage.title
     get() = when (this) {
         DropdownPage.Favorites -> ModuleGroup.favorites.getName()
@@ -644,18 +658,4 @@ internal val DropdownPage.icon
         DropdownPage.Favorites -> IconMapping.STAR
         DropdownPage.Friends -> IconMapping.PEOPLE
         DropdownPage.Config -> IconMapping.SETTINGS
-    }
-
-internal val DropdownPanel.isModuleList get() = id == "hud" || group != null
-internal val DropdownPanel.title
-    get() = when (id) {
-        "main" -> Constants.NAME
-        "hud" -> "HUD"
-        else -> requireNotNull(group).getName()
-    }
-internal val DropdownPanel.icon
-    get() = when (id) {
-        "main" -> IconMapping.EPSILON
-        "hud" -> IconMapping.WIDGETS
-        else -> group?.icon
     }

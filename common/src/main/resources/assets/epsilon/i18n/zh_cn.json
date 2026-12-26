@@ -147,6 +147,7 @@
         }
       },
       "dropdown": {
+        "hud": "HUD",
         "collapse_all": "全部关闭",
         "status": {
           "saved": "已保存",

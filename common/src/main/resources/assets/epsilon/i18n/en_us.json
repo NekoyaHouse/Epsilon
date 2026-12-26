@@ -147,6 +147,7 @@
         }
       },
       "dropdown": {
+        "hud": "HUD",
         "collapse_all": "Collapse All",
         "status": {
           "saved": "Saved",
