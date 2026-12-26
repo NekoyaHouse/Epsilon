@@ -1189,7 +1189,6 @@ class UiTree private constructor(
         }
 
         companion object {
-            // 原 TEXT_SHADOW_OFFSET = 0.703125f 对应旧 scale = 1.0（等效 fontSize ≈ 10.6061f）
             private const val TEXT_SHADOW_OFFSET_RATIO = 0.0663f
             private const val TEXT_SHADOW_RGB_SCALE = 0.25f
         }

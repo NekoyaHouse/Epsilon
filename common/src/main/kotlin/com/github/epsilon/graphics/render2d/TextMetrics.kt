@@ -4,7 +4,9 @@ import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.TextLayoutCache
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 
-/** CPU-only measurements. */
+/**
+ * CPU-only measurements.
+ */
 class TextMetrics {
     private val layouts = TextLayoutCache()
 

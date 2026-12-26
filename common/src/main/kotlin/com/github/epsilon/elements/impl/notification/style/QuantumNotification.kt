@@ -19,19 +19,19 @@ class QuantumNotification(private val owner: Notifications) {
     private val active: () -> Boolean = { owner.isStyle(Notifications.Style.Quantum) }
 
     private val states: IdentityHashMap<Notification, SpringState> = IdentityHashMap()
-    private val backgroundColor by owner.colorSetting("Background Color", Color(0, 0, 0, 50), true, { active() })
+    private val backgroundColor by owner.colorSetting("Background Color", Color(14, 14, 18, 175), true, { active() })
     private val backgroundBlur by owner.boolSetting("Background Blur", true, { active() })
     private val blurStrength by owner.doubleSetting(
-        "Blur Strength", 5.0, 1.0..20.0, 1.0,
+        "Blur Strength", 10.0, 1.0..20.0, 1.0,
         { active() && backgroundBlur }
     )
     private val drawShadow by owner.boolSetting("Drop Shadow", true, { active() })
     private val shadowBlur by owner.doubleSetting(
-        "Shadow Blur", 10.0, 2.0..32.0, 1.0,
+        "Shadow Blur", 12.0, 2.0..32.0, 1.0,
         { active() && drawShadow }
     )
     private val shadowColor by owner.colorSetting(
-        "Shadow Color", Color(255, 255, 255, 110),
+        "Shadow Color", Color(0, 0, 0, 175),
         true,
         { active() && drawShadow }
     )

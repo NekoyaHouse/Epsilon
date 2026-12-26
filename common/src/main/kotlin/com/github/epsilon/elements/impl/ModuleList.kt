@@ -61,19 +61,19 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     private val fontSize by doubleSetting("Font Size", 13.0, 8.0..32.0, 1.0)
     private val textShadow by boolSetting("Text Shadow", true)
     private val textShadowDepth by doubleSetting("Text Shadow Depth", 1.0, 0.0..5.0, 0.1, { textShadow })
-    private val textGlow by boolSetting("Text Glow", true)
+    private val textGlow by boolSetting("Text Glow", false)
     private val glowRadius by doubleSetting("Glow Radius", 3.0, 0.1..6.0, 0.1, { textGlow })
     private val glowIntensity by intSetting("Glow Intensity", 2, 1..5, 1, { textGlow })
     private val sliderSpeed by doubleSetting("Slider Speed", 0.2, 0.01..1.0, 0.01)
     private val background by boolSetting("Background", true, { mode == DisplayMode.Normal })
     private val backgroundColor by colorSetting(
-        "Background Color", Color(0, 0, 0, 50),
+        "Background Color", Color(14, 14, 18, 170),
         true,
         { mode == DisplayMode.Normal && background }
     )
     private val drawShadow by boolSetting("Drop Shadow", true, { mode == DisplayMode.Normal })
     private val shadowBlur by doubleSetting(
-        "Shadow Blur", 9.0, 2.0..32.0, 1.0,
+        "Shadow Blur", 12.0, 2.0..32.0, 1.0,
         { mode == DisplayMode.Normal && drawShadow }
     )
     private val shadowColorMode by enumSetting(
@@ -88,20 +88,20 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
         }
     )
     private val shadowColor by colorSetting(
-        "Shadow Color", Color(255, 255, 255, 90),
+        "Shadow Color", Color(0, 0, 0, 255),
         true,
         {
             mode == DisplayMode.Normal && drawShadow && shadowColorMode != ColorMode.Rainbow
         }
     )
     private val shadowColor2 by colorSetting(
-        "Shadow Color 2", Color(255, 0, 0, 90),
+        "Shadow Color 2", Color(24, 24, 30, 175),
         true,
         {
             mode == DisplayMode.Normal && drawShadow && shadowColorMode == ColorMode.Double
         }
     )
-    private val colorMode by enumSetting("Color Mode", ColorMode.Single)
+    private val colorMode by enumSetting("Color Mode", ColorMode.Fade)
     private val doubleGradientLength by doubleSetting(
         "Double Gradient Length", 100.0, 10.0..1000.0, 10.0,
         { mode == DisplayMode.Normal && (colorMode == ColorMode.Double || colorMode == ColorMode.Fade) }
@@ -136,7 +136,7 @@ object ModuleList : HudModule("Module List", 4.0f, 16.0f, 96.0f, 20.0f) {
     )
     private val blur by boolSetting("Blur", true, { mode == DisplayMode.Normal })
     private val blurStrength by intSetting(
-        "Blur Strength", 8, 1..20, 1,
+        "Blur Strength", 10, 1..20, 1,
         { mode == DisplayMode.Normal && blur }
     )
     private val themeColor1 by colorSetting(

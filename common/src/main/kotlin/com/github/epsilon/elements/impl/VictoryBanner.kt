@@ -65,10 +65,10 @@ object VictoryBanner : HudModule("Victory Banner", 0.0f, 72.0f, IDEAL_WIDTH, BAS
     private val subtitleScale by doubleSetting("Subtitle Scale", 0.7, 0.6..1.2, 0.05).group(appearanceGroup)
     private val accentColor by colorSetting("Accent Color", Color(244, 244, 20, 255)).group(appearanceGroup)
     private val subtitleColor by colorSetting("Subtitle Color", Color(141, 145, 148, 255)).group(appearanceGroup)
-    private val backgroundColor by colorSetting("Background Color", Color(14, 15, 17, 158)).group(appearanceGroup)
+    private val backgroundColor by colorSetting("Background Color", Color(14, 14, 18, 185)).group(appearanceGroup)
     private val backgroundBlur by boolSetting("Background Blur", true).group(appearanceGroup)
     private val blurStrength by doubleSetting(
-        "Blur Strength", 8.0, 1.0..20.0, 1.0,
+        "Blur Strength", 10.0, 1.0..20.0, 1.0,
         { backgroundBlur }
     ).group(appearanceGroup)
 

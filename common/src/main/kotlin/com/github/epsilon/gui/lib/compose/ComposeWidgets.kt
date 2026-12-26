@@ -149,7 +149,8 @@ internal fun Field(
                     }
 
                     event.key() == InputConstants.KEY_RIGHT -> {
-                        cursor = if (selectAll || index == text.length) text.length else text.offsetByCodePoints(index, 1)
+                        cursor =
+                            if (selectAll || index == text.length) text.length else text.offsetByCodePoints(index, 1)
                         selectAll = false
                     }
 

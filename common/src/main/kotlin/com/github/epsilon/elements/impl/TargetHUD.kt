@@ -34,8 +34,8 @@ object TargetHUD : HudModule("Target HUD", 0f, 0f, 180f, 80f) {
     private val scale by doubleSetting("Scale", 0.9, 0.5..2.0, 0.1)
     private val panelWidthSetting by doubleSetting("Width", 150.0, 100.0..300.0, 1.0)
     private val panelHeightSetting by doubleSetting("Height", 52.0, 30.0..100.0, 1.0)
-    private val radius by doubleSetting("Radius", 5.0, 0.0..20.0, 1.0)
-    private val blurStrength by doubleSetting("Blur Strength", 5.0, 1.0..20.0, 1.0)
+    private val radius by doubleSetting("Radius", 6.0, 0.0..20.0, 1.0)
+    private val blurStrength by doubleSetting("Blur Strength", 10.0, 1.0..20.0, 1.0)
     private val healthBarHeight by doubleSetting("Bar Height", 5.0, 2.0..20.0, 1.0)
     private val healthBarRadius by doubleSetting("Bar Radius", 2.0, 0.0..15.0, 1.0)
     private val nameSize by doubleSetting("Name Size", 10.5, 8.0..18.0, 0.5)
@@ -51,17 +51,17 @@ object TargetHUD : HudModule("Target HUD", 0f, 0f, 180f, 80f) {
         "Bar Outline Width", 1.0, 0.5..5.0, 0.5,
         { barOutline }
     )
-    private val backgroundColor by colorSetting("Background Color", Color(15, 15, 15, 50))
-    private val barBackgroundColor by colorSetting("Bar Background Color", Color(255, 255, 255, 55))
+    private val backgroundColor by colorSetting("Background Color", Color(14, 14, 18, 175))
+    private val barBackgroundColor by colorSetting("Bar Background Color", Color(255, 255, 255, 36))
     private val barFillColor by colorSetting("Bar Fill Color", Color(255, 236, 248, 235))
     private val delayBarColor by colorSetting("Delay Bar Color", Color(190, 190, 190, 100), true, { delayBar })
     private val barOutlineColor by colorSetting(
         "Bar Outline Color",
-        Color(255, 255, 255, 85), true, { barOutline })
+        Color(255, 255, 255, 42), true, { barOutline })
     private val textColor by colorSetting("Text Color", Color(255, 255, 255, 235))
     private val drawShadow by boolSetting("Drop Shadow", true)
-    private val shadowBlur by doubleSetting("Shadow Blur", 10.0, 2.0..32.0, 1.0, { drawShadow })
-    private val shadowColor by colorSetting("Shadow Color", Color(255, 255, 255, 110), true, { drawShadow })
+    private val shadowBlur by doubleSetting("Shadow Blur", 12.0, 2.0..32.0, 1.0, { drawShadow })
+    private val shadowColor by colorSetting("Shadow Color", Color(0, 0, 0, 175), true, { drawShadow })
 
     private var lastTargetId: Int = Int.MIN_VALUE
     private var displayedHealth: Float = 0.0f

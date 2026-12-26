@@ -22,15 +22,15 @@ import kotlin.math.roundToInt
 object Keybinds : HudModule("Keybinds", 148.0f, 44.0f) {
 
     private val scale by doubleSetting("Scale", 1.0, 0.5..2.0, 0.05)
-    private val backgroundColor by colorSetting("Background Color", Color(0, 0, 0, 128), true)
+    private val backgroundColor by colorSetting("Background Color", Color(14, 14, 18, 175), true)
     private val keybindColor by colorSetting("Keybind Color", Color(181, 181, 181, 255), true)
     private val lowercase by boolSetting("Lowercase", false)
     private val autoHidden by boolSetting("Auto Hidden", false)
     private val animMode by enumSetting("Anim Mode", AnimMode.Both)
     private val cornerRadius by doubleSetting("Corner Radius", 9.0, 0.0..12.0, 0.5)
-    private val shadowColor by colorSetting("Shadow Color", Color(0, 0, 0, 115), true)
-    private val shadowBlur by doubleSetting("Shadow Blur", 8.0, 0.0..24.0, 1.0)
-    private val blurStrength by intSetting("Blur Strength", 6, 0..16, 1)
+    private val shadowColor by colorSetting("Shadow Color", Color(0, 0, 0, 175), true)
+    private val shadowBlur by doubleSetting("Shadow Blur", 12.0, 0.0..24.0, 1.0)
+    private val blurStrength by intSetting("Blur Strength", 10, 0..16, 1)
 
     private val textMetrics by lazy { TextMetrics() }
     private val rowStates = LinkedHashMap<Module, RowState>()
@@ -42,6 +42,28 @@ object Keybinds : HudModule("Keybinds", 148.0f, 44.0f) {
     private var headerProgress = 0.0f
     private var headerTitleWidth = HEADER_MIN_TITLE_WIDTH
     private var rowWidth = 0.0f
+
+    private const val ICON_PILL_WIDTH = 24.0f
+    private const val HEADER_GAP = 4.0f
+    private const val HEADER_HEIGHT = 20.0f
+    private const val HEADER_FONT_SIZE = 8.0f
+    private const val HEADER_ICON_FONT_SIZE = 12.0f
+    private const val HEADER_MIN_TITLE_WIDTH = 48.0f
+    private const val ROW_HEIGHT = 20.0f
+    private const val ROW_GAP = 4.0f
+    private const val SECTION_GAP = 5.0f
+    private const val HORIZONTAL_PADDING = 8.0f
+    private const val COLUMN_GAP = 18.0f
+    private const val ROW_FONT_SIZE = 7.6f
+    private const val ROW_SLIDE_DISTANCE = 9.0f
+    private const val ROW_ANIMATION_DURATION = 230L
+    private const val ROW_POSITION_DURATION = 300L
+    private const val HEADER_RESIZE_DURATION = 320L
+    private const val CONTENT_RESIZE_DURATION = 300L
+    private const val ROW_REMOVE_THRESHOLD = 0.005f
+
+    private val HEADER_TEXT_COLOR = Color(245, 246, 249, 255)
+    private val ROW_TEXT_COLOR = Color(240, 242, 246, 255)
 
     override fun measure(deltaTracker: DeltaTracker) {
         val now = System.currentTimeMillis()
@@ -279,27 +301,5 @@ object Keybinds : HudModule("Keybinds", 148.0f, 44.0f) {
             return startValue + (targetValue - startValue) * eased
         }
     }
-
-    private const val ICON_PILL_WIDTH = 24.0f
-    private const val HEADER_GAP = 4.0f
-    private const val HEADER_HEIGHT = 20.0f
-    private const val HEADER_FONT_SIZE = 8.0f
-    private const val HEADER_ICON_FONT_SIZE = 12.0f
-    private const val HEADER_MIN_TITLE_WIDTH = 48.0f
-    private const val ROW_HEIGHT = 20.0f
-    private const val ROW_GAP = 4.0f
-    private const val SECTION_GAP = 5.0f
-    private const val HORIZONTAL_PADDING = 8.0f
-    private const val COLUMN_GAP = 18.0f
-    private const val ROW_FONT_SIZE = 7.6f
-    private const val ROW_SLIDE_DISTANCE = 9.0f
-    private const val ROW_ANIMATION_DURATION = 230L
-    private const val ROW_POSITION_DURATION = 300L
-    private const val HEADER_RESIZE_DURATION = 320L
-    private const val CONTENT_RESIZE_DURATION = 300L
-    private const val ROW_REMOVE_THRESHOLD = 0.005f
-
-    private val HEADER_TEXT_COLOR = Color(245, 246, 249, 255)
-    private val ROW_TEXT_COLOR = Color(240, 242, 246, 255)
 
 }

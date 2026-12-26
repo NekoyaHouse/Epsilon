@@ -17,15 +17,15 @@ import kotlin.math.pow
 object ScaffoldBlock : HudModule("Scaffold Block", 0f, 0f, 84f, 28f) {
 
     private val scale by doubleSetting("Scale", 0.7, 0.5..2.0, 0.1)
-    private val cornerRadius by doubleSetting("Corner Radius", 5.0, 0.0..20.0, 0.5)
-    private val backgroundColor by colorSetting("Background Color", Color(15, 15, 15, 50))
+    private val cornerRadius by doubleSetting("Corner Radius", 6.0, 0.0..20.0, 0.5)
+    private val backgroundColor by colorSetting("Background Color", Color(14, 14, 18, 175))
     private val textColor by colorSetting("Text Color", Color(248, 249, 252, 245))
     private val textSecondary by colorSetting("Text Secondary", Color(210, 214, 225, 170))
     private val drawShadow by boolSetting("Drop Shadow", true)
-    private val shadowBlur by doubleSetting("Shadow Blur", 9.0, 2.0..32.0, 1.0, { drawShadow })
-    private val shadowColor by colorSetting("Shadow Color", Color(255, 255, 255, 90), true, { drawShadow })
+    private val shadowBlur by doubleSetting("Shadow Blur", 12.0, 2.0..32.0, 1.0, { drawShadow })
+    private val shadowColor by colorSetting("Shadow Color", Color(0, 0, 0, 175), true, { drawShadow })
     private val backgroundBlur by boolSetting("Background Blur", true)
-    private val blurStrength by intSetting("Blur Strength", 5, 1..16, 1)
+    private val blurStrength by intSetting("Blur Strength", 10, 1..16, 1)
     private val smoothNumber by boolSetting("Smooth Number", true)
     private val numberDelay by doubleSetting("Number Delay", 0.15, 0.0..0.5, 0.01, { smoothNumber })
 

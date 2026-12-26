@@ -31,7 +31,7 @@ object NameTags : Module("Name Tags", Category.RENDER) {
 
     private val range by doubleSetting("Range", 128.0, 8.0..256.0, 1.0)
     private val scale by doubleSetting("Scale", 0.35, 0.3..1.4, 0.05)
-    private val cornerRadius by doubleSetting("Corner Radius", 4.25, 0.0..12.0, 0.25)
+    private val cornerRadius by doubleSetting("Corner Radius", 9.0, 0.0..12.0, 0.25)
     private val limitMinScale by boolSetting("Limit Min Scale", true)
     private val minScale by doubleSetting("Min Scale", 0.3, 0.1..1.4, 0.05, { limitMinScale })
     private val heightOffset by doubleSetting("Height Offset", 0.5, 0.0..1.5, 0.05)
@@ -55,19 +55,19 @@ object NameTags : Module("Name Tags", Category.RENDER) {
         "Distance Color", Color(70, 70, 70, 245),
         visible = { showDistance }
     )
-    private val backgroundColor by colorSetting("Background Color", Color(13, 16, 20, 165))
+    private val backgroundColor by colorSetting("Background Color", Color(10, 10, 12, 170))
     private val backgroundBlur by boolSetting("Background Blur", true)
     private val blurStrength by intSetting(
         "Blur Strength", 6, 1..16, 1,
         { backgroundBlur }
     )
-    private val dropShadow by boolSetting("Drop Shadow", true)
+    private val dropShadow by boolSetting("Drop Shadow", false)
     private val shadowBlur by doubleSetting(
         "Shadow Blur", 8.0, 2.0..24.0, 0.5,
         { dropShadow }
     )
     private val shadowColor by colorSetting(
-        "Shadow Color", Color(0, 0, 0, 135),
+        "Shadow Color", Color(0, 0, 0, 175),
         visible = { dropShadow }
     )
 

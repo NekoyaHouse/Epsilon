@@ -29,7 +29,7 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
 
     private val scale by doubleSetting("Scale", 1.0, 0.5..2.0, 0.05)
     private val panelWidthSetting by doubleSetting("Width", 250.0, 200.0..300.0, 1.0)
-    private val textGlow by boolSetting("Text Glow", true)
+    private val textGlow by boolSetting("Text Glow", false)
     private val glowRadius by doubleSetting("Glow Radius", 3.0, 0.1..6.0, 0.1, { textGlow })
     private val glowIntensity by intSetting("Glow Intensity", 2, 1..5, 1, { textGlow })
     private val playerRange by doubleSetting("Range", 128.0, 8.0..256.0, 1.0)
@@ -37,14 +37,14 @@ object PlayerInfo : HudModule("Player Info", 4.0f, 48.0f, 250.0f, 70.0f) {
     private val showSelf by boolSetting("Show Self", false)
     private val showHeads by boolSetting("Show Heads", true)
     private val cornerRadius by doubleSetting("Corner Radius", 6.0, 0.0..20.0, 0.5)
-    private val backgroundColor by colorSetting("Background Color", Color(18, 24, 21, 150))
+    private val backgroundColor by colorSetting("Background Color", Color(14, 14, 18, 175))
     private val headerColor by colorSetting("Header Color", Color(255, 255, 255, 240))
-    private val textColor by colorSetting("Text Color", Color(240, 243, 241, 230))
+    private val textColor by colorSetting("Text Color", Color(240, 242, 246, 235))
     private val drawShadow by boolSetting("Drop Shadow", true)
-    private val shadowBlur by doubleSetting("Shadow Blur", 9.0, 2.0..32.0, 1.0, { drawShadow })
-    private val shadowColor by colorSetting("Shadow Color", Color(255, 255, 255, 90), true, { drawShadow })
+    private val shadowBlur by doubleSetting("Shadow Blur", 12.0, 2.0..32.0, 1.0, { drawShadow })
+    private val shadowColor by colorSetting("Shadow Color", Color(0, 0, 0, 175), true, { drawShadow })
     private val backgroundBlur by boolSetting("Background Blur", true)
-    private val blurStrength by intSetting("Blur Strength", 5, 1..16, 1, { backgroundBlur })
+    private val blurStrength by intSetting("Blur Strength", 10, 1..16, 1, { backgroundBlur })
 
     private val nameScrollStartTimes: MutableMap<UUID, Long> = HashMap()
     private val textRendererSupplier: Supplier<TextMetrics> =

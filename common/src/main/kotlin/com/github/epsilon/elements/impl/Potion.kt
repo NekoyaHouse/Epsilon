@@ -67,16 +67,16 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 96.0f, 22.0f) {
         true,
         { arcProgress && arcColorMode == ArcColorMode.Custom }
     )
-    private val backgroundColor by colorSetting("Background Color", Color(16, 19, 24, 138))
+    private val backgroundColor by colorSetting("Background Color", Color(14, 14, 18, 175))
     private val textColor by colorSetting("Text Color", Color(246, 248, 252, 242))
     private val durationColor by colorSetting("Duration Color", Color(196, 206, 222, 210), true, { showDuration })
     private val textGlow by boolSetting("Text Glow", false)
     private val drawShadow by boolSetting("Drop Shadow", true)
-    private val shadowBlur by doubleSetting("Shadow Blur", 10.0, 2.0..28.0, 1.0, { drawShadow })
-    private val shadowColorMode by enumSetting("Shadow Color Mode", ShadowColorMode.Effect, { drawShadow })
+    private val shadowBlur by doubleSetting("Shadow Blur", 12.0, 2.0..28.0, 1.0, { drawShadow })
+    private val shadowColorMode by enumSetting("Shadow Color Mode", ShadowColorMode.Custom, { drawShadow })
     private val shadowColor by colorSetting(
         "Shadow Color",
-        Color(0, 0, 0, 120),
+        Color(0, 0, 0, 175),
         true,
         { drawShadow && shadowColorMode == ShadowColorMode.Custom }
     )
@@ -88,7 +88,7 @@ object Potion : HudModule("Potion", 12.0f, 120.0f, 96.0f, 22.0f) {
         { drawShadow && shadowColorMode == ShadowColorMode.Effect }
     )
     private val backgroundBlur by boolSetting("Background Blur", true)
-    private val blurStrength by intSetting("Blur Strength", 6, 1..16, 1, { backgroundBlur })
+    private val blurStrength by intSetting("Blur Strength", 10, 1..16, 1, { backgroundBlur })
 
     private val textRendererSupplier: Supplier<TextMetrics> = Suppliers.memoize { TextMetrics() }
 
