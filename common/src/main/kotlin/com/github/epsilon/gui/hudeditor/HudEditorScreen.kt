@@ -42,7 +42,7 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
         buffer.clear()
         HudElementManager.getElements().forEach { it.updateLayout() }
         pending = true
-        graphics.blit(buffer.getIdentifier(), 0, 0, window.guiScaledWidth, window.guiScaledHeight, 0f, 1f, 1f, 0f)
+        buffer.blitToScreen(graphics)
         val scale = (LuminRenderSystem.getGuiScale() / window.guiScale).toFloat()
         graphics.pose().pushMatrix()
         try {

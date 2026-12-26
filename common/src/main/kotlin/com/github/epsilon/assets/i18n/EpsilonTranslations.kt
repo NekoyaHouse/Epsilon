@@ -26,6 +26,7 @@ object EpsilonTranslations {
         Module.STATE_PREFIX,
         Module.STATE_ENABLED,
         Module.STATE_DISABLED,
+        Module.STATE_TRIGGERED,
         Gui.RAINBOW,
         Gui.RAINBOW_SPEED,
         Gui.SEARCH,
@@ -120,6 +121,7 @@ object EpsilonTranslations {
         Gui.LIST_SOUNDS,
         Gui.LIST_PARTICLES,
         Gui.LIST_ENCHANTMENTS,
+        Gui.LIST_EFFECTS,
         Gui.LIST_SELECTED,
         Gui.LIST_TYPE_TO_ADD,
         Gui.LIST_SEARCH,
@@ -223,7 +225,7 @@ object EpsilonTranslations {
         Via.FORCE_VERSION_TITLE,
         Via.JAVA_FAILED_TO_VERIFY_SESSION,
         Via.PACKET_ERROR,
-    ) + ThemeEditor.all()
+    ) + ThemeEditor.all() + Command.all()
 
     fun all(): List<TranslateComponent> = ALL
 
@@ -272,6 +274,7 @@ object EpsilonTranslations {
         val STATE_PREFIX: TranslateComponent = create("module", "state.prefix")
         val STATE_ENABLED: TranslateComponent = create("module", "state.enabled")
         val STATE_DISABLED: TranslateComponent = create("module", "state.disabled")
+        val STATE_TRIGGERED: TranslateComponent = create("module", "state.triggered")
     }
 
     object Gui {
@@ -369,6 +372,7 @@ object EpsilonTranslations {
         val LIST_SOUNDS: TranslateComponent = create("gui", "list.sounds")
         val LIST_PARTICLES: TranslateComponent = create("gui", "list.particles")
         val LIST_ENCHANTMENTS: TranslateComponent = create("gui", "list.enchantments")
+        val LIST_EFFECTS: TranslateComponent = create("gui", "list.effects")
         val LIST_SELECTED: TranslateComponent = create("gui", "list.selected")
         val LIST_TYPE_TO_ADD: TranslateComponent = create("gui", "list.type_to_add")
         val LIST_SEARCH: TranslateComponent = create("gui", "list.search")
@@ -518,6 +522,83 @@ object EpsilonTranslations {
         val FORCE_VERSION_TITLE: TranslateComponent = create("via", "force_version.title")
         val JAVA_FAILED_TO_VERIFY_SESSION: TranslateComponent = create("via", "java.failed_to_verify_session")
         val PACKET_ERROR: TranslateComponent = create("via", "translation.packet_error")
+    }
+
+    object Command {
+        private val entries = mutableListOf<TranslateComponent>()
+        private fun entry(key: String) = create("command", key).also { entries.add(it) }
+        fun all(): List<TranslateComponent> = entries
+
+        val HELP_TITLE = entry("help.title")
+        val HELP_USAGE = entry("help.usage")
+        val HELP_ALIASES = entry("help.aliases")
+        val HELP_DESCRIPTION = entry("help.description")
+        val HELP_EXAMPLES = entry("help.examples")
+        val HELP_CLICK_EXAMPLE = entry("help.click_example")
+        val HELP_LIST_HEADER = entry("help.list_header")
+        val HELP_UNKNOWN_COMMAND = entry("help.unknown_command")
+        val DID_YOU_MEAN = entry("did_you_mean")
+
+        val DESC_HELP = entry("desc.help")
+        val DESC_PREFIX = entry("desc.prefix")
+        val DESC_MODULE = entry("desc.module")
+        val DESC_BIND = entry("desc.bind")
+        val DESC_FRIEND = entry("desc.friend")
+        val DESC_CONFIG = entry("desc.config")
+        val DESC_RESET = entry("desc.reset")
+        val DESC_HCLIP = entry("desc.hclip")
+        val DESC_VCLIP = entry("desc.vclip")
+        val DESC_CALC = entry("desc.calc")
+
+        val PREFIX_CURRENT = entry("prefix.current")
+        val PREFIX_CHANGED = entry("prefix.changed")
+        val PREFIX_INVALID = entry("prefix.invalid")
+
+        val MODULE_NONE_ENABLED = entry("module.none_enabled")
+        val MODULE_ENABLED_LIST = entry("module.enabled_list")
+        val MODULE_NOT_FOUND = entry("module.not_found")
+        val MODULE_ALREADY_STATE = entry("module.already_state")
+
+        val BIND_CURRENT = entry("bind.current")
+        val BIND_UPDATED = entry("bind.updated")
+        val BIND_CLEARED = entry("bind.cleared")
+        val BIND_UNKNOWN_KEY = entry("bind.unknown_key")
+        val BIND_INVALID_MODE = entry("bind.invalid_mode")
+        val BIND_MODE_UPDATED = entry("bind.mode_updated")
+
+        val FRIEND_EMPTY = entry("friend.empty")
+        val FRIEND_LIST_HEADER = entry("friend.list_header")
+        val FRIEND_INVALID_NAME = entry("friend.invalid_name")
+        val FRIEND_ALREADY_EXISTS = entry("friend.already_exists")
+        val FRIEND_ADDED = entry("friend.added")
+        val FRIEND_NOT_FOUND = entry("friend.not_found")
+        val FRIEND_REMOVED = entry("friend.removed")
+        val FRIEND_CLEARED = entry("friend.cleared")
+
+        val CONFIG_LIST_HEADER = entry("config.list_header")
+        val CONFIG_SAVED = entry("config.saved")
+        val CONFIG_LOADED = entry("config.loaded")
+        val CONFIG_RELOADED = entry("config.reloaded")
+        val CONFIG_CREATED = entry("config.created")
+        val CONFIG_DELETED = entry("config.deleted")
+        val CONFIG_DELETE_FAILED = entry("config.delete_failed")
+        val CONFIG_RESET_MODULE = entry("config.reset_module")
+        val CONFIG_RESET_SETTING = entry("config.reset_setting")
+        val CONFIG_SETTING_NOT_FOUND = entry("config.setting_not_found")
+        val CONFIG_SETTING_UPDATED = entry("config.setting_updated")
+        val CONFIG_INVALID_ENUM = entry("config.invalid_enum")
+        val CONFIG_INVALID_COLOR = entry("config.invalid_color")
+        val CONFIG_INVALID_ID = entry("config.invalid_id")
+        val CONFIG_TRIGGERED = entry("config.triggered")
+
+        val RESET_GUI = entry("reset.gui")
+        val RESET_ALL_MODULES = entry("reset.all_modules")
+        val RESET_ALL = entry("reset.all")
+
+        val PLAYER_NOT_IN_WORLD = entry("player_not_in_world")
+        val CLIP_TELEPORTED = entry("clip.teleported")
+        val CALC_INVALID_EXPRESSION = entry("calc.invalid_expression")
+        val CALC_NOT_FINITE = entry("calc.not_finite")
     }
 
     fun component(translation: TranslateComponent, vararg args: Any?): MutableComponent {

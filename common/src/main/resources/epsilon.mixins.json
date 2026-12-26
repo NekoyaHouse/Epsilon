@@ -27,6 +27,7 @@
     "MixinClientClockInstance",
     "MixinClientLevel",
     "MixinClientPacketListener",
+    "MixinCommandSuggestions",
     "MixinCompassAngleState",
     "MixinConnection",
     "MixinCustomHeadLayer",
@@ -75,6 +76,7 @@
     "MixinMouseHandler",
     "MixinMultiPlayerGameMode",
     "MixinOptions",
+    "MixinOverlayTexture",
     "MixinParticleEngine",
     "MixinPipelineCache",
     "MixinPlayer",
@@ -91,7 +93,8 @@
     "MixinVisGraph",
     "MixinWalkAnimationState",
     "MixinWebBlock",
-    "MixinWindow"
+    "MixinWindow",
+    "SuggestionBoxInvoker"
   ],
   "injectors": {
     "defaultRequire": 1

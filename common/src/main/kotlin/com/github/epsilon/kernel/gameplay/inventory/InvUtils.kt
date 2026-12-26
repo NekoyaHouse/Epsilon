@@ -158,6 +158,7 @@ object InvUtils {
         }
 
         inventory.selectedSlot = slot
+        nn.gameMode.ensureHasSentCarriedItem()
     }
 
     /**

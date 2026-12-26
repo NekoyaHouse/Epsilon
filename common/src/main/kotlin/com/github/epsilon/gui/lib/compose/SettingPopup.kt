@@ -50,7 +50,9 @@ internal fun SettingPopupHost(
         LocalOpenPicker provides open,
         LocalActivePicker provides active?.first,
         LocalHoverBlocker provides window?.bounds?.let(LocalEntrance.current::map),
-    ) { content() }
+    ) {
+        DescriptionTooltipHost(viewport, content)
+    }
     if (active == null || window == null) return
     val (setting, anchor) = active
     val dismiss = remember { { popup = null } }

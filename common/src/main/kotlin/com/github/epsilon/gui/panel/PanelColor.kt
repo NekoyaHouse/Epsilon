@@ -12,7 +12,7 @@ import java.awt.Color
 
 // 按完整的 RGB 或 RGBA 行预留空间，切换彩虹时保持弹窗高度。
 internal fun ColorSetting.panelPickerHeight(): Float {
-    val header = 16f + 34f + 8f + 18f
+    val header = 16f + 34f + 8f + RAINBOW_ROW_HEIGHT
     val channel = 4f + 18f
     return header + channel * (if (isAllowAlpha()) 4 else 3)
 }
@@ -36,7 +36,7 @@ internal fun PanelColorPicker(modifier: Modifier = Modifier, setting: ColorSetti
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .clipToBounds(),
+                .clipRainbowControls(),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             RainbowControls(

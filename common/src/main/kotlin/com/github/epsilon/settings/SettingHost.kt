@@ -3,6 +3,7 @@ package com.github.epsilon.settings
 import com.github.epsilon.settings.impl.*
 import net.minecraft.core.particles.ParticleType
 import net.minecraft.sounds.SoundEvent
+import net.minecraft.world.effect.MobEffect
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.block.Block
@@ -157,5 +158,13 @@ interface SettingHost {
         visible: Setting.Visibility? = null,
     ): RegistryListSetting<SoundEvent> =
         addSetting(RegistryListSetting(name, defaultValue, RegistryListSetting.Type.SOUND_EVENT, null, visible))
+
+    fun mobEffectListSetting(
+        name: String,
+        defaultValue: Collection<MobEffect>,
+        visible: Setting.Visibility? = null,
+        filter: Predicate<MobEffect>? = null,
+    ): RegistryListSetting<MobEffect> =
+        addSetting(RegistryListSetting(name, defaultValue, RegistryListSetting.Type.MOB_EFFECT, filter, visible))
 
 }

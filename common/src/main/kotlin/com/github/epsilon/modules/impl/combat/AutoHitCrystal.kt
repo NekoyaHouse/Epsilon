@@ -1,472 +1,272 @@
 package com.github.epsilon.modules.impl.combat
 
-import com.github.epsilon.events.api.EventPriority
+import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientTickEvent
+import com.github.epsilon.events.impl.HandleKeybindsEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.events.impl.SendPositionEvent
-import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
+import com.github.epsilon.events.impl.Render3DEvent
+import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
-import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
-import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.math.MathUtils
-import com.github.epsilon.kernel.time.TickTimer
-import com.github.epsilon.managers.RotationManager
-import com.github.epsilon.managers.TargetManager
+import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.core.BlockPos
-import net.minecraft.core.Direction
 import net.minecraft.tags.ItemTags
 import net.minecraft.world.InteractionHand
-import net.minecraft.world.entity.boss.enderdragon.EndCrystal
-import net.minecraft.world.entity.item.ItemEntity
-import net.minecraft.world.entity.player.Player
+import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Blocks
-import net.minecraft.world.level.block.SnowLayerBlock
+import net.minecraft.world.level.block.RespawnAnchorBlock
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.EntityHitResult
-import net.minecraft.world.phys.Vec3
+import net.minecraft.world.phys.HitResult
+import java.awt.Color
 
 object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
 
-    private enum class CrystalMode {
-        None,
-        SingleTap,
-        DoubleTap,
-        Infinite,
-    }
+    private val activateKey by keybindSetting("Activate Key", InputConstants.UNKNOWN.value)
+    private val checkPlace by boolSetting("Check Place", false)
+    private val switchDelay by doubleSetting("Switch Delay", 0.0, 0.0..20.0, 1.0)
+    private val switchChance by doubleSetting("Switch Chance", 100.0, 0.0..100.0, 1.0)
+    private val placeDelay by doubleSetting("Place Delay", 0.0, 0.0..20.0, 1.0)
+    private val placeChance by doubleSetting("Place Chance", 100.0, 0.0..100.0, 1.0)
+    private val workWithTotem by boolSetting("Work With Totem", false)
+    private val workWithCrystal by boolSetting("Work With Crystal", false)
+    private val workWithPickaxe by boolSetting("Work With Pickaxe", false)
+    private val swordSwap by boolSetting("Sword Swap", true)
+    private val swingHand by boolSetting("Swing Hand", true)
 
-    private val valuableLoot: Set<Item> = setOf(
-        Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS,
-        Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS,
-        Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE,
-        Items.DIAMOND_SWORD, Items.NETHERITE_SWORD,
-        Items.DIAMOND_AXE, Items.NETHERITE_AXE,
-        Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE,
-        Items.ENDER_PEARL, Items.EXPERIENCE_BOTTLE, Items.END_CRYSTAL,
-        Items.RESPAWN_ANCHOR, Items.GLOWSTONE,
-    )
+    private val render by boolSetting("Render", true)
+    private val fade by boolSetting("Fade", true, { render })
+    private val fadeTime by intSetting("Fade Time", 500, 0..3000, 50, { render })
+    private val shrink by boolSetting("Shrink", false, { render })
+    private val sideColor by colorSetting("Side Color", Color(255, 183, 197, 100), visible = { render })
+    private val lineColor by colorSetting("Line Color", Color(255, 105, 180), visible = { render })
+    private val lineWidth by doubleSetting("Line Width", 2.0, 1.0..3.0, 0.5)
 
-    private const val MAX_TARGET_RANGE = 10.0
-    private const val MAX_CRYSTAL_WAIT_TICKS = 10
-    private const val LOOT_CHECK_RANGE_SQ = 15.0 * 15.0
+    private var placeClock = 0
+    private var switchClock = 0
+    private var active = false
+    private var crystalling = false
 
-    private val stopInAir by boolSetting("Stop In Air", false)
-    private val swordOnly by boolSetting("Sword Only", false)
-    private val pauseOnKill by boolSetting("Pause On Kill", false)
-    private val minPlaceDelay by intSetting("Min Place Delay", 0, 0..200, 1)
-    private val maxPlaceDelay by intSetting("Max Place Delay", 0, 0..200, 1)
-    private val perfectTiming by boolSetting("Perfect Timing", false)
-    private val crystalModeSetting = enumSetting("Crystal", CrystalMode.SingleTap)
-    private val crystalMode by crystalModeSetting
-    private val minCrystalDelay by intSetting(
-        "Min Crystal Delay",
-        50,
-        0..200,
-        1,
-        { crystalMode == CrystalMode.DoubleTap || crystalMode == CrystalMode.Infinite },
-    )
-    private val maxCrystalDelay by intSetting(
-        "Max Crystal Delay",
-        150,
-        0..200,
-        1,
-        { crystalMode == CrystalMode.DoubleTap || crystalMode == CrystalMode.Infinite },
-    )
-
-    private var stage = 0
-    private var delayRoll = 0
-    private var crystalDelayRoll = 0
-    private var taps = 0
-    private var waitTicks = 0
-
-    private var baseCell: BlockPos? = null
-    private var targetCell: BlockPos? = null
-
-    private var pendingHit: BlockHitResult? = null
-    private var pendingBreak: EndCrystal? = null
-    private var pendingItem: Item? = null
-    private var pendingStage = 0
-
-    private val placeTimer = TickTimer()
-    private val crystalTimer = TickTimer()
-
-    override fun getInfo(): String = crystalModeSetting.translatedValue
+    private val renderBoxes: MutableList<RenderInfo> = ArrayList()
 
     init {
         onEnable {
-            resetCycle()
-            rollDelays()
-            placeTimer.reset()
-            crystalTimer.reset()
+            resetState()
         }
 
-        onDisable {
-            resetCycle()
-        }
+        handler<Render3DEvent>(alwaysListening = true) { event ->
+            if (!render || renderBoxes.isEmpty()) return@handler
 
-        safeEventHandler<ClientTickEvent.Post> {
-            if (mc.gui.screen() != null || !mc.isWindowActive) return@safeEventHandler
-            if (pendingHit != null || pendingBreak != null) return@safeEventHandler
+            val time = System.currentTimeMillis()
+            val fadeMillis = fadeTime.toLong()
 
-            if (stopInAir && !player.onGround()) return@safeEventHandler
-            if (player.isUsingItem) return@safeEventHandler
-            if (player.mainHandItem.`is`(Items.NETHERITE_SPEAR)) return@safeEventHandler
-            if (stage == 0 && swordOnly && !player.mainHandItem.`is`(ItemTags.SWORDS)) return@safeEventHandler
+            renderBoxes.removeAll { box -> time - box.startTime > fadeMillis }
 
-            val enemy = TargetManager.acquirePrimary(range = MAX_TARGET_RANGE) as? Player
+            for (box in renderBoxes) {
+                val progress = ((time - box.startTime).toFloat() / fadeMillis).coerceIn(0.0f, 1.0f)
 
-            when (stage) {
-                0 -> acquire(enemy)
-                1 -> placeObsidian()
-                2 -> awaitObsidian()
-                3 -> placeCrystal()
-                4 -> awaitCrystal(enemy)
-                5 -> rearm()
-                else -> resetCycle()
+                val remainingProgress = (1.0f - Easing.EASE_IN_OUT_EXPO.function.apply(progress)).coerceIn(0.0f, 1.0f)
+                val scale = if (box.shrink) remainingProgress.toDouble() else 1.0
+                val alphaFactor = if (box.fade) remainingProgress else 1.0f
+
+                val boxSideColor = box.sideColor
+                val boxLineColor = box.lineColor
+
+                val side = Color(
+                    boxSideColor.red, boxSideColor.green, boxSideColor.blue,
+                    (boxSideColor.alpha * alphaFactor).toInt()
+                )
+                val line = Color(
+                    boxLineColor.red, boxLineColor.green, boxLineColor.blue,
+                    (boxLineColor.alpha * alphaFactor).toInt()
+                )
+
+                var renderBox = box.aabb
+                if (box.shrink) {
+                    renderBox = AABB.ofSize(
+                        renderBox.center,
+                        renderBox.xsize * scale,
+                        renderBox.ysize * scale,
+                        renderBox.zsize * scale
+                    )
+                }
+
+                event.renderer.box(renderBox, side, line, box.lineWidth)
             }
         }
 
-        safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH) {
-            val point = pendingAimPoint() ?: return@safeEventHandler
-            val rotation = RotationUtils.calculate(point)
-            RotationManager.setRotations(rotation, 360.0, RotationPriority.Highest)
-        }
+        safeEventHandler<PlayerTickEvent.Pre> {
+            if (mc.gui.screen() != null) return@safeEventHandler
 
-        safeEventHandler<SendPositionEvent>(EventPriority.LOWEST - 1) { event ->
-            if (pendingHit == null && pendingBreak == null) return@safeEventHandler
+            if (switchClock > 0) --switchClock
+            if (placeClock > 0) --placeClock
 
-            val hit = pendingHit
-            if (hit != null) {
-                val item = pendingItem
-                val next = pendingStage
-                pendingHit = null
-                pendingItem = null
+            val pressed = KeybindUtils.isPressed(activateKey)
+            if (pressed) {
+                val hitResult = mc.hitResult
+                if (hitResult is BlockHitResult) {
+                    if (hitResult.type == HitResult.Type.BLOCK && !active &&
+                        !level.getBlockState(hitResult.blockPos).canBeReplaced() && checkPlace
+                    ) {
+                        return@safeEventHandler
+                    }
+                }
 
-                if (item == null || !place(item, hit)) {
-                    resetCycle()
+                val mainHandStack = player.mainHandItem
+                if (!(mainHandStack.`is`(ItemTags.SWORDS) ||
+                            (workWithTotem && mainHandStack.`is`(Items.TOTEM_OF_UNDYING)) ||
+                            (workWithCrystal && mainHandStack.`is`(Items.END_CRYSTAL)) ||
+                            (workWithPickaxe && mainHandStack.`is`(ItemTags.PICKAXES)) ||
+                            active)
+                ) {
                     return@safeEventHandler
                 }
 
-                stage = next
-                placeTimer.reset()
-                rollDelays()
-                return@safeEventHandler
-            }
+                active = true
 
-            val crystal = pendingBreak ?: return@safeEventHandler
-            pendingBreak = null
+                if (!crystalling && hitResult is BlockHitResult) {
+                    if (hitResult.type == HitResult.Type.MISS) {
+                        return@safeEventHandler
+                    }
 
-            if (crystal.isRemoved || !crystal.isAlive) {
-                stage = 3
-                return@safeEventHandler
-            }
+                    val renderPos = hitResult.blockPos.relative(hitResult.direction)
+                    val hitState = level.getBlockState(hitResult.blockPos)
 
-            gameMode.attack(player, crystal)
-            SwingMode.Both.attackSwing(InteractionHand.MAIN_HAND)
+                    if (hitState.`is`(Blocks.BEDROCK) || hitState.`is`(Blocks.OBSIDIAN)) {
+                        active = true
+                        crystalling = true
+                    } else if (!level.getBlockState(renderPos).`is`(Blocks.OBSIDIAN)) {
+                        val state = level.getBlockState(hitResult.blockPos)
+                        if (state.`is`(Blocks.RESPAWN_ANCHOR) && state.getValue(RespawnAnchorBlock.CHARGE) > 0) {
+                            return@safeEventHandler
+                        }
 
-            taps++
-            crystalTimer.reset()
-            rollDelays()
+                        mc.options.keyUse.isDown = false
 
-            if (crystalMode == CrystalMode.Infinite) {
-                stage = 5
-            } else if (crystalMode == CrystalMode.DoubleTap && taps < 2) {
-                stage = 5
+                        if (!player.isHolding(Items.OBSIDIAN)) {
+                            if (switchClock > 0) {
+                                return@safeEventHandler
+                            }
+                            if (MathUtils.getRandom(1, 100) <= switchChance.toInt()) {
+                                switchClock = switchDelay.toInt()
+                                selectItemFromHotbar(Items.OBSIDIAN)
+                            }
+                        }
+
+                        if (player.isHolding(Items.OBSIDIAN)) {
+                            if (placeClock > 0) {
+                                return@safeEventHandler
+                            }
+
+                            if (MathUtils.getRandom(1, 100) <= placeChance.toInt()) {
+                                placeBlock(hitResult, renderPos)
+                                placeClock = placeDelay.toInt()
+                                crystalling = true
+                            }
+                        }
+                    }
+                }
+
+                if (crystalling) {
+                    if (!player.isHolding(Items.END_CRYSTAL)) {
+                        if (switchClock > 0) {
+                            return@safeEventHandler
+                        }
+                        if (MathUtils.getRandom(1, 100) <= switchChance.toInt()) {
+                            if (selectItemFromHotbar(Items.END_CRYSTAL)) {
+                                switchClock = switchDelay.toInt()
+                            }
+                        }
+                    }
+
+                    if (player.isHolding(Items.END_CRYSTAL) && !CrystalAura.isEnabled) {
+                        AutoCrystal.onTick()
+                    }
+                }
             } else {
-                toggle()
-            }
-        }
-    }
-
-    private fun NonNullContext.acquire(enemy: Player?) {
-        val hit = mc.hitResult
-
-        if (hit is EntityHitResult && hit.entity is EndCrystal) {
-            val crystal = hit.entity as EndCrystal
-            if (crystalMode == CrystalMode.None) return
-            if (pauseOnKill && isLootNearby(crystal.blockPosition())) return
-            if (perfectTiming && enemy != null && enemy.hurtTime != 0) return
-
-            pendingBreak = crystal
-            return
-        }
-
-        if (hit is BlockHitResult && isClickableHit(hit)) {
-            if (level.getBlockState(hit.blockPos).`is`(Blocks.OBSIDIAN)) {
-                baseCell = hit.blockPos.immutable()
-                taps = 0
-                stage = 3
-                return
-            }
-
-            val cell = hit.blockPos.relative(hit.direction)
-            if (isCellFree(cell) && buildPlacementHit(cell) != null) {
-                targetCell = cell.immutable()
-                stage = 1
-                return
+                resetState()
             }
         }
 
-        if (enemy == null) return
+        safeEventHandler<HandleKeybindsEvent> { event ->
+            if (!active) return@safeEventHandler
 
-        val cell = findCellNear(enemy) ?: return
-        targetCell = cell
-        stage = 1
-    }
+            val mainHandStack = player.mainHandItem
+            val crosshairTarget = mc.hitResult
 
-    private fun NonNullContext.placeObsidian() {
-        if (!placeTimer.tick(delayRoll)) return
-
-        val cell = targetCell
-        if (cell == null) {
-            resetCycle()
-            return
-        }
-
-        val hit = buildPlacementHit(cell)
-        if (hit == null) {
-            resetCycle()
-            return
-        }
-
-        pendingHit = hit
-        pendingItem = Items.OBSIDIAN
-        pendingStage = 2
-    }
-
-    private fun NonNullContext.awaitObsidian() {
-        val cell = targetCell
-        if (cell == null) {
-            resetCycle()
-            return
-        }
-
-        if (level.getBlockState(cell).`is`(Blocks.OBSIDIAN)) {
-            baseCell = cell
-            targetCell = null
-            taps = 0
-            stage = 3
-            return
-        }
-
-        stage = 1
-    }
-
-    private fun NonNullContext.placeCrystal() {
-        if (crystalMode == CrystalMode.None) {
-            toggle()
-            return
-        }
-
-        val base = baseCell
-        if (base == null || !level.getBlockState(base).`is`(Blocks.OBSIDIAN)) {
-            resetCycle()
-            return
-        }
-
-        if (!placeTimer.tick(delayRoll)) return
-        if (!isCrystalCellFree(base.above())) return
-
-        pendingHit = BlockHitResult(
-            Vec3.atCenterOf(base).add(0.0, 0.5, 0.0),
-            Direction.UP,
-            base,
-            false,
-        )
-        pendingItem = Items.END_CRYSTAL
-        pendingStage = 4
-    }
-
-    private fun NonNullContext.awaitCrystal(enemy: Player?) {
-        if (perfectTiming && enemy != null && enemy.hurtTime != 0) return
-
-        val crystal = crystalAboveBase()
-        if (crystal == null) {
-            // 放置包尚未回包生成水晶
-            if (++waitTicks > MAX_CRYSTAL_WAIT_TICKS) resetCycle()
-            return
-        }
-
-        waitTicks = 0
-
-        if (pauseOnKill && isLootNearby(crystal.blockPosition())) return
-
-        pendingBreak = crystal
-    }
-
-    private fun rearm() {
-        if (crystalTimer.tick(crystalDelayRoll)) stage = 3
-    }
-
-    private fun NonNullContext.place(item: Item, hit: BlockHitResult): Boolean {
-        val result = findInHotbarNoOffhand(item)
-        if (!result.found()) return false
-
-        if (result.slot != player.inventory.selectedSlot) {
-            InvUtils.swap(result.slot, false)
-        }
-
-        if (gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit).consumesAction()) {
-            SwingMode.Both.interactSwing(InteractionHand.MAIN_HAND)
-        }
-
-        return true
-    }
-
-    private fun NonNullContext.findInHotbarNoOffhand(item: Item): FindItemResult {
-        if (player.mainHandItem.`is`(item)) {
-            val stack = player.mainHandItem
-            return FindItemResult(player.inventory.selectedSlot, stack.count, stack.maxStackSize)
-        }
-        return InvUtils.find({ it.`is`(item) }, 0, 8)
-    }
-
-    private fun resetCycle() {
-        stage = 0
-        taps = 0
-        waitTicks = 0
-        baseCell = null
-        targetCell = null
-        pendingHit = null
-        pendingItem = null
-        pendingBreak = null
-    }
-
-    private fun pendingAimPoint(): Vec3? {
-        val crystal = pendingBreak
-        if (crystal != null) {
-            if (crystal.isRemoved || !crystal.isAlive) return null
-            return Vec3(crystal.x, crystal.y + 0.45, crystal.z)
-        }
-        return pendingHit?.location
-    }
-
-    private fun NonNullContext.findCellNear(target: Player): BlockPos? {
-        val base = target.blockPosition()
-        var best: BlockPos? = null
-        var bestDistance = Double.MAX_VALUE
-        val eyePos = player.eyePosition
-
-        for (dx in -1..1) {
-            for (dy in -1..1) {
-                for (dz in -1..1) {
-                    val cell = base.offset(dx, dy, dz)
-                    if (!isCellFree(cell) || buildPlacementHit(cell) == null) continue
-
-                    val distance = Vec3.atCenterOf(cell).distanceToSqr(eyePos)
-                    if (distance < bestDistance) {
-                        bestDistance = distance
-                        best = cell.immutable()
+            if (swordSwap && mainHandStack.`is`(ItemTags.SWORDS) && crosshairTarget is BlockHitResult) {
+                if (level.getBlockState(crosshairTarget.blockPos).`is`(Blocks.OBSIDIAN) &&
+                    !player.isHolding(Items.END_CRYSTAL)
+                ) {
+                    if (selectItemFromHotbar(Items.END_CRYSTAL)) {
+                        crystalling = true
                     }
                 }
             }
-        }
 
-        return best
+            if (active && KeybindUtils.isPressed(activateKey)) {
+                if (mainHandStack.`is`(Items.END_CRYSTAL) || mainHandStack.`is`(Items.OBSIDIAN)) {
+                    event.cancel()
+                }
+            }
+
+            if (mainHandStack.`is`(Items.END_CRYSTAL) && !KeybindUtils.isMouseButtonDown(InputConstants.MOUSE_BUTTON_LEFT)) {
+                event.cancel()
+            }
+        }
     }
 
-    private fun NonNullContext.buildPlacementHit(cell: BlockPos): BlockHitResult? {
-        var best: BlockHitResult? = null
-        var bestDistance = Double.MAX_VALUE
-        val eyePos = player.eyePosition
-        val maxRange = player.blockInteractionRange()
-        val maxRangeSq = maxRange * maxRange
-
-        for (side in Direction.entries) {
-            val support = cell.relative(side)
-            val state = level.getBlockState(support)
-            if (state.canBeReplaced() || !state.fluidState.isEmpty) continue
-
-            val face = side.opposite
-            val point = Vec3.atCenterOf(support).add(
-                face.stepX * 0.5,
-                face.stepY * 0.5,
-                face.stepZ * 0.5,
-            )
-
-            val distance = point.distanceToSqr(eyePos)
-            if (distance > maxRangeSq || distance >= bestDistance) continue
-
-            bestDistance = distance
-            best = BlockHitResult(point, face, support, false)
+    context(nn: NonNullContext)
+    private fun selectItemFromHotbar(item: Item): Boolean {
+        val result = InvUtils.findInHotbar(item)
+        if (result.found()) {
+            InvUtils.swap(result.slot, false)
+            return true
         }
-
-        return best
-    }
-
-    private fun NonNullContext.crystalAboveBase(): EndCrystal? {
-        val base = baseCell ?: return null
-        val crystalCell = Vec3.atCenterOf(base.above())
-
-        for (entity in level.entitiesForRendering()) {
-            if (entity !is EndCrystal) continue
-            if (entity.position().distanceTo(crystalCell) < 1.0) return entity
-        }
-
-        return null
-    }
-
-    private fun NonNullContext.isCellFree(pos: BlockPos): Boolean {
-        if (!level.getBlockState(pos).canBeReplaced()) return false
-
-        for (entity in level.getEntities(null, AABB(pos))) {
-            if (entity is ItemEntity) continue
-            return false
-        }
-
-        return true
-    }
-
-    private fun NonNullContext.isCrystalCellFree(pos: BlockPos): Boolean {
-        if (!level.getBlockState(pos).canBeReplaced()) return false
-
-        for (entity in level.getEntities(null, AABB(pos))) {
-            if (entity === player || entity is ItemEntity) continue
-            return false
-        }
-
-        return true
-    }
-
-    private fun NonNullContext.isLootNearby(pos: BlockPos): Boolean {
-        var lootCount = 0
-        val center = Vec3.atCenterOf(pos)
-
-        for (entity in level.entitiesForRendering()) {
-            if (entity !is ItemEntity || entity.y < pos.y) continue
-            if (entity.item.item !in valuableLoot) continue
-            if (entity.position().distanceToSqr(center) > LOOT_CHECK_RANGE_SQ) continue
-
-            if (++lootCount > 3) return true
-        }
-
         return false
     }
 
-    private fun NonNullContext.isClickableHit(hit: BlockHitResult): Boolean {
-        val state = level.getBlockState(hit.blockPos)
-        return !state.canBeReplaced() ||
-                state.`is`(Blocks.FIRE) ||
-                state.`is`(Blocks.SHORT_GRASS) ||
-                (state.`is`(Blocks.SNOW) && state.getValue(SnowLayerBlock.LAYERS) == 1)
+    private fun NonNullContext.placeBlock(hit: BlockHitResult, renderPos: BlockPos) {
+        val hand = if (player.offhandItem.`is`(Items.OBSIDIAN)) InteractionHand.OFF_HAND else InteractionHand.MAIN_HAND
+        val result: InteractionResult = gameMode.useItemOn(player, hand, hit)
+        if (result.consumesAction()) {
+            SwingMode.of(swingHand).interactSwing(hand)
+            renderBoxes.add(
+                RenderInfo(
+                    AABB(renderPos),
+                    lineColor,
+                    sideColor,
+                    lineWidth.toFloat(),
+                    System.currentTimeMillis(),
+                    fade,
+                    shrink
+                )
+            )
+        }
     }
 
-    private fun rollDelays() {
-        delayRoll = MathUtils.getRandom(
-            minOf(minPlaceDelay, maxPlaceDelay),
-            maxOf(minPlaceDelay, maxPlaceDelay)
-        )
-        crystalDelayRoll = MathUtils.getRandom(
-            minOf(minCrystalDelay, maxCrystalDelay),
-            maxOf(minCrystalDelay, maxCrystalDelay),
-        )
+    private fun resetState() {
+        switchClock = 0
+        placeClock = 0
+        active = false
+        crystalling = false
     }
+
+    private data class RenderInfo(
+        val aabb: AABB,
+        val lineColor: Color,
+        val sideColor: Color,
+        val lineWidth: Float,
+        val startTime: Long,
+        val fade: Boolean,
+        val shrink: Boolean,
+    )
 
 }

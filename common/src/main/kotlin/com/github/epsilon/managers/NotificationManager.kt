@@ -111,6 +111,22 @@ object NotificationManager {
     }
 
     /**
+     * 发布一次性模块触发通知，并生成对应的本地化聊天栏消息。
+     */
+    fun moduleTriggered(moduleName: String, hash: Int) {
+        val stateText = EpsilonTranslations.Module.STATE_TRIGGERED.getTranslatedName()
+
+        notifyReplaceable(hash, moduleName, StringUtils.capitalize(stateText), NotificationMode.Info)
+        sendChatMessage(
+            Component.literal(moduleName)
+                .append(" ")
+                .append(EpsilonTranslations.Module.STATE_PREFIX.getTranslatedName())
+                .append(Component.literal(stateText).withStyle(ChatFormatting.AQUA)),
+            hash,
+        )
+    }
+
+    /**
      * 为已有聊天文本应用 Epsilon 的动态前缀。
      */
     fun applyAnimatedPrefix(original: FormattedCharSequence): FormattedCharSequence {

@@ -13,6 +13,7 @@ object RegistryListUi {
             RegistryListSetting.Type.SOUND_EVENT -> EpsilonTranslations.Gui.LIST_SOUNDS.getTranslatedName()
             RegistryListSetting.Type.PARTICLE_TYPE -> EpsilonTranslations.Gui.LIST_PARTICLES.getTranslatedName()
             RegistryListSetting.Type.ENCHANTMENT -> EpsilonTranslations.Gui.LIST_ENCHANTMENTS.getTranslatedName()
+            RegistryListSetting.Type.MOB_EFFECT -> EpsilonTranslations.Gui.LIST_EFFECTS.getTranslatedName()
         }
     }
 

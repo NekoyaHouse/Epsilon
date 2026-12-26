@@ -172,9 +172,7 @@ internal object DialogCard {
         scene.endFrame()
 
         LuminRenderSystem.setActiveTarget(null)
-        graphics.blit(
-            renderTarget!!.getIdentifier(), 0, 0, window.guiScaledWidth, window.guiScaledHeight, 0.0f, 1.0f, 1.0f, 0.0f
-        )
+        renderTarget!!.blitToScreen(graphics)
     }
 
     fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {

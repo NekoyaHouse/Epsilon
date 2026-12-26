@@ -250,6 +250,14 @@ class ProjectileEntitySimulator {
         return true
     }
 
+    /** 以同一次网络观测的位置、速度和飞行步数初始化，碰撞容差也从该步数开始计算。 */
+    internal fun set(pearl: ThrownEnderpearl, start: Vec3, movement: Vec3, age: Int) {
+        set(pearl)
+        pos.set(start.x, start.y, start.z)
+        velocity.set(movement.x, movement.y, movement.z)
+        tickCount = age
+    }
+
     fun set(entity: Projectile, data: MotionData) {
         pos.set(entity.x, entity.y, entity.z)
 

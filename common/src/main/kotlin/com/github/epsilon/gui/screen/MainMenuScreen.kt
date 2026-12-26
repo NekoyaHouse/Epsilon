@@ -174,17 +174,7 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
 
         if (ClientSetting.mainMenuStyle == ClientSetting.MainMenuStyle.Columbina && drawColumbinaBackground()) {
             LuminRenderSystem.setActiveTarget(null)
-            graphics.blit(
-                backgroundRenderTarget!!.getIdentifier(),
-                0,
-                0,
-                window.guiScaledWidth,
-                window.guiScaledHeight,
-                0.0f,
-                1.0f,
-                1.0f,
-                0.0f
-            )
+            backgroundRenderTarget!!.blitToScreen(graphics)
         } else {
             val background = when (ClientSetting.mainMenuBackground) {
                 Background.SEA_LEVEL -> GlslSandBox.SEA_LEVEL
@@ -203,17 +193,7 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
             )
 
             LuminRenderSystem.setActiveTarget(null)
-            graphics.blit(
-                backgroundRenderTarget!!.getIdentifier(),
-                0,
-                0,
-                window.guiScaledWidth,
-                window.guiScaledHeight,
-                0.0f,
-                1.0f,
-                1.0f,
-                0.0f
-            )
+            backgroundRenderTarget!!.blitToScreen(graphics)
         }
     }
 
@@ -239,17 +219,7 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         }
 
         LuminRenderSystem.setActiveTarget(null)
-        graphics.blit(
-            uiRenderTarget!!.getIdentifier(),
-            0,
-            0,
-            window.guiScaledWidth,
-            window.guiScaledHeight,
-            0.0f,
-            1.0f,
-            1.0f,
-            0.0f
-        )
+        uiRenderTarget!!.blitToScreen(graphics)
     }
 
     private fun drawColumbinaBackground(): Boolean {

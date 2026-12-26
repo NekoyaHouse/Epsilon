@@ -32,7 +32,6 @@ object HudElementManager : AlwaysListening {
         addElement(Inventory)
         addElement(Island)
         addElement(ModuleList)
-        addElement(MTF)
         addElement(Notifications)
         addElement(PlayerInfo)
         addElement(Potion)

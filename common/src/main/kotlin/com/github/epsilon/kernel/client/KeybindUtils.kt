@@ -82,7 +82,7 @@ object KeybindUtils {
      * @param button SDL 鼠标按键编号，1 为左键
      * @return 判断结果
      */
-    private fun isMouseButtonDown(button: Int): Boolean {
+    fun isMouseButtonDown(button: Int): Boolean {
         if (button < InputConstants.MOUSE_BUTTON_LEFT || button > InputConstants.MOUSE_BUTTON_8) {
             return false
         }

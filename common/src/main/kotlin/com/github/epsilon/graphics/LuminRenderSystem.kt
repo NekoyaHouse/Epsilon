@@ -19,6 +19,7 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice
 import com.mojang.renderpearl.api.pipeline.IndexType
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
 import com.mojang.renderpearl.api.textures.*
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.renderer.DynamicGpuDataStorage
 import net.minecraft.client.renderer.DynamicGpuDataStorageMapped
@@ -372,6 +373,28 @@ object LuminRenderSystem {
 
         fun getIdentifier(): Identifier {
             return identifier
+        }
+
+        /**
+         * 将与主帧缓冲同尺寸的离屏纹理 1:1 像素对齐地合成到 Minecraft GUI。
+         *
+         * `Window.guiScaledWidth/Height` 为向上取整的整数，帧缓冲尺寸不能被 `guiScale` 整除时，
+         * 直接以 `u=[0, 1], v=[1, 0]` 铺满 `[0, guiScaledWidth] x [0, guiScaledHeight]` 会把离屏纹理
+         * 按 `NEAREST` 拉伸 1~(guiScale - 1) 像素，导致整行/整列像素重复。按
+         * `guiScaled * guiScale / framebufferSize` 外推终点 UV 后，屏幕内每个帧缓冲像素精确采样
+         * 同坐标纹素。
+         */
+        fun blitToScreen(graphics: GuiGraphicsExtractor) {
+            val window = mc.window
+            val fbWidth = window.width
+            val fbHeight = window.height
+            if (fbWidth <= 0 || fbHeight <= 0) return
+            val guiWidth = window.guiScaledWidth
+            val guiHeight = window.guiScaledHeight
+            val guiScale = window.guiScale
+            val u1 = (guiWidth * guiScale).toFloat() / fbWidth.toFloat()
+            val v1 = 1.0f - (guiHeight * guiScale).toFloat() / fbHeight.toFloat()
+            graphics.blit(identifier, 0, 0, guiWidth, guiHeight, 0.0f, u1, 1.0f, v1)
         }
 
         fun clear() {

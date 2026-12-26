@@ -40,6 +40,7 @@ class KnifeAssetStore(
     private val root: Path = root.toAbsolutePath().normalize()
     private val base: URI = URI.create(base.toString().trimEnd('/') + "/")
     private val publicKey: PublicKey
+    private val catalogFile = this.root.resolve("epsilon-catalog.json")
     private val catalogLock = Any()
 
     private val worker: ExecutorService = Executors.newFixedThreadPool(2) { task ->
@@ -67,10 +68,9 @@ class KnifeAssetStore(
             throw IOException("Invalid knife trust data", error)
         }
 
-        val savedCatalog = this.root.resolve("catalog.json")
-        if (Files.isRegularFile(savedCatalog)) {
+        if (Files.isRegularFile(catalogFile)) {
             try {
-                catalog = verifyCatalog(readBounded(savedCatalog, MAX_CATALOG_BYTES))
+                catalog = verifyCatalog(readBounded(catalogFile, MAX_CATALOG_BYTES))
             } catch (_: Exception) {
                 // 损坏的本地目录缓存直接忽略，后续从远端重新拉取并验签。
             }
@@ -146,7 +146,7 @@ class KnifeAssetStore(
                         val temp = Files.createTempFile(root, "catalog-", ".tmp")
                         try {
                             Files.write(temp, bytes)
-                            moveReplacing(temp, root.resolve("catalog.json"))
+                            moveReplacing(temp, catalogFile)
                         } finally {
                             Files.deleteIfExists(temp)
                         }
@@ -287,7 +287,7 @@ class KnifeAssetStore(
         private val ALLOWED_EXTENSION_REGEX = Regex(".*\\.(bin|lod|json|png|ogg)$")
 
         fun defaultEndpointUri(): URI =
-            URI.create("${DEFAULT_BASE_URL.trimEnd('/')}/api/v1/knife-assets/")
+            URI.create("${DEFAULT_BASE_URL.trimEnd('/')}/api/v1/epsilon/knife-assets/")
 
         fun sha256(path: Path): String {
             val digest = MessageDigest.getInstance("SHA-256")

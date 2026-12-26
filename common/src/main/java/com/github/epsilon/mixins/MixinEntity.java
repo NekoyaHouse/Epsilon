@@ -1,5 +1,6 @@
 package com.github.epsilon.mixins;
 
+import com.github.epsilon.events.impl.ClientEntityEvent;
 import com.github.epsilon.events.impl.RaytraceEvent;
 import com.github.epsilon.events.impl.StrafeEvent;
 import com.github.epsilon.modules.impl.movement.Velocity;
@@ -7,7 +8,9 @@ import com.github.epsilon.modules.impl.render.FreeCamera;
 import com.github.epsilon.modules.impl.render.NoRender;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PositionPath;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,6 +24,13 @@ import static com.github.epsilon.kernel.MinecraftWrapper.mc;
 
 @Mixin(Entity.class)
 public class MixinEntity {
+
+    @Inject(method = "moveOrInterpolateTo(Lnet/minecraft/world/entity/PositionPath;FFZ)V", at = @At("HEAD"))
+    private void onPlayerMovement(PositionPath position, float yRot, float xRot, boolean hasRotation, CallbackInfo ci) {
+        if ((Object) this instanceof RemotePlayer player && position instanceof PositionPath.Stepped path) {
+            new ClientEntityEvent.PlayerMovement(player, path).post();
+        }
+    }
 
     @Inject(method = "turn", at = @At("HEAD"), cancellable = true)
     private void updateTurn(double xo, double yo, CallbackInfo ci) {

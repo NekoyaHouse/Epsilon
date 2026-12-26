@@ -532,9 +532,9 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
         }
     }
 
-    private fun checkBlock(baseVec: Vec3, pos: BlockPos): Boolean = runSafeOrFalse {
+    private fun NonNullContext.checkBlock(baseVec: Vec3, pos: BlockPos): Boolean {
         if (!onAir() || pos.y > getYLevel()) {
-            return@runSafeOrFalse false
+            return false
         }
 
         val center = Vec3.atBottomCenterOf(pos)
@@ -566,10 +566,10 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
             lengthSqr = relevant.lengthSqr()
             blockPos = baseBlockPos
             direction = face
-            return@runSafeOrFalse true
+            return true
         }
 
-        false
+        return false
     }
 
     private fun getRotation(pos: BlockPos?, direction: Direction?): Rotation = runSafeOrElse(Rotation(0.0f, 0.0f)) {
@@ -691,25 +691,23 @@ object Scaffold : Module("Scaffold", Category.MOVEMENT) {
         swapMode != SwapMode.None || isValidStack(player.inventory.selectedItem)
     }
 
-    private fun swap() {
-        runSafe {
-            if (blockResult.isOffhand()) {
-                return@runSafe
+    private fun NonNullContext.swap() {
+        if (blockResult.isOffhand()) {
+            return
+        }
+
+        when (swapMode) {
+            SwapMode.Normal -> {
+                val selectedSlot = player.inventory.selectedSlot
+                InvUtils.swap(blockResult.slot, true)
+                if (swapBack && blockResult.slot != selectedSlot) {
+                    shouldSwapBack = true
+                }
             }
 
-            when (swapMode) {
-                SwapMode.Normal -> {
-                    val selectedSlot = player.inventory.selectedSlot
-                    InvUtils.swap(blockResult.slot, true)
-                    if (swapBack && blockResult.slot != selectedSlot) {
-                        shouldSwapBack = true
-                    }
-                }
-
-                SwapMode.Silent -> InvUtils.swap(blockResult.slot, true)
-                SwapMode.InvSwitch -> InvUtils.invSwap(blockResult.slot)
-                SwapMode.None -> {
-                }
+            SwapMode.Silent -> InvUtils.swap(blockResult.slot, true)
+            SwapMode.InvSwitch -> InvUtils.invSwap(blockResult.slot)
+            SwapMode.None -> {
             }
         }
     }

@@ -17,7 +17,6 @@ import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.movement.Blink
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
@@ -167,7 +166,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
                     if (lease?.target === target) releaseTool()
                     primary = null
                 } else {
-                    if (!Blink.isEnabled && !target.started && !coolingDown() && (!isPaused || !strictCheck)) start(
+                    if (!target.started && !coolingDown() && (!isPaused || !strictCheck)) start(
                         target
                     )
                     update(target, false)
@@ -459,7 +458,7 @@ object SpeedMine : Module("Speed Mine", Category.COMBAT) {
         grim in listOf(Grim.Strict, Grim.Time, Grim.NewDisabler) && System.nanoTime() - lastStop <= 280_000_000L
 
     private fun NonNullContext.shouldPause(): Boolean =
-        paused || Blink.isEnabled || mc.gui.screen() != null || onlyOnGround && !player.onGround() && !player.onClimbable() || pauseOnFlying && player.isFallFlying || pauseInFluid && (player.isInWater || player.isInLava) || pauseOnUse && player.isUsingItem
+        paused || mc.gui.screen() != null || onlyOnGround && !player.onGround() && !player.onClimbable() || pauseOnFlying && player.isFallFlying || pauseInFluid && (player.isInWater || player.isInLava) || pauseOnUse && player.isUsingItem
 
     private fun handleKey(key: Int) {
         if (key == KeybindUtils.NONE || mc.gui.screen() != null) return

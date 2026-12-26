@@ -50,6 +50,8 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
     }
 
     private val activateKey by keybindSetting("Activate Key", KeybindUtils.NONE)
+    private val holdRepeat by boolSetting("Hold Repeat", true)
+    private val repeatDelay by intSetting("Repeat Delay", 100, 0..1000, 10, { holdRepeat })
     private val minSwitchDelay by intSetting("Min Switch Delay", 60, 0..1000, 5)
     private val maxSwitchDelay by intSetting("Max Switch Delay", 80, 0..1000, 5)
     private val blockMode by enumSetting("Block Mode", BlockMode.GlowStone)
@@ -65,9 +67,11 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
 
     private var skip = false
 
+    private var holding = false
     private var running = false
     private var step = Step.AIM_PLACE_ANCHOR_GROUND
     private val stepTimer = TickTimer()
+    private val repeatTimer = TickTimer()
     private var currentDelayMs = 0
 
     private var aimHit: BlockHitResult? = null
@@ -108,10 +112,21 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
         }
 
         safeEventHandler<ClientTickEvent.Pre> {
-            if (!running) return@safeEventHandler
             if (mc.gui.screen() != null) {
                 stop()
                 return@safeEventHandler
+            }
+
+            if (!running) {
+                if (!holdRepeat || !holding) return@safeEventHandler
+                if (activateKey == KeybindUtils.NONE || !KeybindUtils.isPressed(activateKey)) {
+                    holding = false
+                    return@safeEventHandler
+                }
+                if (repeatTimer.tick(repeatDelay)) {
+                    start()
+                }
+                if (!running) return@safeEventHandler
             }
 
             var executed = 0
@@ -174,10 +189,17 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
     }
 
     private fun handleTrigger(key: Int, action: Int) {
-        if (action != InputConstants.PRESS) return
         if (activateKey == KeybindUtils.NONE || key != activateKey) return
+        if (action == InputConstants.RELEASE) {
+            holding = false
+            return
+        }
+        if (action != InputConstants.PRESS) return
         if (mc.gui.screen() != null) return
-        runSafe { start() }
+        holding = true
+        if (!running) {
+            runSafe { start() }
+        }
     }
 
     private fun NonNullContext.start() {
@@ -193,12 +215,20 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
         stepTimer.reset()
     }
 
-    private fun stop() {
+    private fun finishCycle(waitRepeat: Boolean = true) {
         running = false
         skip = false
         aimHit = null
         anchorPos = null
         glowShieldPos = null
+        if (waitRepeat) {
+            repeatTimer.reset()
+        }
+    }
+
+    private fun stop() {
+        holding = false
+        finishCycle(waitRepeat = false)
     }
 
     private fun NonNullContext.ensureSlots(): Boolean =
@@ -403,7 +433,7 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
 
     private fun NonNullContext.doOneStep() {
         if (!ensureSlots()) {
-            stop()
+            finishCycle(waitRepeat = false)
             return
         }
 
@@ -411,7 +441,7 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
             Step.AIM_PLACE_ANCHOR_GROUND -> {
                 val bhr = raycastFromEye(player.blockInteractionRange())
                 if (bhr.type != HitResult.Type.BLOCK) {
-                    stop()
+                    finishCycle(waitRepeat = false)
                     return
                 }
 
@@ -419,20 +449,20 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
                 val hitState = level.getBlockState(hitPos)
                 val placePos = if (canReplace(hitState)) hitPos else hitPos.relative(bhr.direction)
                 if (!canReplace(level.getBlockState(placePos))) {
-                    stop()
+                    finishCycle(waitRepeat = false)
                     return
                 }
 
                 anchorPos = placePos.immutable()
                 val groundHit = buildPlacementHit(anchorPos!!)
                 if (groundHit == null) {
-                    stop()
+                    finishCycle(waitRepeat = false)
                     return
                 }
 
                 setAim(groundHit)
                 if (!swapToItem(Items.RESPAWN_ANCHOR)) {
-                    stop()
+                    finishCycle(waitRepeat = false)
                     return
                 }
                 interact(groundHit, anchorPos)
@@ -441,12 +471,12 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
 
             Step.AIM_CHARGE_ANCHOR -> {
                 val anchor = anchorPos ?: run {
-                    stop()
+                    finishCycle(waitRepeat = false)
                     return
                 }
 
                 val hit = pickAnchorInteractHit(anchor) ?: run {
-                    stop()
+                    finishCycle(waitRepeat = false)
                     return
                 }
 
@@ -454,7 +484,7 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
                 glowShieldPos = bestGroundShieldPos(player, anchor)
 
                 if (!swapToItem(Items.GLOWSTONE)) {
-                    stop()
+                    finishCycle(waitRepeat = false)
                     return
                 }
                 interact(hit)
@@ -463,7 +493,7 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
 
             Step.AIM_PLACE_GLOW_SHIELD_GROUND -> {
                 if (anchorPos == null) {
-                    stop()
+                    finishCycle(waitRepeat = false)
                     return
                 }
 
@@ -496,12 +526,12 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
 
             Step.AIM_FINAL_ANCHOR -> {
                 val anchor = anchorPos ?: run {
-                    stop()
+                    finishCycle(waitRepeat = false)
                     return
                 }
 
                 val hit = pickAnchorInteractHit(anchor) ?: run {
-                    stop()
+                    finishCycle(waitRepeat = false)
                     return
                 }
 
@@ -509,7 +539,7 @@ object SafeAnchor : Module("Safe Anchor", Category.COMBAT) {
                 if (swapToItem(Items.RESPAWN_ANCHOR)) {
                     interact(hit)
                 }
-                stop()
+                finishCycle(waitRepeat = true)
             }
         }
     }

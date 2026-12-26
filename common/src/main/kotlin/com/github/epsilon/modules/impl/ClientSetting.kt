@@ -4,6 +4,7 @@ import com.github.epsilon.assets.ffmpeg.FFmpegNativePlatform
 import com.github.epsilon.assets.i18n.EpsilonLanguage
 import com.github.epsilon.assets.i18n.EpsilonLanguageManager
 import com.github.epsilon.assets.i18n.EpsilonTranslations
+import com.github.epsilon.command.CommandHandler
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
@@ -164,6 +165,13 @@ object ClientSetting : Module("Client Setting", null) {
     // General
     val guiKeybind by keybindSetting("Gui Keybind", InputConstants.KEY_RCONTROL)
         .group(sgGeneral)
+
+    internal val commandPrefixSetting = stringSetting(
+        "Command Prefix",
+        CommandHandler.DEFAULT_PREFIX.toString(),
+    ).group(sgGeneral).applyWhenRelease()
+
+    val commandPrefix by commandPrefixSetting
 
     internal val guiModeSetting = enumSetting(
         "Gui Mode",

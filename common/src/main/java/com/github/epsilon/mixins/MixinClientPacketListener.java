@@ -4,7 +4,6 @@ import com.github.epsilon.events.impl.GameJoinedEvent;
 import com.github.epsilon.events.impl.GameLeftEvent;
 import com.github.epsilon.events.impl.RespawnEvent;
 import com.github.epsilon.kernel.jvm.NonNullContext;
-import com.github.epsilon.managers.ProjectileSyncManager;
 import com.github.epsilon.modules.impl.player.NoRotate;
 import com.github.epsilon.modules.impl.render.SneakTweak;
 import com.llamalad7.mixinextras.sugar.Share;
@@ -116,31 +115,6 @@ public abstract class MixinClientPacketListener extends ClientCommonPacketListen
         minecraft.player.setXRot(savedPitch + 0.000001f);
         minecraft.player.yHeadRot = savedYaw;
         minecraft.player.yBodyRot = savedYaw;
-    }
-
-    @Inject(method = "handleSetEntityMotion", at = @At("TAIL"))
-    private void epsilon$onHandleSetEntityMotionTail(ClientboundSetEntityMotionPacket packet, CallbackInfo ci) {
-        ProjectileSyncManager.INSTANCE.onSetEntityMotion(packet.id());
-    }
-
-    @Inject(method = "handleMoveEntity", at = @At("TAIL"))
-    private void epsilon$onHandleMoveEntityTail(ClientboundMoveEntityPacket packet, CallbackInfo ci) {
-        if (this.level != null && packet.hasPosition()) {
-            Entity entity = packet.getEntity(this.level);
-            if (entity != null) {
-                ProjectileSyncManager.INSTANCE.onPositionPacket(entity);
-            }
-        }
-    }
-
-    @Inject(method = "handleEntityPositionSync", at = @At("TAIL"))
-    private void epsilon$onHandleEntityPositionSyncTail(ClientboundEntityPositionSyncPacket packet, CallbackInfo ci) {
-        if (this.level != null) {
-            Entity entity = this.level.getEntity(packet.id());
-            if (entity != null) {
-                ProjectileSyncManager.INSTANCE.onPositionPacket(entity);
-            }
-        }
     }
 
 }

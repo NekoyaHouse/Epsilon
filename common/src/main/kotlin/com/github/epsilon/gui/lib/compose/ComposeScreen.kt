@@ -63,7 +63,7 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
             for (child in host.root.children) if (child !== popup) child.draw(this, area)
         }
         finishFrame(buffer)
-        graphics.blit(buffer.getIdentifier(), 0, 0, window.guiScaledWidth, window.guiScaledHeight, 0f, 1f, 1f, 0f)
+        buffer.blitToScreen(graphics)
         drawNativeContent(graphics)
         if (popup != null) {
             val layer = overlayTarget ?: LuminRenderSystem.LuminRenderTarget.create(
@@ -76,7 +76,7 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
             layer.clear()
             backend.render(layer) { popup.draw(this, area) }
             graphics.nextStratum()
-            graphics.blit(layer.getIdentifier(), 0, 0, window.guiScaledWidth, window.guiScaledHeight, 0f, 1f, 1f, 0f)
+            layer.blitToScreen(graphics)
         }
         val focus = host.focused?.let { it.entrance.map(it.bounds) }
         if (focus != null) {

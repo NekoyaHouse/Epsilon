@@ -13,6 +13,10 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.combat.*
 import com.github.epsilon.modules.impl.combat.automace.AutoMace
+import com.github.epsilon.modules.impl.combat.pearlcombat.PearlCatch
+import com.github.epsilon.modules.impl.combat.pearlcombat.PearlChase
+import com.github.epsilon.modules.impl.combat.pearlcombat.PearlIntercept
+import com.github.epsilon.modules.impl.combat.pearlcombat.PearlStrike
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.*
 import com.github.epsilon.modules.impl.player.*
@@ -49,6 +53,7 @@ object ModuleManager : AlwaysListening {
 
         // Combat
         addModule(AimBot)
+        addModule(AutoCrystal)
         addModule(AutoHitCrystal)
         addModule(SpearLunge)
         addModule(AutoMace)
@@ -56,6 +61,7 @@ object ModuleManager : AlwaysListening {
         addModule(SelfTrap)
         addModule(AutoMend)
         addModule(AutoMine)
+        addModule(AutoPot)
         addModule(AutoTotem)
         addModule(AutoWeapon)
         addModule(CrystalAura)
@@ -64,10 +70,17 @@ object ModuleManager : AlwaysListening {
         addModule(KillAura)
         addModule(KeyPearl)
         addModule(LegitTotem)
+        addModule(PearlCatch)
+        addModule(PearlChase)
+        addModule(PearlIntercept)
+        addModule(PearlStrike)
+        addModule(QuickShield)
         addModule(SafeAnchor)
+        addModule(SafeCrystal)
         addModule(SilentAim)
         addModule(SpeedMine)
         addModule(TriggerBot)
+        addModule(WindJump)
 
         // Player
         addModule(AutoArmor)
@@ -80,6 +93,7 @@ object ModuleManager : AlwaysListening {
         addModule(BedNuker)
         addModule(BreakCooldown)
         addModule(ChestAura)
+        addModule(ChestSwap)
         addModule(Disabler)
         addModule(ElytraSwap)
         addModule(FakePlayer)
@@ -100,7 +114,6 @@ object ModuleManager : AlwaysListening {
         // Movement
         addModule(Dolphin)
         addModule(AutoSprint)
-        addModule(Blink)
         addModule(Eagle)
         addModule(Flight)
         addModule(GUIMove)
@@ -143,6 +156,7 @@ object ModuleManager : AlwaysListening {
         addModule(GameAnimation)
         addModule(HandView)
         addModule(Hat)
+        addModule(HitColor)
         addModule(HitParticles)
         addModule(HoleESP)
         addModule(ItemPhysics)

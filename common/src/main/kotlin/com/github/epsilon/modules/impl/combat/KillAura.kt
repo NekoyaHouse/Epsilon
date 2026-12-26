@@ -331,7 +331,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 return@safeEventHandler
             }
 
-            if ((pauseOnEat && PlayerUtils.isEating()) || NoSlowdown.isWorking()) {
+            if ((pauseOnEat && PlayerUtils.isEating()) || NoSlowdown.isWorking() || AutoPot.isPausingAura || QuickShield.isPausingAura) {
                 clearCombatState(releaseSilent = false)
                 return@safeEventHandler
             }

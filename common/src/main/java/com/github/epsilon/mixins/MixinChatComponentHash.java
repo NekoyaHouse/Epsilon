@@ -1,7 +1,9 @@
 package com.github.epsilon.mixins;
 
+import com.github.epsilon.command.CommandHandler;
 import com.github.epsilon.interfaces.ChatComponentAccessor;
 import com.github.epsilon.modules.impl.render.BetterChat;
+import net.minecraft.client.CommandHistory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -31,6 +33,10 @@ public abstract class MixinChatComponentHash implements ChatComponentAccessor {
     @Shadow
     @Final
     private Minecraft minecraft;
+
+    @Shadow
+    @Final
+    private CommandHistory commandHistory;
 
     @Shadow
     @Final
@@ -71,6 +77,13 @@ public abstract class MixinChatComponentHash implements ChatComponentAccessor {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void initHashedMessages(Minecraft minecraft, CallbackInfo ci) {
         this.epsilon$hashedMessages = new HashMap<>();
+    }
+
+    @Inject(method = "addRecentChat", at = @At("TAIL"))
+    private void epsilon$persistClientCommandHistory(String message, CallbackInfo ci) {
+        if (!message.startsWith("/") && CommandHandler.INSTANCE.isClientCommand(message)) {
+            this.commandHistory.addCommand(message);
+        }
     }
 
     @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"))
