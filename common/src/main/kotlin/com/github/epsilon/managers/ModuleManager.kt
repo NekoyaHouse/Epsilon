@@ -171,7 +171,6 @@ object ModuleManager : AlwaysListening {
         addModule(Shaders)
         addModule(Skeleton)
         addModule(SneakTweak)
-        addModule(TitleReplace)
         addModule(TotemAnimation)
         addModule(Tracers)
         addModule(Trajectories)

@@ -3,6 +3,7 @@ package com.github.epsilon.gui.lib.compose
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.github.epsilon.graphics.render2d.Canvas2D
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
@@ -90,8 +91,14 @@ internal fun MarqueeText(
             }
         }
     }
+    val padX = 1.8f * scale
+    val clipPad = if (highlight.isNotEmpty() && highlightAlpha > 0.01f) padX else 0f
     Canvas(
-        modifier = modifier.then(width.modifier).clipToBounds(),
+        modifier = modifier
+            .then(width.modifier)
+            .then(if (clipPad > 0f) Modifier.outset(clipPad.dp) else Modifier)
+            .clipToBounds()
+            .then(if (clipPad > 0f) Modifier.padding(clipPad.dp) else Modifier),
         paint = {
             val line = if (hasOverflow) it.copy(x = it.x - offset, width = textWidth + 2f) else it
             if (highlight.isNotEmpty() && highlightAlpha > 0.01f) {
@@ -101,8 +108,7 @@ internal fun MarqueeText(
                     val matchW = textMetrics.getWidth(text.substring(start, start + highlight.length), size, fontLoader)
                     val textH = textMetrics.getHeight(size, fontLoader)
                     val textBox = ComposeLayout.box(line, textWidth, textH, Alignment.CenterStart)
-                    val padX = 1.2f * scale
-                    val padY = 0.8f * scale
+                    val padY = 0.5f * scale
                     fill(
                         Bounds(
                             textBox.x + prefixW - padX,
@@ -111,7 +117,7 @@ internal fun MarqueeText(
                             textBox.height + padY * 2f
                         ),
                         MD3Theme.withAlpha(MD3Theme.PRIMARY, (68 * highlightAlpha).toInt()),
-                        2.5f * scale
+                        2.8f * scale
                     )
                 }
             }

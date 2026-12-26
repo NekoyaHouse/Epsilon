@@ -99,23 +99,23 @@ internal fun DropdownSearch(
             val surface = MD3Theme.lerp(MD3Theme.SURFACE_CONTAINER_HIGH, MD3Theme.SURFACE_CONTAINER_HIGHEST, focus)
             val glow = maxOf(focus, errorProgress * 0.7f)
             val ringStrength = maxOf(focus, errorProgress)
-            val restingOutline = MD3Theme.withAlpha(MD3Theme.OUTLINE_VARIANT, (76 + 48 * hover).toInt())
-            val activeOutline = MD3Theme.withAlpha(accent, (210 * ringStrength).toInt())
+            val restingOutline = MD3Theme.withAlpha(MD3Theme.OUTLINE_VARIANT, (80 + 50 * hover).toInt())
+            val activeOutline = MD3Theme.withAlpha(accent, (212 * ringStrength).toInt())
             val outlineColor = MD3Theme.lerp(restingOutline, activeOutline, ringStrength)
-            val outlineWidth = (0.65f + 0.35f * ringStrength).dp
+            val outlineWidth = (0.65f + 0.4f * ringStrength).dp
             Box(modifier = Modifier.fillMaxSize()) {
                 Shadow(
                     modifier = Modifier.fillMaxSize(),
-                    color = MD3Theme.shadow((36 + 26 * focus).toInt()),
+                    color = MD3Theme.shadow((42 + 30 * focus).toInt()),
                     radius = radius,
-                    blur = (7f + 4f * focus + 2f * hover).dp
+                    blur = (8.5f + 5f * focus + 2.5f * hover).dp
                 )
                 if (glow > 0.01f) {
                     Shadow(
                         modifier = Modifier.fillMaxSize(),
-                        color = MD3Theme.withAlpha(accent, (34 * glow).toInt()),
+                        color = MD3Theme.withAlpha(accent, (40 * glow).toInt()),
                         radius = radius,
-                        blur = (8f * glow).dp
+                        blur = (10f * glow).dp
                     )
                 }
                 Row(
@@ -124,15 +124,15 @@ internal fun DropdownSearch(
                         .drawBehind { area ->
                             if (shimmerProgress < 0.999f) {
                                 val envelope = sin(PI * shimmerProgress).toFloat()
-                                val inset = 1.5f
+                                val inset = 1.8f
                                 val innerH = (area.height - inset * 2f).coerceAtLeast(1f)
                                 val innerR = innerH * 0.5f
-                                val bandW = minOf(52f, (area.width - inset * 2f) * 0.38f)
+                                val bandW = minOf(58f, (area.width - inset * 2f) * 0.4f)
                                 val travel = (area.width - inset * 2f - bandW).coerceAtLeast(0f)
                                 val leftX = area.x + inset + travel * shimmerProgress
                                 val halfW = bandW * 0.5f
                                 val topY = area.y + inset
-                                val peak = MD3Theme.withAlpha(accent, (34 * envelope).toInt())
+                                val peak = MD3Theme.withAlpha(accent, (36 * envelope).toInt())
                                 val clear = MD3Theme.withAlpha(accent, 0)
                                 addRoundRectGradient(
                                     leftX, topY, halfW, innerH,
@@ -147,13 +147,13 @@ internal fun DropdownSearch(
                             }
                         }
                         .border(outlineWidth, outlineColor, radius)
-                        .padding(horizontal = 6.dp),
+                        .padding(horizontal = 6.5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        modifier = Modifier.size(15.dp),
+                        modifier = Modifier.size(17.dp),
                         glyph = IconMapping.SEARCH,
-                        size = 9.5f + 1.1f * iconPulse,
+                        size = 10.2f + 1.2f * iconPulse,
                         color = MD3Theme.lerp(MD3Theme.ON_SURFACE_VARIANT, accent, maxOf(focus, queryProgress * 0.85f))
                     )
                     SearchFieldText(
@@ -184,15 +184,15 @@ internal fun DropdownSearch(
                             Text(
                                 modifier = Modifier
                                     .offset(x = (queryProgress * 4f).dp)
-                                    .height(13.dp)
+                                    .height(14.dp)
                                     .background(
                                         MD3Theme.withAlpha(keySurface, (keySurface.alpha * hintAlpha).toInt()),
-                                        4.5.dp
+                                        5.dp
                                     ),
                                 text = observe { Tr.Gui.DROPDOWN_HINT_SEARCH.getTranslatedName() },
-                                size = 5.2f,
+                                size = 5.5f,
                                 color = MD3Theme.withAlpha(keyText, (keyText.alpha * hintAlpha).toInt()),
-                                horizontalInset = 4.5.dp,
+                                horizontalInset = 5.dp,
                                 ellipsis = true
                             )
                         }
@@ -203,7 +203,7 @@ internal fun DropdownSearch(
                                 modifier = Modifier
                                     .fillMaxHeight()
                                     .offset(x = ((1f - queryProgress) * 4f).dp),
-                                horizontalArrangement = Arrangement.spacedBy(2.5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 if (hasShownCount) {
@@ -219,26 +219,26 @@ internal fun DropdownSearch(
                                     )
                                     Text(
                                         modifier = Modifier
-                                            .height(13.dp)
+                                            .height(14.dp)
                                             .background(
                                                 MD3Theme.withAlpha(
                                                     badgeSurface,
                                                     (badgeSurface.alpha * queryProgress).toInt()
                                                 ),
-                                                6.5.dp
+                                                7.dp
                                             ),
                                         text = displayedCount.toString(),
-                                        size = 5.2f,
+                                        size = 5.5f,
                                         fontLoader = StaticFontLoader.DEFAULT_BOLD,
                                         color = MD3Theme.withAlpha(badgeInk, (badgeInk.alpha * queryProgress).toInt()),
-                                        horizontalInset = 4.5.dp
+                                        horizontalInset = 5.dp
                                     )
                                 }
                                 val clearInk =
                                     MD3Theme.lerp(MD3Theme.ON_SURFACE_VARIANT, MD3Theme.ON_SURFACE, clearHighlight)
                                 Icon(
                                     modifier = Modifier
-                                        .size(14.dp)
+                                        .size(15.dp)
                                         .hoverable(clearHover)
                                         .then(
                                             if (hasQuery) Modifier.clickable {
@@ -248,10 +248,10 @@ internal fun DropdownSearch(
                                         )
                                         .background(
                                             MD3Theme.hoverLayer(MD3Theme.ON_SURFACE, clearHighlight * queryProgress),
-                                            7.dp
+                                            7.5.dp
                                         ),
                                     glyph = IconMapping.CLOSE,
-                                    size = 8.5f * (0.7f + 0.3f * queryProgress),
+                                    size = 9.2f * (0.7f + 0.3f * queryProgress),
                                     color = MD3Theme.withAlpha(clearInk, (clearInk.alpha * queryProgress).toInt())
                                 )
                             }
@@ -275,8 +275,8 @@ private fun SearchFieldText(
     focus: Float,
     accent: Color,
 ) {
-    val font = 6.8f
-    val horizontalInset = 2.5f
+    val font = 7.2f
+    val horizontalInset = 3f
     val widthState = remember { WidthState() }
     val rawCaretX = if (cursor != null) {
         observe { textMetrics.getWidth(value.take(cursor.coerceIn(0, value.length)), font) }
@@ -329,17 +329,17 @@ private fun SearchFieldText(
                 val textH = textMetrics.getHeight(font)
                 val textBox = ComposeLayout.box(scrolled, textW, textH, Alignment.CenterStart)
                 fill(
-                    Bounds(textBox.x - 1.2f, textBox.y - 1.0f, textBox.width + 2.4f, textBox.height + 2.0f),
+                    Bounds(textBox.x - 1.6f, textBox.y - 0.7f, textBox.width + 3.2f, textBox.height + 1.4f),
                     MD3Theme.withAlpha(accent, (86 * selection).toInt()),
-                    2.5f
+                    2.8f
                 )
             }
             caption(scrolled, value, font, MD3Theme.ON_SURFACE, Alignment.CenterStart)
         }
         val caretAlpha = focus * caretBreath * (1f - selection)
         if (cursor != null && caretAlpha > 0.02f) {
-            val caretH = 8.8f
-            val caretW = 1.15f
+            val caretH = 9.8f
+            val caretW = 1.2f
             val drawX = (line.x + caretX - scrollX).coerceIn(line.x, line.right() - caretW)
             val drawY = line.y + (line.height - caretH) * 0.5f
             fill(

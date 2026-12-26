@@ -778,6 +778,35 @@
         "line color": "Line Color",
         "line width": "Line Width"
       },
+      "auto mace": {
+        "_value": "Auto Mace",
+        "_description": "Flies above the target with an elytra, then swaps to a mace for a smash attack. Carry fireworks for automatic takeoff and boosting.",
+        "targets": "Targets",
+        "flight": "Flight",
+        "sorting": {
+          "_value": "Sort by",
+          "distance": "Distance",
+          "crosshair": "Crosshair",
+          "health": "Lowest health"
+        },
+        "range": "Range (m, max for unlimited)",
+        "players": "Players",
+        "nakeds": "Include unarmored players",
+        "enemies": "Priority players",
+        "animals": "Animals",
+        "hostiles": "Hostile mobs",
+        "neutrals": "Neutral mobs",
+        "smart": "Plan the dive",
+        "height": "Climb height (m)",
+        "angle": "Climb angle (°)",
+        "render": "Show target ring",
+        "color": "Ring color",
+        "control": "Direct flight control",
+        "speed": "Horizontal speed",
+        "vspeed": "Vertical speed",
+        "glide": "Glide descent speed",
+        "early swap": "Swap armor one tick early"
+      },
       "crystal optimizer": {
         "_value": "Crystal Optimizer",
         "_description": "Removes broken end crystals client-side immediately to speed up placement.",
@@ -2911,15 +2940,6 @@
         "custom sneaking eye height": "Custom Sneaking Eye Height",
         "third person eye height": "Third Person Eye Height"
       },
-      "title replace": {
-        "_value": "Title Replace",
-        "_description": "Replaces matched text after \"祝你好运\" in title, subtitle, and action bar packets.",
-        "value": "Replacement Text",
-        "gradient": "Gradient",
-        "color": "Color",
-        "start color": "Start Color",
-        "end color": "End Color"
-      },
       "totem animation": {
         "_value": "Totem Animation",
         "_description": "Customizes the totem pop animation size and position.",
@@ -3040,36 +3060,6 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
-      },
-      "auto mace": {
-        "_value": "Auto Mace",
-        "_description": "Flies above the target with an elytra, then swaps to a mace for a smash attack. Carry fireworks for automatic takeoff and boosting.",
-        "targets": "Targets",
-        "flight": "Flight",
-        "sorting": {
-          "_value": "Sort by",
-          "distance": "Distance",
-          "crosshair": "Crosshair",
-          "health": "Lowest health"
-        },
-        "range": "Range (m, max for unlimited)",
-        "players": "Players",
-        "nakeds": "Include unarmored players",
-        "enemies": "Priority players",
-        "animals": "Animals",
-        "hostiles": "Hostile mobs",
-        "neutrals": "Neutral mobs",
-        "smart": "Plan the dive",
-        "height": "Climb height (m)",
-        "angle": "Climb angle (°)",
-        "autoboost": "Auto boost",
-        "render": "Show target ring",
-        "color": "Ring color",
-        "control": "Direct flight control",
-        "speed": "Horizontal speed",
-        "vspeed": "Vertical speed",
-        "glide": "Glide descent speed",
-        "early swap": "Swap armor one tick early"
       }
     },
     "elements": {

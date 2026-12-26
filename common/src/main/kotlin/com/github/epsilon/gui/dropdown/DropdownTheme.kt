@@ -18,10 +18,10 @@ object DropdownTheme {
     const val PAGE_HEADER_HEIGHT = 20f
     const val PANEL_RADIUS = 10.0f
     const val PANEL_GAP = 4f
-    const val SEARCH_WIDTH = 180f
-    const val SEARCH_EXPAND_WIDTH = 24f
-    const val SEARCH_HEIGHT = 20f
-    const val SEARCH_GAP = 8f
+    const val SEARCH_WIDTH = 204f
+    const val SEARCH_EXPAND_WIDTH = 26f
+    const val SEARCH_HEIGHT = 24f
+    const val SEARCH_GAP = 9f
     const val MODULE_RADIUS = 6f
     const val PANEL_MARGIN_X = 20.0f
     const val PANEL_MARGIN_Y = 20.0f
