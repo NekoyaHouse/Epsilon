@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
-object PearlGuard : Module("Pearl Guard", Category.COMBAT) {
+object PearlIntercept : Module("Pearl Intercept", Category.COMBAT) {
     private val pauseOnScreen by boolSetting("Pause On Screen", false)
     private val pauseOnEat by boolSetting("Pause On Eat", false)
     private val swingHand by boolSetting("Swing Hand", true)

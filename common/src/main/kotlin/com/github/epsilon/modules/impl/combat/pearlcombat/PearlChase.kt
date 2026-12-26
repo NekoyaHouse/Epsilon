@@ -36,7 +36,7 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 
-object PearlChaser : Module("Pearl Chaser", Category.COMBAT) {
+object PearlChase : Module("Pearl Chase", Category.COMBAT) {
     private val ignoreFriends by boolSetting("Ignore Friends", true)
     private val lowHealthPause by boolSetting("Low Health Pause", true)
     private val usingItemPause by boolSetting("Using Item Pause", true)

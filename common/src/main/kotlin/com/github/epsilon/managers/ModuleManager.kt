@@ -14,9 +14,9 @@ import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.combat.*
 import com.github.epsilon.modules.impl.combat.automace.AutoMace
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlCatch
-import com.github.epsilon.modules.impl.combat.pearlcombat.PearlChaser
-import com.github.epsilon.modules.impl.combat.pearlcombat.PearlFlash
-import com.github.epsilon.modules.impl.combat.pearlcombat.PearlGuard
+import com.github.epsilon.modules.impl.combat.pearlcombat.PearlChase
+import com.github.epsilon.modules.impl.combat.pearlcombat.PearlIntercept
+import com.github.epsilon.modules.impl.combat.pearlcombat.PearlStrike
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.*
 import com.github.epsilon.modules.impl.player.*
@@ -71,9 +71,9 @@ object ModuleManager : AlwaysListening {
         addModule(KeyPearl)
         addModule(LegitTotem)
         addModule(PearlCatch)
-        addModule(PearlChaser)
-        addModule(PearlFlash)
-        addModule(PearlGuard)
+        addModule(PearlChase)
+        addModule(PearlIntercept)
+        addModule(PearlStrike)
         addModule(QuickShield)
         addModule(SafeAnchor)
         addModule(SafeCrystal)

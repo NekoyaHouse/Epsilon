@@ -1280,9 +1280,9 @@
         "pitch": "Pitch (°)",
         "delay": "Delay (ms)"
       },
-      "pearl chaser": {
-        "_value": "Pearl Chaser",
-        "_description": "Automatically throws a pearl to chase a target's ender pearl.",
+      "pearl chase": {
+        "_value": "Pearl Chase",
+        "_description": "Predict the landing point of a target's ender pearl and throw yours to follow.",
         "ignore friends": "Ignore Friends",
         "low health pause": "Pause on Lethal Pearl Damage",
         "using item pause": "Pause While Using Items",
@@ -1298,23 +1298,23 @@
         "simulation steps": "Simulation Steps",
         "time weight": "Flight Time Weight"
       },
-      "pearl flash": {
-        "_value": "Pearl Flash",
-        "_description": "Automatically throws an ender pearl using calculated flash trajectories.",
-        "range": "Range",
-        "ignore friends": "Ignore Friends",
-        "swing hand": "Swing Hand",
-        "auto disable": "Auto Disable"
-      },
-      "pearl guard": {
-        "_value": "Pearl Guard",
-        "_description": "Guards against nearby enemy ender pearls.",
+      "pearl intercept": {
+        "_value": "Pearl Intercept",
+        "_description": "Intercept incoming enemy ender pearls with wind charges.",
         "pause on screen": "Pause On Screen",
         "pause on eat": "Pause On Eat",
         "swing hand": "Swing Hand",
         "detect range": "Detection Range",
         "intercept range": "Max Intercept Distance",
         "ignore friends": "Ignore Friends"
+      },
+      "pearl strike": {
+        "_value": "Pearl Strike",
+        "_description": "Predict where an airborne target will be and throw an ender pearl at them.",
+        "range": "Range",
+        "ignore friends": "Ignore Friends",
+        "swing hand": "Swing Hand",
+        "auto disable": "Auto Disable"
       },
       "quick shield": {
         "_value": "Quick Shield",

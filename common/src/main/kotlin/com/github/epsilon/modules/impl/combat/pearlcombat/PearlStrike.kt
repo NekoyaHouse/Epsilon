@@ -17,7 +17,7 @@ import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.InterceptSolver
-import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlFlashSolver
+import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlStrikeSolver
 import com.github.epsilon.modules.impl.combat.pearlcombat.helper.PearlNetwork
 import net.minecraft.core.SectionPos
 import net.minecraft.util.Util
@@ -33,7 +33,7 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 
-object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
+object PearlStrike : Module("Pearl Strike", Category.COMBAT) {
     private val range by doubleSetting("Range", 16.0, 2.0..32.0, 1.0)
     private val ignoreFriends by boolSetting("Ignore Friends", true)
     private val swingHand by boolSetting("Swing Hand", true)
@@ -96,12 +96,12 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
                 if (track.thrown) continue
                 val lead = timing?.sinceUpdate(track.received) ?: (tick - track.tick)
                 val boxes = predict(target, track, lead)
-                val rotation = PearlFlashSolver.aim(origin, inherited, boxes) ?: continue
+                val rotation = PearlStrikeSolver.aim(origin, inherited, boxes) ?: continue
                 fun clear(from: Vec3, to: Vec3, age: Int) = clearPath(target, from, to, age)
-                if (!PearlFlashSolver.hits(origin, inherited, boxes, rotation, ::clear)) continue
+                if (!PearlStrikeSolver.hits(origin, inherited, boxes, rotation, ::clear)) continue
                 RotationManager.updateSmoothed(false)
                 RotationManager.setRotations(rotation, 360.0, RotationPriority.Highest)
-                if (!PearlFlashSolver.hits(origin, inherited, boxes, RotationManager.getRotation(), ::clear)) break
+                if (!PearlStrikeSolver.hits(origin, inherited, boxes, RotationManager.getRotation(), ::clear)) break
 
                 val previous = player.inventory.selectedSlot
                 try {
@@ -164,7 +164,7 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
                 motion = if (steps in 1..4 && delta.lengthSqr() < 16.0 * steps * steps) {
                     val average = delta.scale(1.0 / steps)
                     val dy = if (target.isFallFlying || target.hasEffect(MobEffects.LEVITATION)) average.y
-                    else PearlFlashSolver.lastVerticalStep(delta.y, steps, gravity(target, average.y))
+                    else PearlStrikeSolver.lastVerticalStep(delta.y, steps, gravity(target, average.y))
                     Vec3(average.x, dy, average.z)
                 } else null
             }
@@ -190,7 +190,7 @@ object PearlFlash : Module("Pearl Flash", Category.COMBAT) {
             if (!hover) {
                 val gravity = gravity(target, motion.y)
                 motion = when {
-                    target.isFallFlying -> PearlFlashSolver.glide(motion, look, gravity)
+                    target.isFallFlying -> PearlStrikeSolver.glide(motion, look, gravity)
                     levitation != null -> Vec3(
                         motion.x,
                         (motion.y * 0.8 + 0.01 * (levitation.amplifier + 1)) * 0.98f,

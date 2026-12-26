@@ -6,7 +6,7 @@ import net.minecraft.world.item.EnderpearlItem
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 
-internal object PearlFlashSolver {
+internal object PearlStrikeSolver {
     private const val POWER = EnderpearlItem.PROJECTILE_SHOOT_POWER.toDouble()
     private const val DRAG = 0.99f.toDouble()
     private const val GRAVITY = 0.03

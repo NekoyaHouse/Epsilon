@@ -1280,9 +1280,9 @@
         "pitch": "俯仰角（°）",
         "delay": "发射延迟（毫秒）"
       },
-      "pearl chaser": {
-        "_value": "珍珠追踪",
-        "_description": "自动投掷珍珠追踪目标的末影珍珠。",
+      "pearl chase": {
+        "_value": "跟珠追击",
+        "_description": "预测目标末影珍珠的落点，自动投珠追击。",
         "ignore friends": "忽略好友",
         "low health pause": "传送伤害致命时暂停",
         "using item pause": "使用物品时暂停",
@@ -1298,23 +1298,23 @@
         "simulation steps": "模拟步数",
         "time weight": "飞行时间权重"
       },
-      "pearl flash": {
-        "_value": "珍珠闪光",
-        "_description": "根据计算轨迹自动快速向别人身上投掷末影珍珠。",
-        "range": "范围",
-        "ignore friends": "忽略好友",
-        "swing hand": "挥手",
-        "auto disable": "自动关闭"
-      },
-      "pearl guard": {
+      "pearl intercept": {
         "_value": "珍珠拦截",
-        "_description": "自动用风弹拦截别人发射的珍珠。",
+        "_description": "自动用风弹拦截敌方投出的末影珍珠。",
         "pause on screen": "打开界面时暂停",
         "pause on eat": "进食时暂停",
         "swing hand": "挥手",
         "detect range": "侦测范围",
         "intercept range": "最大拦截距离",
         "ignore friends": "忽略好友"
+      },
+      "pearl strike": {
+        "_value": "珍珠突袭",
+        "_description": "预判空中目标的位置，向其投掷末影珍珠。",
+        "range": "范围",
+        "ignore friends": "忽略好友",
+        "swing hand": "挥手",
+        "auto disable": "自动关闭"
       },
       "quick shield": {
         "_value": "快捷举盾",
