@@ -1,6 +1,7 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.Constants;
+import com.github.epsilon.command.CommandHandler;
 import com.github.epsilon.events.impl.*;
 import com.github.epsilon.graphics.LuminRenderSystem;
 import com.github.epsilon.graphics.video.VideoPlayer;
@@ -81,6 +82,7 @@ public abstract class MixinMinecraft {
 
     @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At("HEAD"))
     private void onDisconnect(Screen screen, boolean keepResourcePacks, boolean stopSound, CallbackInfo ci) {
+        CommandHandler.INSTANCE.clearPendingPrefixChat();
         NonNullContext.reset();
         if (level != null) {
             new GameLeftEvent().post();
@@ -89,6 +91,7 @@ public abstract class MixinMinecraft {
 
     @Inject(method = "clearClientLevel", at = @At("HEAD"))
     private void onClearClientLevel(Screen screen, CallbackInfo ci) {
+        CommandHandler.INSTANCE.clearPendingPrefixChat();
         NonNullContext.reset();
     }
 

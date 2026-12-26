@@ -6,14 +6,18 @@ import com.github.epsilon.gui.theme.MD3Theme
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.mixins.SuggestionBoxInvoker
 import com.github.epsilon.modules.impl.ClientSetting
+import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.StringReader
 import com.mojang.brigadier.exceptions.CommandSyntaxException
 import net.minecraft.ChatFormatting
+import net.minecraft.client.input.KeyEvent
 import net.minecraft.commands.SuggestionBox
 import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+import org.lwjgl.sdl.SDLKeyboard
+import org.lwjgl.sdl.SDLKeycode
 import java.awt.Color
 import kotlin.math.max
 import kotlin.math.min
@@ -32,6 +36,9 @@ object CommandHandler {
 
     @Volatile
     private var cachedSuggestionBox: SuggestionBox? = null
+
+    @Volatile
+    private var pendingPrefixChatOpen: Boolean = false
 
     val suggestionBox: SuggestionBox
         get() = cachedSuggestionBox ?: SuggestionBoxInvoker.create(dispatcher).also {
@@ -71,6 +78,58 @@ object CommandHandler {
     fun isClientCommand(message: String): Boolean {
         val reader = StringReader(message)
         return reader.canRead() && reader.peek() == prefix
+    }
+
+    fun matchesPrefixKey(action: Int, event: KeyEvent): Boolean {
+        if (action != InputConstants.PRESS || event.repeat()) return false
+        if (event.hasControlDown() || event.hasAltDown() || (event.modifiers() and InputConstants.MOD_SUPER) != 0) {
+            return false
+        }
+
+        val currentPrefix = prefix
+        val keycode = event.keycode()
+        if (keycode == currentPrefix.code) {
+            return true
+        }
+
+        if (keypadSymbolFor(keycode) == currentPrefix) {
+            return true
+        }
+
+        if (event.hasShiftDown() && event.key() > 0) {
+            val unshifted = SDLKeyboard.SDL_GetKeyFromScancode(event.key(), 0.toShort(), false)
+            if (unshifted == currentPrefix.code) {
+                return true
+            }
+        }
+
+        return false
+    }
+
+    fun onGameKeyPress(action: Int, event: KeyEvent): Boolean {
+        if (!matchesPrefixKey(action, event)) return false
+        pendingPrefixChatOpen = true
+        return true
+    }
+
+    fun consumePendingPrefixChat(): String? {
+        if (!pendingPrefixChatOpen) return null
+        pendingPrefixChatOpen = false
+        return prefix.toString()
+    }
+
+    fun clearPendingPrefixChat() {
+        pendingPrefixChatOpen = false
+    }
+
+    private fun keypadSymbolFor(keycode: Int): Char? = when (keycode) {
+        SDLKeycode.SDLK_KP_PERIOD, SDLKeycode.SDLK_KP_DECIMAL -> '.'
+        SDLKeycode.SDLK_KP_PLUS -> '+'
+        SDLKeycode.SDLK_KP_MINUS -> '-'
+        SDLKeycode.SDLK_KP_MULTIPLY -> '*'
+        SDLKeycode.SDLK_KP_EQUALS -> '='
+        SDLKeycode.SDLK_KP_COMMA -> ','
+        else -> null
     }
 
     /**
