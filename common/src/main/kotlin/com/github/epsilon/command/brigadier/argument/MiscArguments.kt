@@ -1,11 +1,6 @@
 package com.github.epsilon.command.brigadier.argument
 
-import com.github.epsilon.command.brigadier.ArgumentConstructor
-import com.github.epsilon.command.brigadier.ArgumentDescriptor
-import com.github.epsilon.command.brigadier.ArgumentReader
-import com.github.epsilon.command.brigadier.BrigadierDsl
-import com.github.epsilon.command.brigadier.RequiredArgumentConstructor
-import com.github.epsilon.command.brigadier.argument
+import com.github.epsilon.command.brigadier.*
 import com.mojang.brigadier.arguments.ArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import net.minecraft.commands.arguments.HexColorArgument
@@ -13,7 +8,7 @@ import net.minecraft.commands.arguments.IdentifierArgument
 import net.minecraft.commands.arguments.TimeArgument
 import net.minecraft.commands.arguments.UuidArgument
 import net.minecraft.resources.Identifier
-import java.util.UUID
+import java.util.*
 
 object LiteralDescriptor : ArgumentDescriptor<ArgumentType<*>>
 object IdentifierDescriptor : ArgumentDescriptor<ArgumentType<Identifier>>

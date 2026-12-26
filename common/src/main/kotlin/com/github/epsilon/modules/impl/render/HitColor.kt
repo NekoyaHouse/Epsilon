@@ -3,12 +3,7 @@ package com.github.epsilon.modules.impl.render
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.AttackEntityEvent
-import com.github.epsilon.events.impl.ClientEntityEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.LevelUpdateEvent
-import com.github.epsilon.events.impl.PacketEvent
-import com.github.epsilon.events.impl.PlayerTickEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.interfaces.EntityRenderStateAccessor
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.FriendManager
@@ -130,7 +125,7 @@ object HitColor : Module("Hit Color", Category.RENDER) {
                         sourceCauseId = packet.sourceCauseId(),
                         sourceDirectId = packet.sourceDirectId(),
                         allowAttackFallback = packet.sourceType().`is`(DamageTypes.GENERIC) ||
-                            packet.sourceType().`is`(DamageTypes.PLAYER_ATTACK),
+                                packet.sourceType().`is`(DamageTypes.PLAYER_ATTACK),
                         now = now,
                     )
                     recordHit(entityId, isOwnDamage, now)

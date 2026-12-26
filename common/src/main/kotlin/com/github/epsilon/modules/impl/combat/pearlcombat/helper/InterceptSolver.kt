@@ -32,7 +32,12 @@ internal object InterceptSolver {
             val origin = eye.add(inherited.scale(ticks.toDouble()))
             val aim = position.subtract(origin)
             val lifted = aim.add(0.0, minOf(spread, clearance * 0.5), 0.0).normalize().scale(SPEED * ticks)
-            return Shot(RotationUtils.calculate(Vec3.ZERO, lifted), origin.add(lifted), ticks, clearance - aim.distanceTo(lifted))
+            return Shot(
+                RotationUtils.calculate(Vec3.ZERO, lifted),
+                origin.add(lifted),
+                ticks,
+                clearance - aim.distanceTo(lifted)
+            )
         }
 
         // 用实际转头造成的落点偏移检查命中余量，允许灵敏度量化，避免沿其他模块的方向发射。

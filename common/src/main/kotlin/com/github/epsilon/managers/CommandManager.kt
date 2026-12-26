@@ -1,8 +1,8 @@
 package com.github.epsilon.managers
 
 import com.github.epsilon.Constants
-import com.github.epsilon.command.CommandHandler
 import com.github.epsilon.command.Command
+import com.github.epsilon.command.CommandHandler
 import com.github.epsilon.command.commands.*
 import com.mojang.brigadier.tree.CommandNode
 
@@ -54,7 +54,7 @@ object CommandManager {
         if (target.isEmpty()) return null
         return commands.find { command ->
             command.name.equals(target, ignoreCase = true) ||
-                command.aliases.any { it.equals(target, ignoreCase = true) }
+                    command.aliases.any { it.equals(target, ignoreCase = true) }
         }
     }
 

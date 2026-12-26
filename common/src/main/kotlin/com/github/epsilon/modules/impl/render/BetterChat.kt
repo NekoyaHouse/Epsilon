@@ -78,7 +78,7 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
         val chatScreen = mc.gui.screen() as? ChatScreen
         val focused = chatScreen != null
         val isCommandMode = chatScreen != null &&
-            CommandHandler.isClientCommand((chatScreen as ChatScreenAccessor).getChatInputText())
+                CommandHandler.isClientCommand((chatScreen as ChatScreenAccessor).getChatInputText())
         val screenWidth = event.guiGraphics.guiWidth().toFloat()
         val screenHeight = event.guiGraphics.guiHeight().toFloat()
         if (screenWidth <= 4.0f || screenHeight <= CHAT_BOTTOM_OFFSET) {

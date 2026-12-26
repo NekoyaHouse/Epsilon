@@ -98,7 +98,10 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
                     return@safeEventHandler
                 }
                 val waiting = deferred
-                val aim = waiting?.aim ?: Rotation(player.yRot, if (mode == Mode.CustomPitch) pitch.toFloat() else player.xRot)
+                val aim = waiting?.aim ?: Rotation(
+                    player.yRot,
+                    if (mode == Mode.CustomPitch) pitch.toFloat() else player.xRot
+                )
                 if (waiting == null) {
                     val ticks = waitForLanding(aim)
                     if (ticks > 0) {

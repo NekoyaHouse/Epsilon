@@ -100,6 +100,7 @@ object MD3Theme {
     const val CONTROL_HEIGHT = 18.0f
     const val CONTROL_RADIUS = 8.0f
     const val COMPACT_CHIP_HEIGHT = 16.0f
+
     /** [M3 Switch](https://m3.material.io/components/switch/specs) 在游戏界面中按 1:2 换算。 */
     const val SWITCH_WIDTH = 26.0f
     const val SWITCH_HEIGHT = 16.0f

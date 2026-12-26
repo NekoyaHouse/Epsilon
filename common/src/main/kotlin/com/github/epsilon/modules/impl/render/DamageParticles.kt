@@ -3,12 +3,7 @@ package com.github.epsilon.modules.impl.render
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientEntityEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.LevelUpdateEvent
-import com.github.epsilon.events.impl.PacketEvent
-import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.events.impl.Render2DEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.kernel.render.WorldToScreen

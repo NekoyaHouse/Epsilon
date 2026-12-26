@@ -80,6 +80,7 @@ internal fun Rows.DropdownColor(setting: ColorSetting, name: String) {
                 fun part(index: Int) = Modifier
                     .fillMaxWidth()
                     .height((parts[index] * scale * progress).dp)
+
                 val controls = part(6)
                 Column(modifier = if (progress < 1f) controls.clipToBounds() else controls.clipRainbowControls(scale)) {
                     if (active) RainbowControls(
