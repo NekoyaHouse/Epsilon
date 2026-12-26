@@ -1595,7 +1595,7 @@
         "accurate hitting": "Accurate Hitting",
         "aim offset": "Aim Offset"
       },
-      "windjump": {
+      "wind jump": {
         "_value": "Wind Jump",
         "_description": "Uses a wind charge below you to launch upward.",
         "trigger key": "Trigger Key",

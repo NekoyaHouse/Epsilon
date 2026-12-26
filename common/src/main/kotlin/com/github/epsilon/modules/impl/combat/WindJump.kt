@@ -20,7 +20,7 @@ import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.SwingAnimation
 import kotlin.math.abs
 
-object WindJump : Module("WindJump", Category.COMBAT) {
+object WindJump : Module("Wind Jump", Category.COMBAT) {
     private val triggerKey by keybindSetting("Trigger Key", KeybindUtils.NONE)
     private val rotate by boolSetting("Rotate", true)
     private val rotationSpeedMin by intSetting("Rotation Speed Min", 150, 1..180, 1, { rotate })
