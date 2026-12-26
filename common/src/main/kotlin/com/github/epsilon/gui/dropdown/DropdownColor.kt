@@ -52,15 +52,14 @@ internal fun Rows.DropdownColor(setting: ColorSetting, name: String) {
                 horizontalArrangement = Arrangement.spacedBy((4f * scale).dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
+                MarqueeText(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
                     text = name,
                     size = DropdownTheme.SETTING_TEXT_SCALE * scale,
                     color = DropdownTheme.settingLabel(),
-                    alignment = Alignment.CenterStart,
-                    ellipsis = true
+                    scale = scale
                 )
                 RoundRect(
                     modifier = Modifier

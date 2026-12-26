@@ -112,7 +112,7 @@ private fun Rows.DropdownSections(
                     modifier = area.padding(horizontal = inset.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height((DropdownTheme.BUTTON_HEIGHT * scale).dp)
@@ -120,13 +120,19 @@ private fun Rows.DropdownSections(
                             .events(Events(press = { _, btn ->
                                 if (btn == InputConstants.MOUSE_BUTTON_LEFT) value.value.run()
                             }))
-                            .background(DropdownTheme.buttonSurface(hover), (DropdownTheme.BUTTON_RADIUS * scale).dp),
-                        text = name,
-                        size = font,
-                        color = DropdownTheme.buttonText(),
-                        ellipsis = true,
-                        horizontalInset = (4f * scale).dp
-                    )
+                            .background(DropdownTheme.buttonSurface(hover), (DropdownTheme.BUTTON_RADIUS * scale).dp)
+                            .padding(horizontal = (4f * scale).dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MarqueeText(
+                            modifier = Modifier.fillMaxSize(),
+                            text = name,
+                            size = font,
+                            color = DropdownTheme.buttonText(),
+                            scale = scale,
+                            alignment = Alignment.Center
+                        )
+                    }
                 }
             }
 
@@ -192,7 +198,7 @@ private fun Rows.DropdownSections(
                         modifier = modifier.padding(horizontal = inset.dp),
                         verticalArrangement = Arrangement.spacedBy((2f * scale).dp)
                     ) {
-                        Text(
+                        MarqueeText(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height((12f * scale).dp)
@@ -202,8 +208,7 @@ private fun Rows.DropdownSections(
                             text = name,
                             size = font,
                             color = DropdownTheme.settingLabel(),
-                            alignment = Alignment.CenterStart,
-                            ellipsis = true
+                            scale = scale
                         )
                         DropdownField(
                             modifier = Modifier
@@ -220,8 +225,11 @@ private fun Rows.DropdownSections(
             value is KeybindSetting -> {
                 val code = observe { value.value }
                 item(value) { modifier ->
-                    Row(modifier = modifier.padding(horizontal = inset.dp)) {
-                        Text(
+                    Row(
+                        modifier = modifier.padding(horizontal = inset.dp),
+                        horizontalArrangement = Arrangement.spacedBy((3f * scale).dp)
+                    ) {
+                        MarqueeText(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -231,8 +239,7 @@ private fun Rows.DropdownSections(
                             text = name,
                             size = font,
                             color = DropdownTheme.settingLabel(),
-                            alignment = Alignment.CenterStart,
-                            ellipsis = true
+                            scale = scale
                         )
                         DropdownBinding(
                             modifier = Modifier.width((DropdownTheme.KEYBIND_WIDTH * scale).dp),
@@ -297,15 +304,14 @@ private fun Rows.DropdownSections(
                         horizontalArrangement = Arrangement.spacedBy((3f * scale).dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
+                        MarqueeText(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
                             text = name,
                             size = font,
                             color = DropdownTheme.settingLabel(),
-                            alignment = Alignment.CenterStart,
-                            ellipsis = true
+                            scale = scale
                         )
                         Spacer(
                             modifier = Modifier
@@ -329,15 +335,14 @@ private fun Rows.DropdownSections(
                     val interaction = rememberHoverState()
                     val hover = motion(if (interaction.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
                     Column(modifier = bounds.padding(horizontal = inset.dp)) {
-                        Text(
+                        MarqueeText(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height((titleHeight * scale).dp),
                             text = name,
                             size = font,
                             color = DropdownTheme.settingLabel(),
-                            alignment = Alignment.CenterStart,
-                            ellipsis = true
+                            scale = scale
                         )
                         val suffix = observe {
                             if (value is RegistryListSetting<*>) RegistryListUi.labelText(value.registryType)
@@ -430,17 +435,16 @@ private fun Rows.DropdownSections(
                         horizontalArrangement = Arrangement.spacedBy(scale.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
+                        MarqueeText(
                             modifier = Modifier
                                 .weight(6f)
-                                .fillMaxHeight(),
+                                .fillMaxHeight()
+                                .padding(horizontal = (5f * scale).dp),
                             text = title,
                             size = (if (clientRoot) DropdownTheme.MODULE_TEXT_SCALE else DropdownTheme.GROUP_HEADER_TEXT_SCALE) * scale,
                             color = if (clientRoot) MD3Theme.lerp(MD3Theme.ON_SURFACE, MD3Theme.PRIMARY, arrow)
                             else DropdownTheme.groupText(),
-                            alignment = Alignment.CenterStart,
-                            ellipsis = true,
-                            horizontalInset = (5f * scale).dp
+                            scale = scale
                         )
                         if (!clientRoot) Box(
                             modifier = Modifier
@@ -693,7 +697,7 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                         .fillMaxSize()
                         .padding(horizontal = inset.dp)
                 ) {
-                    Text(
+                    MarqueeText(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(((DropdownTheme.SETTING_HEIGHT - 1f) * scale).dp)
@@ -701,8 +705,8 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                         text = name,
                         size = DropdownTheme.SETTING_TEXT_SCALE * scale,
                         color = DropdownTheme.settingLabel(),
-                        alignment = Alignment.TopStart,
-                        ellipsis = true
+                        scale = scale,
+                        alignment = Alignment.TopStart
                     )
                     Field(
                         modifier = editor,
@@ -768,15 +772,15 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                             .padding(horizontal = inset.dp)
                     ) {
                         Spacer(modifier = Modifier.height(scale.dp))
-                        Text(
+                        MarqueeText(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(((DropdownTheme.SETTING_HEIGHT - 1f) * scale).dp),
                             text = name,
                             size = DropdownTheme.SETTING_TEXT_SCALE * scale,
                             color = DropdownTheme.settingLabel(),
-                            alignment = Alignment.TopStart,
-                            ellipsis = true
+                            scale = scale,
+                            alignment = Alignment.TopStart
                         )
                         DropdownSliderTrack(
                             modifier = Modifier

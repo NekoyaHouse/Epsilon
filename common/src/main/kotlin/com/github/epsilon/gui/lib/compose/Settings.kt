@@ -97,15 +97,13 @@ internal fun Rows.Setting(s: Setting<*>) {
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    MarqueeText(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
                         text = name,
                         size = 7.2f,
-                        color = MD3Theme.TEXT_PRIMARY,
-                        alignment = Alignment.CenterStart,
-                        ellipsis = true
+                        color = MD3Theme.TEXT_PRIMARY
                     )
                     val trailing = Modifier.widthAtMost(width.dp, 0.66f)
                     val control = trailing.height(MD3Theme.CONTROL_HEIGHT.dp)
@@ -331,13 +329,12 @@ internal fun SettingLabel(
     badgeHeight: Float = 12f,
 ) {
     if (requirement == null) {
-        Text(
+        MarqueeText(
             modifier = modifier,
             text = name,
             size = size,
             color = color,
-            alignment = Alignment.CenterStart,
-            ellipsis = true
+            scale = scale
         )
         return
     }
@@ -348,15 +345,14 @@ internal fun SettingLabel(
         horizontalArrangement = Arrangement.spacedBy((3f * scale).dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
+        MarqueeText(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
             text = name,
             size = size,
             color = MD3Theme.TEXT_MUTED,
-            alignment = Alignment.CenterStart,
-            ellipsis = true
+            scale = scale
         )
         Text(
             modifier = Modifier

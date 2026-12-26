@@ -12,11 +12,11 @@ object SneakTweak : Module("Sneak Tweak", Category.RENDER) {
         Pre_1_9
     }
 
-    private val smoothing by boolSetting("Smoothing", true)
+    private val smoothing by boolSetting("Smoothing", false)
     private val speedPercentage by intSetting("Speed Percentage", 100, 25..300, 1, { smoothing })
     private val sneakingEyeHeight by enumSetting(
         "Sneaking Eye Height",
-        SneakingEyeHeight.Default,
+        SneakingEyeHeight.Pre_1_9,
         onChanged = { _ -> refreshPlayerDimensions() })
     private val customSneakingEyeHeight by doubleSetting(
         "Custom Sneaking Eye Height",

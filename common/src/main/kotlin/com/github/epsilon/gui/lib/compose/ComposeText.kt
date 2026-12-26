@@ -65,13 +65,14 @@ internal fun MarqueeText(
     color: Color,
     scale: Float = 1f,
     fontLoader: TtfFontLoader = StaticFontLoader.DEFAULT_REGULAR,
+    alignment: Alignment = Alignment.CenterStart,
     highlight: String = "",
     highlightAlpha: Float = 0f,
 ) {
     val width = remember { WidthState() }
     val textWidth = observe { textMetrics.getWidth(text, size, fontLoader) }
     val overflow = (textWidth - width.width).coerceAtLeast(0f)
-    val hasOverflow = overflow > 0.5f * scale
+    val hasOverflow = width.width > 0f && overflow > 0.5f * scale
     var offset by remember(text, fontLoader, hasOverflow) { mutableFloatStateOf(0f) }
     if (hasOverflow) {
         LaunchedEffect(text, fontLoader, overflow, scale) {
@@ -95,6 +96,13 @@ internal fun MarqueeText(
             }
         }
     }
+    val drawAlignment = if (hasOverflow) {
+        when (alignment) {
+            Alignment.TopStart, Alignment.TopCenter, Alignment.TopEnd -> Alignment.TopStart
+            Alignment.BottomStart, Alignment.BottomCenter, Alignment.BottomEnd -> Alignment.BottomStart
+            else -> Alignment.CenterStart
+        }
+    } else alignment
     val padX = 1.8f * scale
     val clipPad = if (highlight.isNotEmpty() && highlightAlpha > 0.01f) padX else 0f
     Canvas(
@@ -111,7 +119,7 @@ internal fun MarqueeText(
                     val prefixW = textMetrics.getWidth(text.substring(0, start), size, fontLoader)
                     val matchW = textMetrics.getWidth(text.substring(start, start + highlight.length), size, fontLoader)
                     val textH = textMetrics.getHeight(size, fontLoader)
-                    val textBox = ComposeLayout.box(line, textWidth, textH, Alignment.CenterStart)
+                    val textBox = ComposeLayout.box(line, textWidth, textH, drawAlignment)
                     val padY = 0.5f * scale
                     fill(
                         Bounds(
@@ -125,7 +133,7 @@ internal fun MarqueeText(
                     )
                 }
             }
-            caption(line, text, size, color, Alignment.CenterStart, fontLoader = fontLoader)
+            caption(line, text, size, color, drawAlignment, fontLoader = fontLoader)
         }
     )
 }
