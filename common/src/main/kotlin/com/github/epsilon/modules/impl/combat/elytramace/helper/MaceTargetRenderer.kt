@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat.automace.helper
+package com.github.epsilon.modules.impl.combat.elytramace.helper
 
 import com.github.epsilon.graphics.render3d.Renderer3D
 import net.minecraft.world.entity.Entity

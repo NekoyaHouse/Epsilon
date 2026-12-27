@@ -774,8 +774,8 @@
         "line color": "线条颜色",
         "line width": "线条宽度"
       },
-      "auto mace": {
-        "_value": "自动重锤",
+      "elytra mace": {
+        "_value": "自动鞘翅重锤",
         "_description": "用鞘翅飞到目标上方，俯冲时切换重锤发动猛击。携带烟花火箭可自动起飞并加速。",
         "targets": "目标",
         "flight": "飞行",
@@ -1099,7 +1099,12 @@
       },
       "criticals": {
         "_value": "刀暴",
-        "_description": "尝试在每次近战攻击时打出暴击。"
+        "_description": "尝试在每次近战攻击时打出暴击。",
+        "mode": {
+          "_value": "模式",
+          "packet": "发包",
+          "legit": "合法"
+        }
       },
       "kill aura": {
         "_value": "杀戮光环",
@@ -1643,7 +1648,8 @@
         "pause inventory": "打开界面时暂停",
         "no move": "移动时暂停",
         "ignore curse": "忽略绑定诅咒",
-        "strict": "严格模式"
+        "stop sprinting": "停止疾跑",
+        "cancel input": "取消输入"
       },
       "auto firework": {
         "_value": "自动烟花",

@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat.automace.helper
+package com.github.epsilon.modules.impl.combat.elytramace.helper
 
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap

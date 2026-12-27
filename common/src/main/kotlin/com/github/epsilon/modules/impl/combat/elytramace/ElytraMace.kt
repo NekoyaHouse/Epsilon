@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat.automace
+package com.github.epsilon.modules.impl.combat.elytramace
 
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
@@ -14,10 +14,10 @@ import com.github.epsilon.managers.MultiActionsManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.combat.automace.helper.MaceInvController
-import com.github.epsilon.modules.impl.combat.automace.helper.MaceStrikePlanner
-import com.github.epsilon.modules.impl.combat.automace.helper.MaceTargetRenderer
-import com.github.epsilon.modules.impl.combat.automace.helper.MaceTargets
+import com.github.epsilon.modules.impl.combat.elytramace.helper.MaceInvController
+import com.github.epsilon.modules.impl.combat.elytramace.helper.MaceStrikePlanner
+import com.github.epsilon.modules.impl.combat.elytramace.helper.MaceTargetRenderer
+import com.github.epsilon.modules.impl.combat.elytramace.helper.MaceTargets
 import com.github.epsilon.settings.group
 import net.minecraft.network.protocol.game.ServerboundAttackPacket
 import net.minecraft.network.protocol.game.ServerboundPunchPacket
@@ -37,7 +37,7 @@ import java.awt.Color
 import java.util.*
 import kotlin.math.abs
 
-object AutoMace : Module("Auto Mace", Category.COMBAT) {
+object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
     private val targets = MaceTargets(this)
 
@@ -185,17 +185,17 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
 
         if (MultiActionsManager.isReadyForAction(player, stopSprinting, cancelInput)) {
             if (stopSprinting) {
-                MultiActionsManager.holdSprintUntilTickEnd(this@AutoMace)
+                MultiActionsManager.holdSprintUntilTickEnd(this@ElytraMace)
             }
             return true
         }
 
         multiActionRequestedThisTick = true
         if (stopSprinting) {
-            MultiActionsManager.requestStopSprinting(this@AutoMace)
+            MultiActionsManager.requestStopSprinting(this@ElytraMace)
         }
         if (cancelInput) {
-            MultiActionsManager.requestCancelInput(this@AutoMace)
+            MultiActionsManager.requestCancelInput(this@ElytraMace)
         }
         return false
     }
