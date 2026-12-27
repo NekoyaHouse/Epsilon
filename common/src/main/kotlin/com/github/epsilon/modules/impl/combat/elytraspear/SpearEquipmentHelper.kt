@@ -5,7 +5,6 @@ import com.github.epsilon.kernel.gameplay.inventory.EnchantmentUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import net.minecraft.core.component.DataComponents
-import net.minecraft.tags.ItemTags
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
@@ -46,8 +45,7 @@ internal class SpearEquipmentHelper(
     }
 
     fun isKineticSpear(stack: ItemStack): Boolean =
-        !stack.isEmpty && (stack.`is`(ItemTags.SPEARS) || stack.has(DataComponents.KINETIC_WEAPON)) &&
-                stack.get(DataComponents.KINETIC_WEAPON) != null
+        !stack.isEmpty && stack.has(DataComponents.KINETIC_WEAPON)
 
     /**
      * 查找快捷栏中最优动能长矛（按伤害倍率 + 锋利附魔 + 耐久优先，避免最后一击损毁）。
@@ -58,8 +56,7 @@ internal class SpearEquipmentHelper(
         var best: SpearCandidate? = null
         for (slot in 0 until Inventory.SELECTION_SIZE) {
             val stack = inventory.getItem(slot)
-            if (!isKineticSpear(stack)) continue
-            if (!stack.isItemEnabled(nn.level.enabledFeatures())) continue
+            if (stack.isEmpty || !stack.isItemEnabled(nn.level.enabledFeatures())) continue
             val kinetic = stack.get(DataComponents.KINETIC_WEAPON) ?: continue
             val score = scoreSpear(stack, kinetic, slot == inventory.selectedSlot)
             if (best == null || score > best.score) {
@@ -94,12 +91,15 @@ internal class SpearEquipmentHelper(
     }
 
     context(nn: NonNullContext)
-    fun hasBackpackElytra(): Boolean {
+    fun hasBackpackElytra(): Boolean = findBackpackElytraSlot() >= 0
+
+    context(nn: NonNullContext)
+    private fun findBackpackElytraSlot(): Int {
         val inventory = nn.player.inventory
         for (i in Inventory.INVENTORY_SIZE - 1 downTo Inventory.SELECTION_SIZE) {
-            if (isUsableElytra(inventory.getItem(i))) return true
+            if (isUsableElytra(inventory.getItem(i))) return i
         }
-        return false
+        return -1
     }
 
     /**
@@ -109,29 +109,15 @@ internal class SpearEquipmentHelper(
     fun equipBackpackElytra(): Boolean {
         if (isWearingUsableElytra()) return true
         if (!canClickInventory()) return false
-        val inventory = nn.player.inventory
-        var slot = -1
-        for (i in Inventory.INVENTORY_SIZE - 1 downTo Inventory.SELECTION_SIZE) {
-            if (isUsableElytra(inventory.getItem(i))) {
-                slot = i
-                break
-            }
-        }
-        if (slot < 0) return false
-        if (!nn.prepareClick()) return false
+        val slot = findBackpackElytraSlot()
+        if (slot < 0 || !nn.prepareClick()) return false
 
         val chestSlot = nn.player.inventoryMenu.getSlot(CHEST_MENU_SLOT)
-        val source = inventory.getItem(slot)
+        val source = nn.player.inventory.getItem(slot)
         if (!chestSlot.mayPickup(nn.player) || !chestSlot.mayPlace(source)) return false
 
         val previousChest = chestSlot.item.copy()
-        val bridge = (inventory.selectedSlot + 1) % Inventory.SELECTION_SIZE
-        ClickSlotUtils.swap(slot, bridge)
-        try {
-            ClickSlotUtils.swap(CHEST_MENU_SLOT, bridge)
-        } finally {
-            ClickSlotUtils.swap(slot, bridge)
-        }
+        swapBackpackWithChest(slot)
         if (isWearingUsableElytra()) {
             savedChestSlot = slot
             savedChestItem = previousChest
@@ -147,29 +133,30 @@ internal class SpearEquipmentHelper(
             clear()
             return true
         }
-        val inventory = nn.player.inventory
-        val currentInSlot = inventory.getItem(savedChestSlot)
+        val currentInSlot = nn.player.inventory.getItem(savedChestSlot)
         val currentChest = nn.player.getItemBySlot(EquipmentSlot.CHEST)
         val matches =
             ItemStack.matchesIgnoringComponents(savedChestItem, currentInSlot) { it == DataComponents.DAMAGE } &&
-                    ItemStack.matchesIgnoringComponents(
-                        equippedElytraItem,
-                        currentChest
-                    ) { it == DataComponents.DAMAGE }
+                    ItemStack.matchesIgnoringComponents(equippedElytraItem, currentChest) { it == DataComponents.DAMAGE }
         if (!matches) {
             clear()
             return true
         }
         if (!nn.prepareClick()) return false
-        val bridge = (inventory.selectedSlot + 1) % Inventory.SELECTION_SIZE
-        ClickSlotUtils.swap(savedChestSlot, bridge)
+        swapBackpackWithChest(savedChestSlot)
+        clear()
+        return true
+    }
+
+    context(nn: NonNullContext)
+    private fun swapBackpackWithChest(backpackSlot: Int) {
+        val bridge = (nn.player.inventory.selectedSlot + 1) % Inventory.SELECTION_SIZE
+        ClickSlotUtils.swap(backpackSlot, bridge)
         try {
             ClickSlotUtils.swap(CHEST_MENU_SLOT, bridge)
         } finally {
-            ClickSlotUtils.swap(savedChestSlot, bridge)
+            ClickSlotUtils.swap(backpackSlot, bridge)
         }
-        clear()
-        return true
     }
 
     context(nn: NonNullContext)
@@ -188,9 +175,8 @@ internal class SpearEquipmentHelper(
 
     fun fireworkDelayTicks(stack: ItemStack, baseDelay: Int, smartDelay: Boolean): Int {
         if (!smartDelay) return baseDelay
-        val fireworks = stack.get(DataComponents.FIREWORKS)
-        val level = fireworks?.flightDuration()?.coerceAtLeast(1) ?: 1
-        return (baseDelay * level).coerceAtLeast(baseDelay)
+        val level = stack.get(DataComponents.FIREWORKS)?.flightDuration()?.coerceAtLeast(1) ?: 1
+        return baseDelay * level
     }
 
     context(nn: NonNullContext)

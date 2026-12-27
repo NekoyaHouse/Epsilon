@@ -20,11 +20,9 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.group
 import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
-import net.minecraft.tags.BlockTags
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
-import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.*
 import net.minecraft.world.entity.animal.fish.AbstractFish
 import net.minecraft.world.entity.decoration.ArmorStand
@@ -36,7 +34,6 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.FireworkRocketEntity
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.KineticWeapon
-import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import java.util.*
@@ -45,23 +42,10 @@ import kotlin.math.*
 
 object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
 
-    enum class State {
-        Takeoff,
-        Climb,
-        Approach,
-        Strike,
-        PullOut,
-    }
-
-    enum class SortMode {
+    private enum class SortMode {
         Distance,
         Crosshair,
         Health,
-    }
-
-    private enum class HeldUseAction {
-        Firework,
-        Elytra,
     }
 
 
@@ -138,18 +122,28 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         { obstacleAvoidance && asyncPathfinding },
     ).group(sgAvoidance)
 
+    private enum class State {
+        Takeoff,
+        Climb,
+        Approach,
+        Strike,
+        PullOut,
+    }
+
+    private enum class HeldUseAction {
+        Firework,
+        Elytra,
+    }
+
     private val predictor = SpearTargetPredictor()
     private val pathfinder = ElytraSpearPathfinder()
     private val equipment = SpearEquipmentHelper { prepareInventoryClick() }
 
     private val kineticHitSignal = AtomicBoolean(false)
 
-    var currentState: State = State.Takeoff
-        private set
-    var currentTarget: LivingEntity? = null
-        private set
-    var totalHitsConfirmed: Int = 0
-        private set
+    private var currentState: State = State.Takeoff
+    private var currentTarget: LivingEntity? = null
+    private var totalHitsConfirmed: Int = 0
 
     private var aimPoint: Vec3? = null
     private var desiredRotation: Rotation? = null
@@ -171,7 +165,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private var diveFireworkUsed = false
 
     // 长矛蓄力与命中状态
-    private var spearUseStarted = false
     private var pendingSpearSlot = -1
     private var pendingSpearUse = false
     private var pendingSpearRelease = false
@@ -258,120 +251,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             if (mc.isPaused) return@safeEventHandler
 
             try {
-                // 1. 释放长矛蓄力（独占本 tick，避免同 tick 再切槽或使用烟花）
-                if (pendingSpearRelease) {
-                    if (!player.isUsingItem || !equipment.isKineticSpear(player.useItem)) {
-                        pendingSpearRelease = false
-                    } else {
-                        gameMode.releaseUsingItem(player)
-                        pendingSpearRelease = false
-                        spearUseStarted = false
-                        actedThisTick = true
-                        debugLog("Spear use released at tick start")
-                        return@safeEventHandler
-                    }
-                }
-
-                // 2. 切槽并蓄力长矛
-                if (isEnabled && (pendingSpearSlot >= 0 || pendingSpearUse)) {
-                    if (player.isUsingItem) {
-                        if (equipment.isKineticSpear(player.useItem) &&
-                            (pendingSpearSlot < 0 || player.inventory.selectedSlot == pendingSpearSlot)
-                        ) {
-                            pendingSpearSlot = -1
-                            pendingSpearUse = false
-                        } else {
-                            return@safeEventHandler
-                        }
-                    } else {
-                        val targetSlot = if (pendingSpearSlot >= 0) pendingSpearSlot else player.inventory.selectedSlot
-                        val wantUse = pendingSpearUse
-                        val swapped = if (pendingSpearSlot >= 0) {
-                            swapHotbarForAction(targetSlot, recordSwapBack = wantUse)
-                        } else {
-                            false
-                        }
-                        if (swapped) {
-                            debugLog("Spear slot selected: slot=%d", targetSlot)
-                        }
-                        pendingSpearSlot = -1
-
-                        var used = false
-                        if (wantUse &&
-                            equipment.isKineticSpear(player.mainHandItem) &&
-                            !player.isUsingItem
-                        ) {
-                            val result = gameMode.useItem(player, InteractionHand.MAIN_HAND)
-                            used = true
-                            if (result is InteractionResult.Success) {
-                                spearUseStarted = true
-                                debugLog(
-                                    "Spear charge started (dist=%.2f speed=%.2f)",
-                                    currentTarget?.let { playerPoseEyePosition().distanceTo(it.boundingBox.center) }
-                                        ?: -1.0,
-                                    player.deltaMovement.length(),
-                                )
-                            }
-                        }
-                        pendingSpearUse = false
-                        if (swapped || used) {
-                            actedThisTick = true
-                            return@safeEventHandler
-                        }
-                    }
-                }
-
-                // 3. 烟花 / 快捷栏鞘翅使用
-                if (isEnabled && pendingHotbarAction != null) {
-                    val action = pendingHotbarAction!!
-                    if (action == HeldUseAction.Firework && currentState == State.Strike) {
-                        clearPendingHotbarAction()
-                    } else if (player.isUsingItem) {
-                        if (equipment.isKineticSpear(player.useItem)) {
-                            // 先在本 tick 释放长矛，保留快捷栏动作到下一 tick 执行
-                            gameMode.releaseUsingItem(player)
-                            spearUseStarted = false
-                            pendingSpearRelease = false
-                            actedThisTick = true
-                            debugLog("Spear released before queued hotbar action=%s", action)
-                        }
-                        return@safeEventHandler
-                    } else {
-                        val hand = pendingHotbarHand
-                        val slot = pendingHotbarSlot
-                        clearPendingHotbarAction()
-
-                        if (hand == InteractionHand.MAIN_HAND && slot !in 0 until Inventory.SELECTION_SIZE) {
-                            return@safeEventHandler
-                        }
-                        if (hand == InteractionHand.MAIN_HAND) {
-                            swapHotbarForAction(slot, recordSwapBack = true)
-                        }
-                        performHeldUse(hand, action, slot)
-                        actedThisTick = true
-                        return@safeEventHandler
-                    }
-                }
-
-                // 4. 背包鞘翅自动穿戴
-                if (isEnabled && pendingBackpackElytra) {
-                    if (equipment.isWearingUsableElytra() || !autoEquipElytra) {
-                        pendingBackpackElytra = false
-                    } else if (!player.isUsingItem && equipment.equipBackpackElytra()) {
-                        pendingBackpackElytra = false
-                        actedThisTick = true
-                        return@safeEventHandler
-                    }
-                }
-
-                // 5. 关闭模块后恢复原胸甲
-                if (!isEnabled && pendingRestoreChestOnDisable && !pendingSpearRelease && pendingSwapBackSlot < 0) {
-                    if (!player.isUsingItem && equipment.restoreBackpackChestIfNeeded()) {
-                        pendingRestoreChestOnDisable = false
-                        actedThisTick = true
-                        return@safeEventHandler
-                    }
-                }
+                processPreTickAction()
             } finally {
                 if (!multiActionRequestedThisTick) {
                     releaseMultiActions()
@@ -380,31 +260,19 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         }
 
         safeEventHandler<ClientTickEvent.Post>(EventPriority.HIGH, alwaysListening = true) {
-            if (mc.isPaused) return@safeEventHandler
-            if (pendingSwapBackSlot >= 0) {
-                if (player.isUsingItem || pendingSpearRelease) return@safeEventHandler
-                if (pendingSwapBackFromSlot >= 0 && player.inventory.selectedSlot != pendingSwapBackFromSlot) {
-                    pendingSwapBackSlot = -1
-                    pendingSwapBackFromSlot = -1
-                    return@safeEventHandler
-                }
-                val targetSlot = pendingSwapBackSlot
-                pendingSwapBackSlot = -1
-                pendingSwapBackFromSlot = -1
-                if (Inventory.isHotbarSlot(targetSlot) && player.inventory.selectedSlot != targetSlot) {
-                    player.inventory.selectedSlot = targetSlot
-                }
+            if (!mc.isPaused) {
+                processPostTickSwapBack()
             }
         }
 
         safeEventHandler<ClickEvent>(EventPriority.HIGH, alwaysListening = true) { event ->
-            if (actedThisTick || (isEnabled && (isOwningAutoSpearCharge() || pendingHotbarAction != null || pendingSpearSlot >= 0 || pendingSpearUse || pendingSpearRelease))) {
+            if (actedThisTick || (isEnabled && (hasPendingItemAction() || isHoldingAutoSpear()))) {
                 event.cancel()
             }
         }
 
         safeEventHandler<StartUseItemEvent>(EventPriority.HIGH, alwaysListening = true) { event ->
-            if (actedThisTick || (isEnabled && (pendingHotbarAction != null || pendingSpearSlot >= 0 || pendingSpearUse || pendingSpearRelease))) {
+            if (actedThisTick || (isEnabled && hasPendingItemAction())) {
                 event.cancel()
             }
         }
@@ -500,14 +368,132 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         } ?: "${t.name.string} | ${currentState.name}"
     }
 
-    fun isOwningAutoSpearCharge(): Boolean {
-        val player = mc.player ?: return false
-        return isEnabled &&
-                (currentState == State.Strike ||
-                        pendingSpearUse ||
-                        pendingSpearRelease ||
-                        (player.isUsingItem && equipment.isKineticSpear(player.useItem)))
+    // ==================== 客户端 Tick 动作调度 ====================
+
+    private fun hasPendingItemAction(): Boolean =
+        pendingHotbarAction != null || pendingSpearSlot >= 0 || pendingSpearUse || pendingSpearRelease
+
+    private fun NonNullContext.isHoldingAutoSpear(): Boolean =
+        currentState == State.Strike || (player.isUsingItem && equipment.isKineticSpear(player.useItem))
+
+    private fun NonNullContext.processPreTickAction() {
+        // 1. 释放长矛蓄力（独占本 tick，避免同 tick 再切槽或使用烟花）
+        if (pendingSpearRelease) {
+            if (!player.isUsingItem || !equipment.isKineticSpear(player.useItem)) {
+                pendingSpearRelease = false
+            } else {
+                gameMode.releaseUsingItem(player)
+                pendingSpearRelease = false
+                actedThisTick = true
+                debugLog("Spear use released at tick start")
+                return
+            }
+        }
+
+        // 2. 切槽并蓄力长矛
+        if (isEnabled && (pendingSpearSlot >= 0 || pendingSpearUse)) {
+            if (player.isUsingItem) {
+                if (equipment.isKineticSpear(player.useItem) &&
+                    (pendingSpearSlot < 0 || player.inventory.selectedSlot == pendingSpearSlot)
+                ) {
+                    pendingSpearSlot = -1
+                    pendingSpearUse = false
+                } else {
+                    return
+                }
+            } else {
+                val targetSlot = pendingSpearSlot
+                pendingSpearSlot = -1
+                pendingSpearUse = false
+
+                val swapped = if (targetSlot >= 0) swapHotbarForAction(targetSlot, recordSwapBack = true) else false
+                if (swapped) debugLog("Spear slot selected: slot=%d", targetSlot)
+
+                var used = false
+                if (equipment.isKineticSpear(player.mainHandItem)) {
+                    val result = gameMode.useItem(player, InteractionHand.MAIN_HAND)
+                    used = true
+                    if (result is InteractionResult.Success) {
+                        debugLog(
+                            "Spear charge started (dist=%.2f speed=%.2f)",
+                            currentTarget?.let { playerPoseEyePosition().distanceTo(it.boundingBox.center) } ?: -1.0,
+                            player.deltaMovement.length(),
+                        )
+                    }
+                }
+                if (swapped || used) {
+                    actedThisTick = true
+                    return
+                }
+            }
+        }
+
+        // 3. 烟花 / 快捷栏鞘翅使用
+        val action = pendingHotbarAction
+        if (isEnabled && action != null) {
+            if (action == HeldUseAction.Firework && currentState == State.Strike) {
+                clearPendingHotbarAction()
+            } else if (player.isUsingItem) {
+                if (equipment.isKineticSpear(player.useItem)) {
+                    // 先在本 tick 释放长矛，保留快捷栏动作到下一 tick 执行
+                    gameMode.releaseUsingItem(player)
+                    pendingSpearRelease = false
+                    actedThisTick = true
+                    debugLog("Spear released before queued hotbar action=%s", action)
+                }
+                return
+            } else {
+                val hand = pendingHotbarHand
+                val slot = pendingHotbarSlot
+                clearPendingHotbarAction()
+
+                if (hand == InteractionHand.MAIN_HAND) {
+                    if (slot !in 0 until Inventory.SELECTION_SIZE) return
+                    swapHotbarForAction(slot, recordSwapBack = true)
+                }
+                performHeldUse(hand, action, slot)
+                actedThisTick = true
+                return
+            }
+        }
+
+        // 4. 背包鞘翅自动穿戴
+        if (isEnabled && pendingBackpackElytra) {
+            if (equipment.isWearingUsableElytra() || !autoEquipElytra) {
+                pendingBackpackElytra = false
+            } else if (!player.isUsingItem && equipment.equipBackpackElytra()) {
+                pendingBackpackElytra = false
+                actedThisTick = true
+                return
+            }
+        }
+
+        // 5. 关闭模块后恢复原胸甲
+        if (!isEnabled && pendingRestoreChestOnDisable && !pendingSpearRelease && pendingSwapBackSlot < 0) {
+            if (!player.isUsingItem && equipment.restoreBackpackChestIfNeeded()) {
+                pendingRestoreChestOnDisable = false
+                actedThisTick = true
+            }
+        }
     }
+
+    private fun NonNullContext.processPostTickSwapBack() {
+        if (pendingSwapBackSlot < 0 || player.isUsingItem || pendingSpearRelease) return
+        if (pendingSwapBackFromSlot >= 0 && player.inventory.selectedSlot != pendingSwapBackFromSlot) {
+            pendingSwapBackSlot = -1
+            pendingSwapBackFromSlot = -1
+            return
+        }
+        val targetSlot = pendingSwapBackSlot
+        pendingSwapBackSlot = -1
+        pendingSwapBackFromSlot = -1
+        if (Inventory.isHotbarSlot(targetSlot) && player.inventory.selectedSlot != targetSlot) {
+            // 仅恢复本地选中槽位，不在此处发包（避免触发 Grim Post）；服务端同步由下一 tick 的 gameMode.tick() 完成。
+            player.inventory.selectedSlot = targetSlot
+        }
+    }
+
+    // ==================== 战斗状态机 ====================
 
     private fun NonNullContext.tickTakeoff(target: LivingEntity) {
         releaseSpearUse()
@@ -543,6 +529,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             return
         }
 
+        val eye = playerPoseEyePosition()
         val predicted = predictedTargetPos(target)
         val targetBox = predictedBox(target)
         val heightAbove = player.y - predicted.y
@@ -564,7 +551,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         var usingDiagonal = false
 
         if (diagonalClimb && !coveredTarget) {
-            val eye = playerPoseEyePosition()
             val vGap = desiredAim.y - eye.y
             if (vGap > 2.0) {
                 val verticalProbe = Vec3(eye.x, desiredAim.y, eye.z)
@@ -588,7 +574,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         val coveredReady = coveredTarget &&
                 heightAbove in 0.8..5.0 &&
                 horizontalDist in 12.0..maxApproachHor &&
-                attackRayClear(playerPoseEyePosition(), selectCoreAimPoint(playerPoseEyePosition(), targetBox))
+                attackRayClear(eye, selectCoreAimPoint(eye, targetBox))
         val climbComplete = !predictor.awaitingPearlTeleport && (
                 if (coveredTarget) {
                     coveredReady || (climbTimeout > 0 && climbTicks > climbTimeout + 20 && horizontalDist in 10.0..maxApproachHor)
@@ -661,15 +647,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         }
         activePrepDistance = computeSpearPrepDistance(spear, target, targetCore)
 
-        var obstacle = if (obstacleAvoidance) findFlightObstacle(desiredAim, flightLookaheadDistance()) else null
-        if (obstacleAvoidance && asyncPathfinding && distance <= activePrepDistance + 4.0 &&
-            findPathObstacle(desiredAim, eye.distanceTo(desiredAim)) == null
-        ) {
-            pathfinder.clear()
-            obstacle = null
-            clearAvoidancePoint()
-        }
-
         // 在进入长矛蓄力窗口前提前补一次俯冲/水平突袭烟花，把相对速度拉满到 30~45 b/s
         val directCoreClear = attackRayClear(eye, targetCore)
         if (diveFirework && !diveFireworkUsed && approachTicks > 1 &&
@@ -701,6 +678,15 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
             if (rocketTicks == 0 && player.deltaMovement.length() < 1.2) useFirework()
             return
+        }
+
+        var obstacle = if (obstacleAvoidance) findFlightObstacle(desiredAim, flightLookaheadDistance()) else null
+        if (obstacleAvoidance && asyncPathfinding && distance <= activePrepDistance + 4.0 &&
+            findPathObstacle(desiredAim, eye.distanceTo(desiredAim)) == null
+        ) {
+            pathfinder.clear()
+            obstacle = null
+            clearAvoidancePoint()
         }
 
         // 障碍物绕行
@@ -868,11 +854,9 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         val safeHeight = target == null || player.y >= target.y + 4.5
         val enoughSeparation = pullOutTicks >= 10 && vel.y > 0.05 && safeHeight
         if (enoughSeparation || pullOutTicks >= 24) {
-            if (target == null) {
-                currentState = State.Climb
-            } else {
-                currentState = State.Climb
-                climbTicks = 0
+            currentState = State.Climb
+            climbTicks = 0
+            if (target != null) {
                 debugLog("PullOut complete (ticks=%d y=%.1f vy=%.2f) -> Climb", pullOutTicks, player.y, vel.y)
             }
         }
@@ -886,17 +870,17 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         currentState = State.Approach
         approachTicks = 0
         diveFireworkUsed = false
-        aimPoint = selectStrikeAim(target, predictedBox(target))
+        val initialAim = selectStrikeAim(target, predictedBox(target))
+        aimPoint = initialAim
         debugLog(
             "Entering Approach: dist=%.2f height=%.2f",
-            playerPoseEyePosition().distanceTo(aimPoint!!), player.y - target.y
+            playerPoseEyePosition().distanceTo(initialAim), player.y - target.y
         )
     }
 
     private fun NonNullContext.enterStrike(target: LivingEntity, spear: SpearEquipmentHelper.SpearCandidate) {
         currentState = State.Strike
         strikeTicks = 0
-        spearUseStarted = false
         minStrikeDistance = Double.POSITIVE_INFINITY
         lastTargetHurtTime = target.hurtTime
         kineticHitSignal.set(false)
@@ -1088,7 +1072,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         pendingSpearUse = false
         pendingSpearSlot = -1
         pendingSpearRelease = player.isUsingItem && equipment.isKineticSpear(player.useItem)
-        spearUseStarted = false
     }
 
     private fun NonNullContext.prepareInventoryClick(): Boolean {
@@ -1238,13 +1221,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             return predictedTarget.add(0.0, climbHeight, 0.0)
         }
         val fromTarget = Vec3(player.x - predictedTarget.x, 0.0, player.z - predictedTarget.z)
-        val horDist = fromTarget.horizontalDistance()
-        // 如果已经在合适拉距范围外，直接朝目标上方爬升即可，不刻意拉得更远
-        if (horDist >= stagingDistance) {
-            val dir = fromTarget.normalize()
-            return predictedTarget.add(dir.x * stagingDistance, climbHeight, dir.z * stagingDistance)
-        }
-        val dir = if (horDist > 0.25) {
+        val dir = if (fromTarget.horizontalDistanceSqr() > 0.0625) {
             fromTarget.normalize()
         } else {
             val velHor = Vec3(player.deltaMovement.x, 0.0, player.deltaMovement.z)
@@ -1290,8 +1267,9 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         val center = targetBox.center
         val laneY = targetBox.minY + targetBox.ysize * 0.65
 
-        if (approachColumn != null &&
-            (approachColumn!!.x != Mth.floor(center.x) || approachColumn!!.z != Mth.floor(center.z))
+        val cachedColumn = approachColumn
+        if (cachedColumn != null &&
+            (cachedColumn.x != Mth.floor(center.x) || cachedColumn.z != Mth.floor(center.z))
         ) {
             approachOffset = null
             approachColumn = null
@@ -1314,7 +1292,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         if (raisedApproach) {
             val blockCenter = Vec3(Mth.floor(center.x) + 0.5, targetBox.maxY + 0.45, Mth.floor(center.z) + 0.5)
             val columns = arrayOf(blockCenter, Vec3(center.x, targetBox.maxY + 0.45, center.z))
-            for ([idx, lane] in columns.withIndex()) {
+            for ((idx, lane) in columns.withIndex()) {
                 if (!isOpenStrikeLane(lane, targetBox)) continue
                 val pose = flightCollisionPose()
                 val entryY = max(lane.y, targetBox.minY + terrainRise + player.getEyeHeight(pose) + 0.2)
@@ -1392,11 +1370,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         for (i in 1..steps) {
             val drop = maxCheck * i / steps
             val probe = box.move(0.0, -drop, 0.0).inflate(0.05, 0.0, 0.05)
-            if (level.getBlockCollisions(player, probe).iterator().hasNext() ||
-                ElytraSpearPathfinder.touchesHazard(level, probe)
-            ) {
-                return drop
-            }
+            if (hasFlightCollision(probe)) return drop
         }
         return maxCheck
     }
@@ -1406,19 +1380,11 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         var vel = player.deltaMovement
         val rot = desiredRotation ?: RotationManager.getRotation()
         val look = Vec3.directionFromRotation(rot.pitch, rot.yaw)
-        val gravity = if (vel.y <= 0.0 && player.hasEffect(MobEffects.SLOW_FALLING)) {
-            min(player.gravity, 0.01)
-        } else {
-            player.gravity
-        }
+        val gravity = ElytraSpearFlightBoost.effectiveGravity(player, vel.y)
         for (tick in 0 until lookAheadTicks) {
             vel = ElytraSpearFlightBoost.stepVanillaElytra(vel, look, rot.pitch, gravity)
             val expanded = box.expandTowards(vel)
-            if (level.getBlockCollisions(player, expanded).iterator().hasNext() ||
-                ElytraSpearPathfinder.touchesHazard(level, expanded)
-            ) {
-                return true
-            }
+            if (hasFlightCollision(expanded)) return true
             box = box.move(vel)
         }
         return false
@@ -1465,22 +1431,14 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             1.6
         }
         return ElytraSpearPathfinder.Config(
-            nodeSpacing = if (phase == ElytraSpearPathfinder.Phase.Approach) min(
-                0.5,
-                pathNodeSpacing
-            ) else pathNodeSpacing,
+            nodeSpacing = if (phase == ElytraSpearPathfinder.Phase.Approach) min(0.5, pathNodeSpacing) else pathNodeSpacing,
             clearance = obstacleClearance,
-            speedClearance = 0.35,
             maxNodes = pathMaxNodes,
             repathTicks = if (phase == ElytraSpearPathfinder.Phase.Approach) 3 else 6,
             goalMovement = movingTol,
             waypointReach = if (phase == ElytraSpearPathfinder.Phase.Approach) 0.5 else max(1.5, pathNodeSpacing),
             lookaheadDistance = max(10.0, flightLookaheadDistance()),
-            simulationTicks = 12,
             turnRate = min(35.0, rotationSpeed * 0.4),
-            safetyMargin = 0.12,
-            pitchRange = 35.0,
-            pitchStep = 3.5,
             goalRadius = if (phase == ElytraSpearPathfinder.Phase.Approach) 0.3 else 2.5,
         )
     }
@@ -1586,13 +1544,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
                 for (y in Mth.floor(sample.minY + 1.0E-7)..Mth.floor(sample.maxY - 1.0E-7)) {
                     for (z in Mth.floor(sample.minZ + 1.0E-7)..Mth.floor(sample.maxZ - 1.0E-7)) {
                         pos.set(x, y, z)
-                        val state = level.getBlockState(pos)
-                        if (state.`is`(Blocks.COBWEB) ||
-                            state.`is`(Blocks.SCAFFOLDING) ||
-                            state.`is`(Blocks.POWDER_SNOW) ||
-                            state.`is`(BlockTags.CLIMBABLE) ||
-                            !state.fluidState.isEmpty
-                        ) {
+                        if (ElytraSpearPathfinder.isHazard(level.getBlockState(pos))) {
                             obstacleBounds = union(
                                 obstacleBounds,
                                 AABB(x.toDouble(), y.toDouble(), z.toDouble(), x + 1.0, y + 1.0, z + 1.0)
@@ -1738,7 +1690,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         strikeTicks = 0
         pullOutTicks = 0
         diveFireworkUsed = false
-        spearUseStarted = false
         pendingSpearSlot = -1
         pendingSpearUse = false
         pendingSpearRelease = false

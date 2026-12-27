@@ -3,13 +3,14 @@ package com.github.epsilon.modules.impl.combat.elytraspear
 import com.github.epsilon.kernel.jvm.hooks.ViaFabricPlusHooks
 import net.minecraft.util.Mth
 import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.Vec3
 import kotlin.math.*
 
 internal object ElytraSpearFlightBoost {
 
-    const val MAX_SPEED = 1.65
+    private const val MAX_SPEED = 1.65
     private const val ANTI_TICK_SKIP = 0.05
     private const val BOUNDARY_MARGIN = 0.002
     private const val V5_PITCH = -89.9f
@@ -26,7 +27,7 @@ internal object ElytraSpearFlightBoost {
         SlidingV5,
     }
 
-    data class PullUpAngles(val pitch: Float, val yaw: Float, val extraYaw: Float = 0.0f)
+    data class PullUpAngles(val pitch: Float, val yaw: Float)
 
     /**
      * 计算拉升时的最优俯仰/偏航角，使滑翔矢量贴近 Grim 烟花盒边界。
@@ -65,7 +66,6 @@ internal object ElytraSpearFlightBoost {
         }
 
         val lastVelocity = player.deltaMovement
-        val requestSpeed = max(V5_EPSILON, MAX_SPEED)
         val anchorYaw = if (lastVelocity.horizontalDistanceSqr() > V5_EPSILON) {
             Math.toDegrees(atan2(-lastVelocity.x, lastVelocity.z))
         } else {
@@ -79,22 +79,22 @@ internal object ElytraSpearFlightBoost {
 
         for (index in 0 until V5_YAW_CANDIDATES) {
             val inputYaw = wrapPositiveYaw(anchorYaw + index)
+            val yawDelta = absoluteYawDelta(inputYaw.toDouble(), baseYaw.toDouble())
             for (extraYaw in V5_EXTRA_YAWS) {
-                val score = scoreV5Candidate(player, lastVelocity, inputYaw, extraYaw.toFloat(), V5_PITCH, requestSpeed)
-                val yawDelta = absoluteYawDelta(inputYaw.toDouble(), baseYaw.toDouble())
+                val score = scoreV5Candidate(player, lastVelocity, inputYaw, extraYaw.toFloat())
                 val bestYawDelta = absoluteYawDelta(bestYaw.toDouble(), baseYaw.toDouble())
-                if (score > bestScore + V5_EPSILON ||
-                    (abs(score - bestScore) <= V5_EPSILON &&
-                            (yawDelta < bestYawDelta - V5_EPSILON ||
-                                    (abs(yawDelta - bestYawDelta) <= V5_EPSILON && extraYaw < bestExtraYaw)))
-                ) {
+                val betterScore = score > bestScore + V5_EPSILON
+                val tiedScore = abs(score - bestScore) <= V5_EPSILON
+                val betterYaw = yawDelta < bestYawDelta - V5_EPSILON
+                val tiedYaw = abs(yawDelta - bestYawDelta) <= V5_EPSILON && extraYaw < bestExtraYaw
+                if (betterScore || (tiedScore && (betterYaw || tiedYaw))) {
                     bestYaw = inputYaw
                     bestExtraYaw = extraYaw.toFloat()
                     bestScore = score
                 }
             }
         }
-        return PullUpAngles(V5_PITCH, bestYaw, bestExtraYaw)
+        return PullUpAngles(V5_PITCH, bestYaw)
     }
 
     private fun scoreV5Candidate(
@@ -102,19 +102,15 @@ internal object ElytraSpearFlightBoost {
         lastVelocity: Vec3,
         inputYaw: Float,
         extraYaw: Float,
-        pitch: Float,
-        requestSpeed: Double,
     ): Double {
-        val currentLook = Vec3.directionFromRotation(pitch, inputYaw).normalize()
+        val currentLook = Vec3.directionFromRotation(V5_PITCH, inputYaw).normalize()
         val extraLook = Vec3.directionFromRotation(0.0f, extraYaw).normalize()
-        val request = currentLook.scale(requestSpeed)
-        val simulated = simulateElytra(player, lastVelocity, currentLook, pitch)
+        val simulated = simulateElytra(player, lastVelocity, currentLook, V5_PITCH)
 
-        val threshold = min(MAX_SPEED, request.length())
-        val minX = componentMin(currentLook.x, extraLook.x, threshold)
-        val maxX = componentMax(currentLook.x, extraLook.x, threshold)
-        val minZ = componentMin(currentLook.z, extraLook.z, threshold)
-        val maxZ = componentMax(currentLook.z, extraLook.z, threshold)
+        val minX = componentMin(currentLook.x, extraLook.x, MAX_SPEED)
+        val maxX = componentMax(currentLook.x, extraLook.x, MAX_SPEED)
+        val minZ = componentMin(currentLook.z, extraLook.z, MAX_SPEED)
+        val maxZ = componentMax(currentLook.z, extraLook.z, MAX_SPEED)
 
         val uMinX = simulated.x + min(0.0, minX - lastVelocity.x) + BOUNDARY_MARGIN
         val uMaxX = simulated.x + max(0.0, maxX - lastVelocity.x) - BOUNDARY_MARGIN
@@ -124,14 +120,15 @@ internal object ElytraSpearFlightBoost {
         return max(uMinX * uMinX, uMaxX * uMaxX) + max(uMinZ * uMinZ, uMaxZ * uMaxZ)
     }
 
-    fun simulateElytra(player: Player, velocity: Vec3, look: Vec3, pitch: Float): Vec3 {
-        val gravity = if (velocity.y <= 0.0 && player.hasEffect(MobEffects.SLOW_FALLING)) {
-            min(player.gravity, 0.01)
+    fun effectiveGravity(entity: LivingEntity, velocityY: Double): Double =
+        if (velocityY <= 0.0 && entity.hasEffect(MobEffects.SLOW_FALLING)) {
+            min(entity.gravity, 0.01)
         } else {
-            player.gravity
+            entity.gravity
         }
-        return stepVanillaElytra(velocity, look, pitch, gravity)
-    }
+
+    fun simulateElytra(player: Player, velocity: Vec3, look: Vec3, pitch: Float): Vec3 =
+        stepVanillaElytra(velocity, look, pitch, effectiveGravity(player, velocity.y))
 
     /**
      * 精确复刻 26.4.1 `LivingEntity#updateFallFlyingMovement`。

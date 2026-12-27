@@ -6,12 +6,12 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.SectionPos
 import net.minecraft.tags.BlockTags
 import net.minecraft.util.Mth
-import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.BooleanOp
@@ -30,28 +30,25 @@ internal class ElytraSpearPathfinder {
     data class Config(
         val nodeSpacing: Double,
         val clearance: Double,
-        val speedClearance: Double,
         val maxNodes: Int,
         val repathTicks: Int,
         val goalMovement: Double,
         val waypointReach: Double,
         val lookaheadDistance: Double,
-        val simulationTicks: Int,
         val turnRate: Double,
-        val safetyMargin: Double,
-        val pitchRange: Double,
-        val pitchStep: Double,
         val goalRadius: Double,
+        val speedClearance: Double = 0.35,
+        val simulationTicks: Int = 12,
+        val safetyMargin: Double = 0.12,
+        val pitchRange: Double = 35.0,
+        val pitchStep: Double = 3.5,
     )
 
     data class Guidance(
         val aim: Vec3,
         val yaw: Float,
         val pitch: Float,
-        val path: List<Vec3>,
-        val simulation: List<Vec3>,
         val forceRocket: Boolean,
-        val searching: Boolean,
     )
 
     private var path: List<Vec3> = emptyList()
@@ -112,10 +109,11 @@ internal class ElytraSpearPathfinder {
         updatePlayerNear(start, config.waypointReach)
 
         val routeChanged = routeTargetId != targetId || routePhase != phase
-        var goalMoved = plannedGoal == null ||
-                plannedGoal!!.distanceToSqr(goal) > Mth.square(config.goalMovement)
-        val approachEndpointMoved = phase == Phase.Approach && plannedGoal != null &&
-                plannedGoal!!.distanceToSqr(goal) > Mth.square(min(0.25, config.goalMovement))
+        val currentPlannedGoal = plannedGoal
+        var goalMoved = currentPlannedGoal == null ||
+                currentPlannedGoal.distanceToSqr(goal) > Mth.square(config.goalMovement)
+        val approachEndpointMoved = phase == Phase.Approach && currentPlannedGoal != null &&
+                currentPlannedGoal.distanceToSqr(goal) > Mth.square(min(0.25, config.goalMovement))
         if (approachEndpointMoved && path.isNotEmpty()) {
             val rebased = rebase(level, player, path, config)
             val retargeted = retarget(level, player, rebased, goal, config)
@@ -205,20 +203,12 @@ internal class ElytraSpearPathfinder {
                 val (idealYaw, idealPitch) = angleTo(start, finalGoal)
                 val yaw = approachAngle(currentYaw, idealYaw, config.turnRate.toFloat())
                 val pitch = approachAngle(currentPitch, idealPitch, config.turnRate.toFloat())
-                return Guidance(finalGoal, yaw, pitch, listOf(start, finalGoal), listOf(start), false, isSearching())
+                return Guidance(finalGoal, yaw, pitch, forceRocket = false)
             }
             val direct =
                 solveTrajectory(level, player, directGoal, phase, config, currentYaw, currentPitch, boostTicks, 0)
             if (direct != null) {
-                return Guidance(
-                    directGoal,
-                    direct.yaw,
-                    direct.pitch,
-                    listOf(start, directGoal),
-                    direct.positions,
-                    direct.forceRocket,
-                    isSearching()
-                )
+                return Guidance(directGoal, direct.yaw, direct.pitch, direct.forceRocket)
             }
         }
 
@@ -255,15 +245,7 @@ internal class ElytraSpearPathfinder {
                     relaxation
                 )
                 if (solution != null) {
-                    return Guidance(
-                        candidate,
-                        solution.yaw,
-                        solution.pitch,
-                        path,
-                        solution.positions,
-                        solution.forceRocket,
-                        isSearching()
-                    )
+                    return Guidance(candidate, solution.yaw, solution.pitch, solution.forceRocket)
                 }
             }
         }
@@ -292,7 +274,8 @@ internal class ElytraSpearPathfinder {
         var bestScore = -Double.MAX_VALUE
         val initialDist = start.distanceTo(goal)
         val goalDir = goal.subtract(start)
-        val normGoalDir = if (goalDir.lengthSqr() < 1.0E-6) Vec3.ZERO else goalDir.normalize()
+        val hasGoalDir = goalDir.lengthSqr() >= 1.0E-6
+        val normGoalDir = if (hasGoalDir) goalDir.normalize() else Vec3.ZERO
         val requiredProgress = min(0.75, max(0.15, initialDist * 0.04))
         val maxOffset = ceil(config.pitchRange / step).toInt()
 
@@ -318,10 +301,9 @@ internal class ElytraSpearPathfinder {
                     boostTicks,
                     false,
                     relaxation
-                )
-                    ?: continue
+                ) ?: continue
                 val displacement = sim.end.subtract(start)
-                val alignment = if (displacement.lengthSqr() < 1.0E-6 || goalDir.lengthSqr() < 1.0E-6) {
+                val alignment = if (!hasGoalDir || displacement.lengthSqr() < 1.0E-6) {
                     0.0
                 } else {
                     displacement.normalize().dot(normGoalDir)
@@ -341,7 +323,7 @@ internal class ElytraSpearPathfinder {
                         abs(Mth.wrapDegrees(pitch - idealPitch)) * 0.02
                 if (score > bestScore) {
                     bestScore = score
-                    best = FlightSolution(sim.firstYaw, sim.firstPitch, sim.positions, false)
+                    best = FlightSolution(sim.firstYaw, sim.firstPitch, forceRocket = false)
                 }
             }
         }
@@ -353,7 +335,7 @@ internal class ElytraSpearPathfinder {
             val boosted =
                 simulate(level, player, goal, desiredYaw, pitch, currentYaw, currentPitch, config, 10, true, delay)
             if (boosted != null) {
-                return FlightSolution(boosted.firstYaw, boosted.firstPitch, boosted.positions, true)
+                return FlightSolution(boosted.firstYaw, boosted.firstPitch, forceRocket = true)
             }
         }
         return null
@@ -412,7 +394,7 @@ internal class ElytraSpearPathfinder {
                 val progress = sim.end.subtract(start).dot(normGoal)
                 if (progress > bestProgress) {
                     bestProgress = progress
-                    best = FlightSolution(sim.firstYaw, sim.firstPitch, sim.positions, false)
+                    best = FlightSolution(sim.firstYaw, sim.firstPitch, forceRocket = false)
                 }
             }
         }
@@ -420,7 +402,7 @@ internal class ElytraSpearPathfinder {
         val aimDist = min(config.lookaheadDistance, goalDist)
         if (aimDist < 0.05) return null
         val aim = start.add(Vec3.directionFromRotation(best.pitch, best.yaw).scale(aimDist))
-        return Guidance(aim, best.yaw, best.pitch, listOf(start, aim), best.positions, best.forceRocket, isSearching())
+        return Guidance(aim, best.yaw, best.pitch, best.forceRocket)
     }
 
     private fun simulate(
@@ -439,8 +421,6 @@ internal class ElytraSpearPathfinder {
         var pos = flightEyePosition(player)
         var vel = player.deltaMovement
         var box = flightBox(player)
-        val positions = ArrayList<Vec3>(config.simulationTicks + 1)
-        positions.add(pos)
         val delay = if (delayedBoost) relaxation else 0
         var simYaw = currentYaw
         var simPitch = currentPitch
@@ -456,7 +436,7 @@ internal class ElytraSpearPathfinder {
                 firstPitch = simPitch
             }
             val look = Vec3.directionFromRotation(simPitch, simYaw)
-            val gravity = effectiveGravity(player, vel)
+            val gravity = ElytraSpearFlightBoost.effectiveGravity(player, vel.y)
             vel = ElytraSpearFlightBoost.stepVanillaElytra(vel, look, simPitch, gravity)
             if (tick >= delay && tick - delay < boostTicks) {
                 vel = ElytraSpearFlightBoost.applyFireworkBoost(vel, look)
@@ -474,13 +454,12 @@ internal class ElytraSpearPathfinder {
             }
             box = box.move(resolved)
             pos = pos.add(resolved)
-            positions.add(pos)
             closestDist = min(closestDist, pos.distanceTo(goal))
             if (pos.distanceToSqr(goal) < 0.5) break
         }
 
         if (!pointRayClear(level, player, pos, goal)) return null
-        return Simulation(pos, vel, positions, firstYaw, firstPitch, closestDist)
+        return Simulation(pos, vel, firstYaw, firstPitch, closestDist)
     }
 
     context(nn: NonNullContext)
@@ -510,16 +489,16 @@ internal class ElytraSpearPathfinder {
         searchFuture = CompletableFuture.supplyAsync({
             SearchResult(findPath(snapshot, request, config), request)
         }, PATH_EXECUTOR).exceptionally {
-            SearchResult(PathSearchResult(emptyList(), false), request)
+            SearchResult(emptyList(), request)
         }
     }
 
-    private fun findPath(snapshot: CollisionSnapshot, request: SearchRequest, config: Config): PathSearchResult {
+    private fun findPath(snapshot: CollisionSnapshot, request: SearchRequest, config: Config): List<Vec3> {
         val directEnd = endpointForRadius(request.start, request.goal, config.goalRadius)
         if (snapshot.corridorClear(request.start, directEnd, config, 1.0) &&
             snapshot.pointClear(directEnd, request.goal)
         ) {
-            return PathSearchResult(listOf(request.start, directEnd), true)
+            return listOf(request.start, directEnd)
         }
 
         val open = PriorityQueue<OpenNode>()
@@ -536,7 +515,7 @@ internal class ElytraSpearPathfinder {
 
         while (open.isNotEmpty() && visited++ < config.maxNodes) {
             if (Thread.currentThread().isInterrupted || request.generation != searchGeneration) {
-                return PathSearchResult(emptyList(), false)
+                return emptyList()
             }
             val current = open.poll().node
             if (!closed.add(current)) continue
@@ -550,7 +529,7 @@ internal class ElytraSpearPathfinder {
                 if (completed.last().distanceToSqr(request.goal) > 1.0E-6) {
                     completed.add(request.goal)
                 }
-                return PathSearchResult(smooth(snapshot, completed, config), false)
+                return smooth(snapshot, completed, config)
             }
 
             val currentG = gScore[current] ?: Double.POSITIVE_INFINITY
@@ -600,12 +579,8 @@ internal class ElytraSpearPathfinder {
             }
         }
 
-        if (request.phase == Phase.Approach) return PathSearchResult(emptyList(), false)
-        return if (bestNode == origin) {
-            PathSearchResult(emptyList(), false)
-        } else {
-            PathSearchResult(smooth(snapshot, reconstruct(request, cameFrom, bestNode), config), false)
-        }
+        if (request.phase == Phase.Approach || bestNode == origin) return emptyList()
+        return smooth(snapshot, reconstruct(request, cameFrom, bestNode), config)
     }
 
     private fun reconstruct(request: SearchRequest, cameFrom: Map<AirNode, AirNode>, end: AirNode): MutableList<Vec3> {
@@ -711,7 +686,7 @@ internal class ElytraSpearPathfinder {
                 req.goal.distanceToSqr(goal) <= Mth.square(movementThreshold)
     }
 
-    private fun isSearching(): Boolean = searchFuture != null && !searchFuture!!.isDone
+    private fun isSearching(): Boolean = searchFuture?.isDone == false
 
     private data class AirNode(val x: Int, val y: Int, val z: Int)
 
@@ -729,25 +704,21 @@ internal class ElytraSpearPathfinder {
         val radius: Double,
     )
 
-    private data class PathSearchResult(val path: List<Vec3>, val direct: Boolean)
-
     private data class SearchResult(
         val path: List<Vec3>,
-        val direct: Boolean,
         val targetId: Int,
         val phase: Phase,
         val goal: Vec3,
         val generation: Int,
     ) {
-        constructor(result: PathSearchResult, request: SearchRequest) : this(
-            result.path, result.direct, request.targetId, request.phase, request.goal, request.generation,
+        constructor(path: List<Vec3>, request: SearchRequest) : this(
+            path, request.targetId, request.phase, request.goal, request.generation,
         )
     }
 
     private data class Simulation(
         val end: Vec3,
         val velocity: Vec3,
-        val positions: List<Vec3>,
         val firstYaw: Float,
         val firstPitch: Float,
         val closestTickDistance: Double,
@@ -756,7 +727,6 @@ internal class ElytraSpearPathfinder {
     private data class FlightSolution(
         val yaw: Float,
         val pitch: Float,
-        val positions: List<Vec3>,
         val forceRocket: Boolean,
     )
 
@@ -851,52 +821,27 @@ internal class ElytraSpearPathfinder {
                             val center = Vec3(x + 0.5, y + 0.5, z + 0.5)
                             if (distanceToSegmentSqr(center, start, goal) > radiusSqr) continue
                             pos.set(x, y, z)
-                            if (!level.chunkSource.hasChunk(
+                            val state = if (level.chunkSource.hasChunk(
                                     SectionPos.blockToSectionCoord(x),
                                     SectionPos.blockToSectionCoord(z)
                                 )
                             ) {
-                                indexShape(
-                                    shapes,
-                                    Shapes.create(
-                                        AABB(
-                                            x.toDouble(),
-                                            y.toDouble(),
-                                            z.toDouble(),
-                                            x + 1.0,
-                                            y + 1.0,
-                                            z + 1.0
-                                        )
-                                    )
-                                )
-                                continue
+                                level.getBlockState(pos)
+                            } else {
+                                null
                             }
-                            val state = level.getBlockState(pos)
-                            val hazardous = state.`is`(Blocks.COBWEB) ||
-                                    state.`is`(Blocks.SCAFFOLDING) ||
-                                    state.`is`(Blocks.POWDER_SNOW) ||
-                                    state.`is`(BlockTags.CLIMBABLE) ||
-                                    !state.fluidState.isEmpty
-                            if (hazardous) {
+                            if (state == null || isHazard(state)) {
                                 indexShape(
                                     shapes,
                                     Shapes.create(
-                                        AABB(
-                                            x.toDouble(),
-                                            y.toDouble(),
-                                            z.toDouble(),
-                                            x + 1.0,
-                                            y + 1.0,
-                                            z + 1.0
-                                        )
+                                        AABB(x.toDouble(), y.toDouble(), z.toDouble(), x + 1.0, y + 1.0, z + 1.0)
                                     )
                                 )
                             } else {
                                 val collision = state.getCollisionShape(level, pos, context)
-                                if (!collision.isEmpty) indexShape(
-                                    shapes,
-                                    collision.move(x.toDouble(), y.toDouble(), z.toDouble())
-                                )
+                                if (!collision.isEmpty) {
+                                    indexShape(shapes, collision.move(x.toDouble(), y.toDouble(), z.toDouble()))
+                                }
                             }
                         }
                     }
@@ -1025,6 +970,13 @@ internal class ElytraSpearPathfinder {
             return touchesHazard(level, box)
         }
 
+        fun isHazard(state: BlockState): Boolean =
+            state.`is`(Blocks.COBWEB) ||
+                    state.`is`(Blocks.SCAFFOLDING) ||
+                    state.`is`(Blocks.POWDER_SNOW) ||
+                    state.`is`(BlockTags.CLIMBABLE) ||
+                    !state.fluidState.isEmpty
+
         fun touchesHazard(level: Level, box: AABB): Boolean {
             val pos = BlockPos.MutableBlockPos()
             val x0 = Mth.floor(box.minX + 1.0E-7)
@@ -1042,13 +994,7 @@ internal class ElytraSpearPathfinder {
                                 SectionPos.blockToSectionCoord(z)
                             )
                         ) return true
-                        val state = level.getBlockState(pos)
-                        if (state.`is`(Blocks.COBWEB) ||
-                            state.`is`(Blocks.SCAFFOLDING) ||
-                            state.`is`(Blocks.POWDER_SNOW) ||
-                            state.`is`(BlockTags.CLIMBABLE) ||
-                            !state.fluidState.isEmpty
-                        ) return true
+                        if (isHazard(level.getBlockState(pos))) return true
                     }
                 }
             }
@@ -1075,13 +1021,6 @@ internal class ElytraSpearPathfinder {
             val pose = flightPose(player)
             return player.position().add(0.0, player.getEyeHeight(pose).toDouble(), 0.0)
         }
-
-        private fun effectiveGravity(player: Player, velocity: Vec3): Double =
-            if (velocity.y <= 0.0 && player.hasEffect(MobEffects.SLOW_FALLING)) {
-                min(player.gravity, 0.01)
-            } else {
-                player.gravity
-            }
 
         private fun resolveMovement(level: Level, player: Player, box: AABB, movement: Vec3): Vec3 {
             val entities = level.getEntityCollisions(player, box.expandTowards(movement))

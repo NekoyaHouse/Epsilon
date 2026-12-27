@@ -57,11 +57,10 @@ internal class SpearTargetPredictor {
 
     private var cachedPrediction: Prediction? = null
     private var cachedHorizon = Double.NaN
+    private val pearlSimulator = ProjectileEntitySimulator()
 
-    var pearlEntityId = -1
-        private set
-    var pearlTargetId = -1
-        private set
+    private var pearlEntityId = -1
+    private var pearlTargetId = -1
     var pearlLanding: Vec3? = null
         private set
     private var pearlGraceTicks = 0
@@ -76,6 +75,7 @@ internal class SpearTargetPredictor {
         acceleration = Vec3.ZERO
         moving = false
         history.clear()
+        pearlSimulator.reset()
         invalidateCache()
         clearPearlRedirect()
     }
@@ -104,7 +104,8 @@ internal class SpearTargetPredictor {
 
         val pos = target.position()
         val step = pos.subtract(Vec3(target.xo, target.yo, target.zo))
-        if (trackedTargetId != target.id || lastPosition == null) {
+        val prevPos = lastPosition
+        if (trackedTargetId != target.id || prevPos == null) {
             trackedTargetId = target.id
             lastPosition = pos
             velocity = step.scale(0.65).add(target.deltaMovement.scale(0.35))
@@ -113,7 +114,7 @@ internal class SpearTargetPredictor {
             return
         }
 
-        val observed = pos.subtract(lastPosition!!)
+        val observed = pos.subtract(prevPos)
         lastPosition = pos
         if (observed.lengthSqr() > 16.0) {
             velocity = step.scale(0.65).add(target.deltaMovement.scale(0.35))
@@ -177,7 +178,7 @@ internal class SpearTargetPredictor {
         for (entity in nn.level.entitiesForRendering()) {
             if (entity !is ThrownEnderpearl || entity.isRemoved) continue
             val owner = entity.owner ?: continue
-            if (owner.id != target.id || owner.uuid != target.uuid) continue
+            if (owner.id != target.id) continue
 
             val pred = simulatePearl(entity) ?: continue
             if (entity.id == pearlEntityId) {
@@ -227,12 +228,12 @@ internal class SpearTargetPredictor {
 
     context(nn: NonNullContext)
     private fun simulatePearl(pearl: ThrownEnderpearl): PearlLanding? {
-        val simulator = ProjectileEntitySimulator()
-        if (!simulator.set(pearl)) return null
+        pearlSimulator.reset()
+        if (!pearlSimulator.set(pearl)) return null
 
         var landing: Vec3? = null
         for (tick in 0 until PEARL_PREDICTION_TICKS) {
-            val step = simulator.tick()
+            val step = pearlSimulator.tick()
             if (step.hitResults.isNotEmpty()) {
                 landing = step.hitResults.last().location
             }
@@ -333,12 +334,12 @@ internal class SpearTargetPredictor {
     context(nn: NonNullContext)
     private fun stepPhysics(target: LivingEntity, state: Prediction): Prediction {
         var vel = state.velocity
-        val inWater = state.inWater || touchesFluid(state.box, false)
-        val inLava = state.inLava || touchesFluid(state.box, true)
+        val inWater = state.inWater
+        val inLava = state.inLava
         val gliding = target.isFallFlying && !inWater && !inLava
 
         vel = if (gliding) {
-            val gravity = effectiveGravity(target, vel.y)
+            val gravity = ElytraSpearFlightBoost.effectiveGravity(target, vel.y)
             ElytraSpearFlightBoost.stepVanillaElytra(vel, target.lookAngle, target.xRot, gravity)
         } else {
             vel.add(inferredInput(target, vel, state.onGround, state.box, state.moving, inWater, inLava))
@@ -370,7 +371,7 @@ internal class SpearTargetPredictor {
                 slowDown += (0.54600006 - slowDown) * waterEff
                 if (target.hasEffect(MobEffects.DOLPHINS_GRACE)) slowDown = 0.96
                 var y = (if (collideY) 0.0 else resolved.y) * 0.8
-                if (!target.isSprinting) y -= effectiveGravity(target, y) / 16.0
+                if (!target.isSprinting) y -= ElytraSpearFlightBoost.effectiveGravity(target, y) / 16.0
                 Vec3(
                     (if (collideX) 0.0 else resolved.x) * slowDown,
                     y,
@@ -379,7 +380,7 @@ internal class SpearTargetPredictor {
             }
 
             inLava || nextLava -> {
-                val g = effectiveGravity(target, resolved.y)
+                val g = ElytraSpearFlightBoost.effectiveGravity(target, resolved.y)
                 val y = (if (collideY) 0.0 else resolved.y) * 0.8 - g / 16.0 - g / 4.0
                 Vec3(
                     (if (collideX) 0.0 else resolved.x) * 0.5,
@@ -394,7 +395,7 @@ internal class SpearTargetPredictor {
                 if (levitation != null) {
                     y += (0.05 * (levitation.amplifier + 1) - y) * 0.2
                 } else {
-                    y -= effectiveGravity(target, y)
+                    y -= ElytraSpearFlightBoost.effectiveGravity(target, y)
                 }
                 val blockFriction = nn.level.getBlockState(
                     BlockPos.containing(nextBox.center.x, nextBox.minY - 0.5, nextBox.center.z)
@@ -492,7 +493,7 @@ internal class SpearTargetPredictor {
 
     private fun extrapolateHistory(target: LivingEntity, mode: Mode, ticksLater: Int, historyTicks: Int): Vec3 {
         val currentPos = target.position()
-        if (ticksLater == 0 || mode == Mode.None) return currentPos
+        if (ticksLater <= 0) return currentPos
         val startTick = clock - historyTicks
 
         val records = ArrayList<KnownPosition>()
@@ -529,10 +530,10 @@ internal class SpearTargetPredictor {
                 if (++recordIdx >= records.size) return currentPos
                 next = records[recordIdx]
             }
-            samples[i] = if (next.tick == tick) {
+            samples[i] = if (next.tick == tick || previous == null) {
                 next.position
             } else {
-                previous!!.position.lerp(next.position, (tick - previous.tick) / (next.tick - previous.tick).toDouble())
+                previous.position.lerp(next.position, (tick - previous.tick) / (next.tick - previous.tick).toDouble())
             }
         }
 
@@ -571,9 +572,6 @@ internal class SpearTargetPredictor {
         }
         return false
     }
-
-    private fun effectiveGravity(target: LivingEntity, vy: Double): Double =
-        if (target.hasEffect(MobEffects.SLOW_FALLING) && vy <= 0.0) min(target.gravity, 0.01) else target.gravity
 
     private fun clampLength(vec: Vec3, maximum: Double): Vec3 {
         val len = vec.length()

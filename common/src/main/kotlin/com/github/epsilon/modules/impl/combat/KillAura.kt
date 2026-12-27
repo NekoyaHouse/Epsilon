@@ -9,6 +9,7 @@ import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
+import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -514,7 +515,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         val targetRotations = if (currentTarget is Projectile) {
             RotationUtils.calculate(currentTarget.boundingBox.center)
         } else {
-            RotationUtils.calculate(currentTarget, !throughWalls, traceRange)
+            RotationUtils.calculate(currentTarget, !throughWalls, traceRange) { it === currentTarget }
         }
         when (rotationMode) {
             RotationMode.Normal -> {
@@ -522,10 +523,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                     RotationManager.setRotations(
                         targetRotations,
                         speed,
-                        { rot ->
-                            val hit = RaycastUtils.raycast(rot, traceRange) as? EntityHitResult
-                            hit != null && hit.entity === currentTarget
-                        },
+                        { rot -> isRaycastHittingTarget(rot, traceRange, currentTarget) },
                         rotationPriority,
                     )
                 } else {
@@ -548,7 +546,15 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     private fun NonNullContext.isMouseOverTarget(currentTarget: Entity): Boolean {
         if (!RotationManager.isActive()) return true
-        val hit = RaycastUtils.raycast(RotationManager.getRotation(), attackRange) as? EntityHitResult
+        return isRaycastHittingTarget(RotationManager.getRotation(), attackRange, currentTarget)
+    }
+
+    private fun NonNullContext.isRaycastHittingTarget(
+        rotation: Rotation,
+        range: Double,
+        currentTarget: Entity,
+    ): Boolean {
+        val hit = RaycastUtils.raycast(rotation, range) { it === currentTarget } as? EntityHitResult
         return hit != null && hit.entity === currentTarget
     }
 

@@ -206,19 +206,25 @@ object RotationUtils {
     /**
      * 计算朝向目标位置或实体的旋转。
      *
-     * @param entity   实体
-     * @param adaptive 是否在实体包围盒内自适应选择目标点
-     * @param range    射线追踪或自适应选点距离
+     * @param entity       实体
+     * @param adaptive     是否在实体包围盒内自适应选择目标点
+     * @param range        射线追踪或自适应选点距离
+     * @param entityFilter 自适应射线追踪允许参与命中的实体过滤条件
      * @return 计算得到的旋转角
      */
     context(nn: NonNullContext)
-    fun calculate(entity: Entity, adaptive: Boolean, range: Double): Rotation {
+    fun calculate(
+        entity: Entity,
+        adaptive: Boolean,
+        range: Double,
+        entityFilter: (Entity) -> Boolean = { true },
+    ): Rotation {
         val normalRotations = calculate(entity)
         if (!adaptive) {
             return normalRotations
         }
 
-        val result = RaycastUtils.raycast(normalRotations, range, 0.0f) as? EntityHitResult
+        val result = RaycastUtils.raycast(normalRotations, range, 0.0f, nn.player, entityFilter) as? EntityHitResult
         if (result != null && result.entity === entity) {
             return normalRotations
         }
@@ -242,7 +248,13 @@ object RotationUtils {
                         minZ + depth * zPercent,
                     )
                     val adaptiveRotations = calculate(targetPoint)
-                    val rayCastResult = RaycastUtils.raycast(adaptiveRotations, range, 0.0f) as? EntityHitResult
+                    val rayCastResult = RaycastUtils.raycast(
+                        adaptiveRotations,
+                        range,
+                        0.0f,
+                        nn.player,
+                        entityFilter,
+                    ) as? EntityHitResult
                     if (rayCastResult != null && rayCastResult.entity === entity) {
                         return adaptiveRotations
                     }
