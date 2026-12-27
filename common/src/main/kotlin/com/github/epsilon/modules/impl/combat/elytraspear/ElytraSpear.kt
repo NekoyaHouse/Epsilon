@@ -20,7 +20,7 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.group
 import net.minecraft.core.BlockPos
-import net.minecraft.network.protocol.game.*
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
 import net.minecraft.tags.BlockTags
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
@@ -46,6 +46,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.*
 
 object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
+
     enum class State {
         Takeoff,
         Climb,
@@ -54,17 +55,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         PullOut,
     }
 
-    enum class SpearUseMode {
-        Auto,
-        Manual,
-    }
-
-    enum class SwapMode {
-        Silent,
-        Legit,
-    }
-
-    enum class TargetSorting {
+    enum class SortMode {
         Distance,
         Crosshair,
         Health,
@@ -87,24 +78,28 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private val stagingDistance by doubleSetting("Staging Distance", 18.0, 6.0..36.0, 1.0)
     private val diagonalClimb by boolSetting("Diagonal Climb", true)
     private val climbTimeout by intSetting("Climb Timeout", 25, 0..80, 1)
-    private val spearUseMode by enumSetting("Spear Use", SpearUseMode.Auto)
     private val spearStartDistance by doubleSetting("Spear Start Distance", 14.0, 5.0..40.0, 0.5)
-    private val swapMode by enumSetting("Swap Mode", SwapMode.Silent)
     private val autoEquipElytra by boolSetting("Auto Equip Elytra", true)
     private val restoreChestOnDisable by boolSetting("Restore Chest", true, { autoEquipElytra })
     private val antiCrash by boolSetting("Anti Crash", true)
     private val debug by boolSetting("Debug", false)
 
-    private val targetSorting by enumSetting("Sorting", TargetSorting.Distance).group(sgTargets)
-    private val targetPlayers by boolSetting("Players", true).group(sgTargets)
-    private val targetNakeds by boolSetting("Nakeds", true, { targetPlayers }).group(sgTargets)
-    private val targetHostiles by boolSetting("Hostiles", false).group(sgTargets)
-    private val targetAnimals by boolSetting("Animals", false).group(sgTargets)
-    private val targetNeutrals by boolSetting("Neutrals", false).group(sgTargets)
+    private val sortMode by enumSetting("Sort Mode", SortMode.Distance).group(sgTargets)
+    private val players by boolSetting("Players", true).group(sgTargets)
+    private val nakeds by boolSetting("Nakeds", true, { players }).group(sgTargets)
+    private val hostiles by boolSetting("Hostiles", false).group(sgTargets)
+    private val animals by boolSetting("Animals", false).group(sgTargets)
+    private val neutrals by boolSetting("Neutrals", false).group(sgTargets)
 
     private val predictionMode by enumSetting("Prediction Mode", SpearTargetPredictor.Mode.Physics).group(sgPrediction)
     private val predictionTicks by intSetting("Prediction Ticks", 4, 0..12, 1).group(sgPrediction)
-    private val predictionHistory by intSetting("Prediction History", 5, 2..20, 1, { predictionMode != SpearTargetPredictor.Mode.Physics && predictionMode != SpearTargetPredictor.Mode.None },).group(sgPrediction)
+    private val predictionHistory by intSetting(
+        "Prediction History",
+        5,
+        2..20,
+        1,
+        { predictionMode != SpearTargetPredictor.Mode.Physics && predictionMode != SpearTargetPredictor.Mode.None },
+    ).group(sgPrediction)
     private val predictPearlLanding by boolSetting("Predict Pearl Landing", true).group(sgPrediction)
 
     private val rocketDelay by intSetting("Rocket Delay", 15, 5..40, 1).group(sgFlight)
@@ -273,7 +268,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             clearWorld()
         }
 
-        // Netty 线程：接收服务端长矛动能命中回执（EntityEvent 2）
         handler<PacketEvent.Receive>(EventPriority.LOWEST) { event ->
             if (event.isCancelled) return@handler
             val player = mc.player ?: return@handler
@@ -326,13 +320,12 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
                             false
                         }
                         if (swapped) {
-                            debugLog("Spear slot selected: slot=%d mode=%s", targetSlot, swapMode)
+                            debugLog("Spear slot selected: slot=%d", targetSlot)
                         }
                         pendingSpearSlot = -1
 
                         var used = false
                         if (wantUse &&
-                            spearUseMode == SpearUseMode.Auto &&
                             equipment.isKineticSpear(player.mainHandItem) &&
                             !player.isUsingItem
                         ) {
@@ -417,11 +410,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         safeEventHandler<ClientTickEvent.Post>(EventPriority.HIGH, alwaysListening = true) {
             if (mc.isPaused) return@safeEventHandler
             if (pendingSwapBackSlot >= 0) {
-                if (swapMode != SwapMode.Silent || pendingSwapBackSlot < 0) {
-                    pendingSwapBackSlot = -1
-                    pendingSwapBackFromSlot = -1
-                    return@safeEventHandler
-                }
                 if (player.isUsingItem || pendingSpearRelease) return@safeEventHandler
                 if (pendingSwapBackFromSlot >= 0 && player.inventory.selectedSlot != pendingSwapBackFromSlot) {
                     pendingSwapBackSlot = -1
@@ -437,26 +425,22 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
         }
 
-        // 本 tick 已由 ClientTickEvent.Pre 执行动作或正由模块托管自动蓄力时，阻止原版 handleKeybinds 产生冲突操作或误松右键
         safeEventHandler<ClickEvent>(EventPriority.HIGH, alwaysListening = true) { event ->
             if (actedThisTick || (isEnabled && (isOwningAutoSpearCharge() || pendingHotbarAction != null || pendingSpearSlot >= 0 || pendingSpearUse || pendingSpearRelease))) {
                 event.cancel()
             }
         }
 
-        // 当本 tick 已执行动作或存在待执行动作时拦截原版右键使用，避免同 tick 重复发包
         safeEventHandler<StartUseItemEvent>(EventPriority.HIGH, alwaysListening = true) { event ->
             if (actedThisTick || (isEnabled && (pendingHotbarAction != null || pendingSpearSlot >= 0 || pendingSpearUse || pendingSpearRelease))) {
                 event.cancel()
             }
         }
 
-        // 起飞阶段通过原版按键输入产生合法跳跃边沿，驱动 LocalPlayer 自动发 START_FALL_FLYING
         handler<KeyboardInputEvent>(EventPriority.HIGH) { event ->
             jumpOverride?.let { event.jump = it }
         }
 
-        // 主决策循环（在 RotationManager 的 -1000 fallback 之前运行，允许在打开界面时持续运作）
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH) { event ->
             jumpOverride = null
             if (event.isCancelled) return@safeEventHandler
@@ -540,9 +524,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             applyRotation()
         }
 
-        // Silent 切回已迁移至 ClientTickEvent.Post 仅改本地 selectedSlot，由下一 tick 的 gameMode.tick() 同步发包。
-
-        // 3D 路径/轨迹/目标预测渲染
         handler<Render3DEvent> { event ->
             if (!renderFlight || mc.player == null || mc.level == null) return@handler
             val renderer = event.renderer
@@ -576,14 +557,11 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     fun isOwningAutoSpearCharge(): Boolean {
         val player = mc.player ?: return false
         return isEnabled &&
-                spearUseMode == SpearUseMode.Auto &&
                 (currentState == State.Strike ||
                         pendingSpearUse ||
                         pendingSpearRelease ||
                         (player.isUsingItem && equipment.isKineticSpear(player.useItem)))
     }
-
-    // ==================== 状态机实现 ====================
 
     private fun NonNullContext.tickTakeoff(target: LivingEntity) {
         releaseSpearUse()
@@ -902,9 +880,9 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         if (!equipment.isKineticSpear(player.mainHandItem)) {
             if (pendingSpearSlot < 0) {
                 pendingSpearSlot = spear.slot
-                if (spearUseMode == SpearUseMode.Auto) pendingSpearUse = true
+                pendingSpearUse = true
             }
-        } else if (!player.isUsingItem && spearUseMode == SpearUseMode.Auto && !pendingSpearUse && !pendingSpearRelease) {
+        } else if (!player.isUsingItem && !pendingSpearUse && !pendingSpearRelease) {
             pendingSpearUse = true
         }
     }
@@ -986,9 +964,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         if (player.inventory.selectedSlot != spear.slot) {
             pendingSpearSlot = spear.slot
         }
-        if (spearUseMode == SpearUseMode.Auto) {
-            pendingSpearUse = true
-        }
+        pendingSpearUse = true
         debugLog(
             "Entering Strike: slot=%d delay=%d prep=%.2f dist=%.2f",
             spear.slot, spear.kinetic.delayTicks, activePrepDistance,
@@ -1036,8 +1012,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         )
     }
 
-    // ==================== 旋转控制 ====================
-
     private fun NonNullContext.applyRotation() {
         val point = aimPoint ?: return
         var rot = if (pathRotationActive) {
@@ -1069,9 +1043,9 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
 
         desiredRotation = rot
         // Strike 与紧急拉起阶段采用高角速度保证精准锁死目标与即时止跌
-        val speed = when {
-            currentState == State.PullOut && player.deltaMovement.y < -0.25 -> 180.0
-            currentState == State.Strike -> max(rotationSpeed, 145.0)
+        val speed = when (currentState) {
+            State.PullOut if player.deltaMovement.y < -0.25 -> 180.0
+            State.Strike -> max(rotationSpeed, 145.0)
             else -> rotationSpeed
         }
         RotationManager.setRotations(rot, speed, RotationPriority.Highest)
@@ -1136,7 +1110,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             current
         }
         InvUtils.swap(targetSlot)
-        if (recordSwapBack && swapMode == SwapMode.Silent) {
+        if (recordSwapBack) {
             if (originalSlot == targetSlot) {
                 pendingSwapBackSlot = -1
                 pendingSwapBackFromSlot = -1
@@ -1199,14 +1173,14 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
 
         val cameraYaw = mc.gameRenderer.mainCamera().yaw()
         val comparator = compareBy<LivingEntity> {
-            when (targetSorting) {
-                TargetSorting.Distance -> it.distanceTo(player).toDouble()
-                TargetSorting.Crosshair -> Mth.degreesDifferenceAbs(
+            when (sortMode) {
+                SortMode.Distance -> it.distanceTo(player).toDouble()
+                SortMode.Crosshair -> Mth.degreesDifferenceAbs(
                     cameraYaw,
                     RotationUtils.getRotationsToEntity(it).yaw
                 ).toDouble()
 
-                TargetSorting.Health -> (it.health + it.absorptionAmount).toDouble()
+                SortMode.Health -> (it.health + it.absorptionAmount).toDouble()
             }
         }
 
@@ -1233,14 +1207,14 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         if (!entity.isAlive || entity.isDeadOrDying || entity.isRemoved || entity.isSpectator || !entity.isAttackable) return false
         if (player.distanceTo(entity) > range) return false
         if (entity is Player) {
-            if (!targetPlayers || entity.isCreative) return false
+            if (!players || entity.isCreative) return false
             if (FriendManager.isFriend(entity) || TargetManager.isSameTeam(entity)) return false
-            return targetNakeds || ARMOR_SLOTS.any { !entity.getItemBySlot(it).isEmpty }
+            return nakeds || ARMOR_SLOTS.any { !entity.getItemBySlot(it).isEmpty }
         }
         if (entity is Villager) return false
-        if (targetAnimals && (entity is AgeableMob || entity is AbstractFish)) return true
-        if (entity !is NeutralMob && entity !is Piglin) return targetHostiles && entity is Enemy
-        return targetNeutrals || (targetHostiles && entity is Enemy)
+        if (animals && (entity is AgeableMob || entity is AbstractFish)) return true
+        if (entity !is NeutralMob && entity !is Piglin) return hostiles && entity is Enemy
+        return neutrals || (hostiles && entity is Enemy)
     }
 
     private fun NonNullContext.predictedTargetPos(target: LivingEntity): Vec3 =
@@ -1354,7 +1328,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         return max(spearStartDistance, dynamicRequired)
     }
 
-    private fun NonNullContext.selectCoreAimPoint(eye: Vec3, box: AABB): Vec3 {
+    private fun selectCoreAimPoint(eye: Vec3, box: AABB): Vec3 {
         // 收缩到碰撞箱中心 60% 区域，避免擦边导致服务端长矛射线脱靶
         val inner = box.deflate(box.xsize * 0.2, box.ysize * 0.15, box.zsize * 0.2)
         return closestPoint(eye, inner)
@@ -1396,7 +1370,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         if (raisedApproach) {
             val blockCenter = Vec3(Mth.floor(center.x) + 0.5, targetBox.maxY + 0.45, Mth.floor(center.z) + 0.5)
             val columns = arrayOf(blockCenter, Vec3(center.x, targetBox.maxY + 0.45, center.z))
-            for ((idx, lane) in columns.withIndex()) {
+            for ([idx, lane] in columns.withIndex()) {
                 if (!isOpenStrikeLane(lane, targetBox)) continue
                 val pose = flightCollisionPose()
                 val entryY = max(lane.y, targetBox.minY + terrainRise + player.getEyeHeight(pose) + 0.2)
@@ -1798,8 +1772,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         return sqrt(dx * dx + dz * dz)
     }
 
-    // ==================== 渲染与清理 ====================
-
     private fun renderPolyline(renderer: Renderer3D, points: List<Vec3>, color: Color) {
         for (i in 1 until points.size) {
             renderer.line(points[i - 1], points[i], color, 2.0f)
@@ -1890,4 +1862,5 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private val ARMOR_SLOTS = arrayOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
 
     private data class PathObstacle(val distance: Double, val bounds: AABB, val direction: Vec3)
+
 }

@@ -3100,17 +3100,7 @@
         "staging distance": "拉距距离",
         "diagonal climb": "斜向爬升",
         "climb timeout": "爬升超时",
-        "spear use": {
-          "_value": "长矛蓄力",
-          "auto": "自动",
-          "manual": "手动"
-        },
         "spear start distance": "长矛起手距离",
-        "swap mode": {
-          "_value": "切槽模式",
-          "silent": "静默切回",
-          "legit": "保持切槽"
-        },
         "auto equip elytra": "自动穿戴鞘翅",
         "restore chest": "关闭恢复胸甲",
         "anti crash": "防撞地保护",

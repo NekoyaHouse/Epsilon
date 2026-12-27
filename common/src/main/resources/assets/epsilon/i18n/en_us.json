@@ -3100,17 +3100,7 @@
         "staging distance": "Staging Distance",
         "diagonal climb": "Diagonal Climb",
         "climb timeout": "Climb Timeout",
-        "spear use": {
-          "_value": "Spear Use",
-          "auto": "Auto",
-          "manual": "Manual"
-        },
         "spear start distance": "Spear Start Distance",
-        "swap mode": {
-          "_value": "Swap Mode",
-          "silent": "Silent",
-          "legit": "Legit"
-        },
         "auto equip elytra": "Auto Equip Elytra",
         "restore chest": "Restore Chest",
         "anti crash": "Anti Crash",
