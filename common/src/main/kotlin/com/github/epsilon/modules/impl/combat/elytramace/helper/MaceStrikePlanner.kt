@@ -29,7 +29,6 @@ internal class MaceStrikePlanner {
         val swapLeadTicks: Int = 2,
         val control: Control? = null,
         val rocket: Boolean = false,
-        val boostCutoff: Double = Double.POSITIVE_INFINITY,
     )
 
     data class Plan(val rotation: Rotation, val hitTicks: Int, val controlVelocity: Vec3?)
@@ -213,12 +212,11 @@ internal class MaceStrikePlanner {
                             position.distanceToSqr(target.add(waypoint)) <= 9.0)
                 ) waypoint = null
                 val delta = target.add(waypoint ?: AIM_OFFSET).subtract(position)
-                val boosted = flight.rocket && position.distanceToSqr(target) > flight.boostCutoff * flight.boostCutoff
                 val control = flight.control
                 val rotation: Rotation
                 var controlled: Vec3? = null
                 if (control != null) {
-                    rotation = aim(delta)
+                    rotation = aim(delta, previousRotation.yaw)
                     val horizontal = delta.horizontalDistance()
                     val speed = minOf(control.speed, target.subtract(position).horizontalDistance(), 1.0)
                     descending = delta.y < 0 && control.verticalSpeed > 0 &&
@@ -227,7 +225,7 @@ internal class MaceStrikePlanner {
                     val dy = if (descending) -control.verticalSpeed else -control.glide
                     controlled = Vec3(delta.x * scale, dy, delta.z * scale)
                 } else {
-                    rotation = correctedAim(delta, velocity, boosted)
+                    rotation = correctedAim(delta, velocity, previousRotation.yaw)
                 }
                 if (tick == 0) {
                     firstWaypoint = waypoint
@@ -244,12 +242,11 @@ internal class MaceStrikePlanner {
                 velocities[index] = velocity
                 val look = rotation.look()
                 velocity = controlled ?: glide(velocity, rotation, look)
-                if (boosted) velocity = velocity.add(boost(rotation, previousRotation, velocity))
                 previousRotation = rotation
                 if (!movementClear(position, velocity)) return null
                 position = position.add(velocity)
                 if (velocity.y < 0) fallDistance -= velocity.y
-                if (flight.rocket && !boosted) {
+                if (flight.rocket) {
                     velocity = velocity.add(look.scale(0.1)).add(look.scale(1.5).subtract(velocity).scale(0.5))
                 }
                 if (inRange(position, tick + 1)) {
@@ -261,26 +258,31 @@ internal class MaceStrikePlanner {
             return Trial(firstWaypoint, first, fallDistance - 100.0, false)
         }
 
-        private fun aim(delta: Vec3, downOnly: Boolean = true): Rotation {
-            val yaw = Math.toDegrees(Mth.atan2(delta.z, delta.x)).toFloat() - 90f
-            val pitch = Math.toDegrees(Mth.atan2(-delta.y, delta.horizontalDistance())).toFloat()
-            return Rotation(Mth.wrapDegrees(yaw), if (downOnly) maxOf(0f, pitch) else pitch)
+        private fun aim(delta: Vec3, fallbackYaw: Float, downOnly: Boolean = true): Rotation {
+            val horizontal = delta.horizontalDistance()
+            val length = delta.length()
+            val yaw = if (horizontal < 1.0e-4 || horizontal < length * NEAR_VERTICAL_COS) {
+                Mth.wrapDegrees(fallbackYaw)
+            } else {
+                Mth.wrapDegrees(Math.toDegrees(Mth.atan2(delta.z, delta.x)).toFloat() - 90f)
+            }
+            val pitch = Math.toDegrees(Mth.atan2(-delta.y, horizontal)).toFloat()
+            return Rotation(yaw, if (downOnly) maxOf(0f, pitch) else pitch)
         }
 
-        private fun correctedAim(delta: Vec3, velocity: Vec3, boosted: Boolean): Rotation {
+        private fun correctedAim(delta: Vec3, velocity: Vec3, fallbackYaw: Float): Rotation {
             val desired = if (delta.length() < 1.0e-4) Vec3(0.0, -1.0, 0.0) else delta.normalize()
-            if (!flight.rocket) return aim(desired)
+            if (!flight.rocket) return aim(desired, fallbackYaw)
             var adjusted = desired
-            val gain = if (boosted) 0.8 else 0.85
             repeat(2) {
-                val rotation = aim(adjusted, false)
-                val projected = glide(velocity, rotation, rotation.look()).scale(if (boosted) 1.0 else 0.5)
+                val rotation = aim(adjusted, fallbackYaw, false)
+                val projected = glide(velocity, rotation, rotation.look()).scale(0.5)
                 val side = projected.subtract(desired.scale(projected.dot(desired)))
-                val ratio = side.length() / gain
-                adjusted = if (ratio >= 1) side.scale(-1.0)
-                else desired.scale(sqrt(1 - ratio * ratio)).subtract(side.scale(1 / gain))
+                val ratio = side.length() / ROCKET_GAIN
+                adjusted = if (ratio >= 1.0) side.scale(-1.0)
+                else desired.scale(sqrt(1.0 - ratio * ratio)).subtract(side.scale(1.0 / ROCKET_GAIN))
             }
-            return aim(adjusted)
+            return aim(adjusted, fallbackYaw)
         }
 
         // 与 26.4.1 LivingEntity.updateFallFlyingMovement 的顺序及浮点阻力系数保持一致。
@@ -312,6 +314,8 @@ internal class MaceStrikePlanner {
     companion object {
         private const val STEP_BUDGET = 3000
         private const val CANDIDATES = 2 + 16 * 4 * 3
+        private const val ROCKET_GAIN = 0.85
+        internal const val NEAR_VERTICAL_COS = 0.005
         private val RADII = doubleArrayOf(2.5, 4.5, 7.0, 10.0)
         private val HEIGHTS = doubleArrayOf(0.5, 2.0, 4.0)
         private val AIM_OFFSET = Vec3(0.0, 0.25, 0.0)
@@ -320,30 +324,5 @@ internal class MaceStrikePlanner {
             Vec3(p.x.coerceIn(minX, maxX), p.y.coerceIn(minY, maxY), p.z.coerceIn(minZ, maxZ))
 
         private fun Rotation.look() = Vec3.directionFromRotation(pitch, yaw)
-
-        // open-zio 的火箭预测使用相邻两次转向决定各轴的加速上限。
-        private fun boost(rotation: Rotation, previous: Rotation, movement: Vec3): Vec3 {
-            val look = rotation.look()
-            val last = previous.look()
-            val fraction = ((rotation.yaw % 45f + 45f) % 45f) / 45f
-            var scale = when {
-                rotation.pitch < -35f -> 1.63
-                rotation.pitch < -15f -> 1.62
-                rotation.pitch < -10f -> 1.61
-                else -> 1.54
-            }
-            if (fraction > 0.1f && fraction < 0.9f) scale -= 0.05
-            fun lower(a: Double, b: Double, v: Double) =
-                minOf(0.0, maxOf(-1.0, minOf(0.0, a) + minOf(0.0, b)) * scale - v)
-
-            fun upper(a: Double, b: Double, v: Double) =
-                maxOf(0.0, minOf(1.0, maxOf(0.0, a) + maxOf(0.0, b)) * scale - v)
-
-            val bounds = AABB(
-                lower(look.x, last.x, movement.x), lower(look.y, last.y, movement.y), lower(look.z, last.z, movement.z),
-                upper(look.x, last.x, movement.x), upper(look.y, last.y, movement.y), upper(look.z, last.z, movement.z),
-            )
-            return bounds.contract(0.0, 0.0231, 0.0).nearest(look.scale(0.8))
-        }
     }
 }

@@ -64,7 +64,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private var target: LivingEntity? = null
     private var striking = false
     private var movement: Vec3? = null
-    private var displacement: Vec3? = null
     private var jumpOverride: Boolean? = null
     private var pendingGlideTicks = 0
     private var retryUntil = 0L
@@ -137,7 +136,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         }
 
         safeEventHandler<PlayerTickEvent.Post> {
-            displacement = player.position().subtract(player.oldPosition())
             if (player.isFallFlying) lastFlight = Util.getMillis()
         }
 
@@ -209,7 +207,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         target = null
         striking = false
         movement = null
-        displacement = null
         jumpOverride = null
         pendingGlideTicks = 0
         retryUntil = 0L
@@ -286,7 +283,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
         if (player.isFallFlying) lastFlight = now
         if (equipment.chestSwapped) {
-            steer(RotationUtils.getRotationsToEntity(entity))
+            steer(aimAt(entity.position().add(0.0, entity.bbHeight / 2.0, 0.0)))
             return
         }
         if (now - lastFlight >= 100L || !equipment.wearingElytra()) {
@@ -307,12 +304,12 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         val range = player.getAttackRangeWith(weapon)
         val reach = range.effectiveMaxRange(player).toDouble() + range.hitboxMargin()
         val plan = if (striking && smart) {
-            planStrike(entity, reach, attached || now - lastBoost < 500L, rocket != null)
+            planStrike(entity, reach, attached || now - lastBoost < 500L || rocket != null)
         } else null
 
         val delta = entity.position().subtract(player.position())
         val top = entity.position().add(0.0, entity.bbHeight.toDouble(), 0.0)
-        val aim = plan?.rotation ?: RotationUtils.calculate(player.eyePosition, top)
+        val aim = plan?.rotation ?: if (striking) aimAt(top) else RotationUtils.calculate(player.eyePosition, top)
         if (!striking) {
             if (delta.horizontalDistance() < 12.0) aim.yaw = Mth.wrapDegrees(aim.yaw + 180f)
             aim.pitch = -angle.toFloat()
@@ -320,7 +317,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         steer(aim)
 
         if (striking && !player.isUsingItem) {
-            val dy = abs((displacement ?: player.deltaMovement).y)
+            val dy = abs(player.deltaMovement.y)
             val threshold = reach + dy * swapLeadTicks + (if (control) verticalSpeed else 0.0)
             val imminent = if (plan != null) plan.hitTicks <= swapLeadTicks else above <= threshold
             if ((imminent || range.isInRange(player, entity.boundingBox, 0.0)) && equipment.prepareStrike()) return
@@ -333,23 +330,28 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         RotationManager.setRotations(aim, 360.0, RotationPriority.Highest)
     }
 
+    private fun NonNullContext.aimAt(target: Vec3): Rotation {
+        val diff = target.subtract(player.eyePosition)
+        val horizontal = diff.horizontalDistance()
+        val length = diff.length()
+        val yaw = if (horizontal < 1.0e-4 || horizontal < length * MaceStrikePlanner.NEAR_VERTICAL_COS) {
+            Mth.wrapDegrees(RotationManager.getLastRotation().yaw)
+        } else {
+            Mth.wrapDegrees(Math.toDegrees(Mth.atan2(diff.z, diff.x)).toFloat() - 90f)
+        }
+        val pitch = (-Math.toDegrees(Mth.atan2(diff.y, horizontal))).toFloat().coerceIn(-90f, 90f)
+        return Rotation(yaw, pitch)
+    }
+
     private fun NonNullContext.planStrike(
         entity: LivingEntity,
         reach: Double,
-        boosted: Boolean,
-        launching: Boolean,
+        rocketActive: Boolean,
     ): MaceStrikePlanner.Plan? {
         val dimensions = player.getDimensions(Pose.FALL_FLYING)
-        val moving = entity.vehicle ?: entity
-        val speedKmh = moving.position().subtract(moving.oldPosition()).horizontalDistance() * 72.0
-        val cutoff = when {
-            !boosted -> Double.POSITIVE_INFINITY
-            speedKmh <= 60.0 -> 10.0
-            else -> 0.0
-        }
         val input = MaceStrikePlanner.Flight(
             position = player.position(),
-            velocity = displacement ?: player.deltaMovement,
+            velocity = player.deltaMovement,
             fallDistance = player.fallDistance,
             lastRotation = RotationManager.getLastRotation(),
             body = dimensions.makeBoundingBox(Vec3.ZERO).inflate(0.1),
@@ -362,8 +364,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             targetVelocity = entity.position().subtract(entity.oldPosition()),
             range = reach,
             control = if (control) MaceStrikePlanner.Control(speed, verticalSpeed, glide) else null,
-            rocket = !control && (boosted || launching),
-            boostCutoff = cutoff,
+            rocket = !control && rocketActive,
         )
         val collision = CollisionContext.of(player)
         return planner.update(input) { pos ->
@@ -374,7 +375,8 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
     private fun controlMovement(aim: Rotation, horizontal: Double): Vec3 {
         val factor = 1.0 + minOf(0f, aim.pitch) / 90.0
-        val motion = Vec3.directionFromRotation(0f, aim.yaw).scale(minOf(1.0, speed * factor))
+        val step = if (striking) minOf(1.0, speed * factor, horizontal) else minOf(1.0, speed * factor)
+        val motion = Vec3.directionFromRotation(0f, aim.yaw).scale(step)
         val dy = when {
             !striking -> verticalSpeed
             horizontal < speed * 3.0 -> -verticalSpeed
