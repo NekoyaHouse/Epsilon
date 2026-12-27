@@ -5,26 +5,17 @@ import net.minecraft.util.Mth
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.Vec3
-import kotlin.math.abs
-import kotlin.math.acos
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sin
-import kotlin.math.sqrt
+import kotlin.math.*
 
 internal object ElytraSpearFlightBoost {
 
     const val MAX_SPEED = 1.65
     private const val ANTI_TICK_SKIP = 0.05
     private const val BOUNDARY_MARGIN = 0.002
-    private const val EPSILON = 1.0E-7
     private const val V5_PITCH = -89.9f
     private const val V5_YAW_CANDIDATES = 360
     private val V5_EXTRA_YAWS = doubleArrayOf(0.0, 90.0, 180.0, 270.0)
     private const val V5_EPSILON = 1.0E-9
-    const val MAX_NEW_GRIM_FIREWORKS = 16
 
     enum class GlideAngle {
         Direct,
@@ -94,8 +85,8 @@ internal object ElytraSpearFlightBoost {
                 val bestYawDelta = absoluteYawDelta(bestYaw.toDouble(), baseYaw.toDouble())
                 if (score > bestScore + V5_EPSILON ||
                     (abs(score - bestScore) <= V5_EPSILON &&
-                        (yawDelta < bestYawDelta - V5_EPSILON ||
-                            (abs(yawDelta - bestYawDelta) <= V5_EPSILON && extraYaw < bestExtraYaw)))
+                            (yawDelta < bestYawDelta - V5_EPSILON ||
+                                    (abs(yawDelta - bestYawDelta) <= V5_EPSILON && extraYaw < bestExtraYaw)))
                 ) {
                     bestYaw = inputYaw
                     bestExtraYaw = extraYaw.toFloat()
@@ -131,93 +122,6 @@ internal object ElytraSpearFlightBoost {
         val uMaxZ = simulated.z + max(0.0, maxZ - lastVelocity.z) - BOUNDARY_MARGIN
 
         return max(uMinX * uMinX, uMaxX * uMaxX) + max(uMinZ * uMinZ, uMaxZ * uMaxZ)
-    }
-
-    /**
-     * 在 Grim 激活烟花的合法速度盒内约束目标速度向量。
-     */
-    fun constrainFaster(
-        player: Player,
-        desiredMotion: Vec3,
-        previousMotion: Vec3?,
-        yaw: Float,
-        pitch: Float,
-        lastYaw: Float,
-        lastPitch: Float,
-        extreme: Boolean,
-        maxLength: Double,
-    ): Vec3? {
-        if (desiredMotion.lengthSqr() < EPSILON || previousMotion == null) return null
-
-        val currentLook = Vec3.directionFromRotation(pitch, yaw).normalize()
-        val lastLook = Vec3.directionFromRotation(lastPitch, lastYaw).normalize()
-        val simulated = simulateElytra(player, previousMotion, currentLook, pitch)
-        val threshold = min(MAX_SPEED, desiredMotion.length())
-
-        val fwMinX = componentMin(currentLook.x, lastLook.x, threshold)
-        val fwMinY = componentMin(currentLook.y, lastLook.y, threshold)
-        val fwMinZ = componentMin(currentLook.z, lastLook.z, threshold)
-        val fwMaxX = componentMax(currentLook.x, lastLook.x, threshold)
-        val fwMaxY = componentMax(currentLook.y, lastLook.y, threshold)
-        val fwMaxZ = componentMax(currentLook.z, lastLook.z, threshold)
-
-        val minX = simulated.x + min(0.0, fwMinX - previousMotion.x) + BOUNDARY_MARGIN
-        val minY = simulated.y + min(0.0, fwMinY - previousMotion.y) + BOUNDARY_MARGIN
-        val minZ = simulated.z + min(0.0, fwMinZ - previousMotion.z) + BOUNDARY_MARGIN
-        val maxX = simulated.x + max(0.0, fwMaxX - previousMotion.x) - BOUNDARY_MARGIN
-        val maxY = simulated.y + max(0.0, fwMaxY - previousMotion.y) - BOUNDARY_MARGIN
-        val maxZ = simulated.z + max(0.0, fwMaxZ - previousMotion.z) - BOUNDARY_MARGIN
-
-        if (!validBounds(minX, maxX) || !validBounds(minY, maxY) || !validBounds(minZ, maxZ)) return null
-
-        if (extreme) {
-            return constrainExtreme(desiredMotion, minX, maxX, minY, maxY, minZ, maxZ, maxLength)
-        }
-
-        val scaleX = axisScale(desiredMotion.x, minX, maxX)
-        val scaleZ = axisScale(desiredMotion.z, minZ, maxZ)
-        if (!scaleX.isFinite() || !scaleZ.isFinite() || scaleX <= 0.0 || scaleZ <= 0.0) return null
-
-        val result = Vec3(
-            (desiredMotion.x * scaleX).coerceIn(minX, maxX),
-            desiredMotion.y.coerceIn(minY, maxY),
-            (desiredMotion.z * scaleZ).coerceIn(minZ, maxZ),
-        )
-        return result.takeIf(::isFinite)
-    }
-
-    private fun constrainExtreme(
-        desiredMotion: Vec3,
-        minX: Double,
-        maxX: Double,
-        minY: Double,
-        maxY: Double,
-        minZ: Double,
-        maxZ: Double,
-        maxLength: Double,
-    ): Vec3? {
-        val sx = axisScale(desiredMotion.x, minX, maxX)
-        val sy = axisScale(desiredMotion.y, minY, maxY)
-        val sz = axisScale(desiredMotion.z, minZ, maxZ)
-        if (!sx.isFinite() || !sy.isFinite() || !sz.isFinite()) return null
-
-        var maxScale = max(0.0, max(sx, max(sy, sz)))
-        if (maxScale <= 0.0) return null
-
-        val baseLen = desiredMotion.length()
-        if (maxLength.isFinite() && maxLength > 0.0 && baseLen > EPSILON) {
-            val scaledLen = baseLen * maxScale
-            if (scaledLen > maxLength) {
-                maxScale = maxLength / baseLen
-            }
-        }
-
-        val clamped = Vec3(
-            (desiredMotion.x * maxScale).coerceIn(minX, maxX),
-            (desiredMotion.y * maxScale).coerceIn(minY, maxY),
-            (desiredMotion.z * maxScale).coerceIn(minZ, maxZ),
-        )
-        return clamped.takeIf(::isFinite)
     }
 
     fun simulateElytra(player: Player, velocity: Vec3, look: Vec3, pitch: Float): Vec3 {
@@ -275,16 +179,6 @@ internal object ElytraSpearFlightBoost {
     private fun componentMax(current: Double, previous: Double, threshold: Double): Double =
         min(threshold, (max(ANTI_TICK_SKIP, current) + max(ANTI_TICK_SKIP, previous)) * threshold)
 
-    private fun axisScale(desired: Double, min: Double, max: Double): Double = when {
-        desired > EPSILON -> max / desired
-        desired < -EPSILON -> min / desired
-        min <= 0.0 && max >= 0.0 -> 1.0
-        else -> Double.NaN
-    }
-
-    private fun validBounds(min: Double, max: Double): Boolean =
-        min.isFinite() && max.isFinite() && min <= max
-
     private fun horizontalMajor(yaw: Float): Double {
         val rad = Math.toRadians(yaw.toDouble())
         return max(abs(sin(rad)), abs(cos(rad)))
@@ -303,75 +197,4 @@ internal object ElytraSpearFlightBoost {
 
     fun isFinite(vec: Vec3?): Boolean =
         vec != null && vec.x.isFinite() && vec.y.isFinite() && vec.z.isFinite()
-
-    /**
-     * 新版 Grim 离散烟花起速状态机。
-     */
-    class NewGrimTracker {
-        private var world: Any? = null
-        private var snapshotTick: Int = 0
-        private var startVelocity: Vec3? = null
-
-        fun capture(
-            world: Any?,
-            tick: Int,
-            clientVelocity: Vec3,
-            packetYaw: Float,
-            packetPitch: Float,
-            rockets: Int,
-        ): Boolean {
-            if (world == null || !isFinite(clientVelocity) || !packetYaw.isFinite() || !packetPitch.isFinite()) {
-                reset()
-                return false
-            }
-            if (this.world === world && startVelocity != null && snapshotTick == tick) {
-                return false
-            }
-            val boosted = computeStartVelocity(clientVelocity, packetYaw, packetPitch, rockets)
-            if (boosted == null) {
-                reset()
-                return false
-            }
-            this.world = world
-            this.snapshotTick = tick
-            this.startVelocity = boosted
-            return true
-        }
-
-        fun motion(
-            world: Any?,
-            tick: Int,
-            yaw: Float,
-            pitch: Float,
-            gravity: Double,
-            slowFalling: Boolean,
-        ): Vec3? {
-            val base = startVelocity ?: return null
-            val age = tick.toLong() - snapshotTick.toLong()
-            if (this.world !== world || age < 0L || age > 1L) return null
-            val effGravity = if (base.y <= 0.0 && slowFalling) min(gravity, 0.01) else gravity
-            val look = Vec3.directionFromRotation(pitch, yaw)
-            val result = stepVanillaElytra(base, look, pitch, effGravity)
-            return result.takeIf(::isFinite)
-        }
-
-        fun reset() {
-            world = null
-            snapshotTick = 0
-            startVelocity = null
-        }
-
-        companion object {
-            fun computeStartVelocity(velocity: Vec3, yaw: Float, pitch: Float, rockets: Int): Vec3? {
-                if (!isFinite(velocity) || !yaw.isFinite() || !pitch.isFinite()) return null
-                val look = Vec3.directionFromRotation(pitch, yaw)
-                var current = velocity
-                val count = rockets.coerceIn(0, MAX_NEW_GRIM_FIREWORKS)
-                repeat(count) {
-                    current = applyFireworkBoost(current, look)
-                }
-                return current.takeIf(::isFinite)
-            }
-        }
-    }
 }

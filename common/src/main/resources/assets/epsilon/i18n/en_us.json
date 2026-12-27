@@ -3152,10 +3152,6 @@
           "slidingv4": "SlidingV4",
           "slidingv5": "SlidingV5"
         },
-        "faster": "Faster",
-        "extreme speed": "Extreme Speed",
-        "new grim": "New Grim",
-        "extreme max speed": "Extreme Max Speed",
         "rotation speed": "Rotation Speed",
         "obstacle avoidance": "Obstacle Avoidance",
         "async pathfinding": "Async Pathfinding",

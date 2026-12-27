@@ -2,7 +2,7 @@ package com.github.epsilon.modules.impl.combat
 
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.HandleKeybindsEvent
+import com.github.epsilon.events.impl.ClickEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.kernel.client.KeybindUtils
@@ -195,7 +195,7 @@ object AutoHitCrystal : Module("Auto Hit Crystal", Category.COMBAT) {
             }
         }
 
-        safeEventHandler<HandleKeybindsEvent> { event ->
+        safeEventHandler<ClickEvent> { event ->
             if (!active) return@safeEventHandler
 
             val mainHandStack = player.mainHandItem

@@ -18,15 +18,10 @@ import net.minecraft.world.phys.shapes.BooleanOp
 import net.minecraft.world.phys.shapes.CollisionContext
 import net.minecraft.world.phys.shapes.Shapes
 import net.minecraft.world.phys.shapes.VoxelShape
-import java.util.PriorityQueue
+import java.util.*
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
-import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.ceil
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sqrt
+import kotlin.math.*
 
 internal class ElytraSpearPathfinder {
 
@@ -68,6 +63,7 @@ internal class ElytraSpearPathfinder {
     private var plannedGoal: Vec3? = null
     private var searchFuture: CompletableFuture<SearchResult>? = null
     private var searchRequest: SearchRequest? = null
+
     @Volatile
     private var searchGeneration = 0
     private var routeLevel: Level? = null
@@ -117,9 +113,9 @@ internal class ElytraSpearPathfinder {
 
         val routeChanged = routeTargetId != targetId || routePhase != phase
         var goalMoved = plannedGoal == null ||
-            plannedGoal!!.distanceToSqr(goal) > Mth.square(config.goalMovement)
+                plannedGoal!!.distanceToSqr(goal) > Mth.square(config.goalMovement)
         val approachEndpointMoved = phase == Phase.Approach && plannedGoal != null &&
-            plannedGoal!!.distanceToSqr(goal) > Mth.square(min(0.25, config.goalMovement))
+                plannedGoal!!.distanceToSqr(goal) > Mth.square(min(0.25, config.goalMovement))
         if (approachEndpointMoved && path.isNotEmpty()) {
             val rebased = rebase(level, player, path, config)
             val retargeted = retarget(level, player, rebased, goal, config)
@@ -138,7 +134,7 @@ internal class ElytraSpearPathfinder {
         val refreshMoving = goalMoved && repathCooldown <= 0
         val refreshFinal = exhausted || (path.isEmpty() && (goalMoved || repathCooldown <= 0))
         val needsSearch = routeChanged || corridorBlocked || refreshFinal || refreshMoving ||
-            (path.isEmpty() && plannedGoal == null)
+                (path.isEmpty() && plannedGoal == null)
 
         if (needsSearch && !searchMatches(targetId, phase, goal, config.goalMovement)) {
             if (routeChanged || corridorBlocked || exhausted) {
@@ -211,9 +207,18 @@ internal class ElytraSpearPathfinder {
                 val pitch = approachAngle(currentPitch, idealPitch, config.turnRate.toFloat())
                 return Guidance(finalGoal, yaw, pitch, listOf(start, finalGoal), listOf(start), false, isSearching())
             }
-            val direct = solveTrajectory(level, player, directGoal, phase, config, currentYaw, currentPitch, boostTicks, 0)
+            val direct =
+                solveTrajectory(level, player, directGoal, phase, config, currentYaw, currentPitch, boostTicks, 0)
             if (direct != null) {
-                return Guidance(directGoal, direct.yaw, direct.pitch, listOf(start, directGoal), direct.positions, direct.forceRocket, isSearching())
+                return Guidance(
+                    directGoal,
+                    direct.yaw,
+                    direct.pitch,
+                    listOf(start, directGoal),
+                    direct.positions,
+                    direct.forceRocket,
+                    isSearching()
+                )
             }
         }
 
@@ -238,9 +243,27 @@ internal class ElytraSpearPathfinder {
                 if (!corridorClear(level, player, start, candidate, config, scale)) continue
                 if (idx + 1 < path.size && !pointRayClear(level, player, candidate, path[idx + 1])) continue
 
-                val solution = solveTrajectory(level, player, candidate, phase, config, currentYaw, currentPitch, boostTicks, relaxation)
+                val solution = solveTrajectory(
+                    level,
+                    player,
+                    candidate,
+                    phase,
+                    config,
+                    currentYaw,
+                    currentPitch,
+                    boostTicks,
+                    relaxation
+                )
                 if (solution != null) {
-                    return Guidance(candidate, solution.yaw, solution.pitch, path, solution.positions, solution.forceRocket, isSearching())
+                    return Guidance(
+                        candidate,
+                        solution.yaw,
+                        solution.pitch,
+                        path,
+                        solution.positions,
+                        solution.forceRocket,
+                        isSearching()
+                    )
                 }
             }
         }
@@ -283,7 +306,19 @@ internal class ElytraSpearPathfinder {
                 )
             }
             for (pitch in pitches) {
-                val sim = simulate(level, player, goal, desiredYaw, pitch, currentYaw, currentPitch, config, boostTicks, false, relaxation)
+                val sim = simulate(
+                    level,
+                    player,
+                    goal,
+                    desiredYaw,
+                    pitch,
+                    currentYaw,
+                    currentPitch,
+                    config,
+                    boostTicks,
+                    false,
+                    relaxation
+                )
                     ?: continue
                 val displacement = sim.end.subtract(start)
                 val alignment = if (displacement.lengthSqr() < 1.0E-6 || goalDir.lengthSqr() < 1.0E-6) {
@@ -298,12 +333,12 @@ internal class ElytraSpearPathfinder {
 
                 val speedBonus = if (phase == Phase.Approach) sim.velocity.length() * 6.0 else 0.0
                 val score = alignment * 12.0 +
-                    (initialDist - sim.closestTickDistance) * 32.0 +
-                    min(forwardProgress, initialDist) * 4.0 +
-                    speedBonus -
-                    finalDist * 2.0 -
-                    overshoot * 40.0 -
-                    abs(Mth.wrapDegrees(pitch - idealPitch)) * 0.02
+                        (initialDist - sim.closestTickDistance) * 32.0 +
+                        min(forwardProgress, initialDist) * 4.0 +
+                        speedBonus -
+                        finalDist * 2.0 -
+                        overshoot * 40.0 -
+                        abs(Mth.wrapDegrees(pitch - idealPitch)) * 0.02
                 if (score > bestScore) {
                     bestScore = score
                     best = FlightSolution(sim.firstYaw, sim.firstPitch, sim.positions, false)
@@ -315,7 +350,8 @@ internal class ElytraSpearPathfinder {
 
         for (delay in 1..3) {
             val pitch = idealPitch.coerceIn(minPitch, maxPitch)
-            val boosted = simulate(level, player, goal, desiredYaw, pitch, currentYaw, currentPitch, config, 10, true, delay)
+            val boosted =
+                simulate(level, player, goal, desiredYaw, pitch, currentYaw, currentPitch, config, 10, true, delay)
             if (boosted != null) {
                 return FlightSolution(boosted.firstYaw, boosted.firstPitch, boosted.positions, true)
             }
@@ -359,7 +395,19 @@ internal class ElytraSpearPathfinder {
             for (pitch in pitches) {
                 val look = Vec3.directionFromRotation(pitch, yaw)
                 val emergencyGoal = start.add(look.scale(max(4.0, config.lookaheadDistance * 0.5)))
-                val sim = simulate(level, player, emergencyGoal, yaw, pitch, currentYaw, currentPitch, config, boostTicks, false, 2)
+                val sim = simulate(
+                    level,
+                    player,
+                    emergencyGoal,
+                    yaw,
+                    pitch,
+                    currentYaw,
+                    currentPitch,
+                    config,
+                    boostTicks,
+                    false,
+                    2
+                )
                     ?: continue
                 val progress = sim.end.subtract(start).dot(normGoal)
                 if (progress > bestProgress) {
@@ -456,7 +504,8 @@ internal class ElytraSpearPathfinder {
             spacing = config.nodeSpacing.coerceIn(0.25, 1.5),
             radius = start.distanceTo(goal) + max(10.0, config.lookaheadDistance * 2.0),
         )
-        val snapshot = CollisionSnapshot.capture(level, player, start, goal, targetId, config, PlayerUtils.getPing(player))
+        val snapshot =
+            CollisionSnapshot.capture(level, player, start, goal, targetId, config, PlayerUtils.getPing(player))
         searchRequest = request
         searchFuture = CompletableFuture.supplyAsync({
             SearchResult(findPath(snapshot, request, config), request)
@@ -608,7 +657,13 @@ internal class ElytraSpearPathfinder {
         return result
     }
 
-    private fun retarget(level: Level, player: Player, completed: List<Vec3>, liveGoal: Vec3, config: Config): List<Vec3> {
+    private fun retarget(
+        level: Level,
+        player: Player,
+        completed: List<Vec3>,
+        liveGoal: Vec3,
+        config: Config
+    ): List<Vec3> {
         if (completed.size < 2) return emptyList()
         val start = flightEyePosition(player)
         val liveEnd = endpointForRadius(start, liveGoal, config.goalRadius)
@@ -653,7 +708,7 @@ internal class ElytraSpearPathfinder {
     private fun searchMatches(targetId: Int, phase: Phase, goal: Vec3, movementThreshold: Double): Boolean {
         val req = searchRequest ?: return false
         return req.targetId == targetId && req.phase == phase &&
-            req.goal.distanceToSqr(goal) <= Mth.square(movementThreshold)
+                req.goal.distanceToSqr(goal) <= Mth.square(movementThreshold)
     }
 
     private fun isSearching(): Boolean = searchFuture != null && !searchFuture!!.isDone
@@ -720,9 +775,9 @@ internal class ElytraSpearPathfinder {
     ) {
         fun contains(point: Vec3): Boolean =
             point.x >= minX && point.x <= maxX &&
-                point.y >= minY && point.y <= maxY &&
-                point.z >= minZ && point.z <= maxZ &&
-                distanceToSegmentSqr(point, corridorStart, corridorEnd) <= corridorRadiusSqr
+                    point.y >= minY && point.y <= maxY &&
+                    point.z >= minZ && point.z <= maxZ &&
+                    distanceToSegmentSqr(point, corridorStart, corridorEnd) <= corridorRadiusSqr
 
         fun corridorClear(from: Vec3, to: Vec3, config: Config, clearanceScale: Double): Boolean {
             val movement = to.subtract(from)
@@ -796,29 +851,65 @@ internal class ElytraSpearPathfinder {
                             val center = Vec3(x + 0.5, y + 0.5, z + 0.5)
                             if (distanceToSegmentSqr(center, start, goal) > radiusSqr) continue
                             pos.set(x, y, z)
-                            if (!level.chunkSource.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) {
-                                indexShape(shapes, Shapes.create(AABB(x.toDouble(), y.toDouble(), z.toDouble(), x + 1.0, y + 1.0, z + 1.0)))
+                            if (!level.chunkSource.hasChunk(
+                                    SectionPos.blockToSectionCoord(x),
+                                    SectionPos.blockToSectionCoord(z)
+                                )
+                            ) {
+                                indexShape(
+                                    shapes,
+                                    Shapes.create(
+                                        AABB(
+                                            x.toDouble(),
+                                            y.toDouble(),
+                                            z.toDouble(),
+                                            x + 1.0,
+                                            y + 1.0,
+                                            z + 1.0
+                                        )
+                                    )
+                                )
                                 continue
                             }
                             val state = level.getBlockState(pos)
                             val hazardous = state.`is`(Blocks.COBWEB) ||
-                                state.`is`(Blocks.SCAFFOLDING) ||
-                                state.`is`(Blocks.POWDER_SNOW) ||
-                                state.`is`(BlockTags.CLIMBABLE) ||
-                                !state.fluidState.isEmpty
+                                    state.`is`(Blocks.SCAFFOLDING) ||
+                                    state.`is`(Blocks.POWDER_SNOW) ||
+                                    state.`is`(BlockTags.CLIMBABLE) ||
+                                    !state.fluidState.isEmpty
                             if (hazardous) {
-                                indexShape(shapes, Shapes.create(AABB(x.toDouble(), y.toDouble(), z.toDouble(), x + 1.0, y + 1.0, z + 1.0)))
+                                indexShape(
+                                    shapes,
+                                    Shapes.create(
+                                        AABB(
+                                            x.toDouble(),
+                                            y.toDouble(),
+                                            z.toDouble(),
+                                            x + 1.0,
+                                            y + 1.0,
+                                            z + 1.0
+                                        )
+                                    )
+                                )
                             } else {
                                 val collision = state.getCollisionShape(level, pos, context)
-                                if (!collision.isEmpty) indexShape(shapes, collision.move(x.toDouble(), y.toDouble(), z.toDouble()))
+                                if (!collision.isEmpty) indexShape(
+                                    shapes,
+                                    collision.move(x.toDouble(), y.toDouble(), z.toDouble())
+                                )
                             }
                         }
                     }
                 }
 
-                val entityRegion = AABB(minX.toDouble(), minY.toDouble(), minZ.toDouble(), maxX + 1.0, maxY + 1.0, maxZ + 1.0)
+                val entityRegion =
+                    AABB(minX.toDouble(), minY.toDouble(), minZ.toDouble(), maxX + 1.0, maxY + 1.0, maxZ + 1.0)
                 val leadTicks = ceil(pingMs.coerceAtLeast(0) * 20.0 / 2000.0).toInt().coerceIn(0, 8)
-                for (entity in level.getEntities(player, entityRegion) { it.id != targetId && it.canBeCollidedWith(player) }) {
+                for (entity in level.getEntities(player, entityRegion) {
+                    it.id != targetId && it.canBeCollidedWith(
+                        player
+                    )
+                }) {
                     val projected = entity.boundingBox
                         .expandTowards(entity.deltaMovement.scale(max(1, leadTicks + 6).toDouble()))
                         .inflate(0.03)
@@ -826,7 +917,19 @@ internal class ElytraSpearPathfinder {
                 }
 
                 val localPlayerBox = flightBox(player).move(start.scale(-1.0))
-                return CollisionSnapshot(shapes, localPlayerBox, start, goal, radiusSqr, minX, minY, minZ, maxX, maxY, maxZ)
+                return CollisionSnapshot(
+                    shapes,
+                    localPlayerBox,
+                    start,
+                    goal,
+                    radiusSqr,
+                    minX,
+                    minY,
+                    minZ,
+                    maxX,
+                    maxY,
+                    maxZ
+                )
             }
 
             private fun indexShape(index: MutableMap<Long, MutableList<VoxelShape>>, shape: VoxelShape) {
@@ -887,7 +990,8 @@ internal class ElytraSpearPathfinder {
 
             val velocity = player.deltaMovement
             val baseMargin = min(0.12, max(0.02, config.clearance * 0.08))
-            val horizontal = min(0.16, baseMargin + velocity.horizontalDistance() * config.speedClearance * 0.08) * clearanceScale
+            val horizontal =
+                min(0.16, baseMargin + velocity.horizontalDistance() * config.speedClearance * 0.08) * clearanceScale
             val vertical = min(0.14, baseMargin + abs(velocity.y) * config.speedClearance * 0.08) * clearanceScale
             val steps = max(1, ceil(length / 0.2).toInt())
             for (i in 1..steps) {
@@ -912,7 +1016,11 @@ internal class ElytraSpearPathfinder {
 
         private fun collides(level: Level, player: Player, box: AABB): Boolean {
             val center = BlockPos.containing(box.center)
-            if (!level.chunkSource.hasChunk(SectionPos.blockToSectionCoord(center.x), SectionPos.blockToSectionCoord(center.z))) return true
+            if (!level.chunkSource.hasChunk(
+                    SectionPos.blockToSectionCoord(center.x),
+                    SectionPos.blockToSectionCoord(center.z)
+                )
+            ) return true
             if (level.getBlockCollisions(player, box).iterator().hasNext()) return true
             return touchesHazard(level, box)
         }
@@ -929,7 +1037,11 @@ internal class ElytraSpearPathfinder {
                 for (y in y0..y1) {
                     for (z in z0..z1) {
                         pos.set(x, y, z)
-                        if (!level.chunkSource.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) return true
+                        if (!level.chunkSource.hasChunk(
+                                SectionPos.blockToSectionCoord(x),
+                                SectionPos.blockToSectionCoord(z)
+                            )
+                        ) return true
                         val state = level.getBlockState(pos)
                         if (state.`is`(Blocks.COBWEB) ||
                             state.`is`(Blocks.SCAFFOLDING) ||
@@ -978,7 +1090,7 @@ internal class ElytraSpearPathfinder {
 
         private fun sameMovement(requested: Vec3, resolved: Vec3): Boolean =
             abs(requested.x - resolved.x) < 1.0E-7 &&
-                abs(requested.y - resolved.y) < 1.0E-7 &&
-                abs(requested.z - resolved.z) < 1.0E-7
+                    abs(requested.y - resolved.y) < 1.0E-7 &&
+                    abs(requested.z - resolved.z) < 1.0E-7
     }
 }

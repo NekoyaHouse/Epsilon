@@ -4,9 +4,6 @@ import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ElytraSpearTest {
@@ -31,30 +28,6 @@ class ElytraSpearTest {
 
         val boosted = ElytraSpearFlightBoost.applyFireworkBoost(next, lookDown)
         assertTrue(boosted.length() > next.length(), "Firework boost should increase speed along look vector")
-    }
-
-    @Test
-    fun `new grim tracker captures freezes and expires properly`() {
-        val tracker = ElytraSpearFlightBoost.NewGrimTracker()
-        val world = Any()
-        assertTrue(tracker.capture(world, 100, Vec3(0.0, 0.0, 1.0), 0.0f, 0.0f, 1))
-        // 同 tick 不重复捕获
-        assertFalse(tracker.capture(world, 100, Vec3(0.0, 0.0, 1.0), 0.0f, 0.0f, 1))
-
-        val m0 = tracker.motion(world, 100, 0.0f, 0.0f, 0.08, false)
-        assertNotNull(m0)
-        assertTrue(m0.z > 1.0, "Boosted motion should accelerate forward, got $m0")
-
-        val m1 = tracker.motion(world, 101, 0.0f, 0.0f, 0.08, false)
-        assertNotNull(m1)
-
-        // 超过 1 tick 失效
-        assertNull(tracker.motion(world, 102, 0.0f, 0.0f, 0.08, false))
-        // 换世界失效
-        assertNull(tracker.motion(Any(), 100, 0.0f, 0.0f, 0.08, false))
-
-        tracker.reset()
-        assertNull(tracker.motion(world, 100, 0.0f, 0.0f, 0.08, false))
     }
 
     @Test

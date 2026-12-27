@@ -47,7 +47,7 @@ internal class SpearEquipmentHelper(
 
     fun isKineticSpear(stack: ItemStack): Boolean =
         !stack.isEmpty && (stack.`is`(ItemTags.SPEARS) || stack.has(DataComponents.KINETIC_WEAPON)) &&
-            stack.get(DataComponents.KINETIC_WEAPON) != null
+                stack.get(DataComponents.KINETIC_WEAPON) != null
 
     /**
      * 查找快捷栏中最优动能长矛（按伤害倍率 + 锋利附魔 + 耐久优先，避免最后一击损毁）。
@@ -93,6 +93,15 @@ internal class SpearEquipmentHelper(
         return -1
     }
 
+    context(nn: NonNullContext)
+    fun hasBackpackElytra(): Boolean {
+        val inventory = nn.player.inventory
+        for (i in Inventory.INVENTORY_SIZE - 1 downTo Inventory.SELECTION_SIZE) {
+            if (isUsableElytra(inventory.getItem(i))) return true
+        }
+        return false
+    }
+
     /**
      * 若鞘翅在背包（9..35），通过容器交换直接穿到胸甲槽；快捷栏鞘翅交由模块按发包顺序右键穿戴。
      */
@@ -133,21 +142,25 @@ internal class SpearEquipmentHelper(
     }
 
     context(nn: NonNullContext)
-    fun restoreBackpackChestIfNeeded() {
+    fun restoreBackpackChestIfNeeded(): Boolean {
         if (savedChestSlot < Inventory.SELECTION_SIZE || !canClickInventory()) {
             clear()
-            return
+            return true
         }
         val inventory = nn.player.inventory
         val currentInSlot = inventory.getItem(savedChestSlot)
         val currentChest = nn.player.getItemBySlot(EquipmentSlot.CHEST)
-        val matches = ItemStack.matchesIgnoringComponents(savedChestItem, currentInSlot) { it == DataComponents.DAMAGE } &&
-            ItemStack.matchesIgnoringComponents(equippedElytraItem, currentChest) { it == DataComponents.DAMAGE }
+        val matches =
+            ItemStack.matchesIgnoringComponents(savedChestItem, currentInSlot) { it == DataComponents.DAMAGE } &&
+                    ItemStack.matchesIgnoringComponents(
+                        equippedElytraItem,
+                        currentChest
+                    ) { it == DataComponents.DAMAGE }
         if (!matches) {
             clear()
-            return
+            return true
         }
-        if (!nn.prepareClick()) return
+        if (!nn.prepareClick()) return false
         val bridge = (inventory.selectedSlot + 1) % Inventory.SELECTION_SIZE
         ClickSlotUtils.swap(savedChestSlot, bridge)
         try {
@@ -156,6 +169,7 @@ internal class SpearEquipmentHelper(
             ClickSlotUtils.swap(savedChestSlot, bridge)
         }
         clear()
+        return true
     }
 
     context(nn: NonNullContext)

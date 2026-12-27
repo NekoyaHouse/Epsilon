@@ -4,7 +4,6 @@ import com.github.epsilon.kernel.gameplay.entity.simulator.ProjectileEntitySimul
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import net.minecraft.core.BlockPos
-import net.minecraft.world.level.material.FluidIds
 import net.minecraft.util.Mth
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Entity
@@ -12,17 +11,10 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
+import net.minecraft.world.level.material.FluidIds
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
-import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.floor
-import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sin
-import kotlin.math.sqrt
+import kotlin.math.*
 
 internal class SpearTargetPredictor {
 
@@ -134,8 +126,8 @@ internal class SpearTargetPredictor {
         val motion = target.deltaMovement
         var sample = observed.scale(0.45).add(step.scale(0.40)).add(motion.scale(0.15))
         moving = observed.horizontalDistanceSqr() > 1.0E-5 ||
-            step.horizontalDistanceSqr() > 1.0E-5 ||
-            motion.horizontalDistanceSqr() > 1.0E-5
+                step.horizontalDistanceSqr() > 1.0E-5 ||
+                motion.horizontalDistanceSqr() > 1.0E-5
         if (!moving && target.onGround()) {
             sample = Vec3(0.0, sample.y, 0.0)
         }
@@ -416,7 +408,8 @@ internal class SpearTargetPredictor {
             }
         }
 
-        val stillMoving = state.moving && (resolved.horizontalDistanceSqr() > 1.0E-6 || nextVel.horizontalDistanceSqr() > 1.0E-6)
+        val stillMoving =
+            state.moving && (resolved.horizontalDistanceSqr() > 1.0E-6 || nextVel.horizontalDistanceSqr() > 1.0E-6)
         return Prediction(nextPos, nextVel, nextBox, pose, onGround, nextWater, nextLava, stillMoving)
     }
 
@@ -446,6 +439,7 @@ internal class SpearTargetPredictor {
                 if (!onGround) eff *= 0.5
                 0.02 + (target.speed - 0.02) * eff
             }
+
             inLava -> 0.02
             onGround -> {
                 val friction = nn.level.getBlockState(
@@ -453,6 +447,7 @@ internal class SpearTargetPredictor {
                 ).block.friction
                 target.speed * 0.21600002 / max(0.05, (friction * friction * friction).toDouble())
             }
+
             else -> if (hor.lengthSqr() >= 0.121 * 0.121) 0.026 else 0.02
         }
 

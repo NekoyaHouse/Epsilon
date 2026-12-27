@@ -3152,10 +3152,6 @@
           "slidingv4": "SlidingV4",
           "slidingv5": "SlidingV5"
         },
-        "faster": "烟花盒加速",
-        "extreme speed": "极限加速",
-        "new grim": "新版 Grim 模式",
-        "extreme max speed": "极限最大速度",
         "rotation speed": "转头速度",
         "obstacle avoidance": "障碍规避",
         "async pathfinding": "异步 3D 寻路",
