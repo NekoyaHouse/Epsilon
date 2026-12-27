@@ -1,6 +1,9 @@
 package com.github.epsilon.mixins;
 
-import com.github.epsilon.events.impl.*;
+import com.github.epsilon.events.impl.FallFlyingEvent;
+import com.github.epsilon.events.impl.JumpEvent;
+import com.github.epsilon.events.impl.RotationAnimationEvent;
+import com.github.epsilon.events.impl.SwingHandEvent;
 import com.github.epsilon.managers.MultiActionsManager;
 import com.github.epsilon.modules.impl.player.JumpCooldown;
 import com.github.epsilon.modules.impl.render.HandView;
@@ -58,7 +61,7 @@ public class MixinLivingEntity {
     @ModifyExpressionValue(method = "updateFallFlyingMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getLookAngle()Lnet/minecraft/world/phys/Vec3;"))
     private Vec3 modifyFallFlyingLookAngle(Vec3 original) {
         if ((Object) this == mc.player) {
-            FallFlyingEvent event = new FallFlyingEvent(mc.player.getYRot(), mc.player.getXRot());
+            FallFlyingEvent.Rotation event = new FallFlyingEvent.Rotation(mc.player.getYRot(), mc.player.getXRot());
             event.post();
             return Entity.calculateViewVector(event.getPitch(), event.getYaw());
         }
@@ -68,7 +71,7 @@ public class MixinLivingEntity {
     @ModifyExpressionValue(method = "updateFallFlyingMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getXRot()F"))
     private float modifyFallFlyingPitch(float original) {
         if ((Object) this == mc.player) {
-            FallFlyingEvent event = new FallFlyingEvent(mc.player.getYRot(), original);
+            FallFlyingEvent.Rotation event = new FallFlyingEvent.Rotation(mc.player.getYRot(), original);
             event.post();
             return event.getPitch();
         }
@@ -81,7 +84,7 @@ public class MixinLivingEntity {
             return original;
         }
 
-        FallFlyingMovementEvent event = new FallFlyingMovementEvent(original);
+        FallFlyingEvent.Movement event = new FallFlyingEvent.Movement(original);
         event.post();
         return event.getMovement();
     }

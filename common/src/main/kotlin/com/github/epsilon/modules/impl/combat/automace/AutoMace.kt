@@ -132,7 +132,7 @@ object AutoMace : Module("Auto Mace", Category.COMBAT) {
             jumpOverride?.let { event.jump = it }
         }
 
-        handler<FallFlyingMovementEvent>(EventPriority.LOW) { event ->
+        handler<FallFlyingEvent.Movement>(EventPriority.LOW) { event ->
             movement?.let { event.movement = it }
         }
 
