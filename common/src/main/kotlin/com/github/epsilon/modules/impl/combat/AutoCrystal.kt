@@ -1,7 +1,7 @@
 package com.github.epsilon.modules.impl.combat
 
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.HandleKeybindsEvent
+import com.github.epsilon.events.impl.ClickEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
@@ -64,7 +64,7 @@ object AutoCrystal : Module("Auto Crystal", Category.COMBAT) {
             onTick()
         }
 
-        safeEventHandler<HandleKeybindsEvent> { event ->
+        safeEventHandler<ClickEvent> { event ->
             if (!KeybindUtils.isMouseButtonDown(InputConstants.MOUSE_BUTTON_RIGHT)) return@safeEventHandler
             if (!player.mainHandItem.`is`(Items.END_CRYSTAL)) return@safeEventHandler
 

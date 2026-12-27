@@ -25,36 +25,36 @@ object AutoTotem : Module("Auto Totem", Category.COMBAT) {
     private val stopSprinting by boolSetting("Stop Sprinting", true)
     private val cancelInput by boolSetting("Cancel Input", true)
 
-    private var multiActionRequestedThisTick = false
+    private var requestedThisTick = false
 
     init {
         onEnable {
-            multiActionRequestedThisTick = false
+            requestedThisTick = false
             releaseMultiActions()
         }
 
         onDisable {
-            multiActionRequestedThisTick = false
+            requestedThisTick = false
             releaseMultiActions()
         }
 
         handler<GameLeftEvent>(alwaysListening = true) {
-            multiActionRequestedThisTick = false
+            requestedThisTick = false
             MultiActionsManager.cancel(this)
         }
 
         handler<LevelUpdateEvent>(alwaysListening = true) {
-            multiActionRequestedThisTick = false
+            requestedThisTick = false
             MultiActionsManager.cancel(this)
         }
 
         handler<RespawnEvent>(alwaysListening = true) {
-            multiActionRequestedThisTick = false
+            requestedThisTick = false
             MultiActionsManager.cancel(this)
         }
 
         safeEventHandler<PlayerTickEvent.Pre> {
-            multiActionRequestedThisTick = false
+            requestedThisTick = false
             try {
                 if (!shouldHoldTotem()) {
                     return@safeEventHandler
@@ -75,7 +75,7 @@ object AutoTotem : Module("Auto Totem", Category.COMBAT) {
 
                 moveItemToOffhand(slot)
             } finally {
-                if (!multiActionRequestedThisTick) {
+                if (!requestedThisTick) {
                     releaseMultiActions()
                 }
             }
@@ -92,7 +92,7 @@ object AutoTotem : Module("Auto Totem", Category.COMBAT) {
             return true
         }
 
-        multiActionRequestedThisTick = true
+        requestedThisTick = true
         if (stopSprinting) {
             MultiActionsManager.requestStopSprinting(this@AutoTotem)
         }

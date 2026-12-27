@@ -774,8 +774,8 @@
         "line color": "线条颜色",
         "line width": "线条宽度"
       },
-      "auto mace": {
-        "_value": "自动重锤",
+      "elytra mace": {
+        "_value": "自动鞘翅重锤",
         "_description": "用鞘翅飞到目标上方，俯冲时切换重锤发动猛击。携带烟花火箭可自动起飞并加速。",
         "targets": "目标",
         "flight": "飞行",
@@ -935,7 +935,6 @@
       "auto totem": {
         "_value": "自动图腾",
         "_description": "自动将不死图腾补充到副手。",
-        "strict": "严格模式",
         "health": "生命值",
         "check gapple": "检查金苹果",
         "stop sprinting": "停止疾跑",
@@ -1099,7 +1098,12 @@
       },
       "criticals": {
         "_value": "刀暴",
-        "_description": "尝试在每次近战攻击时打出暴击。"
+        "_description": "尝试在每次近战攻击时打出暴击。",
+        "mode": {
+          "_value": "模式",
+          "packet": "发包",
+          "legit": "合法"
+        }
       },
       "kill aura": {
         "_value": "杀戮光环",
@@ -1594,20 +1598,20 @@
         "accurate hitting": "精准命中校验",
         "aim offset": "瞄准偏移容差"
       },
-      "windjump": {
-        "_value": "风弹跳",
-        "_description": "在脚下使用风弹实现快速起跳升空。",
-        "trigger key": "触发按键",
-        "rotate": "转向",
-        "rotation speed min": "转向速度最小值",
-        "rotation speed max": "转向速度最大值",
-        "rotation back speed min": "回正速度最小值",
-        "rotation back speed max": "回正速度最大值",
-        "look down angle": "低头角度",
-        "delay": "延迟",
-        "auto jump": "自动跳跃",
-        "switch back": "切回原物品",
-        "switch delay": "切换延迟"
+      "wind jump": {
+        "_value": "",
+        "_description": "",
+        "trigger key": "",
+        "rotate": "",
+        "rotation speed min": "",
+        "rotation speed max": "",
+        "rotation back speed min": "",
+        "rotation back speed max": "",
+        "look down angle": "",
+        "delay": "",
+        "auto jump": "",
+        "switch back": "",
+        "switch delay": ""
       },
       "auto armor": {
         "_value": "自动穿甲",
@@ -1643,7 +1647,8 @@
         "pause inventory": "打开界面时暂停",
         "no move": "移动时暂停",
         "ignore curse": "忽略绑定诅咒",
-        "strict": "严格模式"
+        "stop sprinting": "停止疾跑",
+        "cancel input": "取消输入"
       },
       "auto firework": {
         "_value": "自动烟花",

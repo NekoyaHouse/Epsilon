@@ -60,6 +60,19 @@ object RaycastUtils {
     }
 
     /**
+     * 按指定旋转执行方块和实体射线追踪，并按条件过滤参与命中的实体。
+     *
+     * @param rotation     旋转角
+     * @param range        射线追踪或自适应选点距离
+     * @param entityFilter 允许参与命中的实体过滤条件
+     * @return 操作结果
+     */
+    context(nn: NonNullContext)
+    fun raycast(rotation: Rotation, range: Double, entityFilter: (Entity) -> Boolean): HitResult? {
+        return raycast(rotation, range, 0.0f, nn.player, entityFilter)
+    }
+
+    /**
      * 按指定旋转执行方块和实体射线追踪。
      *
      * @param rotation 旋转角
@@ -70,6 +83,27 @@ object RaycastUtils {
      */
     context(nn: NonNullContext)
     fun raycast(rotation: Rotation, range: Double, expand: Float, entity: Entity?): HitResult? {
+        return raycast(rotation, range, expand, entity) { true }
+    }
+
+    /**
+     * 按指定旋转执行方块和实体射线追踪，并按条件过滤参与命中的实体。
+     *
+     * @param rotation     旋转角
+     * @param range        射线追踪或自适应选点距离
+     * @param expand       实体包围盒扩大量
+     * @param entity       射线起点对应的实体
+     * @param entityFilter 允许参与命中的实体过滤条件
+     * @return 操作结果
+     */
+    context(nn: NonNullContext)
+    fun raycast(
+        rotation: Rotation,
+        range: Double,
+        expand: Float,
+        entity: Entity?,
+        entityFilter: (Entity) -> Boolean,
+    ): HitResult? {
         if (entity == null) return null
         val world = nn.level
 
@@ -102,7 +136,9 @@ object RaycastUtils {
 
         val searchBox = entity.boundingBox.expandTowards(lookVec.scale(range)).inflate(1.0)
 
-        val list = world.getEntities(entity, searchBox) { candidate -> !candidate.isSpectator && candidate.isPickable }
+        val list = world.getEntities(entity, searchBox) { candidate ->
+            !candidate.isSpectator && candidate.isPickable && entityFilter(candidate)
+        }
 
         for (candidate in list) {
             val collisionSize = candidate.pickRadius + expand

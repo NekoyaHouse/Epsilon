@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat.automace.helper
+package com.github.epsilon.modules.impl.combat.elytramace.helper
 
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.jvm.NonNullContext

@@ -82,7 +82,7 @@ object PearlCatch : Module("Pearl Catch", Category.COMBAT) {
             }
         }
 
-        safeEventHandler<HandleKeybindsEvent>(EventPriority.HIGH) {
+        safeEventHandler<ClickEvent>(EventPriority.HIGH) {
             if (mc.isPaused || mc.gui.screen() != null || !connection.hasClientLoaded()) return@safeEventHandler
 
             if (!player.isAlive || player.isSpectator || player.isPassenger || mc.cameraEntity !== player || player.isUsingItem) {

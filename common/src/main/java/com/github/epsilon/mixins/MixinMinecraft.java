@@ -97,7 +97,7 @@ public abstract class MixinMinecraft {
 
     @Inject(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z", ordinal = 0, shift = At.Shift.BEFORE), cancellable = true)
     private void onHandleKeybinds(CallbackInfo ci) {
-        HandleKeybindsEvent event = new HandleKeybindsEvent();
+        ClickEvent event = new ClickEvent();
         event.post();
         if (event.isCancelled()) {
             ci.cancel();

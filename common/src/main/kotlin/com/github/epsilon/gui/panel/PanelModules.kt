@@ -369,6 +369,7 @@ internal fun ModuleDetail(modifier: Modifier = Modifier, module: Module?) {
                             .alignToPixels(pixelScale)
                             .hoverable(interaction),
                         code = observe { module.keyBind },
+                        clearOnEscape = true,
                         content = { text, listening ->
                             val radius = T.CONTROL_RADIUS.dp
                             val surface = if (listening) T.PRIMARY_CONTAINER else T.SURFACE_CONTAINER_HIGHEST

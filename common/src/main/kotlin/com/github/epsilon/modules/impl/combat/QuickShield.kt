@@ -190,7 +190,7 @@ object QuickShield : Module("Quick Shield", Category.COMBAT) {
         }
 
         // Prevent vanilla handleKeybinds from releasing the shield when right-click is not physically held.
-        safeEventHandler<HandleKeybindsEvent>(priority = EventPriority.HIGH) { event ->
+        safeEventHandler<ClickEvent>(priority = EventPriority.HIGH) { event ->
             if (blocking) {
                 event.cancel()
             }
