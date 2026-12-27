@@ -3094,7 +3094,6 @@
         "prediction": "Prediction",
         "flight": "Flight",
         "avoidance": "Avoidance",
-        "render": "Render",
         "target range": "Target Range",
         "climb height": "Climb Height",
         "staging distance": "Staging Distance",
@@ -3149,15 +3148,7 @@
         "obstacle lookahead": "Obstacle Lookahead",
         "obstacle clearance": "Obstacle Clearance",
         "path node spacing": "Path Node Spacing",
-        "path max nodes": "Path Max Nodes",
-        "render route": "Render Route",
-        "render simulation": "Render Simulation",
-        "render points": "Render Points",
-        "render predicted target": "Render Predicted Target",
-        "route color": "Route Color",
-        "simulation color": "Simulation Color",
-        "waypoint color": "Waypoint Color",
-        "predicted target color": "Predicted Target Color"
+        "path max nodes": "Path Max Nodes"
       }
     },
     "elements": {

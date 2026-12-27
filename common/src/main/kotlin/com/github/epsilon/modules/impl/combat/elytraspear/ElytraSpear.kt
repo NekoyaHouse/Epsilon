@@ -4,7 +4,6 @@ import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
-import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.kernel.client.ChatUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
@@ -40,7 +39,6 @@ import net.minecraft.world.item.component.KineticWeapon
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
-import java.awt.Color
 import java.util.*
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.*
@@ -71,7 +69,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private val sgPrediction = settingGroup("Prediction")
     private val sgFlight = settingGroup("Flight")
     private val sgAvoidance = settingGroup("Avoidance")
-    private val sgRender = settingGroup("Render")
 
     private val targetRange by doubleSetting("Target Range", 64.0, 8.0..128.0, 1.0)
     private val climbHeight by doubleSetting("Climb Height", 15.0, 6.0..48.0, 1.0)
@@ -111,7 +108,9 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
 
     private val obstacleAvoidance by boolSetting("Obstacle Avoidance", true).group(sgAvoidance)
     private val asyncPathfinding by boolSetting("Async Pathfinding", true, { obstacleAvoidance }).group(sgAvoidance)
-    private val coveredTargetApproach by boolSetting("Covered Target Approach", true, { obstacleAvoidance }).group(sgAvoidance)
+    private val coveredTargetApproach by boolSetting("Covered Target Approach", true, { obstacleAvoidance }).group(
+        sgAvoidance
+    )
     private val obstacleLookahead by doubleSetting(
         "Obstacle Lookahead",
         10.0,
@@ -138,28 +137,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         500,
         { obstacleAvoidance && asyncPathfinding },
     ).group(sgAvoidance)
-
-    private val renderFlight by boolSetting("Render", true).group(sgRender)
-    private val renderRoute by boolSetting("Render Route", true, { renderFlight }).group(sgRender)
-    private val renderSimulation by boolSetting("Render Simulation", true, { renderFlight }).group(sgRender)
-    private val renderPoints by boolSetting("Render Points", true, { renderFlight }).group(sgRender)
-    private val renderPredictedTarget by boolSetting("Render Predicted Target", true, { renderFlight }).group(sgRender)
-    private val routeColor by colorSetting(
-        "Route Color",
-        Color(55, 205, 255, 220),
-        visible = { renderFlight && renderRoute }).group(sgRender)
-    private val simulationColor by colorSetting(
-        "Simulation Color",
-        Color(255, 170, 55, 230),
-        visible = { renderFlight && renderSimulation }).group(sgRender)
-    private val waypointColor by colorSetting(
-        "Waypoint Color",
-        Color(90, 255, 125, 230),
-        visible = { renderFlight && renderPoints }).group(sgRender)
-    private val predictedTargetColor by colorSetting(
-        "Predicted Target Color",
-        Color(255, 80, 80, 210),
-        visible = { renderFlight && renderPredictedTarget }).group(sgRender)
 
     private val predictor = SpearTargetPredictor()
     private val pathfinder = ElytraSpearPathfinder()
@@ -219,11 +196,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private var approachOffset: Vec3? = null
     private var approachColumn: BlockPos? = null
     private var approachTargetId = -1
-
-    // 渲染缓存
-    private var renderedRoute: List<Vec3> = emptyList()
-    private var renderedSimulation: List<Vec3> = emptyList()
-    private var renderedPredictedBox: AABB? = null
 
     private var lastDebugState: State? = null
     private var lastDebugTargetId = Int.MIN_VALUE
@@ -462,8 +434,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             if (!obstacleAvoidance || !asyncPathfinding) pathfinder.clear()
             pathfinder.tickCooldown()
             pathRotationActive = false
-            renderedRoute = emptyList()
-            renderedSimulation = emptyList()
 
             if (lastDebugState != currentState) {
                 debugLog(
@@ -480,7 +450,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             updateTarget()
             val target = currentTarget
             if (target == null) {
-                renderedPredictedBox = null
                 aimPoint = null
                 desiredRotation = null
                 if (lastDebugTargetId != -1) {
@@ -510,7 +479,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
 
             predictor.updateMotion(target)
-            renderedPredictedBox = predictedBox(target)
 
             climbTicks = if (currentState == State.Climb) climbTicks + 1 else 0
             when (currentState) {
@@ -522,28 +490,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
 
             applyRotation()
-        }
-
-        handler<Render3DEvent> { event ->
-            if (!renderFlight || mc.player == null || mc.level == null) return@handler
-            val renderer = event.renderer
-            if (renderRoute) renderPolyline(renderer, renderedRoute, routeColor)
-            if (renderSimulation) renderPolyline(renderer, renderedSimulation, simulationColor)
-            if (renderPoints) {
-                aimPoint?.let { renderPoint(renderer, it, 0.14, waypointColor) }
-                avoidancePoint?.let { renderPoint(renderer, it, 0.11, Color(255, 85, 200, 220)) }
-            }
-            if (renderPredictedTarget) {
-                renderedPredictedBox?.let { box ->
-                    val fill = Color(
-                        predictedTargetColor.red,
-                        predictedTargetColor.green,
-                        predictedTargetColor.blue,
-                        min(predictedTargetColor.alpha, 45)
-                    )
-                    renderer.box(box, fill, predictedTargetColor, 1.5f)
-                }
-            }
         }
     }
 
@@ -931,8 +877,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
         }
     }
-
-    // ==================== 状态切换辅助 ====================
 
     private fun NonNullContext.enterApproach(target: LivingEntity) {
         clearAvoidancePoint()
@@ -1499,8 +1443,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         aimPoint = guidance.aim
         pathYaw = guidance.yaw
         pathPitch = guidance.pitch
-        renderedRoute = guidance.path
-        renderedSimulation = guidance.simulation
         pathRotationActive = true
 
         val vGap = destination.y - player.eyeY
@@ -1772,21 +1714,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         return sqrt(dx * dx + dz * dz)
     }
 
-    private fun renderPolyline(renderer: Renderer3D, points: List<Vec3>, color: Color) {
-        for (i in 1 until points.size) {
-            renderer.line(points[i - 1], points[i], color, 2.0f)
-        }
-    }
-
-    private fun renderPoint(renderer: Renderer3D, point: Vec3, radius: Double, color: Color) {
-        val box = AABB(
-            point.x - radius, point.y - radius, point.z - radius,
-            point.x + radius, point.y + radius, point.z + radius,
-        )
-        val fill = Color(color.red, color.green, color.blue, min(color.alpha, 60))
-        renderer.box(box, fill, color, 1.5f)
-    }
-
     private fun clearWorld() {
         resetAll(State.Takeoff)
         actedThisTick = false
@@ -1826,9 +1753,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         approachOffset = null
         approachColumn = null
         approachTargetId = -1
-        renderedRoute = emptyList()
-        renderedSimulation = emptyList()
-        renderedPredictedBox = null
         predictor.reset()
         pathfinder.clear()
     }

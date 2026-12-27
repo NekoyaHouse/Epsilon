@@ -3094,7 +3094,6 @@
         "prediction": "运动预测",
         "flight": "飞行控制",
         "avoidance": "避障与寻路",
-        "render": "路径渲染",
         "target range": "索敌范围",
         "climb height": "爬升高度",
         "staging distance": "拉距距离",
@@ -3149,15 +3148,7 @@
         "obstacle lookahead": "障碍前瞻距离",
         "obstacle clearance": "避障净空余量",
         "path node spacing": "路径节点间距",
-        "path max nodes": "最大搜索节点数",
-        "render route": "渲染规划路径",
-        "render simulation": "渲染物理轨迹",
-        "render points": "渲染导航点",
-        "render predicted target": "渲染预测目标框",
-        "route color": "路径颜色",
-        "simulation color": "轨迹颜色",
-        "waypoint color": "导航点颜色",
-        "predicted target color": "预测框颜色"
+        "path max nodes": "最大搜索节点数"
       }
     },
     "elements": {
