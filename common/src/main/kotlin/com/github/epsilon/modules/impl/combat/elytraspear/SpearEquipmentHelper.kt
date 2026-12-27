@@ -16,12 +16,6 @@ import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.KineticWeapon
 import net.minecraft.world.item.enchantment.Enchantments
 
-/**
- * 鞘翅长矛装备与快捷栏调度器：
- * - 自动挑选伤害倍率与附魔最优、且不致瞬间损坏的长矛
- * - 自动穿戴可用鞘翅（快捷栏右键或背包容器交换）
- * - 自动查找烟花火箭并读取 NBT 飞行时长
- */
 internal class SpearEquipmentHelper(
     private val prepareClick: NonNullContext.() -> Boolean = { true },
 ) {

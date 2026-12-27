@@ -73,13 +73,7 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * 全自动鞘翅长矛（Elytra Spear）模块：
- * 围绕 Minecraft 26.4.1 `KineticWeapon` 动能长矛机制构建，保持鞘翅全程滑翔状态，
- * 完成「起飞 -> 爬升拉距 -> 高速俯冲逼近 -> 速度矢量对齐蓄力突刺 -> 防撞地拉起脱离」闭环。
- */
 object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
-
     enum class State {
         Takeoff,
         Climb,
@@ -109,12 +103,16 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         Elytra,
     }
 
-    private data class PathObstacle(val distance: Double, val bounds: AABB, val direction: Vec3)
 
-    // --- General ---
+    private val sgTargets = settingGroup("Targets")
+    private val sgPrediction = settingGroup("Prediction")
+    private val sgFlight = settingGroup("Flight")
+    private val sgAvoidance = settingGroup("Avoidance")
+    private val sgRender = settingGroup("Render")
+
     private val targetRange by doubleSetting("Target Range", 64.0, 8.0..128.0, 1.0)
-    private val climbHeight by doubleSetting("Climb Height", 18.0, 6.0..48.0, 1.0)
-    private val stagingDistance by doubleSetting("Staging Distance", 14.0, 6.0..36.0, 1.0)
+    private val climbHeight by doubleSetting("Climb Height", 15.0, 6.0..48.0, 1.0)
+    private val stagingDistance by doubleSetting("Staging Distance", 18.0, 6.0..36.0, 1.0)
     private val diagonalClimb by boolSetting("Diagonal Climb", true)
     private val climbTimeout by intSetting("Climb Timeout", 25, 0..80, 1)
     private val spearUseMode by enumSetting("Spear Use", SpearUseMode.Auto)
@@ -125,8 +123,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private val antiCrash by boolSetting("Anti Crash", true)
     private val debug by boolSetting("Debug", false)
 
-    // --- Targets ---
-    private val sgTargets = settingGroup("Targets")
     private val targetSorting by enumSetting("Sorting", TargetSorting.Distance).group(sgTargets)
     private val targetPlayers by boolSetting("Players", true).group(sgTargets)
     private val targetNakeds by boolSetting("Nakeds", true, { targetPlayers }).group(sgTargets)
@@ -134,8 +130,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private val targetAnimals by boolSetting("Animals", false).group(sgTargets)
     private val targetNeutrals by boolSetting("Neutrals", false).group(sgTargets)
 
-    // --- Prediction ---
-    private val sgPrediction = settingGroup("Prediction")
     private val predictionMode by enumSetting("Prediction Mode", SpearTargetPredictor.Mode.Physics).group(sgPrediction)
     private val predictionTicks by intSetting("Prediction Ticks", 4, 0..12, 1).group(sgPrediction)
     private val predictionHistory by intSetting(
@@ -147,8 +141,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     ).group(sgPrediction)
     private val predictPearlLanding by boolSetting("Predict Pearl Landing", true).group(sgPrediction)
 
-    // --- Flight ---
-    private val sgFlight = settingGroup("Flight")
     private val rocketDelay by intSetting("Rocket Delay", 15, 5..40, 1).group(sgFlight)
     private val smartFireworkDelay by boolSetting("Smart Firework Delay", true).group(sgFlight)
     private val diveFirework by boolSetting("Dive Firework", true).group(sgFlight)
@@ -171,8 +163,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     ).group(sgFlight)
     private val rotationSpeed by doubleSetting("Rotation Speed", 110.0, 20.0..180.0, 5.0).group(sgFlight)
 
-    // --- Avoidance ---
-    private val sgAvoidance = settingGroup("Avoidance")
     private val obstacleAvoidance by boolSetting("Obstacle Avoidance", true).group(sgAvoidance)
     private val asyncPathfinding by boolSetting("Async Pathfinding", true, { obstacleAvoidance }).group(sgAvoidance)
     private val coveredTargetApproach by boolSetting("Covered Target Approach", true, { obstacleAvoidance }).group(sgAvoidance)
@@ -193,8 +183,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         { obstacleAvoidance && asyncPathfinding },
     ).group(sgAvoidance)
 
-    // --- Render ---
-    private val sgRender = settingGroup("Render")
     private val renderFlight by boolSetting("Render", true).group(sgRender)
     private val renderRoute by boolSetting("Render Route", true, { renderFlight }).group(sgRender)
     private val renderSimulation by boolSetting("Render Simulation", true, { renderFlight }).group(sgRender)
@@ -205,7 +193,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private val waypointColor by colorSetting("Waypoint Color", Color(90, 255, 125, 230), visible = { renderFlight && renderPoints }).group(sgRender)
     private val predictedTargetColor by colorSetting("Predicted Target Color", Color(255, 80, 80, 210), visible = { renderFlight && renderPredictedTarget }).group(sgRender)
 
-    // --- 运行时状态 ---
     private val predictor = SpearTargetPredictor()
     private val pathfinder = ElytraSpearPathfinder()
     private val equipment = SpearEquipmentHelper { prepareInventoryClick() }
@@ -283,8 +270,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private var lastDebugTargetId = Int.MIN_VALUE
 
     init {
-        ElytraSpearSelfTest.installIfRequested()
-
         onEnable {
             resetAll(State.Takeoff)
             totalHitsConfirmed = 0
@@ -492,7 +477,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
                 if (pendingSpearSlot >= 0) {
                     val previous = player.inventory.selectedSlot
                     if (previous != pendingSpearSlot) {
-                        InvUtils.swap(pendingSpearSlot, false)
+                        player.inventory.selectedSlot = pendingSpearSlot
                         if (swapMode == SwapMode.Silent && pendingSpearUse) {
                             pendingSwapBackSlot = previous
                             pendingSwapBackFromSlot = pendingSpearSlot
@@ -535,7 +520,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
 
             val previous = player.inventory.selectedSlot
             if (previous != slot) {
-                InvUtils.swap(slot, false)
+                player.inventory.selectedSlot = slot
             }
             performHeldUse(InteractionHand.MAIN_HAND, action, slot)
             if (previous != slot && swapMode == SwapMode.Silent) {
@@ -651,14 +636,22 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         val heightAbove = player.y - predicted.y
         val horizontalDist = horizontalDistanceTo(predicted)
 
-        // 计算理想爬升/拉距点：与目标保持 stagingDistance 的水平距离 + climbHeight 高度，形成 35°~55° 高速掠袭下滑角
+        // 计算理想爬升/拉距点：
+        // - 目标头顶有遮挡（屋顶）时改为低空侧翼拉距（约 +2.2 格高、水平拉开 16~20 格），以便水平高速掠入屋檐下方穿刺
+        // - 否则与目标保持 stagingDistance 水平距离 + climbHeight 高度，形成 35°~45° 高速下滑角
         val terrainRise = nearbyTerrainRise(targetBox)
-        val needsHorizontalStandoff = terrainRise <= 0.75 && target.onGround()
-        val stagingGoal = computeClimbStagingPoint(predicted, needsHorizontalStandoff)
+        val airborneTarget = isTrulyAirborne(target)
+        val coveredTarget = obstacleAvoidance && coveredTargetApproach && hasTargetCover(targetBox)
+        val needsHorizontalStandoff = (terrainRise <= 0.75 && !airborneTarget) || coveredTarget
+        val stagingGoal = if (coveredTarget) {
+            computeCoveredStagingPoint(predicted)
+        } else {
+            computeClimbStagingPoint(predicted, needsHorizontalStandoff)
+        }
         var desiredAim = stagingGoal
         var usingDiagonal = false
 
-        if (diagonalClimb) {
+        if (diagonalClimb && !coveredTarget) {
             val eye = playerPoseEyePosition()
             val vGap = desiredAim.y - eye.y
             if (vGap > 2.0) {
@@ -673,14 +666,24 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         aimPoint = desiredAim
 
         // 检查是否达到切入俯冲条件（在跟随寻路前检查，防止寻路滞留在 Climb）
-        val timedOut = climbTimeout > 0 && heightAbove > 2.0 && climbTicks > climbTimeout + climbHeight.toInt()
-        val minStandoff = if (needsHorizontalStandoff) min(8.0, stagingDistance * 0.55) else 0.0
-        val maxApproachHor = max(24.0, stagingDistance * 2.2)
-        val airborneTargetReady = !target.onGround() && heightAbove >= -2.0 && horizontalDist in 10.0..maxApproachHor && player.deltaMovement.length() >= 1.15
-        val climbComplete = !predictor.awaitingPearlTeleport &&
-            (heightAbove >= climbHeight - 2.0 || timedOut || airborneTargetReady) &&
-            horizontalDist <= maxApproachHor &&
-            (horizontalDist >= minStandoff || timedOut || !needsHorizontalStandoff)
+        val timedOut = climbTimeout > 0 && heightAbove > 4.0 && climbTicks > climbTimeout + climbHeight.toInt()
+        // 对地面目标保证足够水平拉距，使俯冲角保持在 ~35°~45°，既高速又能给命中后的拉起留足离地净空
+        val minStandoff = if (needsHorizontalStandoff) max(11.0, min(stagingDistance * 0.78, heightAbove * 0.95)) else 0.0
+        val maxApproachHor = max(28.0, stagingDistance * 2.2)
+        val airborneTargetReady = airborneTarget && heightAbove >= -2.0 && horizontalDist in 10.0..maxApproachHor && player.deltaMovement.length() >= 1.15
+        val coveredReady = coveredTarget &&
+            heightAbove in 0.8..5.0 &&
+            horizontalDist in 12.0..maxApproachHor &&
+            attackRayClear(playerPoseEyePosition(), selectCoreAimPoint(playerPoseEyePosition(), targetBox))
+        val climbComplete = !predictor.awaitingPearlTeleport && (
+            if (coveredTarget) {
+                coveredReady || (climbTimeout > 0 && climbTicks > climbTimeout + 20 && horizontalDist in 10.0..maxApproachHor)
+            } else {
+                (heightAbove >= climbHeight - 2.0 || timedOut || airborneTargetReady) &&
+                    horizontalDist <= maxApproachHor &&
+                    (horizontalDist >= minStandoff || timedOut || !needsHorizontalStandoff)
+            }
+        )
 
         if (climbComplete) {
             if (timedOut && heightAbove < climbHeight - 2.0) {
@@ -707,7 +710,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
 
         val speed = player.deltaMovement.length()
         val vGap = desiredAim.y - player.eyeY
-        if (rocketTicks == 0 && (speed < 1.15 || shouldBoostClimb(vGap, horizontalDist))) {
+        if (rocketTicks == 0 && (speed < 1.15 || shouldBoostClimb(vGap, horizontalDist) || (coveredTarget && speed < 1.35))) {
             useFirework()
         }
     }
@@ -720,10 +723,16 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         }
 
         val targetBox = predictedBox(target)
-        val desiredAim = selectStrikeAim(target, targetBox)
-        aimPoint = desiredAim
+        val coveredTarget = obstacleAvoidance && coveredTargetApproach && hasTargetCover(targetBox)
         val eye = playerPoseEyePosition()
-        val distance = eye.distanceTo(desiredAim)
+        val targetCore = selectCoreAimPoint(eye, targetBox)
+        val desiredAim = if (coveredTarget && attackRayClear(eye, targetCore)) {
+            targetCore
+        } else {
+            selectStrikeAim(target, targetBox)
+        }
+        aimPoint = desiredAim
+        val distance = eye.distanceTo(targetCore)
 
         // 先确定可用的动能长矛，计算动态起手蓄力距离
         val spear = equipment.findBestHotbarSpear()
@@ -732,20 +741,21 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             currentState = State.Climb
             return
         }
-        activePrepDistance = computeSpearPrepDistance(spear, target, desiredAim)
+        activePrepDistance = computeSpearPrepDistance(spear, target, targetCore)
 
         var obstacle = if (obstacleAvoidance) findFlightObstacle(desiredAim, flightLookaheadDistance()) else null
         if (obstacleAvoidance && asyncPathfinding && distance <= activePrepDistance + 4.0 &&
-            findPathObstacle(desiredAim, distance) == null
+            findPathObstacle(desiredAim, eye.distanceTo(desiredAim)) == null
         ) {
             pathfinder.clear()
             obstacle = null
             clearAvoidancePoint()
         }
 
-        // 在进入长矛蓄力窗口前提前补一次俯冲烟花，把相对速度拉满到 30~45 b/s
+        // 在进入长矛蓄力窗口前提前补一次俯冲/水平突袭烟花，把相对速度拉满到 30~45 b/s
+        val directCoreClear = attackRayClear(eye, targetCore)
         if (diveFirework && !diveFireworkUsed && approachTicks > 1 &&
-            distance > activePrepDistance + 2.5 &&
+            (distance > activePrepDistance + 2.5 || (coveredTarget && player.deltaMovement.length() < 1.35)) &&
             player.deltaMovement.length() < 1.55 &&
             rocketTicks == 0
         ) {
@@ -755,8 +765,28 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
         }
 
+        // 若目标头顶有遮挡且当前仍高于屋顶平面导致无法直视目标核心，继续绕行降高至侧翼入口，绝不穿顶进入 Strike
+        if (coveredTarget && !directCoreClear && player.y > targetBox.maxY + 2.5) {
+            val lowEntry = computeCoveredEntryPoint(eye, targetBox)
+            aimPoint = lowEntry
+            if (obstacleAvoidance) {
+                val entryObs = findFlightObstacle(lowEntry, flightLookaheadDistance())
+                if (asyncPathfinding && (entryObs != null || pathfinder.isActive) &&
+                    applyPathGuidance(lowEntry, target, ElytraSpearPathfinder.Phase.Approach)
+                ) {
+                    return
+                }
+                if (entryObs != null) {
+                    aimPoint = getAvoidancePoint(lowEntry, entryObs)
+                    return
+                }
+            }
+            if (rocketTicks == 0 && player.deltaMovement.length() < 1.2) useFirework()
+            return
+        }
+
         // 障碍物绕行
-        if (obstacleAvoidance && distance > activePrepDistance) {
+        if (obstacleAvoidance && (distance > activePrepDistance || !directCoreClear)) {
             if (asyncPathfinding && (obstacle != null || pathfinder.isActive) &&
                 applyPathGuidance(desiredAim, target, ElytraSpearPathfinder.Phase.Approach)
             ) {
@@ -769,8 +799,8 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         }
         clearAvoidancePoint()
 
-        // 接近至蓄力准备距离且视线通畅：转入 Strike 蓄力突刺
-        if (distance <= activePrepDistance && (obstacle == null || attackRayClear(eye, desiredAim))) {
+        // 接近至蓄力准备距离且到目标真实核心的射线通畅：转入 Strike 蓄力突刺
+        if (distance <= activePrepDistance && directCoreClear) {
             enterStrike(target, spear)
             return
         }
@@ -796,9 +826,9 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             return
         }
 
-        // 蓄力突刺阶段严格瞄准预测目标中心（上胸），最大化 look.dot(velocity) 与命中率
-        val targetBox = predictedBox(target)
+        // 蓄力突刺阶段严格瞄准按到达时间动态缩放的预测目标中心（上胸），最大化 look.dot(velocity) 与命中率
         val eye = playerPoseEyePosition()
+        val targetBox = strikePredictedBox(target, eye)
         val strikeTargetPoint = selectCoreAimPoint(eye, targetBox)
         aimPoint = strikeTargetPoint
         pathfinder.clear()
@@ -833,25 +863,27 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             return
         }
 
-        // 防撞地 / 防撞墙保护：仅在真正紧迫碰撞或已越过 minReach 时打断，避免在蓄力差 1 tick 即可命中时误撤
+        // 防撞地 / 防撞墙保护：结合地面净空制动高度，避免高速俯冲砸地
         val vel = player.deltaMovement
         val toTarget = strikeTargetPoint.subtract(eye)
         val passedTarget = (distance > minStrikeDistance + 1.6 && minStrikeDistance < maxReach + 1.5) ||
             (toTarget.dot(vel) < -0.15 && distance < maxReach + 3.0)
-        val tooClosePastMinReach = distance < max(1.85, minReach - 0.1) && strikeTicks > 2
+        val tooClosePastMinReach = distance < max(1.9, minReach - 0.05) && strikeTicks > 2
         val ticksToCharge = if (player.isUsingItem && equipment.isKineticSpear(player.useItem)) {
             (kinetic.delayTicks - player.ticksUsingItem).coerceAtLeast(0)
         } else {
             kinetic.delayTicks
         }
+        val floorClearance = groundClearanceBelow(player.position(), 8.0)
+        val steepFloorDanger = antiCrash && vel.y < -0.55 && floorClearance < (abs(vel.y) * 2.5 + 1.1)
         val imminent2 = antiCrash && isCrashImminent(2)
         val imminent3 = antiCrash && isCrashImminent(3)
-        val aboutToHit = ticksToCharge <= 1 && distance <= maxReach + vel.length() * 1.8 && distance >= minReach - 0.2
-        val crashSoon = imminent2 || (imminent3 && !aboutToHit && (vel.y < -0.85 || distance > maxReach + vel.length() * 1.8))
+        val aboutToHit = ticksToCharge <= 1 && distance <= maxReach + vel.length() * 1.6 && distance >= minReach - 0.15
+        val crashSoon = imminent2 || steepFloorDanger || (imminent3 && !aboutToHit && (vel.y < -0.8 || distance > maxReach + vel.length() * 1.8))
 
         if (passedTarget || tooClosePastMinReach || crashSoon) {
-            debugLog("Strike pull-out: passed=%s tooClose=%s crash=%s dist=%.2f minDist=%.2f useTicks=%d/%d",
-                passedTarget, tooClosePastMinReach, crashSoon, distance, minStrikeDistance,
+            debugLog("Strike pull-out: passed=%s tooClose=%s crash=%s floor=%.2f vy=%.2f dist=%.2f minDist=%.2f useTicks=%d/%d",
+                passedTarget, tooClosePastMinReach, crashSoon, floorClearance, vel.y, distance, minStrikeDistance,
                 player.ticksUsingItem, kinetic.delayTicks)
             releaseSpearUse()
             enterPullOut(target, if (crashSoon) "anti-crash" else "pass-complete")
@@ -1008,8 +1040,12 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             angleTo(playerPoseEyePosition(), point)
         }
 
-        // 爬升/拉起阶段且处于烟花推进中：套用拉升仰角优化
+        // 爬升/拉起阶段且处于烟花推进中：套用拉升仰角优化（低空侧翼对顶棚目标拉距时不强行大仰角拉高）
+        val lowCoveredStaging = currentState == State.Climb && currentTarget?.let {
+            obstacleAvoidance && coveredTargetApproach && hasTargetCover(predictedBox(it))
+        } == true
         if ((currentState == State.Climb || currentState == State.PullOut) &&
+            !lowCoveredStaging &&
             player.isFallFlying &&
             flightBoostTicks > 0 &&
             glideAngle != ElytraSpearFlightBoost.GlideAngle.Direct &&
@@ -1019,9 +1055,9 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             rot = Rotation(solved.yaw, solved.pitch)
         }
 
-        // 拉起阶段保证仰角向上，防止继续俯冲贴地
+        // 拉起阶段保证仰角向上，防止继续俯冲贴地（Strike 阶段不人为抬角，避免长矛射线从目标头顶掠过脱靶）
         if (currentState == State.PullOut && player.isFallFlying && !pathRotationActive) {
-            val maxPullPitch = if (player.deltaMovement.y < -0.35) -52.0f else -25.0f
+            val maxPullPitch = if (player.deltaMovement.y < -0.25) -58.0f else -28.0f
             rot = Rotation(rot.yaw, rot.pitch.coerceIn(-68.0f, maxPullPitch))
         }
 
@@ -1034,8 +1070,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         }
         RotationManager.setRotations(rot, speed, RotationPriority.Highest)
     }
-
-    // ==================== 装备、烟花与长矛控制 ====================
 
     private fun NonNullContext.ensureElytraEquipped(): Boolean {
         if (equipment.isWearingUsableElytra()) return true
@@ -1094,7 +1128,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         pendingSpearSlot = -1
         if (player.isUsingItem && equipment.isKineticSpear(player.useItem)) {
             gameMode.releaseUsingItem(player)
-            spearReleaseCooldown = 2
+            spearReleaseCooldown = 1
             debugLog("Spear use released")
         }
         spearUseStarted = false
@@ -1109,7 +1143,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             return
         }
         if (Inventory.isHotbarSlot(pendingSwapBackSlot)) {
-            InvUtils.swap(pendingSwapBackSlot, false)
+            player.inventory.selectedSlot = pendingSwapBackSlot
         }
         pendingSwapBackSlot = -1
         pendingSwapBackFromSlot = -1
@@ -1118,7 +1152,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private fun NonNullContext.forcePendingSwapBack() {
         if (swapMode != SwapMode.Silent || pendingSwapBackSlot < 0) return
         if (Inventory.isHotbarSlot(pendingSwapBackSlot)) {
-            InvUtils.swap(pendingSwapBackSlot, false)
+            player.inventory.selectedSlot = pendingSwapBackSlot
         }
         pendingSwapBackSlot = -1
         pendingSwapBackFromSlot = -1
@@ -1139,8 +1173,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         MultiActionsManager.releaseStopSprinting(this)
         MultiActionsManager.releaseCancelInput(this)
     }
-
-    // ==================== Faster / NewGrim 加速 ====================
 
     private fun isNewGrimEnabled(): Boolean = faster && extremeSpeed && newGrim
 
@@ -1286,6 +1318,19 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private fun NonNullContext.predictedBox(target: LivingEntity): AABB =
         predictor.predictedBox(target, predictionMode, predictionTicks, predictionHistory)
 
+    private fun NonNullContext.strikePredictedBox(target: LivingEntity, eye: Vec3): AABB {
+        predictor.pearlLanding?.let { landing ->
+            val pose = if (target.isFallFlying) Pose.FALL_FLYING else target.pose
+            return target.getDimensions(pose).makeBoundingBox(landing)
+        }
+        val dist = eye.distanceTo(target.boundingBox.center)
+        val closing = max(0.8, player.deltaMovement.length())
+        val lead = predictor.networkLeadTicks()
+        val tti = ((dist - 4.0).coerceAtLeast(0.0) / closing).coerceIn(0.0, predictionTicks.toDouble())
+        val horizon = (tti + lead).coerceIn(0.0, 16.0)
+        return predictor.predictState(target, predictionMode, horizon, predictionHistory).box
+    }
+
     private fun navigationTargetY(target: LivingEntity): Double =
         predictor.pearlLanding?.y ?: target.y
 
@@ -1301,7 +1346,43 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         return max(1, ceil(start.distanceTo(closestPoint(start, box)) / speed).toInt())
     }
 
-    // ==================== 飞行几何、防撞与避障 ====================
+    private fun NonNullContext.computeCoveredStagingPoint(predictedTarget: Vec3): Vec3 {
+        val fromTarget = Vec3(player.x - predictedTarget.x, 0.0, player.z - predictedTarget.z)
+        val dir = if (fromTarget.horizontalDistanceSqr() > 0.25) {
+            fromTarget.normalize()
+        } else {
+            Vec3(0.0, 0.0, -1.0)
+        }
+        val dist = max(16.0, stagingDistance)
+        return predictedTarget.add(dir.x * dist, 2.2, dir.z * dist)
+    }
+
+    private fun NonNullContext.computeCoveredEntryPoint(eye: Vec3, targetBox: AABB): Vec3 {
+        val center = targetBox.center
+        val entryY = targetBox.minY + 1.55
+        val fromTarget = Vec3(eye.x - center.x, 0.0, eye.z - center.z)
+        val baseAngle = if (fromTarget.horizontalDistanceSqr() < 1.0E-4) 0.0 else atan2(fromTarget.z, fromTarget.x)
+        val radii = doubleArrayOf(14.0, 10.0, 7.0)
+        val targetCore = selectCoreAimPoint(eye, targetBox)
+
+        var best: Vec3? = null
+        var bestScore = Double.POSITIVE_INFINITY
+        for (r in radii) {
+            for (i in 0 until 16) {
+                val angle = baseAngle + i * Math.PI / 8.0
+                val cand = Vec3(center.x + cos(angle) * r, entryY, center.z + sin(angle) * r)
+                if (hasFlightCollision(playerPoseBoxAtEye(cand).inflate(0.15, 0.05, 0.15))) continue
+                if (!attackRayClear(cand, targetCore)) continue
+                val score = eye.distanceTo(cand)
+                if (score < bestScore) {
+                    bestScore = score
+                    best = cand
+                }
+            }
+            if (best != null) break
+        }
+        return best ?: computeCoveredStagingPoint(Vec3(center.x, targetBox.minY, center.z))
+    }
 
     private fun NonNullContext.computeClimbStagingPoint(predictedTarget: Vec3, useHorizontalStandoff: Boolean): Vec3 {
         if (!useHorizontalStandoff) {
@@ -1448,6 +1529,27 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         val laneBox = playerPoseBoxAtEye(eyePos)
         if (hasFlightCollision(laneBox.inflate(0.1, 0.05, 0.1))) return false
         return attackRayClear(eyePos, targetPoint)
+    }
+
+    private fun NonNullContext.isTrulyAirborne(entity: LivingEntity): Boolean {
+        if (entity.isFallFlying) return true
+        val probe = entity.boundingBox.setMinY(entity.boundingBox.minY - 4.0).setMaxY(entity.boundingBox.minY - 0.05)
+        return !level.getBlockCollisions(entity, probe).iterator().hasNext()
+    }
+
+    private fun NonNullContext.groundClearanceBelow(pos: Vec3, maxCheck: Double): Double {
+        val box = playerPoseBoxAtPosition(pos)
+        val steps = max(1, ceil(maxCheck / 0.4).toInt())
+        for (i in 1..steps) {
+            val drop = maxCheck * i / steps
+            val probe = box.move(0.0, -drop, 0.0).inflate(0.05, 0.0, 0.05)
+            if (level.getBlockCollisions(player, probe).iterator().hasNext() ||
+                ElytraSpearPathfinder.touchesHazard(level, probe)
+            ) {
+                return drop
+            }
+        }
+        return maxCheck
     }
 
     private fun NonNullContext.isCrashImminent(lookAheadTicks: Int): Boolean {
@@ -1847,4 +1949,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     )
 
     private val ARMOR_SLOTS = arrayOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
+
+    private data class PathObstacle(val distance: Double, val bounds: AABB, val direction: Vec3)
 }

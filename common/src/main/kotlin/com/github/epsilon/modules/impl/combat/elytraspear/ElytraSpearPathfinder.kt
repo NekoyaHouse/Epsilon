@@ -28,10 +28,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
-/**
- * 异步 3D 鞘翅寻路与原版物理前瞻轨迹跟随器。
- * 地形快照保留完整 VoxelShape 并将减速/危险方块标记为禁入区，支持动态目标的重接（rebase/retarget）。
- */
 internal class ElytraSpearPathfinder {
 
     enum class Phase { Climb, Approach }

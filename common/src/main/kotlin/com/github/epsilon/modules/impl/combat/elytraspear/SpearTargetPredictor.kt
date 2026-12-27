@@ -24,10 +24,6 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * 目标运动预测与末影珍珠落点重定向器。
- * 支持物理步进（碰撞/流体/鞘翅/8方向输入推断）与多阶历史外推，并叠加单程网络延迟补偿。
- */
 internal class SpearTargetPredictor {
 
     enum class Mode {

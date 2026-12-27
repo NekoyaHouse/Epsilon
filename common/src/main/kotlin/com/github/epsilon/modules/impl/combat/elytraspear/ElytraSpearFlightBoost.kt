@@ -14,9 +14,6 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * 鞘翅拉升仰角优化与烟花加速约束（支持 Grim 激活烟花移动盒与新版 Grim 离散起速模型）。
- */
 internal object ElytraSpearFlightBoost {
 
     const val MAX_SPEED = 1.65
