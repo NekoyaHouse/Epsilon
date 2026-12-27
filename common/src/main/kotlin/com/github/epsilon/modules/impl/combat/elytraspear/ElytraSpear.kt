@@ -16,6 +16,7 @@ import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.movement.MovementFix
 import com.github.epsilon.settings.group
 import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
@@ -94,6 +95,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private var pathPitch = 0.0f
 
     private var jumpOverride: Boolean? = null
+    private var groundMoveYaw: Float? = null
     private var multiActionRequestedThisTick = false
 
     private var rocketTicks = 0
@@ -105,6 +107,13 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private var pullOutTicks = 0
     private var pullOutYaw = 0.0f
     private var diveFireworkUsed = false
+
+    // 复杂地形防卡死与脱困状态
+    private var stuckTicks = 0
+    private var stuckAnchorPos: Vec3? = null
+    private var stuckAnchorTicks = 0
+    private var escapeAim: Vec3? = null
+    private var escapeTicks = 0
 
     // 长矛蓄力与命中状态
     private var pendingSpearSlot = -1
@@ -191,7 +200,18 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
 
         safeEventHandler<ClientTickEvent.Post>(EventPriority.HIGH, alwaysListening = true) {
             if (!mc.isPaused) {
-                processPostTickSwapBack()
+                if (pendingSwapBackSlot < 0 || player.isUsingItem || pendingSpearRelease) return@safeEventHandler
+                if (pendingSwapBackFromSlot >= 0 && player.inventory.selectedSlot != pendingSwapBackFromSlot) {
+                    pendingSwapBackSlot = -1
+                    pendingSwapBackFromSlot = -1
+                    return@safeEventHandler
+                }
+                val targetSlot = pendingSwapBackSlot
+                pendingSwapBackSlot = -1
+                pendingSwapBackFromSlot = -1
+                if (Inventory.isHotbarSlot(targetSlot) && player.inventory.selectedSlot != targetSlot) {
+                    player.inventory.selectedSlot = targetSlot
+                }
             }
         }
 
@@ -207,12 +227,33 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
         }
 
-        handler<KeyboardInputEvent>(EventPriority.HIGH) { event ->
+        safeEventHandler<KeyboardInputEvent>(EventPriority.LOW) { event ->
             jumpOverride?.let { event.jump = it }
+            val moveYaw = groundMoveYaw ?: return@safeEventHandler
+            val baseYaw = if (MovementFix.isEnabled && RotationManager.isActive()) {
+                RotationManager.getYaw()
+            } else {
+                player.yRot
+            }
+            val diffRad = Math.toRadians(Mth.wrapDegrees(moveYaw - baseYaw).toDouble())
+            val rawForward = cos(diffRad)
+            val rawStrafe = -sin(diffRad)
+            event.forward = when {
+                rawForward > 0.35 -> 1.0f
+                rawForward < -0.35 -> -1.0f
+                else -> 0.0f
+            }
+            event.strafe = when {
+                rawStrafe > 0.35 -> 1.0f
+                rawStrafe < -0.35 -> -1.0f
+                else -> 0.0f
+            }
+            event.sprint = event.forward > 0.0f
         }
 
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH) { event ->
             jumpOverride = null
+            groundMoveYaw = null
             if (event.isCancelled) return@safeEventHandler
 
             if (!player.isAlive || player.isDeadOrDying || player.isSpectator) {
@@ -228,20 +269,34 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             if (rocketTicks > 0) rocketTicks--
             if (flightBoostTicks > 0) flightBoostTicks--
             if (avoidanceTicks > 0) avoidanceTicks--
+            if (escapeTicks > 0) escapeTicks--
             pathfinder.tickCooldown()
             pathRotationActive = false
 
             updateTarget()
             val target = currentTarget
             if (target == null) {
-                aimPoint = null
-                desiredRotation = null
                 releaseSpearUse()
-                if (currentState == State.PullOut && player.isFallFlying) {
-                    tickPullOut(null)
-                    applyRotation()
+                if (player.isFallFlying) {
+                    // 击杀目标或俯冲中丢失目标时绝不能直接松手砸地：先自动进入 PullOut 急拉改平脱险
+                    val divingIntoGround = currentState == State.Strike ||
+                            currentState == State.Approach ||
+                            (player.deltaMovement.y < -0.25 && groundClearanceBelow(player.position(), 12.0) < 10.0)
+                    if (currentState != State.PullOut && divingIntoGround) {
+                        enterPullOut(null)
+                    }
+                    if (currentState == State.PullOut) {
+                        tickPullOut(null)
+                        applyRotation()
+                    } else {
+                        aimPoint = null
+                        desiredRotation = null
+                        currentState = State.Climb
+                    }
                 } else {
-                    currentState = if (player.isFallFlying) State.Climb else State.Takeoff
+                    aimPoint = null
+                    desiredRotation = null
+                    currentState = State.Takeoff
                 }
                 return@safeEventHandler
             }
@@ -258,6 +313,11 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
 
             predictor.updateMotion(target)
+
+            if (updateFlightEscape(target)) {
+                applyRotation()
+                return@safeEventHandler
+            }
 
             climbTicks = if (currentState == State.Climb) climbTicks + 1 else 0
             when (currentState) {
@@ -377,24 +437,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         }
     }
 
-    private fun NonNullContext.processPostTickSwapBack() {
-        if (pendingSwapBackSlot < 0 || player.isUsingItem || pendingSpearRelease) return
-        if (pendingSwapBackFromSlot >= 0 && player.inventory.selectedSlot != pendingSwapBackFromSlot) {
-            pendingSwapBackSlot = -1
-            pendingSwapBackFromSlot = -1
-            return
-        }
-        val targetSlot = pendingSwapBackSlot
-        pendingSwapBackSlot = -1
-        pendingSwapBackFromSlot = -1
-        if (Inventory.isHotbarSlot(targetSlot) && player.inventory.selectedSlot != targetSlot) {
-            // 仅恢复本地选中槽位，不在此处发包（避免触发 Grim Post）；服务端同步由下一 tick 的 gameMode.tick() 完成。
-            player.inventory.selectedSlot = targetSlot
-        }
-    }
-
-    // ==================== 战斗状态机 ====================
-
     private fun NonNullContext.tickTakeoff(target: LivingEntity) {
         releaseSpearUse()
         aimPoint = target.position().add(0.0, climbHeight, 0.0)
@@ -408,6 +450,21 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             return
         }
 
+        // 若身处低矮屋檐/树冠/洞穴或水中，先朝最近开阔天空处移动脱困，避免原地撞顶死循环
+        val headroom = ceilingClearanceAbove(player.position(), 5.0)
+        if (player.isInWater || headroom < 3.2) {
+            val openSpot = findNearbyOpenTakeoffPoint()
+            if (openSpot != null) {
+                aimPoint = openSpot.add(0.0, 1.2, 0.0)
+                groundMoveYaw = angleTo(player.position(), openSpot).yaw
+                if (player.isInWater || (player.onGround() && player.horizontalCollision)) {
+                    jumpOverride = true
+                }
+                takeoffAirTicks = 0
+                return
+            }
+        }
+
         if (player.onGround()) {
             takeoffAirTicks = 0
             jumpOverride = true
@@ -415,8 +472,8 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         }
 
         takeoffAirTicks++
-        // 在跳跃接近顶点（滞空 >= 3 tick 且垂直速度下降）时产生合法跳跃上升沿，避免贴地开翅立刻触地反弹
-        if (takeoffAirTicks >= 3 && player.deltaMovement.y < 0.08) {
+        // 在跳跃接近顶点（滞空 >= 2 tick 且垂直速度下降）时产生合法跳跃上升沿，兼顾低净空环境起飞
+        if (takeoffAirTicks >= 2 && player.deltaMovement.y < 0.08) {
             val jumpHeld = player.input.keyPresses.jump() || player.lastSentInput.jump()
             jumpOverride = !jumpHeld
         }
@@ -444,9 +501,9 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         val needsHorizontalStandoff = (terrainRise <= 0.75 && !airborneTarget) || coveredTarget
         val stagingDist = stagingDistance()
         val stagingGoal = if (coveredTarget) {
-            computeCoveredStagingPoint(predicted, stagingDist)
+            computeCoveredStagingPoint(predicted, targetBox, stagingDist)
         } else {
-            computeClimbStagingPoint(predicted, needsHorizontalStandoff, stagingDist)
+            computeClimbStagingPoint(predicted, targetBox, needsHorizontalStandoff, stagingDist)
         }
         var desiredAim = stagingGoal
         var usingDiagonal = false
@@ -565,6 +622,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
             if (entryObs != null) {
                 aimPoint = getAvoidancePoint(lowEntry, entryObs)
+                if (rocketTicks == 0 && player.deltaMovement.length() < 1.15) useFirework()
                 return
             }
             if (rocketTicks == 0 && player.deltaMovement.length() < 1.2) useFirework()
@@ -589,6 +647,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
             if (obstacle != null) {
                 aimPoint = getAvoidancePoint(desiredAim, obstacle)
+                if (rocketTicks == 0 && player.deltaMovement.length() < 1.15) useFirework()
                 return
             }
         }
@@ -600,8 +659,13 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             return
         }
 
-        // 若已经跌落到目标下方且距离很远，拉起重新爬升
-        if (player.y < navigationTargetY(target) - 2.5 || distance > targetRange * 1.35) {
+        // 复杂地形绕行速度不足时补烟花防止失速坠地
+        if (rocketTicks == 0 && player.deltaMovement.length() < 0.95) {
+            useFirework()
+        }
+
+        // 若已经跌落到目标下方、距离过远或长时间无法切入，拉起重新选位爬升
+        if (approachTicks > APPROACH_TIMEOUT_TICKS || player.y < navigationTargetY(target) - 2.5 || distance > targetRange * 1.35) {
             enterPullOut(target)
         }
     }
@@ -666,12 +730,14 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             kinetic.delayTicks
         }
         val floorClearance = groundClearanceBelow(player.position(), 8.0)
-        val steepFloorDanger = antiCrash && vel.y < -0.55 && floorClearance < (abs(vel.y) * 2.5 + 1.1)
+        val steepFloorDanger = antiCrash && vel.y < -0.50 && floorClearance < (abs(vel.y) * 3.0 + 1.3)
+        val criticalFloorDanger = antiCrash && vel.y < -0.50 && floorClearance < (abs(vel.y) * 1.9 + 0.9)
         val imminent2 = antiCrash && isCrashImminent(2)
         val imminent3 = antiCrash && isCrashImminent(3)
         val aboutToHit = ticksToCharge <= 1 && distance <= maxReach + vel.length() * 1.6 && distance >= minReach - 0.15
         val crashSoon =
-            imminent2 || steepFloorDanger || (imminent3 && !aboutToHit && (vel.y < -0.8 || distance > maxReach + vel.length() * 1.8))
+            imminent2 || criticalFloorDanger || (steepFloorDanger && !aboutToHit) ||
+                (imminent3 && !aboutToHit && (vel.y < -0.8 || distance > maxReach + vel.length() * 1.8))
 
         if (passedTarget || tooClosePastMinReach || crashSoon) {
             releaseSpearUse()
@@ -707,23 +773,18 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             return
         }
 
-        // 沿脱离偏航角抬升脱离地面与障碍物；若仍在快速下坠则大仰角急拉止跌
-        val eye = playerPoseEyePosition()
+        // 沿开阔脱离偏航角抬升；若头顶有屋顶/树冠则先水平掠出遮挡区再大仰角拉升
         val vel = player.deltaMovement
-        val flarePitch = if (vel.y < -0.35) -62.0f else -42.0f
-        val pullDir = Vec3.directionFromRotation(flarePitch, pullOutYaw)
-        var pullAim = eye.add(pullDir.scale(14.0))
-        val obstacle = findFlightObstacle(pullAim, OBSTACLE_LOOKAHEAD)
-        if (obstacle != null) {
-            pullAim = getAvoidancePoint(pullAim, obstacle)
-        }
-        aimPoint = pullAim
+        val boosted = flightBoostTicks > 0 || hasAttachedFirework()
+        aimPoint = computePullOutAim(vel, boosted)
 
+        val floorClearance = groundClearanceBelow(player.position(), 10.0)
+        val criticalDive = vel.y < -0.45 && floorClearance < (abs(vel.y) * 4.5 + 2.2) && !hasAttachedFirework()
         val emergencyFlare = vel.y < -0.35 && !hasAttachedFirework()
-        if ((rocketTicks == 0 || (emergencyFlare && rocketTicks <= 8)) &&
-            (vel.length() < 1.25 || vel.y < 0.12)
+        if ((rocketTicks == 0 || criticalDive || (emergencyFlare && rocketTicks <= 8)) &&
+            (vel.length() < 1.25 || vel.y < 0.12 || criticalDive)
         ) {
-            if (emergencyFlare) rocketTicks = 0
+            if (criticalDive || emergencyFlare) rocketTicks = 0
             useFirework()
         }
 
@@ -733,6 +794,33 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             currentState = State.Climb
             climbTicks = 0
         }
+    }
+
+    private fun NonNullContext.computePullOutAim(vel: Vec3, boosted: Boolean): Vec3 {
+        val eye = playerPoseEyePosition()
+        val headroom = ceilingClearanceAbove(player.position(), 5.5)
+        // 无烟花推进时，-36° 俯仰角兼顾 cos²(pitch) 垂直转水平升力与 sin(|pitch|) 抬头升力，止跌效率高于过度抬头
+        val flarePitch = when {
+            headroom < 4.0 -> -8.0f
+            boosted && vel.y < -0.25 -> -58.0f
+            vel.y < -0.35 -> -36.0f
+            else -> -40.0f
+        }
+        val pullDir = Vec3.directionFromRotation(flarePitch, pullOutYaw)
+        var pullAim = eye.add(pullDir.scale(14.0))
+        val obstacle = findFlightObstacle(pullAim, OBSTACLE_LOOKAHEAD)
+        if (obstacle != null) {
+            // 若前方有墙体（如峡谷壁/围墙），优先更新开阔拉起方向或向上越障
+            val betterYaw = selectOpenPullOutYaw(pullOutYaw)
+            val betterAim = eye.add(Vec3.directionFromRotation(flarePitch, betterYaw).scale(14.0))
+            if (findFlightObstacle(betterAim, OBSTACLE_LOOKAHEAD) == null) {
+                pullOutYaw = betterYaw
+                pullAim = betterAim
+            } else {
+                pullAim = getAvoidancePoint(pullAim, obstacle)
+            }
+        }
+        return pullAim
     }
 
     private fun NonNullContext.enterApproach(target: LivingEntity) {
@@ -763,7 +851,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         pendingSpearUse = true
     }
 
-    private fun NonNullContext.enterPullOut(target: LivingEntity) {
+    private fun NonNullContext.enterPullOut(target: LivingEntity?) {
         releaseSpearUse()
         currentState = State.PullOut
         pullOutTicks = 0
@@ -773,16 +861,19 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         approachColumn = null
 
         val vel = player.deltaMovement
-        pullOutYaw = if (vel.horizontalDistanceSqr() > 0.04) {
+        val baseYaw = if (vel.horizontalDistanceSqr() > 0.04) {
             Mth.wrapDegrees((Math.toDegrees(atan2(vel.z, vel.x)) - 90.0).toFloat())
         } else {
-            val away = player.position().subtract(target.position())
-            if (away.horizontalDistanceSqr() > 1.0E-4) {
+            val away = target?.let { player.position().subtract(it.position()) }
+            if (away != null && away.horizontalDistanceSqr() > 1.0E-4) {
                 Mth.wrapDegrees((Math.toDegrees(atan2(away.z, away.x)) - 90.0).toFloat())
             } else {
                 RotationManager.getYaw()
             }
         }
+        // 在备选脱离偏航中挑选前方最开阔的方向，防止拉起时一头撞进墙体或悬崖；并立即刷新 aimPoint 避免浪费当前 tick
+        pullOutYaw = selectOpenPullOutYaw(baseYaw)
+        aimPoint = computePullOutAim(vel, flightBoostTicks > 0 || hasAttachedFirework())
     }
 
     private fun NonNullContext.onPearlRedirect(prediction: SpearTargetPredictor.PearlLanding) {
@@ -806,12 +897,16 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             angleTo(playerPoseEyePosition(), point)
         }
 
-        // 爬升/拉起阶段且处于烟花推进中：套用拉升仰角优化（低空侧翼对顶棚目标拉距时不强行大仰角拉高）
+        val headroom = ceilingClearanceAbove(player.position(), 5.5)
+
+        // 爬升/拉起阶段且处于烟花推进中：仅在头顶开阔时套用大仰角拉升优化，避免撞顶棚/树冠
         val lowCoveredStaging = currentState == State.Climb && currentTarget?.let {
             hasTargetCover(predictedBox(it))
         } == true
         if ((currentState == State.Climb || currentState == State.PullOut) &&
+            escapeTicks == 0 &&
             !lowCoveredStaging &&
+            headroom >= 4.5 &&
             player.isFallFlying &&
             flightBoostTicks > 0 &&
             !pathRotationActive
@@ -820,17 +915,25 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             rot = Rotation(solved.yaw, solved.pitch)
         }
 
-        // 拉起阶段保证仰角向上，防止继续俯冲贴地（Strike 阶段不人为抬角，避免长矛射线从目标头顶掠过脱靶）
-        if (currentState == State.PullOut && player.isFallFlying && !pathRotationActive) {
-            val maxPullPitch = if (player.deltaMovement.y < -0.25) -58.0f else -28.0f
-            rot = Rotation(rot.yaw, rot.pitch.coerceIn(-68.0f, maxPullPitch))
+        // 拉起阶段保证仰角向上（头顶有遮挡时保持水平脱出；无烟花急坠时避免仰角过大损失升力）
+        if (currentState == State.PullOut && escapeTicks == 0 && player.isFallFlying && !pathRotationActive) {
+            val boosted = flightBoostTicks > 0 || hasAttachedFirework()
+            rot = if (headroom < 4.0) {
+                Rotation(rot.yaw, rot.pitch.coerceIn(-18.0f, 10.0f))
+            } else if (!boosted && player.deltaMovement.y < -0.35) {
+                Rotation(rot.yaw, rot.pitch.coerceIn(-46.0f, -26.0f))
+            } else {
+                val maxPullPitch = if (player.deltaMovement.y < -0.25) -55.0f else -28.0f
+                Rotation(rot.yaw, rot.pitch.coerceIn(-68.0f, maxPullPitch))
+            }
         }
 
         desiredRotation = rot
-        // Strike 与紧急拉起阶段采用高角速度保证精准锁死目标与即时止跌
-        val speed = when (currentState) {
-            State.PullOut if player.deltaMovement.y < -0.25 -> 180.0
-            State.Strike -> max(rotationSpeed, 145.0)
+        // Strike、脱困与紧急拉起阶段采用高角速度保证精准锁死目标与即时止跌
+        val speed = when {
+            escapeTicks > 0 -> 180.0
+            currentState == State.PullOut && player.deltaMovement.y < -0.25 -> 180.0
+            currentState == State.Strike -> max(rotationSpeed, 145.0)
             else -> rotationSpeed
         }
         RotationManager.setRotations(rot, speed, RotationPriority.Highest)
@@ -1023,15 +1126,37 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         return max(1, ceil(start.distanceTo(closestPoint(start, box)) / speed).toInt())
     }
 
-    private fun NonNullContext.computeCoveredStagingPoint(predictedTarget: Vec3, stagingDist: Double): Vec3 {
+    private fun NonNullContext.computeCoveredStagingPoint(
+        predictedTarget: Vec3,
+        targetBox: AABB,
+        stagingDist: Double,
+    ): Vec3 {
+        val eye = playerPoseEyePosition()
+        val targetCore = selectCoreAimPoint(eye, targetBox)
         val fromTarget = Vec3(player.x - predictedTarget.x, 0.0, player.z - predictedTarget.z)
-        val dir = if (fromTarget.horizontalDistanceSqr() > 0.25) {
-            fromTarget.normalize()
-        } else {
-            Vec3(0.0, 0.0, -1.0)
-        }
+        val baseAngle = if (fromTarget.horizontalDistanceSqr() > 0.25) atan2(fromTarget.z, fromTarget.x) else -PI * 0.5
         val dist = max(16.0, stagingDist)
-        return predictedTarget.add(dir.x * dist, 2.2, dir.z * dist)
+        val yOffsets = doubleArrayOf(2.2, 3.2, 1.5)
+
+        var best: Vec3? = null
+        var bestScore = Double.POSITIVE_INFINITY
+        for (i in 0 until 16) {
+            val step = if (i % 2 == 0) i / 2 else -(i / 2 + 1)
+            val angle = baseAngle + step * (PI / 8.0)
+            val cx = predictedTarget.x + cos(angle) * dist
+            val cz = predictedTarget.z + sin(angle) * dist
+            for (yOff in yOffsets) {
+                val cand = Vec3(cx, predictedTarget.y + yOff, cz)
+                if (hasFlightCollision(playerPoseBoxAtEye(cand).inflate(0.35, 0.2, 0.35))) continue
+                val rayBonus = if (attackRayClear(cand, targetCore)) 0.0 else 18.0
+                val score = eye.distanceTo(cand) + abs(step) * 2.0 + rayBonus
+                if (score < bestScore) {
+                    bestScore = score
+                    best = cand
+                }
+            }
+        }
+        return best ?: predictedTarget.add(cos(baseAngle) * dist, 2.2, sin(baseAngle) * dist)
     }
 
     private fun NonNullContext.computeCoveredEntryPoint(eye: Vec3, targetBox: AABB): Vec3 {
@@ -1058,26 +1183,55 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
             if (best != null) break
         }
-        return best ?: computeCoveredStagingPoint(Vec3(center.x, targetBox.minY, center.z), stagingDistance())
+        return best ?: computeCoveredStagingPoint(Vec3(center.x, targetBox.minY, center.z), targetBox, stagingDistance())
     }
 
     private fun NonNullContext.computeClimbStagingPoint(
         predictedTarget: Vec3,
+        targetBox: AABB,
         useHorizontalStandoff: Boolean,
         stagingDist: Double,
     ): Vec3 {
+        val eye = playerPoseEyePosition()
+        val targetCore = selectCoreAimPoint(eye, targetBox)
         if (!useHorizontalStandoff) {
-            return predictedTarget.add(0.0, climbHeight, 0.0)
+            for (lift in doubleArrayOf(0.0, 4.0, 8.0)) {
+                val cand = predictedTarget.add(0.0, climbHeight + lift, 0.0)
+                if (!hasFlightCollision(playerPoseBoxAtEye(cand).inflate(0.35, 0.25, 0.35))) return cand
+            }
+            return predictedTarget.add(0.0, climbHeight + 8.0, 0.0)
         }
+
         val fromTarget = Vec3(player.x - predictedTarget.x, 0.0, player.z - predictedTarget.z)
-        val dir = if (fromTarget.horizontalDistanceSqr() > 0.0625) {
+        val baseDir = if (fromTarget.horizontalDistanceSqr() > 0.0625) {
             fromTarget.normalize()
         } else {
             val velHor = Vec3(player.deltaMovement.x, 0.0, player.deltaMovement.z)
             if (velHor.lengthSqr() > 1.0E-4) velHor.normalize()
             else Vec3.directionFromRotation(0.0f, player.yRot)
         }
-        return predictedTarget.add(dir.x * stagingDist, climbHeight, dir.z * stagingDist)
+        val baseAngle = atan2(baseDir.z, baseDir.x)
+
+        // 扫描 16 个方位与备选高度，避免把拉距点落在山体、悬崖或树冠内部
+        var best: Vec3? = null
+        var bestScore = Double.POSITIVE_INFINITY
+        for (lift in doubleArrayOf(0.0, 4.0, 8.0)) {
+            val y = predictedTarget.y + climbHeight + lift
+            for (i in 0 until 16) {
+                val step = if (i % 2 == 0) i / 2 else -(i / 2 + 1)
+                val angle = baseAngle + step * (PI / 8.0)
+                val cand = Vec3(predictedTarget.x + cos(angle) * stagingDist, y, predictedTarget.z + sin(angle) * stagingDist)
+                if (hasFlightCollision(playerPoseBoxAtEye(cand).inflate(0.35, 0.25, 0.35))) continue
+                val losPenalty = if (attackRayClear(cand, targetCore)) 0.0 else 14.0
+                val score = eye.distanceTo(cand) + abs(step) * 2.5 + lift * 1.5 + losPenalty
+                if (score < bestScore) {
+                    bestScore = score
+                    best = cand
+                }
+            }
+            if (best != null) return best
+        }
+        return predictedTarget.add(baseDir.x * stagingDist, climbHeight + 8.0, baseDir.z * stagingDist)
     }
 
     private fun NonNullContext.computeSpearPrepDistance(
@@ -1254,9 +1408,11 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         pathRotationActive = true
 
         val vGap = destination.y - player.eyeY
-        val needsClimbEnergy = phase == ElytraSpearPathfinder.Phase.Climb &&
-                (player.deltaMovement.length() < 1.15 || shouldBoostClimb(vGap, horizontalDistanceTo(destination)))
-        if ((guidance.forceRocket || needsClimbEnergy) && rocketTicks == 0) {
+        val speed = player.deltaMovement.length()
+        val needsEnergy = speed < 1.05 ||
+                (phase == ElytraSpearPathfinder.Phase.Climb && shouldBoostClimb(vGap, horizontalDistanceTo(destination))) ||
+                (vGap > 1.5 && player.deltaMovement.y < 0.05)
+        if ((guidance.forceRocket || needsEnergy) && rocketTicks == 0) {
             useFirework()
         }
         return true
@@ -1462,15 +1618,167 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
         }
 
-        val chosen = best ?: run {
-            val retreat = eye.subtract(forward.scale(2.0)).add(0.0, 1.0, 0.0)
-            if (findPathObstacle(retreat, eye.distanceTo(retreat)) == null) retreat else eye.subtract(forward)
-                .add(0.0, 1.0, 0.0)
-        }
+        val chosen = best ?: findBestEscapePoint(eye, destination)
         avoidancePoint = chosen
         avoidanceDestination = destination
         avoidanceTicks = 12
         return chosen
+    }
+
+    private fun NonNullContext.updateFlightEscape(target: LivingEntity): Boolean {
+        if (!player.isFallFlying || currentState == State.Takeoff || currentState == State.Strike) {
+            stuckTicks = 0
+            stuckAnchorPos = null
+            stuckAnchorTicks = 0
+            escapeTicks = 0
+            escapeAim = null
+            return false
+        }
+
+        val pos = player.position()
+        val speed = player.deltaMovement.length()
+        if (player.horizontalCollision || player.verticalCollision || speed < 0.38) {
+            stuckTicks += 2
+        }
+
+        val anchor = stuckAnchorPos
+        if (anchor == null) {
+            stuckAnchorPos = pos
+            stuckAnchorTicks = 0
+        } else if (++stuckAnchorTicks >= 12) {
+            if (pos.distanceTo(anchor) < 2.2) {
+                stuckTicks += 4
+            } else {
+                stuckTicks = (stuckTicks - 3).coerceAtLeast(0)
+            }
+            stuckAnchorPos = pos
+            stuckAnchorTicks = 0
+        }
+
+        if (stuckTicks >= 6) {
+            stuckTicks = 0
+            pathfinder.clear()
+            clearAvoidancePoint()
+            val eye = playerPoseEyePosition()
+            escapeAim = findBestEscapePoint(eye, target.position().add(0.0, climbHeight, 0.0))
+            escapeTicks = 10
+            if (currentState == State.Approach) {
+                currentState = State.Climb
+                climbTicks = 0
+            }
+        }
+
+        val activeEscape = escapeAim
+        if (escapeTicks > 0 && activeEscape != null) {
+            aimPoint = activeEscape
+            if (rocketTicks == 0 && (speed < 1.2 || player.deltaMovement.y < 0.05)) {
+                useFirework()
+            }
+            return true
+        }
+        return false
+    }
+
+    private fun NonNullContext.selectOpenPullOutYaw(baseYaw: Float): Float {
+        val eye = playerPoseEyePosition()
+        val headroom = ceilingClearanceAbove(player.position(), 5.5)
+        val probePitch = if (headroom < 4.0) -6.0f else -28.0f
+        val offsets = doubleArrayOf(0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0, 115.0, -115.0, 150.0, -150.0, 180.0)
+        var bestYaw = baseYaw
+        var bestScore = -Double.MAX_VALUE
+        for (offset in offsets) {
+            val yaw = Mth.wrapDegrees((baseYaw + offset).toFloat())
+            val climbClear = clearRayDistance(eye, Vec3.directionFromRotation(probePitch, yaw), 14.0)
+            val lowClear = clearRayDistance(eye, Vec3.directionFromRotation(-6.0f, yaw), 10.0)
+            val score = climbClear + lowClear * 0.65 - abs(offset) * 0.035
+            if (score > bestScore) {
+                bestScore = score
+                bestYaw = yaw
+            }
+        }
+        return bestYaw
+    }
+
+    private fun NonNullContext.findBestEscapePoint(eye: Vec3, preferredDestination: Vec3? = null): Vec3 {
+        val headroom = ceilingClearanceAbove(player.position(), 5.5)
+        val pitches = if (headroom < 3.5) {
+            floatArrayOf(0.0f, -12.0f, 12.0f)
+        } else {
+            floatArrayOf(-35.0f, -18.0f, 0.0f, -52.0f)
+        }
+        val baseYaw = RotationManager.getYaw()
+        val prefDir = preferredDestination?.subtract(eye)?.takeIf { it.lengthSqr() > 1.0E-4 }?.normalize()
+
+        var bestPoint = eye.add(0.0, 3.0, 0.0)
+        var bestScore = -Double.MAX_VALUE
+        for (i in 0 until 12) {
+            val yaw = Mth.wrapDegrees(baseYaw + i * 30.0f)
+            for (pitch in pitches) {
+                val dir = Vec3.directionFromRotation(pitch, yaw)
+                val clear = clearRayDistance(eye, dir, 14.0)
+                if (clear < 1.2) continue
+                val alignBonus = if (prefDir != null) dir.dot(prefDir) * 3.5 else 0.0
+                val upwardBonus = if (headroom >= 3.5 && pitch < 0.0f) -pitch * 0.06 else 0.0
+                val score = clear * 2.2 + alignBonus + upwardBonus
+                if (score > bestScore) {
+                    bestScore = score
+                    bestPoint = eye.add(dir.scale(min(10.0, max(3.5, clear * 0.85))))
+                }
+            }
+        }
+        return bestPoint
+    }
+
+    private fun NonNullContext.clearRayDistance(origin: Vec3, unitDir: Vec3, maxDist: Double): Double {
+        val baseBox = playerPoseBoxAtEye(origin)
+        val steps = max(1, ceil(maxDist / 0.6).toInt())
+        for (i in 1..steps) {
+            val dist = maxDist * i / steps
+            val probe = baseBox.move(unitDir.scale(dist)).inflate(0.1, 0.05, 0.1)
+            if (hasFlightCollision(probe)) return maxDist * (i - 1) / steps
+        }
+        return maxDist
+    }
+
+    private fun NonNullContext.ceilingClearanceAbove(pos: Vec3, maxCheck: Double): Double {
+        val box = playerPoseBoxAtPosition(pos)
+        val steps = max(1, ceil(maxCheck / 0.4).toInt())
+        for (i in 1..steps) {
+            val lift = maxCheck * i / steps
+            val probe = box.move(0.0, lift, 0.0).inflate(0.05, 0.0, 0.05)
+            if (hasFlightCollision(probe)) return lift
+        }
+        return maxCheck
+    }
+
+    private fun NonNullContext.findNearbyOpenTakeoffPoint(): Vec3? {
+        val origin = player.position()
+        val baseBlock = BlockPos.containing(origin)
+        var best: Vec3? = null
+        var bestScore = Double.POSITIVE_INFINITY
+        for (radius in 2..10 step 2) {
+            for (i in 0 until 12) {
+                val angle = i * (PI / 6.0)
+                val x = baseBlock.x + Mth.floor(cos(angle) * radius)
+                val z = baseBlock.z + Mth.floor(sin(angle) * radius)
+                // 在当前高度附近搜索可站立/可游出且上方净空 >= 4 格的开阔点
+                for (dy in -1..2) {
+                    val y = baseBlock.y + dy
+                    val footPos = Vec3(x + 0.5, y.toDouble(), z + 0.5)
+                    val standingBox = player.getDimensions(Pose.STANDING).makeBoundingBox(footPos)
+                    if (hasFlightCollision(standingBox)) continue
+                    if (ceilingClearanceAbove(footPos, 4.5) < 4.0) continue
+                    val dist = origin.distanceTo(footPos)
+                    if (dist < bestScore) {
+                        bestScore = dist
+                        best = footPos
+                    }
+                    break
+                }
+            }
+            if (best != null) return best
+        }
+        return null
     }
 
     private fun clearAvoidancePoint() {
@@ -1524,6 +1832,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         desiredRotation = null
         pathRotationActive = false
         jumpOverride = null
+        groundMoveYaw = null
         rocketTicks = 0
         flightBoostTicks = 0
         takeoffAirTicks = 0
@@ -1532,6 +1841,11 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         strikeTicks = 0
         pullOutTicks = 0
         diveFireworkUsed = false
+        stuckTicks = 0
+        stuckAnchorPos = null
+        stuckAnchorTicks = 0
+        escapeAim = null
+        escapeTicks = 0
         pendingSpearSlot = -1
         pendingSpearUse = false
         pendingSpearRelease = false
@@ -1571,6 +1885,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     )
 
     private const val CLIMB_TIMEOUT_TICKS = 25
+    private const val APPROACH_TIMEOUT_TICKS = 90
     private const val MIN_SPEAR_PREP_DISTANCE = 14.0
     private const val PREDICTION_TICKS = 4
     private const val OBSTACLE_LOOKAHEAD = 10.0

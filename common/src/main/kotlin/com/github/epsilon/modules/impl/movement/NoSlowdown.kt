@@ -208,7 +208,7 @@ object NoSlowdown : Module("No Slowdown", Category.MOVEMENT) {
             isFoodOrDrink(player.useItem)
         ) {
             event.isSlowdown = false
-            player.isSprinting = true
+//            player.isSprinting = true
         }
     }
 

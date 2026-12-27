@@ -290,17 +290,18 @@ internal class ElytraSpearPathfinder {
             }
             for (pitch in pitches) {
                 val sim = simulate(
-                    level,
-                    player,
-                    goal,
-                    desiredYaw,
-                    pitch,
-                    currentYaw,
-                    currentPitch,
-                    config,
-                    boostTicks,
-                    false,
-                    relaxation
+                    level = level,
+                    player = player,
+                    goal = goal,
+                    targetYaw = desiredYaw,
+                    targetPitch = pitch,
+                    currentYaw = currentYaw,
+                    currentPitch = currentPitch,
+                    config = config,
+                    boostTicks = boostTicks,
+                    delayedBoost = false,
+                    relaxation = relaxation,
+                    requireFinalSightline = relaxation == 0,
                 ) ?: continue
                 val displacement = sim.end.subtract(start)
                 val alignment = if (!hasGoalDir || displacement.lengthSqr() < 1.0E-6) {
@@ -332,8 +333,20 @@ internal class ElytraSpearPathfinder {
 
         for (delay in 1..3) {
             val pitch = idealPitch.coerceIn(minPitch, maxPitch)
-            val boosted =
-                simulate(level, player, goal, desiredYaw, pitch, currentYaw, currentPitch, config, 10, true, delay)
+            val boosted = simulate(
+                level = level,
+                player = player,
+                goal = goal,
+                targetYaw = desiredYaw,
+                targetPitch = pitch,
+                currentYaw = currentYaw,
+                currentPitch = currentPitch,
+                config = config,
+                boostTicks = 10,
+                delayedBoost = true,
+                relaxation = delay,
+                requireFinalSightline = false,
+            )
             if (boosted != null) {
                 return FlightSolution(boosted.firstYaw, boosted.firstPitch, forceRocket = true)
             }
@@ -355,15 +368,12 @@ internal class ElytraSpearPathfinder {
         val goalDist = start.distanceTo(goal)
         if (phase == Phase.Approach && goalDist <= config.goalRadius + 0.05) return null
         val (idealYaw, idealPitch) = angleTo(start, goal)
-        val yawOffsets = if (phase == Phase.Approach) {
-            doubleArrayOf(0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0)
-        } else {
-            doubleArrayOf(0.0, 25.0, -25.0, 45.0, -45.0, 70.0, -70.0)
-        }
+        // 完整 360° 脱困扇区：遇到悬崖/密林/墙角时允许大角度转向或拉升，避免死盯墙面导致返回 null
+        val yawOffsets = doubleArrayOf(0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0, 115.0, -115.0, 150.0, -150.0, 180.0)
         val pitches = if (phase == Phase.Approach) {
-            floatArrayOf(idealPitch, 10.0f, 30.0f, 50.0f, -15.0f)
+            floatArrayOf(idealPitch, -12.0f, 10.0f, -32.0f, 28.0f, -50.0f)
         } else {
-            floatArrayOf(idealPitch, -25.0f, -10.0f, 10.0f)
+            floatArrayOf(idealPitch, -30.0f, -12.0f, -50.0f, 8.0f)
         }
 
         val goalDir = goal.subtract(start)
@@ -371,38 +381,44 @@ internal class ElytraSpearPathfinder {
         val normGoal = goalDir.normalize()
 
         var best: FlightSolution? = null
-        var bestProgress = -Double.MAX_VALUE
+        var bestScore = -Double.MAX_VALUE
         for (yawOffset in yawOffsets) {
             val yaw = Mth.wrapDegrees((idealYaw + yawOffset).toFloat())
             for (pitch in pitches) {
                 val look = Vec3.directionFromRotation(pitch, yaw)
-                val emergencyGoal = start.add(look.scale(max(4.0, config.lookaheadDistance * 0.5)))
+                val emergencyGoal = start.add(look.scale(max(5.0, config.lookaheadDistance * 0.6)))
                 val sim = simulate(
-                    level,
-                    player,
-                    emergencyGoal,
-                    yaw,
-                    pitch,
-                    currentYaw,
-                    currentPitch,
-                    config,
-                    boostTicks,
-                    false,
-                    2
-                )
-                    ?: continue
-                val progress = sim.end.subtract(start).dot(normGoal)
-                if (progress > bestProgress) {
-                    bestProgress = progress
-                    best = FlightSolution(sim.firstYaw, sim.firstPitch, forceRocket = false)
+                    level = level,
+                    player = player,
+                    goal = emergencyGoal,
+                    targetYaw = yaw,
+                    targetPitch = pitch,
+                    currentYaw = currentYaw,
+                    currentPitch = currentPitch,
+                    config = config,
+                    boostTicks = boostTicks,
+                    delayedBoost = false,
+                    relaxation = 2,
+                    requireFinalSightline = false,
+                ) ?: continue
+                val displacement = sim.end.subtract(start)
+                val progress = displacement.dot(normGoal)
+                val climbBias = if (phase == Phase.Climb) max(0.0, displacement.y) * 0.25 else 0.0
+                val score = progress + displacement.length() * 0.45 + climbBias
+                if (score > bestScore) {
+                    bestScore = score
+                    best = FlightSolution(
+                        yaw = sim.firstYaw,
+                        pitch = sim.firstPitch,
+                        forceRocket = boostTicks == 0 && player.deltaMovement.length() < 0.95,
+                    )
                 }
             }
         }
-        if (best == null || bestProgress < -0.05) return null
-        val aimDist = min(config.lookaheadDistance, goalDist)
-        if (aimDist < 0.05) return null
-        val aim = start.add(Vec3.directionFromRotation(best.pitch, best.yaw).scale(aimDist))
-        return Guidance(aim, best.yaw, best.pitch, best.forceRocket)
+        val chosen = best ?: return null
+        val aimDist = min(config.lookaheadDistance, max(4.0, goalDist))
+        val aim = start.add(Vec3.directionFromRotation(chosen.pitch, chosen.yaw).scale(aimDist))
+        return Guidance(aim, chosen.yaw, chosen.pitch, chosen.forceRocket)
     }
 
     private fun simulate(
@@ -417,6 +433,7 @@ internal class ElytraSpearPathfinder {
         boostTicks: Int,
         delayedBoost: Boolean,
         relaxation: Int,
+        requireFinalSightline: Boolean = true,
     ): Simulation? {
         var pos = flightEyePosition(player)
         var vel = player.deltaMovement
@@ -458,7 +475,7 @@ internal class ElytraSpearPathfinder {
             if (pos.distanceToSqr(goal) < 0.5) break
         }
 
-        if (!pointRayClear(level, player, pos, goal)) return null
+        if (requireFinalSightline && !pointRayClear(level, player, pos, goal)) return null
         return Simulation(pos, vel, firstYaw, firstPitch, closestDist)
     }
 
@@ -474,14 +491,17 @@ internal class ElytraSpearPathfinder {
     ) {
         searchFuture?.cancel(true)
         val generation = ++searchGeneration
+        val dist = start.distanceTo(goal)
+        // 远距离绕山/绕林使用 1.0 格粗网格（覆盖体积扩大 8 倍），近距离切入保持 0.5 格精细网格
+        val adaptiveSpacing = if (dist > 12.0) max(config.nodeSpacing, 1.0) else config.nodeSpacing
         val request = SearchRequest(
             start = start,
             goal = goal,
             targetId = targetId,
             phase = phase,
             generation = generation,
-            spacing = config.nodeSpacing.coerceIn(0.25, 1.5),
-            radius = start.distanceTo(goal) + max(10.0, config.lookaheadDistance * 2.0),
+            spacing = adaptiveSpacing.coerceIn(0.25, 1.5),
+            radius = dist + max(14.0, config.lookaheadDistance * 2.0),
         )
         val snapshot =
             CollisionSnapshot.capture(level, player, start, goal, targetId, config, PlayerUtils.getPing(player))
@@ -507,7 +527,8 @@ internal class ElytraSpearPathfinder {
         val closed = HashSet<AirNode>()
         val origin = AirNode(0, 0, 0)
         var bestNode = origin
-        var bestHeuristic = request.start.distanceTo(request.goal)
+        val initialHeuristic = request.start.distanceTo(request.goal)
+        var bestHeuristic = initialHeuristic
         var visited = 0
 
         open.add(OpenNode(origin, max(0.0, bestHeuristic - config.goalRadius)))
@@ -579,7 +600,10 @@ internal class ElytraSpearPathfinder {
             }
         }
 
-        if (request.phase == Phase.Approach || bestNode == origin) return emptyList()
+        if (bestNode == origin) return emptyList()
+        if (request.phase == Phase.Approach && bestHeuristic >= initialHeuristic - request.spacing * 2.0) {
+            return emptyList()
+        }
         return smooth(snapshot, reconstruct(request, cameFrom, bestNode), config)
     }
 
@@ -802,7 +826,7 @@ internal class ElytraSpearPathfinder {
                 config: Config,
                 pingMs: Int,
             ): CollisionSnapshot {
-                val radius = (config.lookaheadDistance * 0.75 + config.clearance * 2.0).coerceIn(10.0, 24.0)
+                val radius = (config.lookaheadDistance * 0.85 + config.clearance * 2.0).coerceIn(12.0, 28.0)
                 val minX = Mth.floor(min(start.x, goal.x) - radius)
                 val minY = max(level.minY, Mth.floor(min(start.y, goal.y) - radius))
                 val minZ = Mth.floor(min(start.z, goal.z) - radius)
