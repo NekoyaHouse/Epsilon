@@ -137,7 +137,10 @@ internal class SpearEquipmentHelper(
         val currentChest = nn.player.getItemBySlot(EquipmentSlot.CHEST)
         val matches =
             ItemStack.matchesIgnoringComponents(savedChestItem, currentInSlot) { it == DataComponents.DAMAGE } &&
-                    ItemStack.matchesIgnoringComponents(equippedElytraItem, currentChest) { it == DataComponents.DAMAGE }
+                    ItemStack.matchesIgnoringComponents(
+                        equippedElytraItem,
+                        currentChest
+                    ) { it == DataComponents.DAMAGE }
         if (!matches) {
             clear()
             return true

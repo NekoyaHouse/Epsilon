@@ -1136,7 +1136,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         if (raisedApproach) {
             val blockCenter = Vec3(Mth.floor(center.x) + 0.5, targetBox.maxY + 0.45, Mth.floor(center.z) + 0.5)
             val columns = arrayOf(blockCenter, Vec3(center.x, targetBox.maxY + 0.45, center.z))
-            for ((idx, lane) in columns.withIndex()) {
+            for ([idx, lane] in columns.withIndex()) {
                 if (!isOpenStrikeLane(lane, targetBox)) continue
                 val pose = flightCollisionPose()
                 val entryY = max(lane.y, targetBox.minY + terrainRise + player.getEyeHeight(pose) + 0.2)
