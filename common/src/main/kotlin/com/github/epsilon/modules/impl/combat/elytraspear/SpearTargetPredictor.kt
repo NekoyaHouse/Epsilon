@@ -14,19 +14,14 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnder
 import net.minecraft.world.level.material.FluidIds
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
-import kotlin.math.*
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.sin
 
 internal class SpearTargetPredictor {
-
-    enum class Mode {
-        Physics,
-        Linear,
-        Quadratic,
-        NV,
-        Rotation,
-        Accelerate,
-        None,
-    }
 
     data class Prediction(
         val position: Vec3,
@@ -45,15 +40,11 @@ internal class SpearTargetPredictor {
         val ticks: Int,
     )
 
-    private data class KnownPosition(val position: Vec3, val tick: Int)
-
-    private var clock = 0
     private var trackedTargetId = -1
     private var lastPosition: Vec3? = null
     private var velocity: Vec3 = Vec3.ZERO
     private var acceleration: Vec3 = Vec3.ZERO
     private var moving = false
-    private val history = ArrayDeque<KnownPosition>()
 
     private var cachedPrediction: Prediction? = null
     private var cachedHorizon = Double.NaN
@@ -74,7 +65,6 @@ internal class SpearTargetPredictor {
         velocity = Vec3.ZERO
         acceleration = Vec3.ZERO
         moving = false
-        history.clear()
         pearlSimulator.reset()
         invalidateCache()
         clearPearlRedirect()
@@ -88,19 +78,13 @@ internal class SpearTargetPredictor {
         invalidateCache()
     }
 
-    fun tickClock() {
-        clock++
-    }
-
     fun invalidateCache() {
         cachedPrediction = null
         cachedHorizon = Double.NaN
     }
 
-    context(nn: NonNullContext)
     fun updateMotion(target: LivingEntity) {
         invalidateCache()
-        recordHistory(target)
 
         val pos = target.position()
         val step = pos.subtract(Vec3(target.xo, target.yo, target.zo))
@@ -137,18 +121,6 @@ internal class SpearTargetPredictor {
         }
         velocity = prev.scale(0.35).add(sample.scale(0.65))
         acceleration = acceleration.scale(0.6).add(velocity.subtract(prev).scale(0.4))
-    }
-
-    private fun recordHistory(target: LivingEntity) {
-        if (trackedTargetId != target.id) history.clear()
-        val synced = target.positionCodec.base
-        val last = history.lastOrNull()
-        if (last != null) {
-            if (last.position == synced) return
-            if (last.position.distanceToSqr(synced) > HISTORY_RESET_DIST_SQR) history.clear()
-        }
-        history.addLast(KnownPosition(synced, clock))
-        while (history.size > POSITION_HISTORY_LIMIT) history.removeFirst()
     }
 
     /**
@@ -255,29 +227,26 @@ internal class SpearTargetPredictor {
         (baseTicks.toDouble() + networkLeadTicks()).coerceIn(0.0, 16.0)
 
     context(nn: NonNullContext)
-    fun predictedPosition(target: LivingEntity, mode: Mode, baseTicks: Int, historyTicks: Int): Vec3 {
+    fun predictedPosition(target: LivingEntity, baseTicks: Int): Vec3 {
         pearlLanding?.let { return it }
-        return predictState(target, mode, predictionHorizon(baseTicks), historyTicks).position
+        return predictState(target, predictionHorizon(baseTicks)).position
     }
 
     context(nn: NonNullContext)
-    fun predictedBox(target: LivingEntity, mode: Mode, baseTicks: Int, historyTicks: Int): AABB {
+    fun predictedBox(target: LivingEntity, baseTicks: Int): AABB {
         pearlLanding?.let { landing ->
             val pose = if (target.isFallFlying) Pose.FALL_FLYING else target.pose
             return target.getDimensions(pose).makeBoundingBox(landing)
         }
-        return predictState(target, mode, predictionHorizon(baseTicks), historyTicks).box
+        return predictState(target, predictionHorizon(baseTicks)).box
     }
 
     context(nn: NonNullContext)
-    fun predictState(target: LivingEntity, mode: Mode, ticks: Double, historyTicks: Int): Prediction {
+    fun predictState(target: LivingEntity, ticks: Double): Prediction {
         val cached = cachedPrediction
         if (cached != null && abs(cachedHorizon - ticks) < 1.0E-6) return cached
 
-        val result = when (mode) {
-            Mode.Physics -> simulatePhysics(target, ticks)
-            else -> simulateHistory(target, mode, ticks, historyTicks)
-        }
+        val result = simulatePhysics(target, ticks)
         cachedPrediction = result
         cachedHorizon = ticks
         return result
@@ -461,96 +430,6 @@ internal class SpearTargetPredictor {
     }
 
     context(nn: NonNullContext)
-    private fun simulateHistory(target: LivingEntity, mode: Mode, ticks: Double, historyTicks: Int): Prediction {
-        val current = initialState(target)
-        if (ticks <= 1.0E-4 || mode == Mode.None) return current
-
-        val floorTicks = floor(ticks).toInt()
-        val floorPos = extrapolateHistory(target, mode, floorTicks, historyTicks)
-        val predicted = if (abs(ticks - floorTicks) < 1.0E-2) {
-            floorPos
-        } else {
-            floorPos.lerp(extrapolateHistory(target, mode, floorTicks + 1, historyTicks), ticks - floorTicks)
-        }
-
-        val requested = predicted.subtract(current.position)
-        val resolved = resolveCollision(target, current.box, requested)
-        val nextPos = current.position.add(resolved)
-        val collideY = abs(resolved.y - requested.y) > 1.0E-7
-        val onGround = (collideY && requested.y < 0.0) || (current.onGround && abs(requested.y) < 1.0E-4)
-        val nextBox = target.getDimensions(current.pose).makeBoundingBox(nextPos)
-        return Prediction(
-            position = nextPos,
-            velocity = resolved.scale(1.0 / ticks),
-            box = nextBox,
-            pose = current.pose,
-            onGround = onGround,
-            inWater = touchesFluid(nextBox, false),
-            inLava = touchesFluid(nextBox, true),
-            moving = current.moving || resolved.horizontalDistanceSqr() > 1.0E-5,
-        )
-    }
-
-    private fun extrapolateHistory(target: LivingEntity, mode: Mode, ticksLater: Int, historyTicks: Int): Vec3 {
-        val currentPos = target.position()
-        if (ticksLater <= 0) return currentPos
-        val startTick = clock - historyTicks
-
-        val records = ArrayList<KnownPosition>()
-        var lastKnown: KnownPosition? = null
-        var inWindow = false
-        for (known in history) {
-            if (known.tick >= startTick) {
-                inWindow = true
-                if (lastKnown != null) records.add(lastKnown)
-            }
-            lastKnown = known
-        }
-        if (lastKnown != null && inWindow) records.add(lastKnown)
-        if (records.isEmpty()) return currentPos
-
-        val firstTick = records.first().tick
-        val lastTick = records.last().tick
-        if (clock + ticksLater < firstTick) return records.first().position
-        if (startTick >= lastTick) return currentPos
-        if (firstTick > startTick) records.add(0, KnownPosition(records.first().position, startTick))
-
-        val usable = lastTick - startTick + 1
-        if (usable < 2) return currentPos
-        val samples = Array(usable) { Vec3.ZERO }
-        var recordIdx = 0
-        var next = records.first()
-        var previous: KnownPosition? = null
-
-        for (i in 0 until usable) {
-            val tick = startTick + i
-            while (next.tick != tick) {
-                if (previous != null && previous.tick < tick && next.tick > tick) break
-                previous = next
-                if (++recordIdx >= records.size) return currentPos
-                next = records[recordIdx]
-            }
-            samples[i] = if (next.tick == tick || previous == null) {
-                next.position
-            } else {
-                previous.position.lerp(next.position, (tick - previous.tick) / (next.tick - previous.tick).toDouble())
-            }
-        }
-
-        val futureSteps = clock - lastTick + ticksLater
-        if (futureSteps <= 0) return samples[(usable - 1 + futureSteps).coerceAtLeast(0)]
-
-        return when (mode) {
-            Mode.Linear -> regressionPrediction(samples, futureSteps, quadratic = false)
-            Mode.Quadratic -> regressionPrediction(samples, futureSteps, quadratic = true)
-            Mode.NV -> nvPrediction(samples, futureSteps)
-            Mode.Rotation -> rotationalPrediction(samples, futureSteps)
-            Mode.Accelerate -> acceleratePrediction(samples, futureSteps)
-            else -> currentPos
-        }
-    }
-
-    context(nn: NonNullContext)
     private fun resolveCollision(target: LivingEntity, box: AABB, requested: Vec3): Vec3 {
         val entities = nn.level.getEntityCollisions(target, box.expandTowards(requested))
         return Entity.collideBoundingBox(target, requested, box, nn.level, entities)
@@ -578,158 +457,10 @@ internal class SpearTargetPredictor {
         return if (len > maximum && len > 1.0E-8) vec.scale(maximum / len) else vec
     }
 
-    companion object {
-        private const val AIR_VERTICAL_DRAG = 0.98
-        private const val POSITION_HISTORY_LIMIT = 30
-        private const val HISTORY_RESET_DIST_SQR = 64.0
-        private val MAX_HISTORY_TURN = Math.toRadians(60.0)
-        private const val PEARL_PREDICTION_TICKS = 400
-        private const val PEARL_TELEPORT_GRACE_TICKS = 5
-        private const val PEARL_ARRIVAL_DIST_SQR = 16.0
-
-        internal fun regressionPrediction(points: Array<Vec3>, ticksLater: Int, quadratic: Boolean): Vec3 {
-            val n = points.size
-            if (n < if (quadratic) 4 else 2) return points.last()
-            val args = DoubleArray(n) { (it - n + 1).toDouble() }
-            val xs = DoubleArray(n) { points[it].x }
-            val ys = DoubleArray(n) { points[it].y }
-            val zs = DoubleArray(n) { points[it].z }
-            return if (quadratic) {
-                Vec3(
-                    quadraticRegressionAt(args, xs, ticksLater.toDouble()),
-                    quadraticRegressionAt(args, ys, ticksLater.toDouble()),
-                    quadraticRegressionAt(args, zs, ticksLater.toDouble()),
-                )
-            } else {
-                Vec3(
-                    linearRegressionAt(args, xs, ticksLater.toDouble()),
-                    linearRegressionAt(args, ys, ticksLater.toDouble()),
-                    linearRegressionAt(args, zs, ticksLater.toDouble()),
-                )
-            }
-        }
-
-        private fun linearRegressionAt(args: DoubleArray, values: DoubleArray, at: Double): Double {
-            val n = args.size
-            var sx = 0.0
-            var sy = 0.0
-            var sxy = 0.0
-            var sxx = 0.0
-            for (i in 0 until n) {
-                sx += args[i]
-                sy += values[i]
-                sxy += args[i] * values[i]
-                sxx += args[i] * args[i]
-            }
-            val denom = n * sxx - sx * sx
-            if (abs(denom) < 1.0E-10) return sy / n
-            val slope = (n * sxy - sx * sy) / denom
-            return (sy - slope * sx) / n + slope * at
-        }
-
-        private fun quadraticRegressionAt(args: DoubleArray, values: DoubleArray, at: Double): Double {
-            val s0 = args.size.toDouble()
-            var s1 = 0.0
-            var s2 = 0.0
-            var s3 = 0.0
-            var s4 = 0.0
-            var t0 = 0.0
-            var t1 = 0.0
-            var t2 = 0.0
-            for (i in args.indices) {
-                val x = args[i]
-                val x2 = x * x
-                s1 += x
-                s2 += x2
-                s3 += x2 * x
-                s4 += x2 * x2
-                t0 += values[i]
-                t1 += x * values[i]
-                t2 += x2 * values[i]
-            }
-            val det = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s3 * s2) + s2 * (s1 * s3 - s2 * s2)
-            if (abs(det) <= 1.0E-6) return linearRegressionAt(args, values, at)
-            val a = (t0 * (s2 * s4 - s3 * s3) - s1 * (t1 * s4 - s3 * t2) + s2 * (t1 * s3 - s2 * t2)) / det
-            val b = (s0 * (t1 * s4 - s3 * t2) - t0 * (s1 * s4 - s3 * s2) + s2 * (s1 * t2 - t1 * s2)) / det
-            val c = (s0 * (s2 * t2 - t1 * s3) - s1 * (s1 * t2 - t1 * s2) + t0 * (s1 * s3 - s2 * s2)) / det
-            return a + b * at + c * at * at
-        }
-
-        internal fun nvPrediction(points: Array<Vec3>, ticksLater: Int): Vec3 {
-            val current = points.last()
-            if (points.size < 2) return current
-            if (points.size == 2) return current.add(current.subtract(points[0]).scale(ticksLater.toDouble()))
-            return current.add(averagedStep(points).scale(ticksLater.toDouble()))
-        }
-
-        private fun averagedStep(points: Array<Vec3>): Vec3 {
-            var step = Vec3.ZERO
-            for (i in 1 until points.size) {
-                step = step.add(points[i].subtract(points[i - 1])).scale(0.5)
-            }
-            return step
-        }
-
-        internal fun acceleratePrediction(points: Array<Vec3>, ticksLater: Int): Vec3 {
-            val current = points.last()
-            if (points.size < 2) return current
-            if (points.size < 4) return current.add(points[1].subtract(points[0]).scale(ticksLater.toDouble()))
-            var step = averagedStep(points)
-            var accel = Vec3.ZERO
-            for (i in 2 until points.size) {
-                val change = points[i].subtract(points[i - 1]).subtract(points[i - 1].subtract(points[i - 2]))
-                accel = accel.add(change).scale(0.5)
-            }
-            var pos = current
-            repeat(ticksLater) {
-                step = step.add(accel)
-                pos = pos.add(step)
-            }
-            return pos
-        }
-
-        internal fun rotationalPrediction(points: Array<Vec3>, ticksLater: Int): Vec3 {
-            val last = points.size - 1
-            val current = points[last]
-            if (ticksLater <= 0 || points.size < 2) return current
-            if (points.size < 3) return current.add(current.subtract(points[last - 1]).scale(ticksLater.toDouble()))
-
-            val lengths = DoubleArray(last)
-            val heights = DoubleArray(last)
-            val angles = DoubleArray(last)
-            for (i in 0 until last) {
-                val delta = points[i + 1].subtract(points[i])
-                lengths[i] = hypot(delta.x, delta.z)
-                heights[i] = delta.y
-                angles[i] = atan2(delta.z, delta.x)
-            }
-            var turn = 0.0
-            for (i in 1 until last) {
-                var delta = angles[i] - angles[i - 1]
-                while (delta > Math.PI) delta -= 2.0 * Math.PI
-                while (delta < -Math.PI) delta += 2.0 * Math.PI
-                if (abs(delta) <= MAX_HISTORY_TURN) turn += delta
-            }
-            turn /= (last - 1)
-
-            val lengthTrend = scalarTrend(lengths)
-            val heightTrend = scalarTrend(heights)
-            var pos = current
-            for (tick in 1..ticksLater) {
-                val len = max(0.0, lengths[last - 1] + lengthTrend * tick)
-                val angle = angles[last - 1] + turn * tick
-                pos = pos.add(cos(angle) * len, heights[last - 1] + heightTrend * tick, sin(angle) * len)
-            }
-            return pos
-        }
-
-        private fun scalarTrend(samples: DoubleArray): Double {
-            if (samples.size == 2) return samples[1] - samples[0]
-            var trend = 0.0
-            for (i in 1 until samples.size) {
-                trend = (trend + samples[i] - samples[i - 1]) * 0.5
-            }
-            return trend
-        }
+    private companion object {
+        const val AIR_VERTICAL_DRAG = 0.98
+        const val PEARL_PREDICTION_TICKS = 400
+        const val PEARL_TELEPORT_GRACE_TICKS = 5
+        const val PEARL_ARRIVAL_DIST_SQR = 16.0
     }
 }

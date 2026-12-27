@@ -1,7 +1,6 @@
 package com.github.epsilon.modules.impl.combat.elytraspear
 
 import net.minecraft.world.phys.Vec3
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -28,38 +27,6 @@ class ElytraSpearTest {
 
         val boosted = ElytraSpearFlightBoost.applyFireworkBoost(next, lookDown)
         assertTrue(boosted.length() > next.length(), "Firework boost should increase speed along look vector")
-    }
-
-    @Test
-    fun `linear and quadratic regression extrapolate constant and accelerated trajectories`() {
-        val linearPts = Array(5) { i -> Vec3(i * 0.5, 64.0, -i * 0.25) }
-        val linearPred = SpearTargetPredictor.regressionPrediction(linearPts, 4, quadratic = false)
-        assertTrue(abs(linearPred.x - 4.0) < 1.0E-5, "Expected x=4.0, got ${linearPred.x}")
-        assertTrue(abs(linearPred.y - 64.0) < 1.0E-5)
-        assertTrue(abs(linearPred.z - (-2.0)) < 1.0E-5)
-
-        val quadPts = Array(6) { i ->
-            val t = i.toDouble()
-            Vec3(0.1 * t * t, 64.0, 0.0)
-        }
-        val quadPred = SpearTargetPredictor.regressionPrediction(quadPts, 2, quadratic = true)
-        // t = 5 + 2 = 7 -> 0.1 * 49 = 4.9
-        assertTrue(abs(quadPred.x - 4.9) < 1.0E-4, "Expected x=4.9, got ${quadPred.x}")
-    }
-
-    @Test
-    fun `nv accelerate and rotational history extrapolators produce finite forward positions`() {
-        val pts = Array(5) { i -> Vec3(i * 0.3, 64.0, i * 0.1) }
-        val nv = SpearTargetPredictor.nvPrediction(pts, 4)
-        val acc = SpearTargetPredictor.acceleratePrediction(pts, 4)
-        val rot = SpearTargetPredictor.rotationalPrediction(pts, 4)
-
-        assertTrue(nv.x > pts.last().x)
-        assertTrue(acc.x > pts.last().x)
-        assertTrue(rot.x > pts.last().x)
-        assertTrue(ElytraSpearFlightBoost.isFinite(nv))
-        assertTrue(ElytraSpearFlightBoost.isFinite(acc))
-        assertTrue(ElytraSpearFlightBoost.isFinite(rot))
     }
 
     @Test

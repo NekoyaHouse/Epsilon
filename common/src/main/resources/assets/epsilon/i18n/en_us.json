@@ -3090,22 +3090,17 @@
       "elytra spear": {
         "_value": "Elytra Spear",
         "_description": "Automated high-speed elytra kinetic spear jousting with target prediction, 3D obstacle pathfinding, and anti-crash pull-out.",
-        "targets": "Targets",
-        "prediction": "Prediction",
         "flight": "Flight",
-        "avoidance": "Avoidance",
+        "targets": "Targets",
         "target range": "Target Range",
+        "predict pearl landing": "Predict Pearl Landing",
         "climb height": "Climb Height",
-        "staging distance": "Staging Distance",
-        "diagonal climb": "Diagonal Climb",
-        "climb timeout": "Climb Timeout",
-        "spear start distance": "Spear Start Distance",
-        "auto equip elytra": "Auto Equip Elytra",
-        "restore chest": "Restore Chest",
+        "rocket delay": "Rocket Delay",
+        "dive firework": "Dive Firework",
+        "rotation speed": "Rotation Speed",
         "anti crash": "Anti Crash",
-        "debug": "Debug",
-        "sorting": {
-          "_value": "Sorting",
+        "sort mode": {
+          "_value": "Sort Mode",
           "distance": "Distance",
           "crosshair": "Crosshair",
           "health": "Health"
@@ -3114,41 +3109,7 @@
         "nakeds": "Nakeds",
         "hostiles": "Hostiles",
         "animals": "Animals",
-        "neutrals": "Neutrals",
-        "prediction mode": {
-          "_value": "Prediction Mode",
-          "physics": "Physics",
-          "linear": "Linear",
-          "quadratic": "Quadratic",
-          "nv": "NV",
-          "rotation": "Rotation",
-          "accelerate": "Accelerate",
-          "none": "None"
-        },
-        "prediction ticks": "Prediction Ticks",
-        "prediction history": "Prediction History",
-        "predict pearl landing": "Predict Pearl Landing",
-        "rocket delay": "Rocket Delay",
-        "smart firework delay": "Smart Firework Delay",
-        "dive firework": "Dive Firework",
-        "pull out firework": "Pull Out Firework",
-        "glide angle": {
-          "_value": "Glide Angle",
-          "direct": "Direct",
-          "sine36": "Sine36",
-          "sine54": "Sine54",
-          "slidingv3": "SlidingV3",
-          "slidingv4": "SlidingV4",
-          "slidingv5": "SlidingV5"
-        },
-        "rotation speed": "Rotation Speed",
-        "obstacle avoidance": "Obstacle Avoidance",
-        "async pathfinding": "Async Pathfinding",
-        "covered target approach": "Covered Target Approach",
-        "obstacle lookahead": "Obstacle Lookahead",
-        "obstacle clearance": "Obstacle Clearance",
-        "path node spacing": "Path Node Spacing",
-        "path max nodes": "Path Max Nodes"
+        "neutrals": "Neutrals"
       }
     },
     "elements": {

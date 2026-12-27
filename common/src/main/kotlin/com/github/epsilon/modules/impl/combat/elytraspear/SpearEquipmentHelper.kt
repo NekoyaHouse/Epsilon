@@ -173,8 +173,7 @@ internal class SpearEquipmentHelper(
         return 10 * level
     }
 
-    fun fireworkDelayTicks(stack: ItemStack, baseDelay: Int, smartDelay: Boolean): Int {
-        if (!smartDelay) return baseDelay
+    fun fireworkDelayTicks(stack: ItemStack, baseDelay: Int): Int {
         val level = stack.get(DataComponents.FIREWORKS)?.flightDuration()?.coerceAtLeast(1) ?: 1
         return baseDelay * level
     }
