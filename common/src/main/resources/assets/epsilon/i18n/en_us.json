@@ -935,7 +935,6 @@
       "auto totem": {
         "_value": "Auto Totem",
         "_description": "Automatically moves a totem of undying into your offhand.",
-        "strict": "Strict",
         "health": "Health",
         "check gapple": "Check Gapple",
         "stop sprinting": "Stop Sprinting",
@@ -3086,30 +3085,6 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
-      },
-      "elytra spear": {
-        "_value": "Elytra Spear",
-        "_description": "Automated high-speed elytra kinetic spear jousting with target prediction, 3D obstacle pathfinding, and anti-crash pull-out.",
-        "flight": "Flight",
-        "targets": "Targets",
-        "target range": "Target Range",
-        "predict pearl landing": "Predict Pearl Landing",
-        "climb height": "Climb Height",
-        "rocket delay": "Rocket Delay",
-        "dive firework": "Dive Firework",
-        "rotation speed": "Rotation Speed",
-        "anti crash": "Anti Crash",
-        "sort mode": {
-          "_value": "Sort Mode",
-          "distance": "Distance",
-          "crosshair": "Crosshair",
-          "health": "Health"
-        },
-        "players": "Players",
-        "nakeds": "Nakeds",
-        "hostiles": "Hostiles",
-        "animals": "Animals",
-        "neutrals": "Neutrals"
       }
     },
     "elements": {

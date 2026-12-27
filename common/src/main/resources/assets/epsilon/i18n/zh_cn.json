@@ -935,7 +935,6 @@
       "auto totem": {
         "_value": "自动图腾",
         "_description": "自动将不死图腾补充到副手。",
-        "strict": "严格模式",
         "health": "生命值",
         "check gapple": "检查金苹果",
         "stop sprinting": "停止疾跑",
@@ -1599,20 +1598,20 @@
         "accurate hitting": "精准命中校验",
         "aim offset": "瞄准偏移容差"
       },
-      "windjump": {
-        "_value": "风弹跳",
-        "_description": "在脚下使用风弹实现快速起跳升空。",
-        "trigger key": "触发按键",
-        "rotate": "转向",
-        "rotation speed min": "转向速度最小值",
-        "rotation speed max": "转向速度最大值",
-        "rotation back speed min": "回正速度最小值",
-        "rotation back speed max": "回正速度最大值",
-        "look down angle": "低头角度",
-        "delay": "延迟",
-        "auto jump": "自动跳跃",
-        "switch back": "切回原物品",
-        "switch delay": "切换延迟"
+      "wind jump": {
+        "_value": "",
+        "_description": "",
+        "trigger key": "",
+        "rotate": "",
+        "rotation speed min": "",
+        "rotation speed max": "",
+        "rotation back speed min": "",
+        "rotation back speed max": "",
+        "look down angle": "",
+        "delay": "",
+        "auto jump": "",
+        "switch back": "",
+        "switch delay": ""
       },
       "auto armor": {
         "_value": "自动穿甲",
@@ -3086,30 +3085,6 @@
         "cinematic": "电影视角",
         "hide hud": "隐藏 HUD",
         "show hands": "显示手部"
-      },
-      "elytra spear": {
-        "_value": "鞘翅长矛",
-        "_description": "全自动高速鞘翅动能长矛掠袭模块，支持目标运动与珍珠预测、3D 异步绕障寻路及防撞地拉起脱离。",
-        "flight": "飞行控制",
-        "targets": "目标筛选",
-        "target range": "索敌范围",
-        "predict pearl landing": "珍珠落点重定向",
-        "climb height": "爬升高度",
-        "rocket delay": "烟花冷却",
-        "dive firework": "俯冲补烟花",
-        "rotation speed": "转头速度",
-        "anti crash": "防撞地保护",
-        "sort mode": {
-          "_value": "排序方式",
-          "distance": "距离优先",
-          "crosshair": "准星优先",
-          "health": "低血优先"
-        },
-        "players": "玩家",
-        "nakeds": "无甲玩家",
-        "hostiles": "敌对生物",
-        "animals": "动物",
-        "neutrals": "中立生物"
       }
     },
     "elements": {
