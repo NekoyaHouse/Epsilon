@@ -14,10 +14,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Fabric 端沿用原版 SoundEngine.play 中的 SoundBufferLibrary#getStream 调用点。
- * NeoForge 端该调用点已被改为 SoundInstance#getStream，见 neoforge 子项目同名混入。
- */
 @Mixin(SoundEngine.class)
 public class MixinSoundEngine {
 

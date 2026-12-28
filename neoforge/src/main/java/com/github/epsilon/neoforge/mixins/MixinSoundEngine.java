@@ -13,10 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.concurrent.CompletableFuture;
 
-/**
- * NeoForge 端 SoundEngine.play 的流式音频分支改为调用 SoundInstance#getStream（NeoForge 扩展接口），
- * 且原版 play 方法体被 NeoForge 移入 playWithoutEvent，因此需要独立的平台混入。
- */
 @Mixin(SoundEngine.class)
 public class MixinSoundEngine {
 
