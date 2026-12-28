@@ -5,6 +5,7 @@
   "client": [
     "MixinGui",
     "MixinMinecraft",
+    "MixinSoundEngine",
     "iris.MixinIrisHandRenderer",
     "sodium.MixinSodiumAbstractBlockRenderContext"
   ],

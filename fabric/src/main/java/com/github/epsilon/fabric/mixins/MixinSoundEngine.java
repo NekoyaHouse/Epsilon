@@ -1,4 +1,4 @@
-package com.github.epsilon.mixins;
+package com.github.epsilon.fabric.mixins;
 
 import com.github.epsilon.modules.impl.render.deltaforce.LocalAudioStreamProvider;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;

@@ -1,15 +1,12 @@
 package com.github.epsilon.mixins;
 
-import com.github.epsilon.elements.impl.island.Island;
 import com.github.epsilon.modules.impl.render.*;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.network.chat.Component;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -58,11 +55,6 @@ public class MixinHud {
             y += BetterScoreboard.INSTANCE.getRoundedYOffset();
         }
         original.call(graphics, font, text, x, y, color, dropShadow);
-    }
-
-    @WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
-    private boolean onExtractTabList(PlayerTabOverlay tabList, GuiGraphicsExtractor graphics) {
-        return !Island.INSTANCE.isEnabled();
     }
 
     @Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
