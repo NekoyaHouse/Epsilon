@@ -83,34 +83,6 @@ internal class PearlTiming(
         return networkTicks
     }
 
-    // 刻末生成的珍珠要到下一刻才首次移动。给首个速度包留出一刻和半刻抖动余量，
-    // 没有速度同步的服务器随后仍可通过出生点推算。
-    fun awaitingMotion(spawn: PearlNetwork.Spawn): Boolean =
-        spawn.motion == null && now - spawn.received < tickMs * 1.5
-
-    // 快照变更或跨刻才需要重新瞄准，避免把本地 tickCount 当作回推成功的飞行步数。
-    fun snapshotTick(spawn: PearlNetwork.Spawn?): Int = when {
-        spawn == null -> networkTicks
-        spawn.motion == null -> sinceSpawn(spawn.received)
-        else -> sinceUpdate(spawn.motion.received)
-    }
-
-    // 服务端在 tick 开头处理使用物品包，末尾才发出移动快照。优先在前半刻出手，
-    // 较高延迟下给收发抖动多留一点余量。迟到的帧只重排一次，避免低帧率时一直等待。
-    fun retryDelay(received: Long): Long {
-        val elapsed = now - received + roundTripMs
-        if (elapsed < 0 || elapsed > 12 * tickMs) return 0
-        val phase = elapsed % tickMs
-        val jitter = minOf(tickMs * 0.2, roundTripMs * 0.25)
-        val padding = jitter * 0.25
-        val wait = when {
-            phase < padding -> padding - phase
-            phase > tickMs * 0.5 - jitter -> tickMs - phase + padding
-            else -> return 0
-        }
-        return wait.toLong() + 1
-    }
-
     // 实体移动在服务端 tick 末尾同步。只计已经跨过的整刻，避免在临界点提前一刻。
     fun sinceUpdate(received: Long): Int =
         floor((now - received + roundTripMs).coerceAtLeast(0) / tickMs).toInt()
@@ -197,17 +169,10 @@ internal object PearlNetwork : ListenerOwner() {
     context(nn: NonNullContext)
     fun timing(): PearlTiming? {
         if (nn.connection.connection.isMemoryConnection) return null
-        return pearlTiming()
-    }
-
-    /** 房主使用内存连接，无网络往返时间，但客户端帧和内置服务器 tick 仍会错开。 */
-    context(nn: NonNullContext)
-    fun pearlTiming(): PearlTiming {
         val now = Util.getMillis()
-        val tickMs = nn.level.tickRateManager().millisecondsPerTick().toDouble().coerceAtLeast(1.0)
-        if (nn.connection.connection.isMemoryConnection) return PearlTiming(now, tickMs, 0, null)
         val ping = latency.measured(now) ?: nn.connection.getPlayerInfo(nn.player.uuid)?.latency?.takeIf { it > 0 }
         ?: nn.connection.serverData?.ping?.coerceIn(0L, 1_000L)?.toInt() ?: 0
+        val tickMs = nn.level.tickRateManager().millisecondsPerTick().toDouble().coerceAtLeast(1.0)
         return PearlTiming(now, tickMs, ping.coerceIn(0, 1_000), serverTick)
     }
 }

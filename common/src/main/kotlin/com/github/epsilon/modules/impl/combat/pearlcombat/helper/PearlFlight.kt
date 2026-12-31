@@ -81,12 +81,7 @@ internal class PearlFlight {
                         (best == null || shot.clearance / ticks > best.clearance / best.ticks) &&
                         nn.pathClear(eye, shot)
                     ) {
-                        if (!chase) {
-                            if (!result.shouldStop && inherited == Vec3.ZERO && shot.clearance < shot.spread &&
-                                nn.betterNextTick(eye, shot, to, startAge + step + 1, range)
-                            ) return null
-                            return nn.avoidGround(eye, inherited, shot, range)
-                        }
+                        if (!chase) return nn.avoidGround(eye, inherited, shot, range)
                         best = shot
                     }
                 }
@@ -97,18 +92,6 @@ internal class PearlFlight {
         } finally {
             simulator.reset()
         }
-    }
-
-    // 静止且只能擦边时，检查晚一刻出手是否能以相同的飞行时间获得更大的命中余量。
-    private fun NonNullContext.betterNextTick(
-        eye: Vec3, shot: InterceptSolver.Shot, from: Vec3, age: Int, range: Double
-    ): Boolean {
-        val next = simulator.tick()
-        if (next.shouldStop && next.hitResults.isEmpty()) return false
-        val end = Vec3(simulator.pos.x, simulator.pos.y, simulator.pos.z)
-        val later = InterceptSolver.intercept(eye, Vec3.ZERO, shot.ticks, from, end, age) ?: return false
-        return later.clearance > shot.clearance * 1.5 && later.position.distanceToSqr(eye) <= range * range &&
-                pathClear(eye, later)
     }
 
     private fun NonNullContext.avoidGround(
