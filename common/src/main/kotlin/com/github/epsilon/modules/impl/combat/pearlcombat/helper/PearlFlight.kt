@@ -2,6 +2,7 @@ package com.github.epsilon.modules.impl.combat.pearlcombat.helper
 
 import com.github.epsilon.kernel.gameplay.entity.simulator.ProjectileEntitySimulator
 import com.github.epsilon.kernel.jvm.NonNullContext
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.ProjectileUtil
@@ -54,7 +55,6 @@ private fun NonNullContext.predictionStart(pearl: ThrownEnderpearl, owner: Playe
 internal class PearlFlight {
     private val simulator = ProjectileEntitySimulator()
 
-    /** 拦截别人的珍珠优先最快命中。追自己的珍珠时，同一条轨迹可能连续多刻可接，优先散布余量。 */
     context(nn: NonNullContext)
     fun findShot(
         pearl: ThrownEnderpearl, observed: PearlObservation, eye: Vec3, inherited: Vec3,
@@ -63,11 +63,20 @@ internal class PearlFlight {
         var from = observed.position
         val startAge = observed.age
         val lead = 1 + observed.remainingTicks
+        val entityFilter: (Entity) -> Boolean = { entity ->
+            when {
+                !chase -> true
+                entity === nn.player -> inherited.y >= 0.0 || observed.position.y <= eye.y
+                entity is AbstractWindCharge && entity.owner === nn.player ->
+                    entity.deltaMovement.dot(entity.position().subtract(eye)) <= 0.0
+                else -> true
+            }
+        }
         var best: InterceptSolver.Shot? = null
         simulator.set(pearl, from, observed.velocity, startAge)
         try {
             for (step in 0 until (lead + limit)) {
-                val result = simulator.tick()
+                val result = simulator.tick(entityFilter)
                 if (result.shouldStop && result.hitResults.isEmpty()) break
                 val to = Vec3(simulator.pos.x, simulator.pos.y, simulator.pos.z)
                 val ticks = InterceptSolver.flightTicks(step, lead)

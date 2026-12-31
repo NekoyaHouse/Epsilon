@@ -24,8 +24,12 @@ internal object InterceptSolver {
     // Projectile.getMovementToShoot 每轴标准差约 0.01055 格/刻，短程留两倍标准差
     private const val SPREAD_PER_TICK = 0.021
 
-    data class Shot(val rotation: Rotation, val position: Vec3, val ticks: Int, val clearance: Double) {
+    data class Shot(
+        val rotation: Rotation, val position: Vec3, val ticks: Int, val clearance: Double,
+        private val checkEntry: ((Vec3) -> Boolean)? = null
+    ) {
         val spread: Double get() = SPREAD_PER_TICK * ticks
+        val chaseMargin: Double get() = minOf(spread * 0.5, 0.235)
 
         /** 低空拦截时用部分碰撞余量抬高瞄点，保持风弹的初速度大小和玩家惯性。 */
         fun raised(eye: Vec3, inherited: Vec3): Shot {
@@ -44,7 +48,10 @@ internal object InterceptSolver {
         fun canHit(actual: Rotation): Boolean {
             val expected = Vec3.directionFromRotation(rotation.pitch, rotation.yaw)
             val direction = Vec3.directionFromRotation(actual.pitch, actual.yaw)
-            return expected.distanceTo(direction) * SPEED * ticks <= clearance * 0.5
+            val error = expected.distanceTo(direction) * SPEED * ticks
+            if (error <= clearance * 0.5) return true
+            // 竖直追珠时余量可能只在 Y 轴很小。按量化后的方向复核入射，避免横向偏差误杀。
+            return error <= chaseMargin * 0.5 && checkEntry?.invoke(direction.normalize()) == true
         }
     }
 
@@ -82,7 +89,10 @@ internal object InterceptSolver {
             val ticks = age - delayTicks
             if (ticks > 0) {
                 val shot = solve(eye, windMotion, ticks, position, next, age, chase = true)
-                if (shot != null && shot.position.y > -eyeHeight + SPREAD_PER_TICK * ticks) return true
+                // 尚未投珠时仍按散布余量决定是否等落地，避免主动选择只能擦边的轨迹。
+                if (shot != null && shot.clearance >= shot.chaseMargin &&
+                    shot.position.y > -eyeHeight + shot.spread
+                ) return true
             }
             position = next
         }
@@ -217,14 +227,17 @@ internal object InterceptSolver {
             val error = point.subtract(from.lerp(to, projection.coerceIn(0.0, 1.0)))
             val miss = if (chase) maxOf(abs(error.x), abs(error.y), abs(error.z)) else error.length()
             val clearance = minOf(outside, half - miss)
-            // 同向追逐通常只有一次机会。保留至少约一倍标准差，再跨多刻选择余量最大的解。
-            val spread = if (chase) SPREAD_PER_TICK * 0.5 else SPREAD_PER_TICK
-            if (clearance < minOf(spread * ticks, 0.235)) return null
+            // 下落时珍珠继承向下的速度，靠近顶点时一刻的位移可能小于风弹散布。
+            // 追自己的珍珠保留通过 clip 的窄交点，交给 PearlFlight 按每刻余量择优。
+            if (clearance <= 0.0 || (!chase && clearance < minOf(SPREAD_PER_TICK * ticks, 0.235))) return null
             return Shot(
                 RotationUtils.calculate(Vec3.ZERO, direction),
                 point.subtract(0.0, CENTER_Y, 0.0),
                 ticks,
-                clearance
+                clearance,
+                if (chase) { actual ->
+                    box.move(actual.subtract(direction).scale(radius)).clip(from, to).isPresent
+                } else null
             )
         }
 

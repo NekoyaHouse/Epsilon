@@ -27,6 +27,7 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import org.joml.Quaterniond
 import org.joml.Vector3d
+import java.util.function.Predicate
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -279,7 +280,11 @@ class ProjectileEntitySimulator {
     }
 
     context(nn: NonNullContext)
-    fun tick(): SimulationStep {
+    fun tick(): SimulationStep = tick { true }
+
+    /** 调用方可排除预测时已经移开的实体，方块和其余实体仍按原路径检测。 */
+    context(nn: NonNullContext)
+    internal fun tick(entityFilter: (Entity) -> Boolean): SimulationStep {
         val entity = simulatingEntity ?: return SimulationStep.MISS
         tickCount++
         prevPos3d.set(pos)
@@ -323,7 +328,7 @@ class ProjectileEntitySimulator {
         pos3d.set(pos)
         if (pos3d == prevPos3d) return SimulationStep.MISS
 
-        return getCollision(entity)
+        return getCollision(entity, entityFilter)
     }
 
     /**
@@ -367,7 +372,7 @@ class ProjectileEntitySimulator {
      * 我去我太牛逼了。
      */
     context(nn: NonNullContext)
-    private fun getCollision(simulatingEntity: Projectile): SimulationStep {
+    private fun getCollision(simulatingEntity: Projectile, entityFilter: (Entity) -> Boolean): SimulationStep {
         val blockCollision = nn.level.clipIncludingBorder(
             ClipContext(
                 prevPos3d,
@@ -381,6 +386,7 @@ class ProjectileEntitySimulator {
             pos3d.set(blockCollision.location)
         }
 
+        val collidable = Predicate<Entity> { !it.isSpectator && it.isAlive && it.isPickable && entityFilter(it) }
         // AbstractArrow#stepMoveAndHit(BlockHitResult)
         if (simulatingEntity is AbstractArrow) {
             val entityCollisions = ProjectileUtil.getManyEntityHitResult(
@@ -389,7 +395,7 @@ class ProjectileEntitySimulator {
                 prevPos3d,
                 pos3d,
                 dimensions.makeBoundingBox(prevPos3d).expandTowards(velocity.x, velocity.y, velocity.z).inflate(1.0),
-                { entity -> !entity.isSpectator && entity.isAlive && entity.isPickable },
+                collidable,
                 getToleranceMargin(),
                 ClipContext.Block.COLLIDER,
                 false,
@@ -426,7 +432,7 @@ class ProjectileEntitySimulator {
                 prevPos3d,
                 pos3d,
                 dimensions.makeBoundingBox(prevPos3d).expandTowards(velocity.x, velocity.y, velocity.z).inflate(1.0),
-                { entity -> !entity.isSpectator && entity.isAlive && entity.isPickable },
+                collidable,
                 getToleranceMargin()
             )
 
