@@ -9,7 +9,6 @@
     "MixinAvatarRenderer",
     "MixinBannerRenderer",
     "MixinBeaconRenderer",
-    "MixinBlock",
     "MixinBlockBehaviour",
     "MixinBlockCollisions",
     "MixinBlockEntityRenderDispatcher",

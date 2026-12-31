@@ -3,11 +3,10 @@
   "package": "com.github.epsilon.fabric.mixins",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "iris.MixinIrisHandRenderer",
-    "sodium.MixinSodiumAbstractBlockRenderContext",
     "MixinGui",
     "MixinMinecraftFabric",
-    "MixinSoundEngine"
+    "MixinSoundEngine",
+    "iris.MixinIrisHandRenderer"
   ],
   "injectors": {
     "defaultRequire": 1

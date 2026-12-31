@@ -179,7 +179,6 @@ object ModuleManager : AlwaysListening {
         addModule(Tracers)
         addModule(Trajectories)
         addModule(WorldTweaks)
-        addModule(Xray)
         addModule(Zoom)
     }
 
