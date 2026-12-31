@@ -3085,6 +3085,54 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
+      },
+      "notifier": {
+        "_value": "Notifier",
+        "message": {
+          "visual_range_enter": "{name} has entered your visual range!",
+          "visual_range_leave": "{name} has left your visual range!",
+          "entity_spawned": "{entity} has spawned at {coords}.",
+          "entity_despawned": "{entity} has despawned at {coords}.",
+          "pearl_landed": "{name}'s pearl landed at {x}, {y}, {z} {details}.",
+          "pearl_landed_details": "({distance}m away, travelled {travelled}m)",
+          "totem_pop_one": "{name} popped {count} totem.",
+          "totem_pop": "{name} popped {count} totems.",
+          "totem_death_one": "{name} died after popping {count} totem.",
+          "totem_death": "{name} died after popping {count} totems.",
+          "player_joined": "{name} joined.",
+          "player_left": "{name} left."
+        },
+        "_description": "Notifies you of different events.",
+        "totem pops": "Totem Pops",
+        "visual range": "Visual Range",
+        "pearl": "Pearl",
+        "joins/leaves": "Joins/Leaves",
+        "distance check": "Distance Check",
+        "player radius": "Player Radius",
+        "totem ignore own": "Ignore Own",
+        "totem ignore friends": "Ignore Friends",
+        "totem ignore others": "Ignore Others",
+        "event": {
+          "_value": "Event",
+          "spawn": "Spawn",
+          "despawn": "Despawn",
+          "both": "Both"
+        },
+        "entities": "Entities",
+        "visual range ignore friends": "Ignore Friends",
+        "ignore fake players": "Ignore Fake Players",
+        "sound": "Sound",
+        "pearl ignore own": "Ignore Own",
+        "pearl ignore friends": "Ignore Friends",
+        "player joins/leaves": {
+          "_value": "Player Joins/Leaves",
+          "none": "None",
+          "joins": "Joins",
+          "leaves": "Leaves",
+          "both": "Both"
+        },
+        "notification delay": "Notification Delay",
+        "simple notifications": "Simple Notifications"
       }
     },
     "elements": {
