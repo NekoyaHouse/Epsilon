@@ -4,13 +4,7 @@ import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientEntityEvent
-import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.events.impl.GameJoinedEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.LevelUpdateEvent
-import com.github.epsilon.events.impl.PacketEvent
-import com.github.epsilon.events.impl.TotemPopEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.client.ChatUtils
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.modules.Category
@@ -30,10 +24,7 @@ import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
 import net.minecraft.world.phys.Vec3
-import java.util.Locale
-import java.util.Objects
-import java.util.Random
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentLinkedDeque
 
 object Notifier : Module("Notifier", Category.PLAYER) {

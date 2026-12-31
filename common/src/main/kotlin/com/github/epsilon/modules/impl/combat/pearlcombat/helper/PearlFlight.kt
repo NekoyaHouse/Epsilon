@@ -69,6 +69,7 @@ internal class PearlFlight {
                 entity === nn.player -> inherited.y >= 0.0 || observed.position.y <= eye.y
                 entity is AbstractWindCharge && entity.owner === nn.player ->
                     entity.deltaMovement.dot(entity.position().subtract(eye)) <= 0.0
+
                 else -> true
             }
         }

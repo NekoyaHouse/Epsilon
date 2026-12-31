@@ -382,13 +382,53 @@
         "gamemode sound": "音效",
         "gamemode chat message": "警报"
       },
-      "pop counter": {
+      "notifier": {
+        "_value": "事件通知",
         "message": {
-          "pop_one": "%1$s 已触发 %2$d 次不死图腾。",
-          "pop": "%1$s 已触发 %2$d 次不死图腾。",
-          "death_one": "%1$s 在触发 %2$d 次不死图腾后死亡。",
-          "death": "%1$s 在触发 %2$d 次不死图腾后死亡。"
-        }
+          "visual_range_enter": "{name} 进入了你的视野范围！",
+          "visual_range_leave": "{name} 离开了你的视野范围！",
+          "entity_spawned": "{entity} 生成于 {coords}。",
+          "entity_despawned": "{entity} 消失于 {coords}。",
+          "pearl_landed": "{name} 的末影珍珠落在 {x}, {y}, {z} {details}。",
+          "pearl_landed_details": "(距离 {distance}m，飞行 {travelled}m)",
+          "totem_pop_one": "{name} 爆了 {count} 个图腾。",
+          "totem_pop": "{name} 爆了 {count} 个图腾。",
+          "totem_death_one": "{name} 在爆了 {count} 个图腾后死亡。",
+          "totem_death": "{name} 在爆了 {count} 个图腾后死亡。",
+          "player_joined": "{name} 加入了服务器。",
+          "player_left": "{name} 离开了服务器。"
+        },
+        "_description": "在发生各类事件时向你发送通知。",
+        "totem pops": "图腾爆破",
+        "visual range": "视野范围",
+        "pearl": "末影珍珠",
+        "joins / leaves": "进出服务器",
+        "distance check": "距离检测",
+        "player radius": "玩家半径",
+        "totem ignore own": "忽略自己",
+        "totem ignore friends": "忽略好友",
+        "totem ignore others": "忽略他人",
+        "event": {
+          "_value": "事件",
+          "spawn": "出现",
+          "despawn": "消失",
+          "both": "全部"
+        },
+        "entities": "实体",
+        "visual range ignore friends": "忽略好友",
+        "ignore fake players": "忽略假人",
+        "sound": "音效",
+        "pearl ignore own": "忽略自己",
+        "pearl ignore friends": "忽略好友",
+        "player joins/leaves": {
+          "_value": "玩家进出提示",
+          "none": "关闭",
+          "joins": "仅加入",
+          "leaves": "仅离开",
+          "both": "全部"
+        },
+        "notification delay": "通知延迟",
+        "simple notifications": "简洁通知"
       },
       "feet trap": {
         "_value": "脚部包围",
@@ -1649,6 +1689,42 @@
         "ignore curse": "忽略绑定诅咒",
         "stop sprinting": "停止疾跑",
         "cancel input": "取消输入"
+      },
+      "auto farm": {
+        "_value": "自动种田",
+        "_description": "自动种植、施肥并收获作物。",
+        "general": "常规",
+        "crops": "作物",
+        "mode": {
+          "_value": "模式",
+          "crosshair": "准星",
+          "sphere": "范围"
+        },
+        "swap": {
+          "_value": "切槽方式",
+          "none": "不切换",
+          "normal": "普通",
+          "silent": "静默"
+        },
+        "range": "范围",
+        "frequency": "单刻次数",
+        "place": "自动种植",
+        "rotate": "转头",
+        "fertilize": "自动施肥",
+        "remove": "自动收获",
+        "remove delay": "收获延迟",
+        "only grown": "仅成熟作物",
+        "wheat": "小麦",
+        "carrots": "胡萝卜",
+        "potatoes": "马铃薯",
+        "beetroots": "甜菜",
+        "melons": "西瓜",
+        "pumpkins": "南瓜",
+        "sugar cane": "甘蔗",
+        "nether wart": "下界疣",
+        "mushrooms": "蘑菇",
+        "trees": "树苗",
+        "moss": "苔藓"
       },
       "auto firework": {
         "_value": "自动烟花",
@@ -2947,21 +3023,6 @@
         "custom sneaking eye height": "自定义潜行视野高度",
         "third person eye height": "第三人称视野高度"
       },
-      "totem animation": {
-        "_value": "图腾动画",
-        "_description": "自定义不死图腾触发动画的大小与位置。",
-        "mode": {
-          "_value": "模式",
-          "fadeout": "淡出",
-          "size": "大小",
-          "otkisuli": "Otkisuli",
-          "insert": "插入",
-          "fall": "下落",
-          "rocket": "火箭",
-          "roll": "翻滚"
-        },
-        "speed": "速度"
-      },
       "tracers": {
         "_value": "追踪线",
         "_description": "从屏幕中心向目标实体绘制追踪线。",
@@ -3049,33 +3110,6 @@
         "change time": "修改时间",
         "time": "时间"
       },
-      "xray": {
-        "_value": "X光",
-        "_description": "使选定方块透明以便查看矿物。",
-        "plugin": {
-          "_value": "插件",
-          "old": "旧版",
-          "new": "新版"
-        },
-        "wallhack": "穿墙",
-        "ore deobf": "矿石去混淆",
-        "fast": "快速",
-        "delay": "延迟",
-        "radius": "半径",
-        "up": "向上",
-        "down": "向下",
-        "netherite": "下界合金",
-        "diamond ": "钻石",
-        "gold": "金",
-        "iron": "铁",
-        "emerald": "绿宝石",
-        "redstone": "红石",
-        "lapis": "青金石",
-        "coal": "煤",
-        "quartz": "石英",
-        "water": "水",
-        "lava": "岩浆"
-      },
       "zoom": {
         "_value": "缩放",
         "_description": "按住按键时平滑放大游戏视角。",
@@ -3085,54 +3119,6 @@
         "cinematic": "电影视角",
         "hide hud": "隐藏 HUD",
         "show hands": "显示手部"
-      },
-      "notifier": {
-        "_value": "事件通知",
-        "message": {
-          "visual_range_enter": "{name} 进入了你的视野范围！",
-          "visual_range_leave": "{name} 离开了你的视野范围！",
-          "entity_spawned": "{entity} 生成于 {coords}。",
-          "entity_despawned": "{entity} 消失于 {coords}。",
-          "pearl_landed": "{name} 的末影珍珠落在 {x}, {y}, {z} {details}。",
-          "pearl_landed_details": "(距离 {distance}m，飞行 {travelled}m)",
-          "totem_pop_one": "{name} 爆了 {count} 个图腾。",
-          "totem_pop": "{name} 爆了 {count} 个图腾。",
-          "totem_death_one": "{name} 在爆了 {count} 个图腾后死亡。",
-          "totem_death": "{name} 在爆了 {count} 个图腾后死亡。",
-          "player_joined": "{name} 加入了服务器。",
-          "player_left": "{name} 离开了服务器。"
-        },
-        "_description": "在发生各类事件时向你发送通知。",
-        "totem pops": "图腾爆破",
-        "visual range": "视野范围",
-        "pearl": "末影珍珠",
-        "joins / leaves": "进出服务器",
-        "distance check": "距离检测",
-        "player radius": "玩家半径",
-        "totem ignore own": "忽略自己",
-        "totem ignore friends": "忽略好友",
-        "totem ignore others": "忽略他人",
-        "event": {
-          "_value": "事件",
-          "spawn": "出现",
-          "despawn": "消失",
-          "both": "全部"
-        },
-        "entities": "实体",
-        "visual range ignore friends": "忽略好友",
-        "ignore fake players": "忽略假人",
-        "sound": "音效",
-        "pearl ignore own": "忽略自己",
-        "pearl ignore friends": "忽略好友",
-        "player joins/leaves": {
-          "_value": "玩家进出提示",
-          "none": "关闭",
-          "joins": "仅加入",
-          "leaves": "仅离开",
-          "both": "全部"
-        },
-        "notification delay": "通知延迟",
-        "simple notifications": "简洁通知"
       }
     },
     "elements": {

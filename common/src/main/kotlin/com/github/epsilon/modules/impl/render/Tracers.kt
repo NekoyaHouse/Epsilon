@@ -155,10 +155,16 @@ object Tracers : Module("Tracers", Category.RENDER) {
         "Friend Color",
         Color(48, 255, 0, 127),
         visible = { !ignoreFriends && (!distanceColors || friendOverride) }).group(sgColors)
-    private val playersColor by colorSetting("Players Color", Color(205, 205, 205, 127), visible = { !distanceColors }).group(
+    private val playersColor by colorSetting(
+        "Players Color",
+        Color(205, 205, 205, 127),
+        visible = { !distanceColors }).group(
         sgColors
     )
-    private val animalsColor by colorSetting("Animals Color", Color(145, 255, 145, 127), visible = { !distanceColors }).group(
+    private val animalsColor by colorSetting(
+        "Animals Color",
+        Color(145, 255, 145, 127),
+        visible = { !distanceColors }).group(
         sgColors
     )
     private val waterAnimalsColor by colorSetting(
@@ -169,7 +175,10 @@ object Tracers : Module("Tracers", Category.RENDER) {
         "Monsters Color",
         Color(255, 145, 145, 127),
         visible = { !distanceColors }).group(sgColors)
-    private val ambientColor by colorSetting("Ambient Color", Color(75, 75, 75, 127), visible = { !distanceColors }).group(
+    private val ambientColor by colorSetting(
+        "Ambient Color",
+        Color(75, 75, 75, 127),
+        visible = { !distanceColors }).group(
         sgColors
     )
     private val miscColor by colorSetting("Misc Color", Color(145, 145, 145, 127), visible = { !distanceColors }).group(

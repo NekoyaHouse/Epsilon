@@ -88,6 +88,7 @@ object ModuleManager : AlwaysListening {
 
         // Player
         addModule(AutoArmor)
+        addModule(AutoFarm)
         addModule(AutoFirework)
         addModule(AutoKouZi)
         addModule(AutoBan)
