@@ -3115,6 +3115,25 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
+      },
+      "web aura": {
+        "_value": "Web Aura",
+        "_description": "Automatically places cobwebs around nearby enemy players to slow them down.",
+        "target range": "Target Range",
+        "place delay": "Place Delay",
+        "place on face": "Place On Face",
+        "place on feet": "Place On Feet",
+        "place on down": "Place On Down",
+        "offset": "Offset",
+        "switch": {
+          "_value": "Switch",
+          "normal": "Normal",
+          "silent": "Silent"
+        },
+        "swing": "Swing",
+        "rotate": "Rotate",
+        "rotation speed": "Rotation Speed",
+        "rotation back speed": "Rotation Back Speed"
       }
     },
     "elements": {

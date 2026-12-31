@@ -84,6 +84,7 @@ object ModuleManager : AlwaysListening {
         addModule(SpearLunge)
         addModule(SpeedMine)
         addModule(TriggerBot)
+        addModule(WebAura)
         addModule(WindJump)
 
         // Player
