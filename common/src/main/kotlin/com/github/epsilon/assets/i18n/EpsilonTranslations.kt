@@ -183,6 +183,18 @@ object EpsilonTranslations {
         PlayerAlarms.GAMEMODE_ADVENTURE,
         PlayerAlarms.GAMEMODE_SPECTATOR,
         PlayerAlarms.UNKNOWN_GAMEMODE,
+        Notifier.VISUAL_RANGE_ENTER,
+        Notifier.VISUAL_RANGE_LEAVE,
+        Notifier.ENTITY_SPAWNED,
+        Notifier.ENTITY_DESPAWNED,
+        Notifier.PEARL_LANDED,
+        Notifier.PEARL_LANDED_DETAILS,
+        Notifier.TOTEM_POP_ONE,
+        Notifier.TOTEM_POP,
+        Notifier.TOTEM_DEATH_ONE,
+        Notifier.TOTEM_DEATH,
+        Notifier.PLAYER_JOINED,
+        Notifier.PLAYER_LEFT,
         PlayerInfo.PLAYERS,
         PlayerInfo.DISTANCE,
         PlayerInfo.HEALTH,
@@ -447,6 +459,21 @@ object EpsilonTranslations {
         val GAMEMODE_ADVENTURE: TranslateComponent = create("modules.player alarms", "gamemode.adventure")
         val GAMEMODE_SPECTATOR: TranslateComponent = create("modules.player alarms", "gamemode.spectator")
         val UNKNOWN_GAMEMODE: TranslateComponent = create("modules.player alarms", "unknown_gamemode")
+    }
+
+    object Notifier {
+        val VISUAL_RANGE_ENTER: TranslateComponent = create("modules.notifier", "message.visual_range_enter")
+        val VISUAL_RANGE_LEAVE: TranslateComponent = create("modules.notifier", "message.visual_range_leave")
+        val ENTITY_SPAWNED: TranslateComponent = create("modules.notifier", "message.entity_spawned")
+        val ENTITY_DESPAWNED: TranslateComponent = create("modules.notifier", "message.entity_despawned")
+        val PEARL_LANDED: TranslateComponent = create("modules.notifier", "message.pearl_landed")
+        val PEARL_LANDED_DETAILS: TranslateComponent = create("modules.notifier", "message.pearl_landed_details")
+        val TOTEM_POP_ONE: TranslateComponent = create("modules.notifier", "message.totem_pop_one")
+        val TOTEM_POP: TranslateComponent = create("modules.notifier", "message.totem_pop")
+        val TOTEM_DEATH_ONE: TranslateComponent = create("modules.notifier", "message.totem_death_one")
+        val TOTEM_DEATH: TranslateComponent = create("modules.notifier", "message.totem_death")
+        val PLAYER_JOINED: TranslateComponent = create("modules.notifier", "message.player_joined")
+        val PLAYER_LEFT: TranslateComponent = create("modules.notifier", "message.player_left")
     }
 
     object PlayerInfo {
