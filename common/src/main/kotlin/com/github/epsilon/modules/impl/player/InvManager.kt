@@ -69,7 +69,7 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
 
     private enum class ActionState {
         IDLE,
-        WAITING_FOR_SPRINT_STOP,
+        WAITING_FOR_MULTI_ACTION,
         READY_TO_EXECUTE,
         WAITING_FOR_INVENTORY_CLOSE,
     }
@@ -79,6 +79,7 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
     private val pauseOnKillAura by boolSetting("Pause On KillAura", true)
     private val pauseOnScaffold by boolSetting("Pause On Scaffold", true)
     private val stopSprinting by boolSetting("Stop Sprinting", true, { mode == Mode.Silent })
+    private val cancelInput by boolSetting("Cancel Input", true, { mode == Mode.Silent })
     private val minDelay by intSetting("Min Delay", 95, 0..1000, 50)
     private val maxDelay by intSetting("Max Delay", 135, 0..1000, 50)
     private val offhandItem by enumSetting("Offhand Item", OffhandItemMode.None)
@@ -186,6 +187,7 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
             }
             if (this@InvManager.inventoryOpen && mode == Mode.Silent) {
                 if (
+                    packet is ServerboundPlayerInputPacket ||
                     packet is ServerboundMovePlayerPacket ||
                     packet is ServerboundUseItemOnPacket ||
                     packet is ServerboundUseItemPacket ||
@@ -199,17 +201,29 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
             }
         }
 
+        safeEventHandler<AfterSendPositionEvent> {
+            if (this@InvManager.inventoryOpen && mode == Mode.Silent) {
+                this@InvManager.inventoryOpen = false
+                connection.send(ServerboundContainerClosePacket(player.inventoryMenu.containerId))
+            }
+        }
+
         safeEventHandler<ClientTickEvent.Pre> {
             actionConsumed = false
 
-            if (!shouldStopSprinting()) {
-                if (actionState == ActionState.WAITING_FOR_SPRINT_STOP || actionState == ActionState.READY_TO_EXECUTE) {
+            if (!shouldStopSprinting() && !shouldCancelInput()) {
+                if (actionState == ActionState.WAITING_FOR_MULTI_ACTION || actionState == ActionState.READY_TO_EXECUTE) {
                     setActionState(ActionState.IDLE)
                 } else {
                     MultiActionsManager.releaseStopSprinting(this@InvManager)
+                    MultiActionsManager.releaseCancelInput(this@InvManager)
                 }
-            } else if (actionState == ActionState.WAITING_FOR_SPRINT_STOP && MultiActionsManager.isSprintStopped(player)) {
+            } else if (actionState == ActionState.WAITING_FOR_MULTI_ACTION &&
+                MultiActionsManager.isReadyForAction(player, shouldStopSprinting(), shouldCancelInput())
+            ) {
                 setActionState(ActionState.READY_TO_EXECUTE)
+            } else if (actionState != ActionState.IDLE) {
+                setActionState(actionState)
             }
 
             if (shouldDisableFeatures()) {
@@ -635,12 +649,21 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
         return mode == Mode.Silent && stopSprinting
     }
 
+    private fun shouldCancelInput(): Boolean {
+        return mode == Mode.Silent && cancelInput
+    }
+
     private fun setActionState(state: ActionState) {
         actionState = state
-        if (shouldStopSprinting() && state != ActionState.IDLE) {
+        if (state != ActionState.IDLE && shouldStopSprinting()) {
             MultiActionsManager.requestStopSprinting(this)
         } else {
             MultiActionsManager.releaseStopSprinting(this)
+        }
+        if (state != ActionState.IDLE && shouldCancelInput()) {
+            MultiActionsManager.requestCancelInput(this)
+        } else {
+            MultiActionsManager.releaseCancelInput(this)
         }
     }
 
@@ -652,21 +675,21 @@ object InvManager : Module("Inv Manager", Category.PLAYER) {
     }
 
     fun prepareInventoryAction(): Boolean {
-        if (!shouldStopSprinting()) {
-            if (actionState == ActionState.WAITING_FOR_SPRINT_STOP) {
+        if (!shouldStopSprinting() && !shouldCancelInput()) {
+            if (actionState == ActionState.WAITING_FOR_MULTI_ACTION) {
                 setActionState(ActionState.IDLE)
             }
             return true
         }
-        if (actionState == ActionState.WAITING_FOR_SPRINT_STOP) {
+        if (actionState == ActionState.WAITING_FOR_MULTI_ACTION) {
             return false
         }
         if (actionState == ActionState.READY_TO_EXECUTE) {
             return true
         }
 
-        if (!MultiActionsManager.isSprintStopped()) {
-            setActionState(ActionState.WAITING_FOR_SPRINT_STOP)
+        if (!MultiActionsManager.isReadyForAction(mc.player, shouldStopSprinting(), shouldCancelInput())) {
+            setActionState(ActionState.WAITING_FOR_MULTI_ACTION)
             return false
         }
 

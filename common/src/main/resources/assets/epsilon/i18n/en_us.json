@@ -1864,6 +1864,7 @@
         "pause on killaura": "Pause On KillAura",
         "pause on scaffold": "Pause On Scaffold",
         "stop sprinting": "Stop Sprinting",
+        "cancel input": "Cancel Input",
         "min delay": "Min Delay",
         "max delay": "Max Delay",
         "offhand item": {
