@@ -14,13 +14,6 @@ dependencies {
     implementation(libs.fabric.api)
     compileOnly(libs.sodium.fabric)
     compileOnly(libs.iris.fabric)
-    implementation(include("org.bytedeco:javacpp:1.5.10")!!)
-    implementation(include("org.bytedeco:javacv:1.5.10")!!)
-    implementation(include("org.bytedeco:ffmpeg:6.1.1-1.5.10")!!)
-    runtimeOnly(include("org.bytedeco:javacpp:1.5.10:windows-x86_64")!!)
-    runtimeOnly(include("org.bytedeco:javacpp:1.5.10:macosx-arm64")!!)
-    runtimeOnly("org.bytedeco:ffmpeg:6.1.1-1.5.10:windows-x86_64")
-    runtimeOnly("org.bytedeco:ffmpeg:6.1.1-1.5.10:macosx-arm64")
     libs.bundles.compose.get().forEach { implementation(include(it)!!) }
     implementation(libs.kotlinx.coroutines.core)
     include(libs.kotlin.stdlib.get())

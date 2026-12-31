@@ -725,11 +725,6 @@
           "endfield": "终末地"
         },
         "use mainmenu": "自定义主菜单",
-        "mainmenu style": {
-          "_value": "主菜单风格",
-          "columbina": "哥伦比娅",
-          "classic": "经典"
-        },
         "mainmenu background": {
           "_value": "主菜单背景",
           "planet": "行星",

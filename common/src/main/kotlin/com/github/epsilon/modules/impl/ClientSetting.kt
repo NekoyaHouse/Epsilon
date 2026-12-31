@@ -1,37 +1,28 @@
 package com.github.epsilon.modules.impl
 
-import com.github.epsilon.assets.ffmpeg.FFmpegNativePlatform
 import com.github.epsilon.assets.i18n.EpsilonLanguage
 import com.github.epsilon.assets.i18n.EpsilonLanguageManager
-import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.command.CommandHandler
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
 import com.github.epsilon.gui.panel.PanelScreen
-import com.github.epsilon.gui.screen.ConfirmDialogScreen
 import com.github.epsilon.gui.screen.MainMenuScreen
 import com.github.epsilon.gui.screen.theme.ThemeEditorScreen
 import com.github.epsilon.gui.theme.*
-import com.github.epsilon.kernel.client.platform.PlatformRequirement
 import com.github.epsilon.kernel.gameplay.inventory.CommonKit
-import com.github.epsilon.managers.AssetManager
-import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.managers.TranslationManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.applyWhenRelease
 import com.github.epsilon.settings.group
 import com.google.gson.JsonObject
-import com.mojang.blaze3d.Blaze3D
 import com.mojang.blaze3d.platform.IconSet
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.SharedConstants
 import net.minecraft.client.gui.screens.Screen
 import java.awt.Color
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.Path
 
 object ClientSetting : Module("Client Setting", null) {
 
@@ -64,11 +55,6 @@ object ClientSetting : Module("Client Setting", null) {
         Slide,
         Fade,
         None,
-    }
-
-    enum class MainMenuStyle {
-        Columbina,
-        Classic,
     }
 
     enum class ModuleSort {
@@ -147,7 +133,6 @@ object ClientSetting : Module("Client Setting", null) {
     private val sgAntiCheat: SettingGroup = settingGroup("Anti Cheat")
     private val sgAppearance: SettingGroup = settingGroup("Appearance")
     private val sgNotification: SettingGroup = settingGroup("Notification")
-    private val sgResources: SettingGroup = settingGroup("Resources")
     private val sgUtility: SettingGroup = settingGroup("Utility")
     private val sgKits: SettingGroup = sgUtility.child("Kits")
 
@@ -392,88 +377,11 @@ object ClientSetting : Module("Client Setting", null) {
 
     val useMainMenu by boolSetting("Use MainMenu", true).group(sgAppearance)
 
-    var mainMenuStyle by enumSetting(
-        "MainMenu Style",
-        MainMenuStyle.Columbina, { useMainMenu },
-        onChanged = { style ->
-            if (style == MainMenuStyle.Columbina) {
-                // 重新启用时允许下次进入主菜单再次提示下载缺失资源
-                AssetManager.clearDeclined(
-                    listOf(
-                        AssetManager.Asset.VIDEO,
-                        AssetManager.Asset.LIGHT_TRAILS,
-                        AssetManager.Asset.FFMPEG
-                    )
-                )
-            }
-        }
-    ).apply { restrictMode(MainMenuStyle.Columbina, PlatformRequirement.WINDOWS_X64_OR_MACOS_ARM64) }
-        .group(sgAppearance)
-
     val mainMenuBackground by enumSetting(
         "MainMenu Background",
         MainMenuScreen.Background.PLANET,
-        { useMainMenu && mainMenuStyle == MainMenuStyle.Classic }
+        { useMainMenu }
     ).group(sgAppearance)
-
-    // Resources
-    val resourceBaseUrl by stringSetting(
-        "Resource Base URL",
-        AssetManager.DEFAULT_RESOURCE_BASE_URL
-    ).group(sgResources)
-
-    var ffmpegDownloadUrl by stringSetting(
-        "FFmpeg Download URL",
-        FFmpegNativePlatform.currentOrDefault().defaultUrl()
-    ).group(sgResources)
-
-    @Suppress("unused")
-    private val downloadAssets by buttonSetting(
-        "Download Assets",
-        { AssetManager.openDownloadScreen() }
-    ).group(sgResources)
-
-    @Suppress("unused")
-    private val clearAssetCache by buttonSetting(
-        "Clear Asset Cache",
-        {
-            val parent = mc.gui.screen()
-            val lines = listOf(
-                EpsilonTranslations.Resources.CLEAR_CONFIRM_MESSAGE.getTranslatedName(),
-                AssetManager.rootDirectory().toString()
-            )
-            ConfirmDialogScreen.show(
-                parent,
-                EpsilonTranslations.Resources.CLEAR_CONFIRM_TITLE.getTranslatedName(),
-                lines,
-                EpsilonTranslations.Resources.CLEAR_CONFIRM_YES.getTranslatedName(),
-                EpsilonTranslations.Resources.CLEAR_CONFIRM_NO.getTranslatedName()
-            ) {
-                AssetManager.clearCache()
-                NotificationManager.success(
-                    EpsilonTranslations.Resources.CLEAR_SUCCESS_TITLE.getTranslatedName(),
-                    EpsilonTranslations.Resources.CLEAR_SUCCESS_MESSAGE.getTranslatedName()
-                )
-            }
-        }
-    ).group(sgResources)
-
-    @Suppress("unused")
-    private val openAssetFolder by buttonSetting(
-        "Open Asset Folder",
-        {
-            try {
-                val directory: Path = AssetManager.rootDirectory()
-                Files.createDirectories(directory)
-                Blaze3D.openPath(directory)
-            } catch (e: IOException) {
-                NotificationManager.error(
-                    EpsilonTranslations.Resources.OPEN_FOLDER_FAILED.getTranslatedName(),
-                    e.message ?: e.javaClass.simpleName
-                )
-            }
-        }
-    ).group(sgResources)
 
     // Notification
     val soundNotify by boolSetting("Sound Notify", true).group(sgNotification)

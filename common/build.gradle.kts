@@ -41,7 +41,6 @@ dependencies {
     compileOnly(libs.mixinextras.common)
     annotationProcessor(libs.mixinextras.common)
     compileOnly(libs.asm)
-    compileOnly("org.bytedeco:javacv-platform:1.5.11")
     implementation(libs.kotlinx.coroutines.core)
 }
 

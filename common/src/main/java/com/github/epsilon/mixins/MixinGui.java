@@ -2,7 +2,6 @@ package com.github.epsilon.mixins;
 
 import com.github.epsilon.command.CommandHandler;
 import com.github.epsilon.events.impl.OpenScreenEvent;
-import com.github.epsilon.gui.overlay.DownloadJobOverlay;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -42,7 +41,6 @@ public abstract class MixinGui {
             if (screen != null) {
                 CommandHandler.INSTANCE.clearPendingPrefixChat();
             }
-            DownloadJobOverlay.INSTANCE.close();
         }
     }
 

@@ -725,11 +725,6 @@
           "endfield": "Endfield"
         },
         "use mainmenu": "Use Main Menu",
-        "mainmenu style": {
-          "_value": "Main Menu Style",
-          "columbina": "Columbina",
-          "classic": "Classic"
-        },
         "mainmenu background": {
           "_value": "Main Menu Background",
           "planet": "Planet",
