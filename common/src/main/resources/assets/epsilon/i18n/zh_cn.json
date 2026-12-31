@@ -1634,19 +1634,19 @@
         "aim offset": "瞄准偏移容差"
       },
       "wind jump": {
-        "_value": "",
-        "_description": "",
-        "trigger key": "",
-        "rotate": "",
-        "rotation speed min": "",
-        "rotation speed max": "",
-        "rotation back speed min": "",
-        "rotation back speed max": "",
-        "look down angle": "",
-        "delay": "",
-        "auto jump": "",
-        "switch back": "",
-        "switch delay": ""
+        "_value": "风弹跳",
+        "_description": "在脚下使用风弹将自己向上弹起。",
+        "trigger key": "触发按键",
+        "rotate": "转头",
+        "rotation speed min": "最小转头速度",
+        "rotation speed max": "最大转头速度",
+        "rotation back speed min": "最小回转速度",
+        "rotation back speed max": "最大回转速度",
+        "look down angle": "低头角度",
+        "delay": "延迟",
+        "auto jump": "自动跳跃",
+        "switch back": "切回原槽位",
+        "switch delay": "切回延迟"
       },
       "auto armor": {
         "_value": "自动穿甲",
