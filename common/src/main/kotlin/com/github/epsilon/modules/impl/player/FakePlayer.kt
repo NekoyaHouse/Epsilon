@@ -8,6 +8,9 @@ import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.SendPositionEvent
 import com.github.epsilon.kernel.gameplay.player.DamageUtils
 import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.kernel.state.getValue
+import com.github.epsilon.kernel.state.mutableStateOf
+import com.github.epsilon.kernel.state.setValue
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.mojang.authlib.GameProfile
@@ -56,8 +59,8 @@ object FakePlayer : Module("Fake Player", Category.PLAYER) {
 
     private val positions = ArrayList<PlayerState>()
     private var playbackIndex = 0
-    private var recording = false
-    private var playing = false
+    private var recording by mutableStateOf(false)
+    private var playing by mutableStateOf(false)
 
     init {
         onEnable {
