@@ -4,7 +4,6 @@ import com.github.epsilon.events.impl.*;
 import com.github.epsilon.managers.MultiActionsManager;
 import com.github.epsilon.modules.impl.movement.Velocity;
 import com.github.epsilon.modules.impl.render.NoRender;
-import com.github.epsilon.modules.impl.render.TotemAnimation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -74,9 +73,6 @@ public class MixinLocalPlayer extends AbstractClientPlayer {
     @Inject(method = "displayItemActivation(Lnet/minecraft/world/item/ItemStack;)V", at = @At("HEAD"), cancellable = true)
     private void onDisplayItemActivation(ItemStack itemStack, CallbackInfo ci) {
         if (NoRender.INSTANCE.noTotemAnimation() && itemStack.is(Items.TOTEM_OF_UNDYING)) {
-            ci.cancel();
-        } else if (TotemAnimation.INSTANCE.isEnabled()) {
-            TotemAnimation.INSTANCE.showFloatingItem(itemStack);
             ci.cancel();
         }
     }

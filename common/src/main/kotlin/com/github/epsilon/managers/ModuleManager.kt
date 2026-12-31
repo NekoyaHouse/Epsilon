@@ -88,6 +88,7 @@ object ModuleManager : AlwaysListening {
 
         // Player
         addModule(AutoArmor)
+        addModule(AutoFarm)
         addModule(AutoFirework)
         addModule(AutoKouZi)
         addModule(AutoBan)
@@ -107,6 +108,7 @@ object ModuleManager : AlwaysListening {
         addModule(KeyFriend)
         addModule(MultiTask)
         addModule(NoRotate)
+        addModule(Notifier)
         addModule(PacketEat)
         addModule(PlayerAlarms)
         addModule(SoundFX)
@@ -175,11 +177,9 @@ object ModuleManager : AlwaysListening {
         addModule(Shaders)
         addModule(Skeleton)
         addModule(SneakTweak)
-        addModule(TotemAnimation)
         addModule(Tracers)
         addModule(Trajectories)
         addModule(WorldTweaks)
-        addModule(Xray)
         addModule(Zoom)
     }
 

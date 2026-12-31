@@ -74,6 +74,24 @@ object Tracers : Module("Tracers", Category.RENDER) {
     private const val START_OFFSET = 1.0f
     private const val CLIP_Z_NEAR = -0.06f
     private const val CURVE_SEGMENTS = 16
+    private const val DISTANCE_COLOR_RANGE = 60.0
+
+    private data class RenderEntry(
+        val entity: Entity,
+        val pos: Vec3,
+        val distanceSq: Double,
+        val friendOverridden: Boolean,
+    )
+
+    private val DISTANCE_RENDER_ORDER = Comparator<RenderEntry> { a, b ->
+        val groupCmp = b.friendOverridden.compareTo(a.friendOverridden)
+        if (groupCmp != 0) return@Comparator groupCmp
+
+        val distCmp = b.distanceSq.compareTo(a.distanceSq)
+        if (distCmp != 0) return@Comparator distCmp
+
+        a.entity.id.compareTo(b.entity.id)
+    }
 
     private val sgGeneral = settingGroup("General")
     private val sgAppearance = settingGroup("Appearance")
@@ -128,33 +146,42 @@ object Tracers : Module("Tracers", Category.RENDER) {
         { style.uses2D && blinkOffscreen }).group(sgAppearance)
 
     // Colors
-    private val distance by boolSetting("Distance Colors", false).group(sgColors)
+    private val distanceColors by boolSetting("Distance Colors", false).group(sgColors)
     private val friendOverride by boolSetting(
         "Show Friend Colors",
         true,
-        { distance && !ignoreFriends }).group(sgColors)
+        { distanceColors && !ignoreFriends }).group(sgColors)
     private val friendColor by colorSetting(
         "Friend Color",
         Color(48, 255, 0, 127),
-        visible = { !ignoreFriends && (!distance || friendOverride) }).group(sgColors)
-    private val playersColor by colorSetting("Players Color", Color(205, 205, 205, 127), visible = { !distance }).group(
+        visible = { !ignoreFriends && (!distanceColors || friendOverride) }).group(sgColors)
+    private val playersColor by colorSetting(
+        "Players Color",
+        Color(205, 205, 205, 127),
+        visible = { !distanceColors }).group(
         sgColors
     )
-    private val animalsColor by colorSetting("Animals Color", Color(145, 255, 145, 127), visible = { !distance }).group(
+    private val animalsColor by colorSetting(
+        "Animals Color",
+        Color(145, 255, 145, 127),
+        visible = { !distanceColors }).group(
         sgColors
     )
     private val waterAnimalsColor by colorSetting(
         "Water Animals Color",
         Color(145, 145, 255, 127),
-        visible = { !distance }).group(sgColors)
+        visible = { !distanceColors }).group(sgColors)
     private val monstersColor by colorSetting(
         "Monsters Color",
         Color(255, 145, 145, 127),
-        visible = { !distance }).group(sgColors)
-    private val ambientColor by colorSetting("Ambient Color", Color(75, 75, 75, 127), visible = { !distance }).group(
+        visible = { !distanceColors }).group(sgColors)
+    private val ambientColor by colorSetting(
+        "Ambient Color",
+        Color(75, 75, 75, 127),
+        visible = { !distanceColors }).group(
         sgColors
     )
-    private val miscColor by colorSetting("Misc Color", Color(145, 145, 145, 127), visible = { !distance }).group(
+    private val miscColor by colorSetting("Misc Color", Color(145, 145, 145, 127), visible = { !distanceColors }).group(
         sgColors
     )
 
@@ -188,11 +215,10 @@ object Tracers : Module("Tracers", Category.RENDER) {
             val playerFeet = if (currentStyle == TracerStyle.Ground) player.getPosition(partialTick) else null
             val requireOnscreen = currentStyle == TracerStyle.Both || !showOffscreen
 
-            for (entity in level.entitiesForRendering()) {
-                if (shouldBeIgnored(entity) || (requireOnscreen && !RenderUtils.isEntityInRenderView(entity))) continue
-
-                val color = getEntityColor(entity)
-                val pos = entity.getPosition(partialTick)
+            for (entry in collectRenderEntries(camPos, partialTick, requireOnscreen)) {
+                val entity = entry.entity
+                val color = getEntityColor(entry)
+                val pos = entry.pos
                 val height = entity.boundingBox.maxY - entity.boundingBox.minY
                 val targetPos = Vec3(
                     pos.x,
@@ -268,10 +294,9 @@ object Tracers : Module("Tracers", Category.RENDER) {
             val cosYaw = cos(yawRad)
             val sinYaw = sin(yawRad)
 
-            for (entity in level.entitiesForRendering()) {
-                if (shouldBeIgnored(entity)) continue
-
-                val pos = entity.getPosition(partialTick)
+            for (entry in collectRenderEntries(camPos, partialTick)) {
+                val entity = entry.entity
+                val pos = entry.pos
                 val entityHeight = entity.boundingBox.maxY - entity.boundingBox.minY
 
                 val angle = if (currentStyle == TracerStyle.Arrows) {
@@ -296,7 +321,7 @@ object Tracers : Module("Tracers", Category.RENDER) {
                 val sin = sin(angle)
                 val cx = centerX + dist * cos
                 val cy = centerY + dist * sin
-                val baseColor = getEntityColor(entity)
+                val baseColor = getEntityColor(entry)
                 val color = if (blinkOffscreen) {
                     withAlpha(baseColor, (baseColor.alpha * blinkAlpha).toInt())
                 } else {
@@ -438,13 +463,42 @@ object Tracers : Module("Tracers", Category.RENDER) {
         return abs(cam.x - entity.x) < limit && abs(cam.z - entity.z) < limit
     }
 
-    private fun getEntityColor(entity: Entity): Color = when {
-        distance -> if (friendOverride && entity is Player && FriendManager.isFriend(entity)) friendColor else getColorFromDistance(
-            entity
-        )
+    private fun NonNullContext.collectRenderEntries(
+        camPos: Vec3,
+        partialTick: Float,
+        requireOnscreen: Boolean = false,
+    ): List<RenderEntry> {
+        val entries = ArrayList<RenderEntry>()
+        val useDistance = distanceColors
+        val overrideFriend = useDistance && friendOverride
 
-        entity is Player -> if (FriendManager.isFriend(entity)) friendColor else playersColor
-        else -> when (entity.type.category) {
+        for (entity in level.entitiesForRendering()) {
+            if (shouldBeIgnored(entity) || (requireOnscreen && !RenderUtils.isEntityInRenderView(entity))) continue
+            val pos = entity.getPosition(partialTick)
+            val distSq = if (useDistance) distanceToCameraSq(camPos, entity, pos) else 0.0
+            val friendOverridden = overrideFriend && entity is Player && FriendManager.isFriend(entity)
+            entries.add(RenderEntry(entity, pos, distSq, friendOverridden))
+        }
+
+        if (useDistance && entries.size > 1) {
+            entries.sortWith(DISTANCE_RENDER_ORDER)
+        }
+
+        return entries
+    }
+
+    private fun distanceToCameraSq(camPos: Vec3, entity: Entity, pos: Vec3): Double {
+        val dx = camPos.x - pos.x
+        val dy = camPos.y - (pos.y + entity.getEyeHeight(entity.pose))
+        val dz = camPos.z - pos.z
+        return dx * dx + dy * dy + dz * dz
+    }
+
+    private fun getEntityColor(entry: RenderEntry): Color = when {
+        distanceColors -> if (entry.friendOverridden) friendColor else getColorFromDistance(sqrt(entry.distanceSq))
+
+        entry.entity is Player -> if (FriendManager.isFriend(entry.entity)) friendColor else playersColor
+        else -> when (entry.entity.type.category) {
             MobCategory.CREATURE -> animalsColor
             MobCategory.WATER_AMBIENT, MobCategory.WATER_CREATURE, MobCategory.UNDERGROUND_WATER_CREATURE, MobCategory.AXOLOTLS -> waterAnimalsColor
             MobCategory.MONSTER -> monstersColor
@@ -453,13 +507,8 @@ object Tracers : Module("Tracers", Category.RENDER) {
         }
     }
 
-    private fun getColorFromDistance(entity: Entity): Color {
-        val cam = mc.gameRenderer.mainCamera().position()
-        val percent = sqrt(
-            (cam.x - entity.x).pow(2) + (cam.y - entity.y - entity.getEyeHeight(entity.pose)).pow(2) + (cam.z - entity.z).pow(
-                2
-            )
-        ) / 60.0
+    private fun getColorFromDistance(distance: Double): Color {
+        val percent = distance / DISTANCE_COLOR_RANGE
         if (percent !in 0.0..1.0) return Color(0, 255, 0, 255)
         val r = if (percent < 0.5) 255 else (255 - 255 * (percent - 0.5) / 0.5).toInt()
         val g = if (percent < 0.5) (255 * percent / 0.5).toInt() else 255

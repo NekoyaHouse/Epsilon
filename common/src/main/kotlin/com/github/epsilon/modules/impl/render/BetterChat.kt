@@ -16,6 +16,7 @@ import com.google.common.base.Suppliers
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.ChatScreen
+import net.minecraft.client.gui.screens.LevelLoadingScreen
 import java.awt.Color
 import java.util.function.Supplier
 import kotlin.math.ceil
@@ -75,8 +76,21 @@ object BetterChat : Module("Better Chat", Category.RENDER) {
     }
 
     private fun onRender2D(event: Render2DEvent.HUD) {
-        val chatScreen = mc.gui.screen() as? ChatScreen
+        val screen = mc.gui.screen()
+        val overlayOpen = mc.gui.overlay() != null
+        val chatScreen = if (!overlayOpen) screen as? ChatScreen else null
         val focused = chatScreen != null
+        val canRenderHudChat = !overlayOpen &&
+                mc.level != null &&
+                mc.player != null &&
+                screen !is LevelLoadingScreen &&
+                !mc.gui.hud.isHidden() &&
+                !Zoom.shouldHideHud()
+        if (!focused && !canRenderHudChat) {
+            resetAnimations()
+            return
+        }
+
         val isCommandMode = chatScreen != null &&
                 CommandHandler.isClientCommand((chatScreen as ChatScreenAccessor).getChatInputText())
         val screenWidth = event.guiGraphics.guiWidth().toFloat()

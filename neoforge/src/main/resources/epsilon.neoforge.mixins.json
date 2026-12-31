@@ -7,7 +7,6 @@
     "MixinMinecraft",
     "MixinSoundEngine",
     "iris.MixinIrisHandRenderer",
-    "sodium.MixinSodiumAbstractBlockRenderContext"
   ],
   "injectors": {
     "defaultRequire": 1

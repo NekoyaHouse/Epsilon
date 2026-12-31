@@ -382,13 +382,53 @@
         "gamemode sound": "Sound",
         "gamemode chat message": "Alert"
       },
-      "pop counter": {
+      "notifier": {
+        "_value": "Notifier",
         "message": {
-          "pop_one": "%1$s popped %2$d totem.",
-          "pop": "%1$s popped %2$d totems.",
-          "death_one": "%1$s died after popping %2$d totem.",
-          "death": "%1$s died after popping %2$d totems."
-        }
+          "visual_range_enter": "{name} has entered your visual range!",
+          "visual_range_leave": "{name} has left your visual range!",
+          "entity_spawned": "{entity} has spawned at {coords}.",
+          "entity_despawned": "{entity} has despawned at {coords}.",
+          "pearl_landed": "{name}'s pearl landed at {x}, {y}, {z} {details}.",
+          "pearl_landed_details": "({distance}m away, travelled {travelled}m)",
+          "totem_pop_one": "{name} popped {count} totem.",
+          "totem_pop": "{name} popped {count} totems.",
+          "totem_death_one": "{name} died after popping {count} totem.",
+          "totem_death": "{name} died after popping {count} totems.",
+          "player_joined": "{name} joined.",
+          "player_left": "{name} left."
+        },
+        "_description": "Notifies you of different events.",
+        "totem pops": "Totem Pops",
+        "visual range": "Visual Range",
+        "pearl": "Pearl",
+        "joins / leaves": "Joins / Leaves",
+        "distance check": "Distance Check",
+        "player radius": "Player Radius",
+        "totem ignore own": "Ignore Own",
+        "totem ignore friends": "Ignore Friends",
+        "totem ignore others": "Ignore Others",
+        "event": {
+          "_value": "Event",
+          "spawn": "Spawn",
+          "despawn": "Despawn",
+          "both": "Both"
+        },
+        "entities": "Entities",
+        "visual range ignore friends": "Ignore Friends",
+        "ignore fake players": "Ignore Fake Players",
+        "sound": "Sound",
+        "pearl ignore own": "Ignore Own",
+        "pearl ignore friends": "Ignore Friends",
+        "player joins/leaves": {
+          "_value": "Player Joins/Leaves",
+          "none": "None",
+          "joins": "Joins",
+          "leaves": "Leaves",
+          "both": "Both"
+        },
+        "notification delay": "Notification Delay",
+        "simple notifications": "Simple Notifications"
       },
       "feet trap": {
         "_value": "Feet Trap",
@@ -1649,6 +1689,42 @@
         "ignore curse": "Ignore Binding Curse",
         "stop sprinting": "Stop Sprinting",
         "cancel input": "Cancel Input"
+      },
+      "auto farm": {
+        "_value": "Auto Farm",
+        "_description": "Automatically plants, fertilizes, and harvests crops.",
+        "general": "General",
+        "crops": "Crops",
+        "mode": {
+          "_value": "Mode",
+          "crosshair": "Crosshair",
+          "sphere": "Sphere"
+        },
+        "swap": {
+          "_value": "Swap",
+          "none": "None",
+          "normal": "Normal",
+          "silent": "Silent"
+        },
+        "range": "Range",
+        "frequency": "Frequency",
+        "place": "Place",
+        "rotate": "Rotate",
+        "fertilize": "Fertilize",
+        "remove": "Remove",
+        "remove delay": "Remove Delay",
+        "only grown": "Only Grown",
+        "wheat": "Wheat",
+        "carrots": "Carrots",
+        "potatoes": "Potatoes",
+        "beetroots": "Beetroots",
+        "melons": "Melons",
+        "pumpkins": "Pumpkins",
+        "sugar cane": "Sugar Cane",
+        "nether wart": "Nether Wart",
+        "mushrooms": "Mushrooms",
+        "trees": "Trees",
+        "moss": "Moss"
       },
       "auto firework": {
         "_value": "Auto Firework",
@@ -2947,21 +3023,6 @@
         "custom sneaking eye height": "Custom Sneaking Eye Height",
         "third person eye height": "Third Person Eye Height"
       },
-      "totem animation": {
-        "_value": "Totem Animation",
-        "_description": "Customizes the totem pop animation size and position.",
-        "mode": {
-          "_value": "Mode",
-          "fadeout": "Fade Out",
-          "size": "Size",
-          "otkisuli": "Otkisuli",
-          "insert": "Insert",
-          "fall": "Fall",
-          "rocket": "Rocket",
-          "roll": "Roll"
-        },
-        "speed": "Speed"
-      },
       "tracers": {
         "_value": "Tracers",
         "_description": "Draws lines from your crosshair or screen center to entities.",
@@ -3048,33 +3109,6 @@
         "fog color": "Fog Color",
         "change time": "Change Time",
         "time": "Time"
-      },
-      "xray": {
-        "_value": "Xray",
-        "_description": "Makes selected blocks transparent to see valuable ores.",
-        "plugin": {
-          "_value": "Plugin",
-          "old": "Old",
-          "new": "New"
-        },
-        "wallhack": "Wallhack",
-        "ore deobf": "Ore Deobf",
-        "fast": "Fast",
-        "delay": "Delay",
-        "radius": "Radius",
-        "up": "Up",
-        "down": "Down",
-        "netherite": "Netherite",
-        "diamond ": "Diamond",
-        "gold": "Gold",
-        "iron": "Iron",
-        "emerald": "Emerald",
-        "redstone": "Redstone",
-        "lapis": "Lapis",
-        "coal": "Coal",
-        "quartz": "Quartz",
-        "water": "Water",
-        "lava": "Lava"
       },
       "zoom": {
         "_value": "Zoom",

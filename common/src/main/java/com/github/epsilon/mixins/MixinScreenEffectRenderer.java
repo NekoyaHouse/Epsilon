@@ -1,7 +1,6 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.modules.impl.render.NoRender;
-import com.github.epsilon.modules.impl.render.TotemAnimation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.ScreenEffectRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -17,9 +16,6 @@ public class MixinScreenEffectRenderer {
     @Inject(method = "renderItemActivationAnimation", at = @At("HEAD"), cancellable = true)
     private void onRenderItemActivationAnimation(PlayerRenderState playerState, PoseStack poseStack, float partialTicks, SubmitNodeCollector submitNodeCollector, CallbackInfo ci) {
         if (NoRender.INSTANCE.noTotemAnimation()) {
-            ci.cancel();
-        } else if (TotemAnimation.INSTANCE.isEnabled()) {
-            TotemAnimation.INSTANCE.renderFloatingItem(partialTicks, poseStack, submitNodeCollector);
             ci.cancel();
         }
     }
