@@ -110,16 +110,21 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
         val h = window.height.toFloat()
         val guiScale = window.guiScale
         buttonScale = minOf((2f * w + h) / 5000f + 1.25f, 3f)
-        val buttonWidth = minOf(w / 6f, 300f)
+        // 小窗口分两行，避免较长的英文标签被压缩到难以辨认。
+        val rows = if (w < 600f) 2 else 1
+        val columns = (buttons.size + rows - 1) / rows
+        val buttonWidth = minOf(w * 0.75f / columns, 300f)
         val buttonHeight = maxOf(30f, 8f + metrics.getHeight(9f * buttonScale))
         val gap = 10f
-        val left = (w - buttons.size * buttonWidth - (buttons.size - 1) * gap) / 2f
-        val top = h - ((w + 2f * h) / 25f).coerceIn(buttonHeight + 3f, 150f)
+        val left = (w - columns * buttonWidth - (columns - 1) * gap) / 2f
+        val bottomRow = h - ((w + 2f * h) / 25f).coerceIn(buttonHeight + 3f, 150f)
+        val top = bottomRow - (rows - 1) * (buttonHeight + gap)
         for ([index, button] in buttons.withIndex()) {
-            val x = left + index * (buttonWidth + gap)
+            val x = left + index % columns * (buttonWidth + gap)
+            val y = top + index / columns * (buttonHeight + gap)
             button.setRectangle(
                 (buttonWidth / guiScale).roundToInt(), (buttonHeight / guiScale).roundToInt(),
-                (x / guiScale).roundToInt(), (top / guiScale).roundToInt()
+                (x / guiScale).roundToInt(), (y / guiScale).roundToInt()
             )
             addRenderableWidget(button)
         }
