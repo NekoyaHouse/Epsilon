@@ -7,6 +7,7 @@ import com.github.epsilon.graphics.LuminRenderSystem;
 import com.github.epsilon.kernel.jvm.NonNullContext;
 import com.github.epsilon.modules.impl.ClientSetting;
 import com.github.epsilon.modules.impl.combat.CrystalOptimizer;
+import com.github.epsilon.modules.impl.combat.elytracombat.ElytraSpear;
 import com.github.epsilon.modules.impl.player.MultiTask;
 import com.github.epsilon.modules.impl.player.UseCooldown;
 import com.github.epsilon.modules.impl.render.FreeCamera;
@@ -21,6 +22,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -103,12 +105,17 @@ public abstract class MixinMinecraft {
         }
     }
 
+    @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;releaseUsingItem(Lnet/minecraft/world/entity/player/Player;)V"))
+    private void keepSpearCharged(MultiPlayerGameMode mode, Player player, Operation<Void> original) {
+        if (!(player instanceof LocalPlayer local) || !ElytraSpear.INSTANCE.holdingSpear(local)) {
+            original.call(mode, player);
+        }
+    }
+
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void onStartUseItemFastCrystal(CallbackInfo ci) {
-        if (hitResult instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof EndCrystal) {
-            if (CrystalOptimizer.INSTANCE.isFastCrystal()) {
-                ci.cancel();
-            }
+        if (CrystalOptimizer.INSTANCE.isFastCrystal() && hitResult instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof EndCrystal) {
+            ci.cancel();
         }
     }
 

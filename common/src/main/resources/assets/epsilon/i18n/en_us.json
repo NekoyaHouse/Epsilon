@@ -837,13 +837,31 @@
         "angle": "Climb angle (°)",
         "stop sprinting": "Stop Sprinting",
         "cancel input": "Cancel Input",
-        "render": "Show target ring",
-        "color": "Ring color",
         "control": "Direct flight control",
         "speed": "Horizontal speed",
         "vspeed": "Vertical speed",
         "glide": "Glide descent speed",
         "early swap": "Swap armor one tick early"
+      },
+      "elytra spear": {
+        "_value": "Elytra Spear",
+        "_description": "Uses firework rockets to fly around obstacles, intercept a target with a charged spear and pull up. Carry an elytra, rockets without firework stars and a spear in the hotbar or offhand.",
+        "targets": "Targets",
+        "sorting": {
+          "_value": "Sort by",
+          "distance": "Distance",
+          "crosshair": "Crosshair",
+          "health": "Lowest health"
+        },
+        "range": "Range (m, max for unlimited)",
+        "players": "Players",
+        "nakeds": "Include unarmored players",
+        "enemies": "Priority players",
+        "animals": "Animals",
+        "hostiles": "Hostile mobs",
+        "neutrals": "Neutral mobs",
+        "charge lead": "Extra charge time (ticks)",
+        "pull up": "Pull-up time (ticks)"
       },
       "crystal optimizer": {
         "_value": "Crystal Optimizer",

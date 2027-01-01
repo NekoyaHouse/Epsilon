@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat.elytramace
+package com.github.epsilon.modules.impl.combat.elytracombat
 
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
@@ -14,28 +14,24 @@ import com.github.epsilon.managers.MultiActionsManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.combat.elytramace.helper.MaceInvController
-import com.github.epsilon.modules.impl.combat.elytramace.helper.MaceStrikePlanner
-import com.github.epsilon.modules.impl.combat.elytramace.helper.MaceTargetRenderer
-import com.github.epsilon.modules.impl.combat.elytramace.helper.MaceTargets
+import com.github.epsilon.modules.impl.combat.elytracombat.helper.ElytraEquipment
+import com.github.epsilon.modules.impl.combat.elytracombat.helper.MaceStrikePlanner
+import com.github.epsilon.modules.impl.combat.elytracombat.helper.MaceTargets
+import com.github.epsilon.modules.impl.combat.elytracombat.helper.hasAttachedRocket
 import com.github.epsilon.settings.group
 import net.minecraft.network.protocol.game.ServerboundAttackPacket
 import net.minecraft.network.protocol.game.ServerboundPunchPacket
 import net.minecraft.util.Mth
 import net.minecraft.util.Util
-import net.minecraft.world.InteractionResult
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
-import net.minecraft.world.entity.projectile.FireworkRocketEntity
-import net.minecraft.world.item.Items
 import net.minecraft.world.item.MaceItem
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.CollisionContext
-import java.awt.Color
-import java.util.*
+import java.util.Locale
 import kotlin.math.abs
 
 object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
@@ -47,8 +43,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private val angle by doubleSetting("Angle", 75.0, 45.0..90.0, 1.0)
     private val stopSprinting by boolSetting("Stop Sprinting", true)
     private val cancelInput by boolSetting("Cancel Input", true)
-    private val render by boolSetting("Render", false)
-    private val color by colorSetting("Color", Color(0xBD99FF), visible = { render })
 
     private val flight = settingGroup("Flight")
     private val control by boolSetting("Control", false).group(flight)
@@ -59,8 +53,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
     private val swapLeadTicks get() = if (earlySwap) 3 else 2
 
-    private val equipment = MaceInvController { prepareInventoryClick() }
-    private val renderer = MaceTargetRenderer()
+    private val equipment = ElytraEquipment { prepareInventoryClick() }
     private val planner = MaceStrikePlanner()
     private var target: LivingEntity? = null
     private var striking = false
@@ -86,16 +79,10 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         onDisable {
             resetFlight()
             val waitingForRestore = runSafe {
-                if (equipment.hasSwap) {
-                    restoreEquipment()
-                    equipment.hasSwap
-                } else {
-                    false
-                }
+                if (equipment.hasSwap) restoreEquipment()
+                equipment.hasSwap
             } ?: false
-            if (!waitingForRestore) {
-                releaseMultiActions()
-            }
+            if (!waitingForRestore) releaseMultiActions()
         }
 
         handler<GameLeftEvent>(alwaysListening = true) {
@@ -146,9 +133,9 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             if (!player.isFallFlying) return@safeEventHandler
             val now = Util.getMillis()
             lastFlight = now
-            if (slot != null && (slot == Inventory.SLOT_OFFHAND || slot == player.inventory.selectedSlot) && useRocket(slot)) {
-                lastBoost = now
-            }
+            if (slot == null) return@safeEventHandler
+            if (slot != Inventory.SLOT_OFFHAND && slot != player.inventory.selectedSlot) return@safeEventHandler
+            if (equipment.useRocket(slot)) lastBoost = now
         }
 
         safeEventHandler<ClientTickEvent.Post>(alwaysListening = true) {
@@ -159,19 +146,10 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             val attack = event.packet as? ServerboundAttackPacket ?: return@safeEventHandler
             attackedThisTick = true
             if (striking && target?.id == attack.entityId &&
-                MaceInvController.isMace(player.mainHandItem)
+                ElytraEquipment.isMace(player.mainHandItem)
             ) {
                 finishStrike()
             }
-        }
-
-        handler<Render3DEvent> {
-            if (render) renderer.render(
-                it.renderer,
-                mc.deltaTracker.getGameTimeDeltaPartialTick(true),
-                color,
-                Util.getMillis()
-            )
         }
     }
 
@@ -235,7 +213,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         lastFlight = -1000L
         attackedThisTick = false
         postBoostSlot = null
-        renderer.reset()
         planner.reset()
     }
 
@@ -279,30 +256,30 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         }
 
         val entity = targets.select(target)
-        val mace = equipment.maceSlot()
-        if (entity !== target || entity == null || mace == null) {
+        val mace = if (entity != null) equipment.maceSlot() else null
+        if (entity !== target || mace == null) {
             target = entity
             striking = false
             planner.reset()
-            if (equipment.restoreElytra()) pendingGlideTicks = 3
         }
-        if (entity == null || mace == null) return
+        if (entity == null || mace == null) {
+            if (equipment.restoreElytra()) pendingGlideTicks = 3
+            return
+        }
 
         val now = Util.getMillis()
-        if (render) renderer.mark(entity, now) else renderer.reset()
         if (striking && (player.onGround() || player.y < entity.y - entity.bbHeight)) finishStrike()
         var startingGlide = false
         if (!striking) {
             equipment.restoreElytra()
             if (!equipment.equipElytra()) return
+            pendingGlideTicks = 0
             if (player.onGround()) {
-                pendingGlideTicks = 0
                 if (now < retryUntil || control || equipment.rocketSlot() != null) {
                     jumpOverride = !player.input.keyPresses.jump()
                 }
                 return
             }
-            pendingGlideTicks = 0
             startingGlide = requestGlide(allowNearGround = now < retryUntil) && jumpOverride == true
         }
 
@@ -321,63 +298,67 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
         val above = player.y - entity.boundingBox.maxY
         if (!striking && (above > height || targets.hasOverheadCollision())) striking = true
-        val attached = level.entitiesForRendering().any {
-            it is FireworkRocketEntity && it.isAlive && it.attachedToEntity === player
-        }
+        val attached = hasAttachedRocket()
         val canBoost = !attackedThisTick && !attached && now - lastBoost >= 400L
         val rocket = if (canBoost && player.isFallFlying) equipment.rocketSlot() else null
-        if (canBoost && startingGlide && !striking) {
-            val slot = equipment.rocketSlot()
-            if (slot == Inventory.SLOT_OFFHAND || (slot != null && equipment.selectHotbarSlot(slot))) {
-                postBoostSlot = slot
-            }
+        if (striking) {
+            val rocketActive = attached || now - lastBoost < 500L || rocket != null
+            if (prepareDive(entity, mace, above, rocketActive)) return
+        } else {
+            if (canBoost && startingGlide) queueLaunchRocket()
+            climb(entity)
         }
-        val weapon = player.inventory.getItem(mace)
-        val range = player.getAttackRangeWith(weapon)
-        val reach = range.effectiveMaxRange(player).toDouble() + range.hitboxMargin()
-        val plan = if (striking && smart) {
-            planStrike(entity, reach, attached || now - lastBoost < 500L || rocket != null)
-        } else null
+        if (rocket != null && equipment.useRocket(rocket)) lastBoost = now
+    }
 
-        val delta = entity.position().subtract(player.position())
+    // 起飞的第一刻先切槽，等原版确认进入滑翔后再使用烟花。
+    private fun NonNullContext.queueLaunchRocket() {
+        val slot = equipment.rocketSlot() ?: return
+        if (slot == Inventory.SLOT_OFFHAND || equipment.selectHotbarSlot(slot)) postBoostSlot = slot
+    }
+
+    private fun NonNullContext.climb(entity: LivingEntity) {
         val top = entity.position().add(0.0, entity.bbHeight.toDouble(), 0.0)
-        val aim = plan?.rotation ?: if (striking) aimAt(top) else RotationUtils.calculate(player.eyePosition, top)
-        if (!striking) {
-            if (delta.horizontalDistance() < 12.0) aim.yaw = Mth.wrapDegrees(aim.yaw + 180f)
-            aim.pitch = -angle.toFloat()
-        }
+        val aim = RotationUtils.calculate(player.eyePosition, top)
+        val horizontal = top.subtract(player.position()).horizontalDistance()
+        if (horizontal < 12.0) aim.yaw = Mth.wrapDegrees(aim.yaw + 180f)
+        aim.pitch = -angle.toFloat()
+        steer(aim)
+        if (control) movement = controlMovement(aim, horizontal)
+    }
+
+    private fun NonNullContext.prepareDive(entity: LivingEntity, mace: Int, above: Double, rocketActive: Boolean): Boolean {
+        val range = player.getAttackRangeWith(player.inventory.getItem(mace))
+        val reach = range.effectiveMaxRange(player).toDouble() + range.hitboxMargin()
+        val plan = if (smart) planStrike(entity, reach, rocketActive) else null
+        val aim = plan?.rotation ?: aimAt(entity.position().add(0.0, entity.bbHeight.toDouble(), 0.0))
         steer(aim)
 
-        if (striking && !player.isUsingItem) {
-            val dy = abs(player.deltaMovement.y)
-            val threshold = reach + dy * swapLeadTicks + (if (control) verticalSpeed else 0.0)
-            val imminent = if (plan != null) plan.hitTicks <= swapLeadTicks else above <= threshold
+        if (!player.isUsingItem) {
+            val imminent = if (plan != null) plan.hitTicks <= swapLeadTicks else {
+                val descent = abs(player.deltaMovement.y) * swapLeadTicks
+                above <= reach + descent + (if (control) verticalSpeed else 0.0)
+            }
             if ((imminent || range.isInRange(player, entity.boundingBox, 0.0)) && equipment.prepareStrike()) {
                 jumpOverride = false
                 holdMultiActions()
-                return
+                return true
             }
         }
-        if (control) movement = plan?.controlVelocity ?: controlMovement(aim, delta.horizontalDistance())
-        if (rocket != null && useRocket(rocket)) lastBoost = now
+        if (control) {
+            movement = plan?.controlVelocity
+                ?: controlMovement(aim, entity.position().subtract(player.position()).horizontalDistance())
+        }
+        return false
     }
 
     private fun NonNullContext.steer(aim: Rotation) {
         RotationManager.setRotations(aim, 360.0, RotationPriority.Highest)
     }
 
-    private fun NonNullContext.aimAt(target: Vec3): Rotation {
-        val diff = target.subtract(player.eyePosition)
-        val horizontal = diff.horizontalDistance()
-        val length = diff.length()
-        val yaw = if (horizontal < 1.0e-4 || horizontal < length * MaceStrikePlanner.NEAR_VERTICAL_COS) {
-            Mth.wrapDegrees(RotationManager.getLastRotation().yaw)
-        } else {
-            Mth.wrapDegrees(Math.toDegrees(Mth.atan2(diff.z, diff.x)).toFloat() - 90f)
-        }
-        val pitch = (-Math.toDegrees(Mth.atan2(diff.y, horizontal))).toFloat().coerceIn(-90f, 90f)
-        return Rotation(yaw, pitch)
-    }
+    private fun NonNullContext.aimAt(target: Vec3) = MaceStrikePlanner.aim(
+        target.subtract(player.eyePosition), RotationManager.getLastRotation().yaw, downOnly = false
+    )
 
     private fun NonNullContext.planStrike(
         entity: LivingEntity,
@@ -421,16 +402,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         return motion.add(0.0, dy, 0.0)
     }
 
-    private fun NonNullContext.useRocket(slot: Int): Boolean =
-        equipment.withItem(slot, mainHandOnly = false) { hand ->
-            val stack = player.getItemInHand(hand)
-            if (!stack.`is`(Items.FIREWORK_ROCKET)) return@withItem false
-            val result = gameMode.useItem(player, hand) as? InteractionResult.Success ?: return@withItem false
-            if (result.swingSource() == InteractionResult.SwingSource.PREDICTED) SwingMode.Both.interactSwing(hand)
-            player.itemUsed(hand)
-            true
-        }
-
     private fun NonNullContext.strike() {
         val entity = target ?: return
         if (!player.isAlive || player.onGround() || player.fallDistance <= MaceItem.SMASH_ATTACK_FALL_THRESHOLD) return
@@ -440,18 +411,15 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         if (!player.isWithinAttackRange(stack, entity.boundingBox, 0.0)) return
         equipment.withItem(slot, mainHandOnly = true) { hand ->
             val weapon = player.mainHandItem
-            if (!MaceInvController.isMace(weapon) || !weapon.isItemEnabled(level.enabledFeatures()) ||
+            if (!ElytraEquipment.isMace(weapon) || !weapon.isItemEnabled(level.enabledFeatures()) ||
                 player.cannotAttackWithItem(weapon, 0)
             ) {
                 return@withItem false
             }
             gameMode.attack(player, entity)
-            // 只有攻击包通过事件总线才会结束俯冲，被取消的攻击不触发挥手和恢复。
             if (striking) return@withItem false
-            SwingMode.Both.interactSwing(hand)
-            connection.send(ServerboundPunchPacket.INSTANCE)
+            SwingMode.Both.attackSwing(hand)
             true
         }
     }
-
 }

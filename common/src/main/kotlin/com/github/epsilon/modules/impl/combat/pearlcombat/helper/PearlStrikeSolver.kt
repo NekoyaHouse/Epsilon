@@ -11,34 +11,6 @@ internal object PearlStrikeSolver {
     private const val DRAG = 0.99f.toDouble()
     private const val GRAVITY = 0.03
 
-    /** 将两次同步之间的总位移还原成最后一刻的竖直位移。 */
-    fun lastVerticalStep(distance: Double, ticks: Int, gravity: Double): Double {
-        val friction = 0.98f.toDouble()
-        var weight = 1.0
-        var drop = 0.0
-        // 从最后一步反推前面的位移，v[n-1] = v[n] / friction + gravity。
-        for (step in 1 until ticks) {
-            weight = weight / friction + 1.0
-            drop = drop / friction + gravity * step
-        }
-        return (distance - drop) / weight
-    }
-
-    /** 对应 LivingEntity.updateFallFlyingMovement，假定滑翔者保持当前朝向。 */
-    fun glide(velocity: Vec3, look: Vec3, gravity: Double): Vec3 {
-        val horizontal = look.horizontalDistance()
-        val speed = velocity.horizontalDistance()
-        val lift = horizontal * horizontal
-        var movement = velocity.add(0.0, gravity * (lift * 0.75 - 1.0), 0.0)
-        if (horizontal > 1.0e-6) {
-            val forward = Vec3(look.x / horizontal, 0.0, look.z / horizontal)
-            val dive = maxOf(0.0, -movement.y) * 0.1 * lift
-            val climb = maxOf(0.0, look.y) * speed * 0.04
-            movement = movement.add(forward.scale(dive - climb)).add(0.0, dive + climb * 3.2, 0.0)
-            movement = movement.add(forward.scale(speed).subtract(movement.horizontal()).scale(0.1))
-        }
-        return movement.multiply(DRAG, 0.98f.toDouble(), DRAG)
-    }
 
     private fun advance(velocity: Vec3) = velocity.subtract(0.0, GRAVITY, 0.0).scale(DRAG)
 

@@ -1,6 +1,7 @@
-package com.github.epsilon.modules.impl.combat.elytramace.helper
+package com.github.epsilon.modules.impl.combat.elytracombat.helper
 
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
+import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.jvm.NonNullContext
 import net.minecraft.ChatFormatting
 import net.minecraft.core.component.DataComponents
@@ -8,22 +9,30 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.tags.ItemTags
 import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Inventory
+import net.minecraft.world.entity.projectile.FireworkRocketEntity
 import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
-internal class MaceInvController(
+// 烟花随玩家移动，局部查询即可，避免扫描所有已加载实体。
+internal fun NonNullContext.hasAttachedRocket() = level.getEntitiesOfClass(
+    FireworkRocketEntity::class.java, player.boundingBox.inflate(6.0)
+) { it.isAlive && it.attachedToEntity === player }.isNotEmpty()
+
+/** 每个模块独立持有换装记录。只在原槽位和身上装备仍匹配时执行还原。 */
+internal class ElytraEquipment(
     private val prepareClick: NonNullContext.() -> Boolean = { true },
 ) {
-    internal class Exchange(val slot: Int, chest: ItemStack, source: ItemStack) {
+    private class Exchange(val slot: Int, chest: ItemStack, source: ItemStack) {
         val stored = chest.copy()
         private val equipped = source.copy()
 
         // 胸甲和鞘翅都可能在一次俯冲中损耗，名称、附魔等其他组件仍须吻合。
-        fun matches(inSlot: ItemStack, onChest: ItemStack): Boolean =
+        private fun matches(inSlot: ItemStack, onChest: ItemStack): Boolean =
             ItemStack.matchesIgnoringComponents(stored, inSlot) { it == DataComponents.DAMAGE } &&
                     ItemStack.matchesIgnoringComponents(equipped, onChest) { it == DataComponents.DAMAGE }
 
@@ -47,23 +56,25 @@ internal class MaceInvController(
     context(nn: NonNullContext)
     fun selectHotbarSlot(slot: Int): Boolean {
         if (!canSwap() || nn.player.isUsingItem || !Inventory.isHotbarSlot(slot)) return false
-        val inventory = nn.player.inventory
-        val selected = inventory.selectedSlot
-        if (slot != selected) {
-            if (pendingHotbarSlot == null) pendingHotbarSlot = selected
-            inventory.selectedSlot = slot
+        if (slot != nn.player.inventory.selectedSlot) {
+            switchHotbar(slot)
             nn.gameMode.ensureHasSentCarriedItem()
         }
         return true
     }
 
     context(nn: NonNullContext)
+    private fun switchHotbar(slot: Int) {
+        val inventory = nn.player.inventory
+        if (pendingHotbarSlot == null) pendingHotbarSlot = inventory.selectedSlot
+        inventory.selectedSlot = slot
+    }
+
+    context(nn: NonNullContext)
     fun restoreHotbarSlot() {
         val slot = pendingHotbarSlot ?: return
         pendingHotbarSlot = null
-        if (Inventory.isHotbarSlot(slot)) {
-            nn.player.inventory.selectedSlot = slot
-        }
+        nn.player.inventory.selectedSlot = slot
     }
 
     context(nn: NonNullContext)
@@ -78,7 +89,7 @@ internal class MaceInvController(
     context(nn: NonNullContext)
     fun equipElytra(): Boolean {
         if (wearingElytra()) return true
-        if (temporary != null || original != null) return false
+        if (hasSwap) return false
         val slot = findStorage { stack ->
             stack.`is`(Items.ELYTRA) && LivingEntity.canGlideUsing(stack, EquipmentSlot.CHEST) &&
                     (stack.maxDamage - stack.damageValue) * 100L >= 2L * stack.maxDamage
@@ -114,11 +125,9 @@ internal class MaceInvController(
             original = null
             return false
         }
-        val restored = exchangeChest(swap.slot) != null
-        if (restored) {
-            temporary = null
-        }
-        return restored
+        if (exchangeChest(swap.slot) == null) return false
+        temporary = null
+        return true
     }
 
     context(nn: NonNullContext)
@@ -126,13 +135,9 @@ internal class MaceInvController(
         if (!hasSwap || !canSwap()) return
         // 俯冲时可能已穿回最初的胸甲，不能再交换一次。
         if (temporary?.slot != original?.slot) {
-            if (temporary != null && !restoreElytra()) {
-                if (temporary != null) return
-            }
+            if (temporary != null && !restoreElytra()) return
             val orig = original
-            if (orig != null && orig.intact()) {
-                if (exchangeChest(orig.slot) == null) return
-            }
+            if (orig != null && orig.intact() && exchangeChest(orig.slot) == null) return
         }
         clear()
     }
@@ -170,18 +175,30 @@ internal class MaceInvController(
     }
 
     context(nn: NonNullContext)
-    fun maceSlot() = findItem(::isMace)
+    fun maceSlot() = findItem(matches = ::isMace)
 
     context(nn: NonNullContext)
-    fun rocketSlot() = findItem { it.`is`(Items.FIREWORK_ROCKET) }
+    fun rocketSlot() = findItem(matches = ::isRocket)
 
     context(nn: NonNullContext)
-    private inline fun findItem(matches: (ItemStack) -> Boolean): Int? {
+    fun useRocket(slot: Int, matches: (ItemStack) -> Boolean = ::isRocket) = withItem(slot, mainHandOnly = false) { hand ->
+        val player = nn.player
+        if (!matches(player.getItemInHand(hand))) return@withItem false
+        val result = nn.gameMode.useItem(player, hand) as? InteractionResult.Success ?: return@withItem false
+        if (result.swingSource() == InteractionResult.SwingSource.PREDICTED) SwingMode.Both.interactSwing(hand)
+        player.itemUsed(hand)
+        true
+    }
+
+    context(nn: NonNullContext)
+    inline fun findItem(offhandFirst: Boolean = false, matches: (ItemStack) -> Boolean): Int? {
         val inventory = nn.player.inventory
-        if (matches(nn.player.mainHandItem)) return inventory.selectedSlot
-        if (matches(nn.player.offhandItem)) return Inventory.SLOT_OFFHAND
+        val first = if (offhandFirst) Inventory.SLOT_OFFHAND else inventory.selectedSlot
+        val second = if (offhandFirst) inventory.selectedSlot else Inventory.SLOT_OFFHAND
+        if (matches(inventory.getItem(first))) return first
+        if (matches(inventory.getItem(second))) return second
         for (slot in 0 until Inventory.INVENTORY_SIZE) {
-            if (matches(inventory.getItem(slot))) return slot
+            if (slot != inventory.selectedSlot && matches(inventory.getItem(slot))) return slot
         }
         return null
     }
@@ -194,8 +211,7 @@ internal class MaceInvController(
         if (slot == selected) return action(InteractionHand.MAIN_HAND)
         if (slot == Inventory.SLOT_OFFHAND && !mainHandOnly) return action(InteractionHand.OFF_HAND)
         if (Inventory.isHotbarSlot(slot)) {
-            if (pendingHotbarSlot == null) pendingHotbarSlot = selected
-            inventory.selectedSlot = slot
+            switchHotbar(slot)
             return action(InteractionHand.MAIN_HAND)
         }
         if (!nn.prepareClick()) return false
@@ -213,6 +229,8 @@ internal class MaceInvController(
         private val compatibilityName by lazy {
             Component.literal("1.21 Mace").setStyle(Style.EMPTY.withItalic(false).withColor(ChatFormatting.WHITE))
         }
+
+        private fun isRocket(stack: ItemStack) = stack.`is`(Items.FIREWORK_ROCKET)
 
         fun isMace(stack: ItemStack) =
             stack.`is`(Items.MACE) || stack.get(DataComponents.CUSTOM_NAME) == compatibilityName

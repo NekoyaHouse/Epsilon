@@ -8,6 +8,7 @@ import com.github.epsilon.events.impl.ClientTickEvent
 import com.github.epsilon.events.impl.GameLeftEvent
 import com.github.epsilon.events.impl.RespawnEvent
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
+import com.github.epsilon.kernel.gameplay.movement.FlightPhysics
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -164,7 +165,7 @@ object PearlStrike : Module("Pearl Strike", Category.COMBAT) {
                 motion = if (steps in 1..4 && delta.lengthSqr() < 16.0 * steps * steps) {
                     val average = delta.scale(1.0 / steps)
                     val dy = if (target.isFallFlying || target.hasEffect(MobEffects.LEVITATION)) average.y
-                    else PearlStrikeSolver.lastVerticalStep(delta.y, steps, gravity(target, average.y))
+                    else FlightPhysics.lastVerticalStep(delta.y, steps, FlightPhysics.gravity(target, average.y))
                     Vec3(average.x, dy, average.z)
                 } else null
             }
@@ -188,9 +189,9 @@ object PearlStrike : Module("Pearl Strike", Category.COMBAT) {
         val wait = if (hover) 0 else lead
         for (step in 1..wait + 24) {
             if (!hover) {
-                val gravity = gravity(target, motion.y)
+                val gravity = FlightPhysics.gravity(target, motion.y)
                 motion = when {
-                    target.isFallFlying -> PearlStrikeSolver.glide(motion, look, gravity)
+                    target.isFallFlying -> FlightPhysics.glide(motion, look, gravity)
                     levitation != null -> Vec3(
                         motion.x,
                         (motion.y * 0.8 + 0.01 * (levitation.amplifier + 1)) * 0.98f,
@@ -209,9 +210,6 @@ object PearlStrike : Module("Pearl Strike", Category.COMBAT) {
         }
         return boxes
     }
-
-    private fun gravity(target: Player, dy: Double) =
-        if (dy <= 0 && target.hasEffect(MobEffects.SLOW_FALLING)) minOf(target.gravity, 0.01) else target.gravity
 
     private fun NonNullContext.clearPath(target: Player, from: Vec3, to: Vec3, age: Int): Boolean {
         if (!level.chunkSource.hasChunk(

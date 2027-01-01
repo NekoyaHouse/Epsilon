@@ -1,0 +1,248 @@
+package com.github.epsilon.modules.impl.combat.elytracombat
+
+import com.github.epsilon.events.api.EventPriority
+import com.github.epsilon.events.api.handler
+import com.github.epsilon.events.api.safeEventHandler
+import com.github.epsilon.events.impl.*
+import com.github.epsilon.kernel.gameplay.rotation.Rotation
+import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
+import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
+import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.managers.RotationManager
+import com.github.epsilon.modules.Category
+import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.combat.elytracombat.helper.*
+import net.minecraft.client.player.LocalPlayer
+import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.entity.Pose
+import net.minecraft.world.item.component.PiercingWeapon
+import net.minecraft.world.phys.Vec3
+
+object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
+    private const val RETRY_TARGET_TICKS = 100
+    private const val RECOVERY_GUARD_TICKS = 50
+
+    private val targets = AerialTargets(this)
+    private val chargeLead by intSetting("Charge Lead", 4, 1..10, 1)
+    private val pullUp by intSetting("Pull Up", 6, 3..12, 1)
+
+    private val equipment = ElytraEquipment()
+    private val boost = SpearBoost(equipment)
+    private val charge = SpearCharge()
+    private val unreachable = HashMap<Int, Int>()
+    private var approach: SpearApproach? = null
+    private var jump: Boolean? = null
+    private var crouch = false
+    private var crouchTicks = 0
+    private var ignite = false
+    private var recovery = 0
+    private var exitDirection: Vec3? = null
+    private var guardTicks = 0
+
+    init {
+        onDisable {
+            runSafe {
+                charge.release()
+                restoreOnLanding()
+            }
+            resetFlight()
+        }
+
+        handler<GameLeftEvent>(alwaysListening = true) {
+            clearWorld()
+        }
+
+        handler<LevelUpdateEvent>(alwaysListening = true) {
+            clearWorld()
+        }
+
+        handler<RespawnEvent>(alwaysListening = true) {
+            clearWorld()
+        }
+
+        safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH, alwaysListening = true) {
+            jump = null
+            crouch = false
+            ignite = false
+            if (it.isCancelled) return@safeEventHandler
+            if (!isEnabled) {
+                if (equipment.hasSwap) restoreOnLanding()
+                return@safeEventHandler
+            }
+            tickFlight()
+        }
+
+        safeEventHandler<KeyboardInputEvent>(EventPriority.LOW) { event ->
+            jump?.let {
+                event.forward = if (player.isInWater) 1f else 0f
+                event.strafe = 0f
+                event.jump = it
+                event.sneak = crouch
+                event.sprint = false
+            }
+        }
+
+        safeEventHandler<PlayerTickEvent.Post> {
+            if (ignite) boost.fire()
+        }
+    }
+
+    override fun getInfo() = approach?.target?.name?.string
+
+    fun holdingSpear(player: LocalPlayer) = isEnabled && charge.holding(player)
+
+    private fun clearWorld() {
+        equipment.clear()
+        boost.reset()
+        charge.clear()
+        resetFlight()
+    }
+
+    private fun resetFlight() {
+        clearTarget()
+        unreachable.clear()
+        jump = null
+        ignite = false
+        recovery = 0
+        guardTicks = 0
+        exitDirection = null
+    }
+
+    private fun clearTarget() {
+        approach = null
+        crouchTicks = 0
+    }
+
+    // 关闭模块或目标消失时仍保留空中的鞘翅，落地再按原物品校验换回。
+    private fun NonNullContext.restoreOnLanding() {
+        if (player.isAlive && (player.onGround() || player.isInWater)) equipment.restoreOriginal()
+    }
+
+    private fun NonNullContext.tickFlight() {
+        if (!player.isAlive || player.isSpectator || player.isPassenger || player.abilities.flying ||
+            player.hasEffect(MobEffects.LEVITATION) || player.isInLava
+        ) {
+            charge.release()
+            resetFlight()
+            return
+        }
+        if (recovery > 0) {
+            recover()
+            return
+        }
+        // 原版仅在服务端判定蓄力刺击。反馈属于攻击者，即使受击者已移除也能拉起。
+        if (charge.holding(player) && player.getTicksSinceLastKineticHitFeedback(1f) in 1f..(player.ticksUsingItem + 1f)) {
+            disengage()
+            return
+        }
+        if (unreachable.isNotEmpty()) unreachable.values.removeIf { it <= player.tickCount }
+        val target = approach?.target
+        val entity = if (equipment.canSwap()) {
+            targets.select(target) { it.id !in unreachable && PiercingWeapon.canHitEntity(player, it) }
+        } else null
+        if (target != null && entity !== target) {
+            disengage()
+            return
+        }
+        val spear = if (entity != null) charge.find() else null
+        val boosted = entity != null && boost.active()
+        val grounded = player.onGround() || player.isInWater
+        if (entity == null || spear == null ||
+            (!boosted && (grounded || target == null) && !boost.hasRocket()) ||
+            (!player.isFallFlying && player.abilities.mayfly) || !equipment.equipElytra()
+        ) {
+            when {
+                target != null -> disengage()
+                guardTicks > 0 -> recover()
+                else -> restoreOnLanding()
+            }
+            return
+        }
+        guardTicks = 0
+        val current = approach ?: SpearApproach(entity).also { approach = it }
+        if (player.isInWater) {
+            charge.release()
+            jump = true
+            steer(RotationUtils.calculate(player.position(), entity.position()).apply { pitch = -35f })
+            return
+        }
+        when (val plan = current.plan(spear, boosted, chargeLead)) {
+            SpearApproach.Waiting -> return
+            SpearApproach.Blocked -> {
+                unreachable[entity.id] = player.tickCount + RETRY_TARGET_TICKS
+                disengage()
+            }
+            SpearApproach.BreakOff -> disengage()
+            is SpearApproach.Fly -> fly(plan, spear, boosted)
+        }
+    }
+
+    private fun NonNullContext.fly(plan: SpearApproach.Fly, spear: SpearCharge.Spear, boosted: Boolean) {
+        if (!player.isFallFlying) {
+            launch(plan.heading, boosted)
+            return
+        }
+        ignite = plan.canBoost && boost.hasRocket()
+        if (ignite) charge.release()
+        // 使用物品会锁住本刻的视角，先完成转向。
+        steer(plan.heading)
+        if (!ignite && plan.charge) charge.start(spear)
+    }
+
+    private fun NonNullContext.launch(cruise: Rotation, boosted: Boolean) {
+        charge.release()
+        val standing = player.getDimensions(Pose.STANDING).makeBoundingBox(player.position().add(0.0, 0.45, 0.0))
+        crouch = !level.noBlockCollision(player, standing)
+        crouchTicks = if (crouch && player.pose == Pose.CROUCHING) crouchTicks + 1 else 0
+        jump = if (player.onGround()) !crouch || crouchTicks >= 3 else !player.input.keyPresses.jump()
+        ignite = !boosted
+        steer(cruise)
+    }
+
+    private fun NonNullContext.steer(heading: Rotation) {
+        RotationManager.setRotations(heading, 360.0, RotationPriority.Highest)
+    }
+
+    private fun NonNullContext.disengage() {
+        charge.release()
+        clearTarget()
+        exitDirection = null
+        recovery = pullUp
+        guardTicks = RECOVERY_GUARD_TICKS
+        recover()
+    }
+
+    private fun NonNullContext.recover() {
+        if (player.onGround() || player.isInLiquid || !equipment.wearingElytra()) {
+            recovery = 0
+            guardTicks = 0
+            restoreOnLanding()
+            return
+        }
+        val boosted = boost.active()
+        val space = SpearAirspace(player)
+        val pilot = space.pilot(boosted)
+        val direction = exitDirection ?: pilot.exitDirection().also { exitDirection = it }
+        if (recovery == 0) {
+            // 拉起结束即可锁定下一个目标。没有目标时，防止剩余的助推沿玩家视角冲向地面。
+            if (!player.isFallFlying || pilot.canHandBack(player.lookAngle)) {
+                guardTicks = 0
+                return
+            }
+            guardTicks--
+            val levelOut = player.position().add(direction.scale(8.0))
+            if (boosted && space.clear(player.position(), levelOut) &&
+                space.clear(player.position(), player.position().add(0.0, -4.0, 0.0))
+            ) {
+                steer(pilot.follow(levelOut))
+                return
+            }
+        } else recovery--
+        if (!player.isFallFlying && !player.abilities.mayfly) jump = !player.input.keyPresses.jump()
+        val aim = pilot.escape(direction)
+        steer(aim)
+        ignite = !boosted && (player.deltaMovement.y < -0.25 || player.deltaMovement.length() < 0.8 ||
+                !pilot.clearAhead(Vec3.directionFromRotation(aim.pitch, aim.yaw), 5))
+    }
+}
