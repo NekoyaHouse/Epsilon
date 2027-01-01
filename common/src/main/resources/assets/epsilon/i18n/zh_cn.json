@@ -1785,12 +1785,6 @@
         },
         "delay": "发送延迟"
       },
-      "auto mlg": {
-        "_value": "自动落地水",
-        "_description": "落地前自动放置水桶或方块以免疫摔落伤害。",
-        "interact delay": "交互延迟",
-        "collect delay ticks": "收水延迟刻数"
-      },
       "auto replenish": {
         "_value": "自动补货",
         "_description": "自动补充快捷栏中数量不足的物品堆叠。",

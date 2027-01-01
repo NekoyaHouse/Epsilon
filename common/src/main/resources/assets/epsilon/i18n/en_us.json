@@ -1785,12 +1785,6 @@
         },
         "delay": "Delay"
       },
-      "auto mlg": {
-        "_value": "Auto MLG",
-        "_description": "Automatically places a water bucket or block before hitting the ground.",
-        "interact delay": "Interact Delay",
-        "collect delay ticks": "Collect Delay Ticks"
-      },
       "auto replenish": {
         "_value": "Auto Replenish",
         "_description": "Automatically refills low item stacks in your hotbar.",
