@@ -23,6 +23,8 @@ abstract class Setting<V>(
 
     var isApplyWhenRelease: Boolean = false
 
+    var isDontSave: Boolean = false
+
     var groupRef: SettingGroup? = null
 
     var platformRequirement: PlatformRequirement by mutableStateOf(PlatformRequirement.ANY)
@@ -118,5 +120,13 @@ fun <T : Setting<*>> T.platformOnly(requirement: PlatformRequirement?): T {
  */
 fun <T : Setting<*>> T.applyWhenRelease(): T {
     this.isApplyWhenRelease = true
+    return this
+}
+
+/**
+ * 标记设置不参与配置档案的保存、加载与模块级重置（适用于由独立存储管理的全局客户端设置）。
+ */
+fun <T : Setting<*>> T.dontSave(): T {
+    this.isDontSave = true
     return this
 }

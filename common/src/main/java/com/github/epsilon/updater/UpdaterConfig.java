@@ -40,6 +40,14 @@ public class UpdaterConfig {
         return state.autoCheck;
     }
 
+    public void setAutoCheckEnabled(boolean enabled) {
+        if (state.autoCheck == enabled) {
+            return;
+        }
+        state.autoCheck = enabled;
+        save();
+    }
+
     public String getSkippedVersion() {
         return state.skippedVersion;
     }

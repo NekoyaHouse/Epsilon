@@ -486,6 +486,7 @@ object ConfigManager {
     }
 
     private fun serializeSetting(setting: Setting<*>): JsonElement? {
+        if (setting.isDontSave) return null
         if (setting is KeybindSetting) return JsonPrimitive(setting.value)
         if (setting is BoolSetting) return JsonPrimitive(setting.configuredValue)
         if (setting is IntSetting) return JsonPrimitive(setting.value)
@@ -516,7 +517,7 @@ object ConfigManager {
     }
 
     private fun applySetting(setting: Setting<*>, value: JsonElement?) {
-        if (value == null) return
+        if (value == null || setting.isDontSave) return
         try {
             if (value.isJsonArray) {
                 val ids = ArrayList<String>()

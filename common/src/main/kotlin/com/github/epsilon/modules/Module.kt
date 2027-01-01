@@ -115,7 +115,9 @@ open class Module(
         isFavorite = false
         resetCustomState()
         for (setting in settings) {
-            setting.reset(silent = true)
+            if (!setting.isDontSave) {
+                setting.reset(silent = true)
+            }
         }
         if (defaultEnabled) {
             isEnabled = true

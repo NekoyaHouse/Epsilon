@@ -15,7 +15,9 @@ import com.github.epsilon.managers.TranslationManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.applyWhenRelease
+import com.github.epsilon.settings.dontSave
 import com.github.epsilon.settings.group
+import com.github.epsilon.updater.UpdaterConfig
 import com.google.gson.JsonObject
 import com.mojang.blaze3d.platform.IconSet
 import com.mojang.blaze3d.platform.InputConstants
@@ -187,6 +189,16 @@ object ClientSetting : Module("Client Setting", null) {
         true,
         onChanged = { TranslationManager.refresh() }
     ).group(sgGeneral)
+
+    private val autoCheckUpdateSetting = boolSetting(
+        "Auto Check Update",
+        true,
+        onChanged = { UpdaterConfig().setAutoCheckEnabled(it) }
+    ).group(sgGeneral).dontSave().apply {
+        setValueSilently(UpdaterConfig().isAutoCheckEnabled)
+    }
+
+    val autoCheckUpdate by autoCheckUpdateSetting
 
     val fontGlyphsPerFrame by intSetting(
         "Font Glyphs Per Frame",
