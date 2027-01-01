@@ -14,7 +14,6 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.*
 import net.minecraft.client.player.LocalPlayer
-import net.minecraft.world.InteractionHand
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Pose
@@ -65,6 +64,12 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             clearWorld()
         }
 
+        safeEventHandler<StartUseItemEvent>(EventPriority.HIGH, alwaysListening = true) { event ->
+            if (approach != null || recovery > 0 || equipment.originalHotbarSlot() != player.inventory.selectedSlot) {
+                event.cancel()
+            }
+        }
+
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH, alwaysListening = true) {
             jump = null
             crouch = false
@@ -77,7 +82,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
             tickFlight()
             val canGlide = player.isFallFlying || (jump == true && !player.onClimbable())
-            if (ignite && canGlide && !charge.releasedThisTick(player)) {
+            if (ignite && canGlide && !ElytraEquipment.handActionThisTick) {
                 postBoostSlot = boost.prepare()
             }
         }
@@ -99,8 +104,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
                 return@safeEventHandler
             }
             // 连续使用烟花和矛时直接切槽。空闲刻在原版发送刻结束包前同步还槽。
-            if (charge.releasedThisTick(player)) return@safeEventHandler
-            if (player.isUsingItem && player.usedItemHand == InteractionHand.MAIN_HAND) return@safeEventHandler
+            if (ElytraEquipment.handActionThisTick || player.isUsingItem) return@safeEventHandler
             if (equipment.restoreHotbarSlot()) gameMode.ensureHasSentCarriedItem()
         }
     }

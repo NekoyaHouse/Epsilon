@@ -19,14 +19,10 @@ internal class SpearCharge(private val equipment: ElytraEquipment) {
     }
 
     private var active: Spear? = null
-    private var releasedAt = Int.MIN_VALUE
 
     fun clear() {
         active = null
-        releasedAt = Int.MIN_VALUE
     }
-
-    fun releasedThisTick(player: LocalPlayer) = releasedAt == player.tickCount
 
     fun holding(player: LocalPlayer): Boolean {
         val spear = active ?: return false
@@ -67,8 +63,11 @@ internal class SpearCharge(private val equipment: ElytraEquipment) {
     context(nn: NonNullContext)
     fun start(spear: Spear) {
         val player = nn.player
-        if (active != null || releasedThisTick(player) || player.isUsingItem || player.cooldowns.isOnCooldown(spear.stack)) return
-        if (spear.hand == InteractionHand.MAIN_HAND && !equipment.selectHotbarSlot(spear.slot)) return
+        if (active != null || ElytraEquipment.handActionThisTick || player.isUsingItem || player.cooldowns.isOnCooldown(spear.stack)) return
+        if (spear.hand == InteractionHand.OFF_HAND) {
+            // useItem 会先同步主手，副手起蓄前就还掉烟花槽。
+            equipment.restoreHotbarSlot()
+        } else if (!equipment.selectHotbarSlot(spear.slot)) return
         nn.gameMode.useItem(player, spear.hand)
         active = spear
         if (!holding(player)) release()
@@ -79,7 +78,6 @@ internal class SpearCharge(private val equipment: ElytraEquipment) {
         if (active == null) return
         val player = nn.player
         if (holding(player)) nn.gameMode.releaseUsingItem(player)
-        releasedAt = player.tickCount
         active = null
     }
 }

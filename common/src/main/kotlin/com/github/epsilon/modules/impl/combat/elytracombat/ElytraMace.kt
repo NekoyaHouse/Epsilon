@@ -62,7 +62,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private var retryUntil = 0L
     private var lastBoost = -1000L
     private var lastFlight = -1000L
-    private var attackedThisTick = false
     private var postBoostSlot: Int? = null
     private var multiActionRequestedThisTick = false
 
@@ -96,9 +95,14 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             clearWorld()
         }
 
+        safeEventHandler<ClickEvent>(EventPriority.HIGH) {
+            if (striking && equipment.chestSwapped) {
+                while (mc.options.keyAttack.consumeClick()) Unit
+            }
+        }
+
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH, alwaysListening = true) {
             jumpOverride = null
-            attackedThisTick = false
             postBoostSlot = null
             multiActionRequestedThisTick = false
             try {
@@ -108,7 +112,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
                     tickPendingGlide()
                     return@safeEventHandler
                 }
-                if (striking && equipment.canStrike()) strike()
+                if (striking && !ElytraEquipment.handActionThisTick && equipment.canStrike()) strike()
                 prepareTick()
                 tickPendingGlide()
             } finally {
@@ -143,7 +147,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
         safeEventHandler<PacketEvent.Send>(Int.MIN_VALUE) { event ->
             val attack = event.packet as? ServerboundAttackPacket ?: return@safeEventHandler
-            attackedThisTick = true
             if (striking && target?.id == attack.entityId &&
                 ElytraEquipment.isMace(player.mainHandItem)
             ) {
@@ -210,7 +213,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         retryUntil = 0L
         lastBoost = -1000L
         lastFlight = -1000L
-        attackedThisTick = false
         postBoostSlot = null
         planner.reset()
     }
@@ -298,7 +300,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         val above = player.y - entity.boundingBox.maxY
         if (!striking && (above > height || targets.hasOverheadCollision())) striking = true
         val attached = hasAttachedRocket()
-        val canBoost = !attackedThisTick && !attached && now - lastBoost >= 400L
+        val canBoost = !ElytraEquipment.handActionThisTick && !attached && now - lastBoost >= 400L
         val rocket = if (canBoost && player.isFallFlying) equipment.rocketSlot() else null
         if (striking) {
             val rocketActive = attached || now - lastBoost < 500L || rocket != null

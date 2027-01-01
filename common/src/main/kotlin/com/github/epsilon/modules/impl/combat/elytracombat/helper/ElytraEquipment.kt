@@ -1,5 +1,8 @@
 package com.github.epsilon.modules.impl.combat.elytracombat.helper
 
+import com.github.epsilon.events.api.AlwaysListening
+import com.github.epsilon.events.api.handler
+import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -7,6 +10,12 @@ import net.minecraft.ChatFormatting
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
+import net.minecraft.network.protocol.game.ServerboundAttackPacket
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket
+import net.minecraft.network.protocol.game.ServerboundInteractPacket
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket
 import net.minecraft.tags.ItemTags
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
@@ -237,7 +246,25 @@ internal class ElytraEquipment(
         }
     }
 
-    companion object {
+    companion object : AlwaysListening {
+        var handActionThisTick = false
+            private set
+
+        init {
+            handler<PacketEvent.Send>(Int.MIN_VALUE) { event ->
+                when (val packet = event.packet) {
+                    is ServerboundClientTickEndPacket -> handActionThisTick = false
+                    is ServerboundAttackPacket, is ServerboundInteractPacket,
+                    is ServerboundUseItemPacket, is ServerboundUseItemOnPacket -> handActionThisTick = true
+                    is ServerboundPlayerActionPacket -> when (packet.action) {
+                        ServerboundPlayerActionPacket.Action.STAB,
+                        ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM -> handActionThisTick = true
+                        else -> Unit
+                    }
+                }
+            }
+        }
+
         private const val CHEST_SLOT = InventoryMenu.ARMOR_SLOT_START + 1
         private val compatibilityName by lazy {
             Component.literal("1.21 Mace").setStyle(Style.EMPTY.withItalic(false).withColor(ChatFormatting.WHITE))
