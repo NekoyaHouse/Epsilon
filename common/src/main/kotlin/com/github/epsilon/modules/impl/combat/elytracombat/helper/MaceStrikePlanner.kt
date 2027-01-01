@@ -185,7 +185,7 @@ internal class MaceStrikePlanner {
             return box.distanceToSqr(eye) <= flight.range * flight.range && lineClear(eye, box.nearest(eye))
         }
 
-        // 换下鞘翅后按站立视点和自由落体验算 6 tick，破盾需要连续两刻可命中。
+        // 以换装后的站立视点验算。破盾需要连续两刻可命中，并给连击中断后的滑翔留一刻。
         private fun canFinish(hitTicks: Int): Boolean {
             val release = maxOf(0, hitTicks - flight.swapLeadTicks)
             val index = release % flight.swapLeadTicks
@@ -195,9 +195,9 @@ internal class MaceStrikePlanner {
             repeat(6) {
                 if (!movementClear(position, velocity)) return false
                 position = position.add(velocity)
-                val reachable = if (it == 0) flight.needsAxe && inRange(position, release + 1)
-                else inRange(position, release + it + 1, flight.strikeEyeHeight)
-                if (reachable && (!flight.needsAxe || previousInRange)) return true
+                val reachable = (it > 0 || flight.needsAxe) && inRange(position, release + it + 1, flight.strikeEyeHeight)
+                if (reachable && !flight.needsAxe) return true
+                if (reachable && previousInRange) return movementClear(position, velocity)
                 previousInRange = reachable
                 velocity = velocity.add(0.0, -flight.gravity, 0.0)
                     .multiply(0.91f.toDouble(), 0.98f.toDouble(), 0.91f.toDouble())

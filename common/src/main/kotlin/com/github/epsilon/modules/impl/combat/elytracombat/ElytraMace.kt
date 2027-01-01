@@ -5,6 +5,7 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.gameplay.player.SwingMode
+import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
@@ -33,6 +34,7 @@ import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.MaceItem
+import net.minecraft.world.item.component.AttackRange
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.CollisionContext
 import java.util.*
@@ -265,7 +267,8 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         if (player.deltaMovement.y < -0.5) {
             steer(Rotation(RotationManager.getLastRotation().yaw, -angle.toFloat()))
             // 连击中断时没有重锤清除摔落距离。恢复滑翔的第一刻最多补一次烟花。
-            if (pendingGlideTicks == RECOVERY_TICKS && player.fallDistance > player.maxFallDistance &&
+            val projectedFall = player.fallDistance - player.deltaMovement.y * RECOVERY_TICKS
+            if (pendingGlideTicks == RECOVERY_TICKS && projectedFall > player.maxFallDistance &&
                 !ElytraEquipment.handActionThisTick && !hasAttachedRocket()
             ) queueLaunchRocket()
         }
@@ -314,7 +317,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         if (equipment.chestSwapped) {
             jumpOverride = false
             holdMultiActions()
-            steer(aimAt(entity.position().add(0.0, entity.bbHeight / 2.0, 0.0)))
+            steer(strikeAim(entity, player.inventory.getItem(weapon)))
             return
         }
         if (!startingGlide && (now - lastFlight >= 100L || !equipment.wearingElytra())) {
@@ -362,14 +365,11 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     ): Boolean {
         val stack = player.inventory.getItem(weapon)
         val range = player.getAttackRangeWith(stack)
-        val reach = range.effectiveMaxRange(player).toDouble() + range.hitboxMargin()
-        // 换装提前量以重锤命中为准。斧击可以在滑翔结束前出手。
+        val reach = attackReach(range)
         val needsAxe = stack.`is`(ItemTags.AXES)
-        val swapLeadTicks = (if (needsAxe) 1 else 2) + (if (earlySwap) 1 else 0)
+        val swapLeadTicks = if (earlySwap) 3 else 2
         val plan = if (smart) planStrike(entity, reach, rocketActive, needsAxe, swapLeadTicks) else null
         val aim = plan?.rotation ?: aimAt(entity.position().add(0.0, entity.bbHeight.toDouble(), 0.0))
-        steer(aim)
-
         if (!player.isUsingItem) {
             val imminent = if (plan != null) plan.hitTicks <= swapLeadTicks else {
                 val descent = abs(player.deltaMovement.y) * swapLeadTicks
@@ -378,9 +378,11 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             if ((imminent || range.isInRange(player, entity.boundingBox, 0.0)) && equipment.prepareStrike()) {
                 jumpOverride = false
                 holdMultiActions()
+                steer(if (needsAxe) strikeAim(entity, stack) else aim)
                 return true
             }
         }
+        steer(aim)
         if (control) {
             movement = plan?.controlVelocity
                 ?: controlMovement(aim, entity.position().subtract(player.position()).horizontalDistance())
@@ -395,6 +397,24 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private fun NonNullContext.aimAt(target: Vec3) = MaceStrikePlanner.aim(
         target.subtract(player.eyePosition), RotationManager.getLastRotation().yaw, downOnly = false
     )
+
+    // 转向在本刻移动后同步，按下一刻的视点和目标位置瞄准。
+    private fun NonNullContext.strikeAim(entity: LivingEntity, stack: ItemStack): Rotation {
+        val eye = player.position().add(0.0, player.getEyeHeight(Pose.STANDING).toDouble(), 0.0)
+        val nextEye = eye.add(player.deltaMovement)
+        val box = entity.boundingBox.move(entity.position().subtract(entity.oldPosition()))
+        val yaw = RotationManager.getLastRotation().yaw
+        if (stage == Stage.DIVE && stack.`is`(ItemTags.AXES)) {
+            val reach = attackReach(player.getAttackRangeWith(stack))
+            // 斧击前放缓俯冲，但保留向下的角度，避免烟花把下降速度降到原版的 0.5 阈值以下。
+            if (box.distanceToSqr(nextEye) > reach * reach) {
+                val approach = MaceStrikePlanner.aim(box.center.add(0.0, reach, 0.0).subtract(eye), yaw)
+                approach.pitch = maxOf(approach.pitch, 20f)
+                return approach
+            }
+        }
+        return MaceStrikePlanner.aim(box.center.subtract(nextEye), yaw, downOnly = false)
+    }
 
     private fun NonNullContext.planStrike(
         entity: LivingEntity,
@@ -444,7 +464,12 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private fun NonNullContext.strike(entity: LivingEntity, slot: Int) {
         if (player.fallDistance <= MaceItem.SMASH_ATTACK_FALL_THRESHOLD || player.isUsingItem) return
         val stack = player.inventory.getItem(slot)
-        if (!player.isWithinAttackRange(stack, entity.boundingBox, 0.0)) return
+        if (!canHit(entity, player.getAttackRangeWith(stack))) {
+            // 目标移开或视线被挡时，至少留一刻恢复滑翔。
+            val path = player.boundingBox.expandTowards(player.deltaMovement.scale(2.0))
+            if (!level.noBlockCollision(player, path)) finishStrike()
+            return
+        }
         val before = stage
         equipment.withItem(slot, mainHandOnly = true) { hand ->
             val weapon = player.mainHandItem
@@ -463,6 +488,29 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             SwingMode.Both.attackSwing(hand)
             true
         }
+    }
+
+    private fun NonNullContext.attackReach(range: AttackRange) =
+        minOf(range.effectiveMaxRange(player).toDouble(), player.entityInteractionRange())
+
+    private fun NonNullContext.canHit(entity: LivingEntity, range: AttackRange): Boolean {
+        val reach = attackReach(range)
+        val minimum = range.effectiveMinRange(player)
+        // 攻击在本刻的移动和转向同步前发出，只能用上一次同步的朝向。
+        val rotation = RotationManager.getLastRotation()
+        val ray = Entity.calculateViewVector(rotation.pitch, rotation.yaw).normalize().scale(reach)
+        val box = entity.boundingBox
+        fun hits(eye: Vec3): Boolean {
+            if (box.contains(eye)) return minimum == 0f
+            val hit = box.clip(eye, eye.add(ray)).orElse(null) ?: return false
+            return hit.closerThan(eye, reach) && eye.distanceTo(hit) >= minimum &&
+                    RaycastUtils.canSeePointFrom(eye, hit)
+        }
+
+        // 脱下鞘翅后客户端可能还在使用滑翔视点，两个视点都够得着才出手。
+        if (!hits(player.eyePosition)) return false
+        val standing = player.getEyeHeight(Pose.STANDING)
+        return standing == player.eyeHeight || hits(player.position().add(0.0, standing.toDouble(), 0.0))
     }
 
     private fun NonNullContext.weaponSlot(entity: LivingEntity): Int? {
