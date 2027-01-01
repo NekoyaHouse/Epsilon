@@ -2,12 +2,12 @@ package com.github.epsilon.modules.impl.player
 
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import net.minecraft.network.chat.Component
 import java.io.BufferedReader
-import java.io.InputStream
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
 import java.util.*
@@ -31,7 +31,7 @@ object AutoBan : Module("Auto Ban", Category.PLAYER) {
 
     init {
         onEnable {
-            loadWords()
+            runSafe { loadWords() }
             countdownTicks = 60
             currentIndex = 0
         }
@@ -65,7 +65,7 @@ object AutoBan : Module("Auto Ban", Category.PLAYER) {
         }
     }
 
-    private fun sendNextWord() {
+    private fun NonNullContext.sendNextWord() {
         if (words.isEmpty()) {
             sendMessage("词库为空，请检查文件")
             toggle()
@@ -86,10 +86,10 @@ object AutoBan : Module("Auto Ban", Category.PLAYER) {
         sendChatMessage(word)
     }
 
-    private fun loadWords() {
+    private fun NonNullContext.loadWords() {
         words.clear()
         try {
-            val stream: InputStream = javaClass.classLoader.getResourceAsStream("assets/epsilon/autoban.txt") ?: run {
+            val stream = javaClass.classLoader.getResourceAsStream("assets/epsilon/autoban.txt") ?: run {
                 sendMessage("无法找到默认词库文件")
                 return
             }
@@ -109,22 +109,18 @@ object AutoBan : Module("Auto Ban", Category.PLAYER) {
         }
     }
 
-    private fun sendChatMessage(message: String) {
-        runSafe {
-            var text = message
-            if (text.isNotEmpty()) {
-                if (text.length > 256) {
-                    text = text.substring(0, 256)
-                }
-                player.connection.sendChat(text)
+    private fun NonNullContext.sendChatMessage(message: String) {
+        var text = message
+        if (text.isNotEmpty()) {
+            if (text.length > 256) {
+                text = text.substring(0, 256)
             }
+            player.connection.sendChat(text)
         }
     }
 
-    private fun sendMessage(message: String) {
-        runSafe {
-            player.sendSystemMessage(Component.literal("[AutoBan] $message"))
-        }
+    private fun NonNullContext.sendMessage(message: String) {
+        player.sendSystemMessage(Component.literal("[AutoBan] $message"))
     }
 
 }
