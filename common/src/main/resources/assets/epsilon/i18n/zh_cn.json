@@ -1496,7 +1496,7 @@
       },
       "elytra mace": {
         "_value": "自动鞘翅重锤",
-        "_description": "用鞘翅飞到目标上方，俯冲时切换重锤发动猛击。携带烟花火箭可自动起飞并加速。",
+        "_description": "用鞘翅飞到目标上方，俯冲时切换重锤发动猛击。携带烟花火箭可自动起飞并加速，携带斧头可在猛击前破盾。",
         "targets": "目标",
         "flight": "飞行",
         "sorting": {
@@ -1513,6 +1513,7 @@
         "hostiles": "敌对生物",
         "neutrals": "中立生物",
         "smart": "智能规划俯冲路线",
+        "break shield": "自动破盾",
         "height": "爬升高度（米）",
         "angle": "爬升角度（°）",
         "stop sprinting": "停止疾跑",

@@ -1496,7 +1496,7 @@
       },
       "elytra mace": {
         "_value": "Elytra Mace",
-        "_description": "Flies above the target with an elytra, then swaps to a mace for a smash attack. Carry fireworks for automatic takeoff and boosting.",
+        "_description": "Flies above the target with an elytra, then swaps to a mace for a smash attack. Carry fireworks to boost and an axe to disable shields.",
         "targets": "Targets",
         "flight": "Flight",
         "sorting": {
@@ -1513,14 +1513,15 @@
         "hostiles": "Hostile mobs",
         "neutrals": "Neutral mobs",
         "smart": "Plan the dive",
+        "break shield": "Break Shield",
         "height": "Climb height (m)",
         "angle": "Climb angle (°)",
         "stop sprinting": "Stop Sprinting",
         "cancel input": "Cancel Input",
-        "control": "Direct flight control",
+        "control": "Control",
         "speed": "Horizontal speed",
         "vspeed": "Vertical speed",
-        "glide": "Glide descent speed",
+        "glide": "Glide",
         "early swap": "Swap armor one tick early"
       },
       "elytra spear": {

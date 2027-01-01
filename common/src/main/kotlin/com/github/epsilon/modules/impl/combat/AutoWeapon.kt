@@ -14,6 +14,7 @@ import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.combat.elytracombat.ElytraMace
 import com.github.epsilon.settings.SettingGroup
 import com.github.epsilon.settings.group
 import net.minecraft.tags.EntityTypeTags
@@ -167,6 +168,7 @@ object AutoWeapon : Module("Auto Weapon", Category.COMBAT) {
     }
 
     private fun NonNullContext.onAttackEntity(event: AttackEntityEvent) {
+        if (ElytraMace.attacking === event.entity) return
         if (pauseOnEat && PlayerUtils.isEating()) return
         if (!canSwapByWeapon()) return
         performSwap(event.entity)

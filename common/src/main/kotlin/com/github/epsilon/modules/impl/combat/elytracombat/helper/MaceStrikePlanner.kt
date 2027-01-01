@@ -26,6 +26,7 @@ internal class MaceStrikePlanner {
         val targetBox: AABB,
         val targetVelocity: Vec3,
         val range: Double,
+        val needsAxe: Boolean = false,
         val strikeEyeHeight: Double = eyeHeight,
         val swapLeadTicks: Int = 2,
         val control: Control? = null,
@@ -113,6 +114,9 @@ internal class MaceStrikePlanner {
         }
         private val alreadyInRange = inRange(flight.position, 0)
 
+        // 破盾要多留一刻下落空间，接近目标时瞄准碰撞箱上沿。
+        private val aimOffset = if (flight.needsAxe) Vec3(0.0, flight.targetBox.ysize, 0.0) else AIM_OFFSET
+
         // 同一轮搜索共用一个短环形缓冲，记录预测换装时的起点和惯性。
         private val positions = Array(flight.swapLeadTicks) { flight.position }
         private val velocities = Array(flight.swapLeadTicks) { flight.velocity }
@@ -181,16 +185,20 @@ internal class MaceStrikePlanner {
             return box.distanceToSqr(eye) <= flight.range * flight.range && lineClear(eye, box.nearest(eye))
         }
 
-        // 换下鞘翅后按站立视点和自由落体验算 6 tick，换装当刻不能挥锤。
+        // 换下鞘翅后按站立视点和自由落体验算 6 tick，破盾需要连续两刻可命中。
         private fun canFinish(hitTicks: Int): Boolean {
             val release = maxOf(0, hitTicks - flight.swapLeadTicks)
             val index = release % flight.swapLeadTicks
             var position = positions[index]
             var velocity = velocities[index]
+            var previousInRange = false
             repeat(6) {
                 if (!movementClear(position, velocity)) return false
                 position = position.add(velocity)
-                if (it > 0 && inRange(position, release + it + 1, flight.strikeEyeHeight)) return true
+                val reachable = if (it == 0) flight.needsAxe && inRange(position, release + 1)
+                else inRange(position, release + it + 1, flight.strikeEyeHeight)
+                if (reachable && (!flight.needsAxe || previousInRange)) return true
+                previousInRange = reachable
                 velocity = velocity.add(0.0, -flight.gravity, 0.0)
                     .multiply(0.91f.toDouble(), 0.98f.toDouble(), 0.91f.toDouble())
             }
@@ -212,7 +220,7 @@ internal class MaceStrikePlanner {
                 if (waypoint != null && (alreadyInRange || position.y < flight.target.y + waypoint.y ||
                             position.distanceToSqr(target.add(waypoint)) <= 9.0)
                 ) waypoint = null
-                val delta = target.add(waypoint ?: AIM_OFFSET).subtract(position)
+                val delta = target.add(waypoint ?: aimOffset).subtract(position)
                 val control = flight.control
                 val rotation: Rotation
                 var controlled: Vec3? = null
