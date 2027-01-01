@@ -63,7 +63,10 @@ internal class SpearCharge(private val equipment: ElytraEquipment) {
     context(nn: NonNullContext)
     fun start(spear: Spear) {
         val player = nn.player
-        if (active != null || ElytraEquipment.handActionThisTick || player.isUsingItem || player.cooldowns.isOnCooldown(spear.stack)) return
+        if (active != null || ElytraEquipment.handActionThisTick || player.isUsingItem || player.cooldowns.isOnCooldown(
+                spear.stack
+            )
+        ) return
         if (spear.hand == InteractionHand.OFF_HAND) {
             // useItem 会先同步主手，副手起蓄前就还掉烟花槽。
             equipment.restoreHotbarSlot()

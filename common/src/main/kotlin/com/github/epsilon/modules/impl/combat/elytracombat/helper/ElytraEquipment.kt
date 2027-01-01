@@ -10,12 +10,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
-import net.minecraft.network.protocol.game.ServerboundAttackPacket
-import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket
-import net.minecraft.network.protocol.game.ServerboundInteractPacket
-import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket
-import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket
-import net.minecraft.network.protocol.game.ServerboundUseItemPacket
+import net.minecraft.network.protocol.game.*
 import net.minecraft.tags.ItemTags
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
@@ -256,9 +251,11 @@ internal class ElytraEquipment(
                     is ServerboundClientTickEndPacket -> handActionThisTick = false
                     is ServerboundAttackPacket, is ServerboundInteractPacket,
                     is ServerboundUseItemPacket, is ServerboundUseItemOnPacket -> handActionThisTick = true
+
                     is ServerboundPlayerActionPacket -> when (packet.action) {
                         ServerboundPlayerActionPacket.Action.STAB,
                         ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM -> handActionThisTick = true
+
                         else -> Unit
                     }
                 }
