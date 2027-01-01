@@ -40,6 +40,7 @@ object EpsilonTranslations {
         Gui.ABOUT_LICENSE,
         Gui.MENU_SINGLEPLAYER,
         Gui.MENU_MULTIPLAYER,
+        Gui.MENU_ALT_MANAGER,
         Gui.MENU_OPTIONS,
         Gui.MENU_EXIT,
         Gui.ACCOUNTS_TITLE,
@@ -300,6 +301,7 @@ object EpsilonTranslations {
         val ABOUT_LICENSE: TranslateComponent = create("gui", "about.license")
         val MENU_SINGLEPLAYER = create("gui", "mainmenu.singleplayer")
         val MENU_MULTIPLAYER = create("gui", "mainmenu.multiplayer")
+        val MENU_ALT_MANAGER = create("gui", "mainmenu.altmanager")
         val MENU_OPTIONS = create("gui", "mainmenu.options")
         val MENU_EXIT = create("gui", "mainmenu.exit")
         val ACCOUNTS_TITLE: TranslateComponent = create("gui", "accounts.title")

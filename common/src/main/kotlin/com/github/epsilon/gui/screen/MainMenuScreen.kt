@@ -10,6 +10,7 @@ import com.github.epsilon.graphics.render2d.Renderer2D
 import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.GlslSandBox
 import com.github.epsilon.graphics.text.StaticFontLoader
+import com.github.epsilon.gui.screen.accounts.AccountsScreen
 import com.github.epsilon.kernel.render.ColorUtils
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.impl.ClientSetting
@@ -96,6 +97,9 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
             }.apply {
                 active = minecraft.allowsMultiplayer()
                 if (!active) setTooltip(Tooltip.create(Component.translatable("title.multiplayer.disabled")))
+            },
+            MenuButton(InputConstants.KEY_A, Gui.MENU_ALT_MANAGER) {
+                minecraft.gui.setScreen(AccountsScreen)
             },
             MenuButton(InputConstants.KEY_O, Gui.MENU_OPTIONS) {
                 minecraft.gui.setScreen(OptionsScreen(this, minecraft.options))

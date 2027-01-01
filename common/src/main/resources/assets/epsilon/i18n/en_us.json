@@ -44,6 +44,7 @@
       "mainmenu": {
         "singleplayer": "Singleplayer",
         "multiplayer": "Multiplayer",
+        "altmanager": "AltManager",
         "options": "Options",
         "exit": "Exit"
       },
