@@ -683,8 +683,8 @@
         "sound volume": "音量"
       },
       "xray": {
-        "_value": "方块透视",
-        "shaders": "光影包已启用，透视时的不透明度暂时设为 0。",
+        "_value": "矿透",
+        "shaders": "光影适配",
         "_description": "透过地形查看白名单中的方块，可调整其他方块和流体的不透明度。",
         "whitelist": "方块白名单",
         "opacity": "不透明度",
