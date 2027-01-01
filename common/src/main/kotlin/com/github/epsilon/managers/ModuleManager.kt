@@ -92,6 +92,7 @@ object ModuleManager : AlwaysListening {
         addModule(WindJump)
 
         // Player
+        addModule(AntiAFK)
         addModule(AutoArmor)
         addModule(AutoFarm)
         addModule(AutoFirework)

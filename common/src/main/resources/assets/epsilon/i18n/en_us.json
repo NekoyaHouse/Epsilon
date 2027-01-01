@@ -1739,6 +1739,33 @@
         "switch back": "Switch Back",
         "switch delay": "Switch Delay"
       },
+      "anti afk": {
+        "_value": "Anti AFK",
+        "_description": "Performs actions to help prevent idle kicks. Optional messages starting with / run as commands.",
+        "empty messages": "The message list is empty. Automatic messages have been turned off.",
+        "actions": "Actions",
+        "messages": "Messages",
+        "jump": "Random Jump",
+        "swing": "Random Swing",
+        "sneak": "Sneak",
+        "sneak time": "Sneak Duration (ticks)",
+        "strafe": "Strafe Left and Right",
+        "spin": "Spin",
+        "spin mode": {
+          "_value": "Spin Mode",
+          "server": "Server",
+          "client": "Client"
+        },
+        "speed": "Spin Speed (°/tick)",
+        "pitch": "Pitch (°)",
+        "switch hotbar": "Switch Hotbar Slots",
+        "switch delay": "Switch Interval (s)",
+        "random slot": "Random Slot",
+        "send messages": "Send Messages",
+        "random": "Random Order",
+        "delay": "Message Interval (s)",
+        "message list": "Message List"
+      },
       "auto armor": {
         "_value": "Auto Armor",
         "_description": "Automatically equips the best available armor.",

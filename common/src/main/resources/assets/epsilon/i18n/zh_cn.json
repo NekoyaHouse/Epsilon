@@ -1739,6 +1739,33 @@
         "switch back": "切回原槽位",
         "switch delay": "切回延迟"
       },
+      "anti afk": {
+        "_value": "防挂机踢出",
+        "_description": "挂机时自动执行动作，降低因长时间无操作被踢出的风险。开启自动发消息后，以 / 开头的内容会作为命令执行。",
+        "empty messages": "消息列表为空，已关闭自动发消息。",
+        "actions": "动作",
+        "messages": "消息",
+        "jump": "随机跳跃",
+        "swing": "随机挥手",
+        "sneak": "潜行",
+        "sneak time": "潜行时长（刻）",
+        "strafe": "左右横移",
+        "spin": "原地旋转",
+        "spin mode": {
+          "_value": "旋转模式",
+          "server": "服务端",
+          "client": "客户端"
+        },
+        "speed": "旋转速度（度/刻）",
+        "pitch": "俯仰角（度）",
+        "switch hotbar": "切换快捷栏槽位",
+        "switch delay": "切换间隔（秒）",
+        "random slot": "随机槽位",
+        "send messages": "自动发消息",
+        "random": "随机顺序",
+        "delay": "发送间隔（秒）",
+        "message list": "消息列表"
+      },
       "auto armor": {
         "_value": "自动穿甲",
         "_description": "自动穿戴背包中最好的护甲。",

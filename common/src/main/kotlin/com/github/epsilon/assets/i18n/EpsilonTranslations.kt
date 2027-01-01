@@ -210,6 +210,7 @@ object EpsilonTranslations {
         Notifications.CLIENTBOUND_PACKET_FLUSH_FAILED,
         Notifications.KEY_FRIEND_ADDED,
         Notifications.KEY_FRIEND_REMOVED,
+        AntiAFK.EMPTY_MESSAGES,
         FeetTrap.NO_BLOCK_FOUND,
         AutoTrap.NO_BLOCK_FOUND,
         AutoMine.PACKET_MINE_REQUIRED,
@@ -550,6 +551,10 @@ object EpsilonTranslations {
             create("notification", "clientbound_packet_flush_failed")
         val KEY_FRIEND_ADDED: TranslateComponent = create("notification", "key_friend_added")
         val KEY_FRIEND_REMOVED: TranslateComponent = create("notification", "key_friend_removed")
+    }
+
+    object AntiAFK {
+        val EMPTY_MESSAGES: TranslateComponent = create("modules.anti afk", "empty messages")
     }
 
     object FeetTrap {
