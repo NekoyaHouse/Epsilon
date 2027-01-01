@@ -15,19 +15,15 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.network.NetworkUtils
-import com.github.epsilon.kernel.render.effect.CaptureMarkESP
-import com.github.epsilon.kernel.render.effect.CircleESP
-import com.github.epsilon.kernel.render.effect.DeobfESP
-import com.github.epsilon.kernel.render.effect.FireflyESP
 import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.combat.killaura.KillAuraOverlay
 import com.github.epsilon.modules.impl.movement.NoSlowdown
 import com.github.epsilon.modules.impl.movement.Scaffold
 import com.github.epsilon.modules.impl.movement.Velocity
-import com.github.epsilon.modules.impl.render.AntiAlias
 import com.github.epsilon.settings.group
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -50,7 +46,6 @@ import net.minecraft.world.entity.projectile.Projectile
 import net.minecraft.world.entity.projectile.ShulkerBullet
 import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.WindCharge
 import net.minecraft.world.phys.EntityHitResult
-import java.awt.Color
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.abs
 import kotlin.random.Random
@@ -79,7 +74,7 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
 
     private enum class RotationMode {
         Normal,
-        Instant
+        Instant,
     }
 
     enum class AutoBlockMode {
@@ -87,17 +82,9 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         Watchdog,
     }
 
-    private enum class ESPMode {
-        CaptureMark,
-        Circle,
-        Firefly,
-        Deobf,
-    }
-
     private val sgGeneral = settingGroup("General")
     private val sgAutoBlock = settingGroup("Auto Block")
     private val sgTargets = settingGroup("Targets")
-    private val sgRender = settingGroup("Render")
 
     // General
     private val pauseOnEat by boolSetting("Pause On Eat", true).group(sgGeneral)
@@ -106,24 +93,24 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     private val throughWalls by boolSetting("Through Walls", true).group(sgGeneral)
     private val mode by enumSetting("Mode", Mode.OnePointEight).group(sgGeneral)
     private val waitForCrit by boolSetting("Wait For Crit", false, { mode == Mode.OnePointNinePlus }).group(sgGeneral)
+
     private val targetMode by enumSetting("Target Mode", TargetMode.Single).group(sgGeneral)
-    private val switchDelay by intSetting("Switch Delay", 100, 0..500, 1, { targetMode == TargetMode.Switch }).group(
-        sgGeneral
-    )
+    private val switchDelayMs by intSetting(
+        "Switch Delay", 100, 0..500, 1, { targetMode == TargetMode.Switch },
+    ).group(sgGeneral)
     private val maxTargetAmount by intSetting(
-        "Max Target Amount",
-        3,
-        2..50,
-        1,
-        { targetMode == TargetMode.Multi }).group(sgGeneral)
+        "Max Target Amount", 3, 2..50, 1, { targetMode == TargetMode.Multi },
+    ).group(sgGeneral)
     private val priorityMode by enumSetting("Priority Mode", PriorityMode.Range).group(sgGeneral)
     private val searchRange by doubleSetting("Search Range", 4.0, 1.0..6.0, 0.1).group(sgGeneral)
     val attackRange by doubleSetting("Attack Range", 3.0, 1.0..6.0, 0.1).group(sgGeneral)
     private val fov by intSetting("FOV", 360, 10..360, 1).group(sgGeneral)
+
     private val rotate by boolSetting("Rotate", true).group(sgGeneral)
     private val rotationMode by enumSetting("Rotation Mode", RotationMode.Normal, { rotate }).group(sgGeneral)
     private val rotationSpeed by intSetting("Rotation Speed", 180, 10..180, 10, { rotate }).group(sgGeneral)
     private val rotationPriority by enumSetting("Rotation Priority", RotationPriority.High, { rotate }).group(sgGeneral)
+
     private val minCPS by intSetting("Min CPS", 10, 1..20, 1, { mode == Mode.OnePointEight }).group(sgGeneral)
     private val maxCPS by intSetting("Max CPS", 10, 1..20, 1, { mode == Mode.OnePointEight }).group(sgGeneral)
     private val swingHand by boolSetting("Swing Hand", true).group(sgGeneral)
@@ -131,12 +118,9 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     // Auto Block
     val autoBlock by boolSetting("Auto Block", true).group(sgAutoBlock)
     val autoBlockMode by enumSetting("Auto Block Mode", AutoBlockMode.Fake, { autoBlock }).group(sgAutoBlock)
-    private val abTicks by intSetting(
-        "AB Ticks",
-        3,
-        2..10,
-        1,
-        { autoBlock && autoBlockMode == AutoBlockMode.Watchdog }).group(sgAutoBlock)
+    private val blockCycleTicks by intSetting(
+        "AB Ticks", 3, 2..10, 1, { autoBlock && autoBlockMode == AutoBlockMode.Watchdog },
+    ).group(sgAutoBlock)
 
     // Targets
     private val players by boolSetting("Players", true).group(sgTargets)
@@ -149,269 +133,136 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     private val projectiles by boolSetting("Projectiles", false).group(sgTargets)
     private val invisible by boolSetting("Invisible", true).group(sgTargets)
 
-    // ESP
-    private val esp by boolSetting("ESP", true).group(sgRender)
-    private val espMode by enumSetting("ESP Mode", ESPMode.Circle, { esp }).group(sgRender)
-
-    val deobfMode by enumSetting("Deobf Mode", DeobfESP.TextureMode.Mengcha, { isEsp(ESPMode.Deobf) }).group(sgRender)
-    private val deobfSize by doubleSetting(
-        "Deobf Size",
-        0.75,
-        0.25..2.0,
-        0.05,
-        { isEsp(ESPMode.Deobf) }).group(sgRender)
-    private val deobfSpins by doubleSetting(
-        "Deobf Spins",
-        3.0,
-        0.5..8.0,
-        0.25,
-        { isEsp(ESPMode.Deobf) }).group(sgRender)
-    private val deobfWobble by doubleSetting("Deobf Wobble", 1.0, 0.0..2.0, 0.1, { isEsp(ESPMode.Deobf) }).group(
-        sgRender
-    )
-    private val deobfFlyHeight by doubleSetting(
-        "Deobf Fly Height",
-        5.0,
-        1.0..12.0,
-        0.5,
-        { isEsp(ESPMode.Deobf) }).group(sgRender)
-
-    private val espColor1 by colorSetting(
-        "ESP Main",
-        Color(255, 183, 197),
-        visible = { isEsp(ESPMode.CaptureMark) }).group(sgRender)
-    private val espColor2 by colorSetting(
-        "ESP Second",
-        Color(255, 133, 161),
-        visible = { isEsp(ESPMode.CaptureMark) }).group(sgRender)
-    private val espPosition by enumSetting(
-        "ESP Position",
-        CaptureMarkESP.Position.Body,
-        { isEsp(ESPMode.CaptureMark) }).group(sgRender)
-    private val espSize by doubleSetting("ESP Size", 1.2, 0.5..3.0, 0.1, { isEsp(ESPMode.CaptureMark) }).group(sgRender)
-    private val espRotSpeed by doubleSetting("Rot Speed", 2.0, 0.5..10.0, 0.1, { isEsp(ESPMode.CaptureMark) }).group(
-        sgRender
-    )
-    private val waveSpeed by doubleSetting("Wave Speed", 3.0, 0.5..10.0, 0.1, { isEsp(ESPMode.CaptureMark) }).group(
-        sgRender
-    )
-
-    private val sideColor by colorSetting("Side Color", Color.WHITE, false, { isEsp(ESPMode.Circle) }).group(sgRender)
-    private val lineColor by colorSetting(
-        "Line Color",
-        Color(255, 255, 255, 233),
-        visible = { isEsp(ESPMode.Circle) }).group(sgRender)
-    private val circleAlphaFactor by doubleSetting(
-        "Circle Alpha Factor",
-        1.0,
-        0.0..2.0,
-        0.05,
-        { isEsp(ESPMode.Circle) },
-    ).group(sgRender)
-
-    private val fireflyColorMode by enumSetting(
-        "Firefly Color Mode",
-        FireflyESP.ColorMode.Blend,
-        { isEsp(ESPMode.Firefly) },
-    ).group(sgRender)
-    private val fireflyColor by colorSetting(
-        "Firefly Color",
-        Color(149, 149, 149, 255),
-        visible = { isEsp(ESPMode.Firefly) },
-    ).group(sgRender)
-    private val fireflyColor2 by colorSetting(
-        "Firefly Color 2",
-        Color(255, 133, 161, 255),
-        visible = { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Blend },
-    ).group(sgRender)
-    private val fireflyColorMix by doubleSetting(
-        "Firefly Color Mix", 0.65, 0.0..1.0, 0.05,
-        { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Blend },
-    ).group(sgRender)
-    private val fireflyColorSpeed by doubleSetting(
-        "Firefly Color Speed", 1.2, 0.1..6.0, 0.1,
-        { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Blend },
-    ).group(sgRender)
-    private val fireflyRainbowSpeed by doubleSetting(
-        "Firefly Rainbow Speed", 1.0, 0.1..6.0, 0.1,
-        { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Rainbow },
-    ).group(sgRender)
-    private val fireflyRainbowSaturation by doubleSetting(
-        "Firefly Rainbow Saturation", 0.85, 0.1..1.0, 0.05,
-        { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Rainbow },
-    ).group(sgRender)
-    private val fireflyRainbowBrightness by doubleSetting(
-        "Firefly Rainbow Brightness", 1.0, 0.1..1.0, 0.05,
-        { isEsp(ESPMode.Firefly) && fireflyColorMode == FireflyESP.ColorMode.Rainbow },
-    ).group(sgRender)
-    private val fireflyLength by intSetting("Firefly Length", 14, 8..128, 1, { isEsp(ESPMode.Firefly) }).group(sgRender)
-    private val fireflyFactor by intSetting("Firefly Factor", 8, 1..10, 1, { isEsp(ESPMode.Firefly) }).group(sgRender)
-    private val fireflyShaking by doubleSetting(
-        "Firefly Shaking",
-        1.8,
-        0.25..10.0,
-        0.25,
-        { isEsp(ESPMode.Firefly) }).group(sgRender)
-    private val fireflyAmplitude by doubleSetting(
-        "Firefly Amplitude",
-        3.0,
-        0.0..10.0,
-        0.25,
-        { isEsp(ESPMode.Firefly) }).group(sgRender)
-
-    var attacking = false
-    var blocking = false
-    var wasBlocking = false
-
-    private var attackDelayMs = 0
-    private var targetIndex = 0
-    private var lag = 0L
+    private val overlay = KillAuraOverlay(this)
+    val deobfMode get() = overlay.deobfMode
 
     var target: LivingEntity? = null
     val targets: MutableList<LivingEntity> = ArrayList()
     var projectileTarget: Projectile? = null
     val projectileTargets: MutableList<Projectile> = ArrayList()
 
-    private val attackTimer = TickTimer()
-    private val projectileAttackTimer = TickTimer()
+    var attacking = false
+    var blocking = false
+    var wasBlocking = false
+
+    private var lastPositionCorrectionMs = 0L
+    private var targetIndex = 0
+    private var clickDelayMs = 0
     private val switchTimer = TickTimer()
-    private val packets = ConcurrentLinkedQueue<Packet<*>>()
+    private val clickTimer = TickTimer()
+    private val projectileTimer = TickTimer()
+    private val bufferedPackets = ConcurrentLinkedQueue<Packet<*>>()
 
     override fun getInfo(): String? = target?.name?.string ?: projectileTarget?.name?.string
 
     init {
         onDisable {
-            runSafe { DeobfESP.retainRisingEffects() }
-            clearCombatState(releaseSilent = true)
-        }
-
-        safeEventHandler<Render3DEvent>(alwaysListening = true) { event ->
-            DeobfESP.render(
-                event.poseStack,
-                deobfSize.toFloat(),
-                deobfSpins.toFloat(),
-                deobfWobble.toFloat(),
-                deobfFlyHeight.toFloat(),
-            )
-        }
-
-        safeEventHandler<ClientTickEvent.Pre> {
-            if (!isEsp(ESPMode.Deobf)) {
-                DeobfESP.clear()
+            runSafe {
+                overlay.onDisable()
             }
+            clearCombatState(silent = true)
+        }
+
+        safeEventHandler<PlayerTickEvent.Pre> {
+            if (System.currentTimeMillis() - lastPositionCorrectionMs <= 200L) {
+                finishAutoBlock()
+                return@safeEventHandler
+            }
+            if (shouldPauseCombat()) {
+                clearCombatState(silent = false)
+                return@safeEventHandler
+            }
+
+            val primary = updateTargets()
+            attacking = primary != null
+            blocking = autoBlock && primary is LivingEntity && isHoldingSword()
+
+            if (primary != null) {
+                if (rotate) aimAt(primary)
+                tryAttack(primary)
+            }
+
+            updateAutoBlock()
         }
 
         handler<PacketEvent.Receive> { event ->
             if (event.packet is ClientboundPlayerPositionPacket) {
-                lag = System.currentTimeMillis()
+                lastPositionCorrectionMs = System.currentTimeMillis()
             }
         }
-
         safeEventHandler<PacketEvent.Send> { event ->
-            if (player.isDeadOrDying || mc.isLocalServer || player.tickCount < 50) {
-                flushPackets()
+            if (player.isDeadOrDying || mc.isLocalServer || player.tickCount < 50 || !isWatchdogBlocking()) {
+                flushBufferedPackets()
                 return@safeEventHandler
             }
 
-            if (blocking && autoBlockMode == AutoBlockMode.Watchdog && isHoldingSword()) {
-                val packet = event.packet
-                if (packet !is ServerboundKeepAlivePacket && isPacketValid(packet)) {
-                    packets.add(packet)
-                    event.cancel()
-                }
-            } else {
-                flushPackets()
-            }
+            val packet = event.packet
+            if (!canBuffer(packet)) return@safeEventHandler
+            bufferedPackets.add(packet)
+            event.cancel()
         }
 
-        safeEventHandler<PlayerTickEvent.Pre> {
-            if (System.currentTimeMillis() - lag <= 200L) {
-                if (wasBlocking) {
-                    releaseBlock(silent = false)
-                }
-                flushPackets()
-                return@safeEventHandler
-            }
+        safeEventHandler<ClientTickEvent.Pre> {
+            overlay.clearInactiveEffects()
+        }
 
-            if ((pauseOnEat && PlayerUtils.isEating()) || NoSlowdown.isWorking() || AutoPot.isPausingAura || QuickShield.isPausingAura) {
-                clearCombatState(releaseSilent = false)
-                return@safeEventHandler
-            }
-
-            sortTargets()
-            sortProjectileTargets()
-
-            val canEngage = !pauseOnScaffold || !Scaffold.isEnabled
-            target = selectTarget(canEngage)
-            projectileTarget = if (canEngage) projectileTargets.firstOrNull() else null
-
-            val combatTarget = projectileTarget ?: target
-            attacking = combatTarget != null
-            blocking = autoBlock && combatTarget is LivingEntity && isHoldingSword()
-            if (combatTarget != null) {
-                if (rotate) updateRotations(combatTarget)
-                tryAttack(combatTarget)
-            }
-
-            handleAutoBlock()
+        safeEventHandler<Render3DEvent>(alwaysListening = true) { event ->
+            overlay.renderHitEffects(event)
         }
 
         safeEventHandler<Render3DEvent> { event ->
-            val currentTarget = target
-            if (esp && espMode != ESPMode.Deobf && currentTarget != null) {
-                val stack = event.poseStack
-                when (espMode) {
-                    ESPMode.CaptureMark -> AntiAlias.render {
-                        CaptureMarkESP.render(
-                            stack,
-                            currentTarget,
-                            espSize,
-                            espRotSpeed,
-                            waveSpeed,
-                            espColor1,
-                            espColor2,
-                            espPosition,
-                        )
-                    }
-
-                    ESPMode.Circle -> CircleESP.render(
-                        event, currentTarget, sideColor, lineColor, circleAlphaFactor.toFloat(),
-                    )
-
-                    ESPMode.Firefly -> AntiAlias.render {
-                        FireflyESP.render(
-                            stack, currentTarget, fireflyLength, fireflyFactor,
-                            fireflyShaking, fireflyAmplitude, fireflyColor, fireflyColorMode,
-                            fireflyColor2, fireflyColorMix, fireflyColorSpeed,
-                            fireflyRainbowSpeed, fireflyRainbowSaturation, fireflyRainbowBrightness,
-                        )
-                    }
-
-                    ESPMode.Deobf -> {}
-                }
-            }
+            overlay.renderTarget(event, target)
         }
     }
 
-    private fun selectTarget(canEngage: Boolean): LivingEntity? {
+    private fun NonNullContext.shouldPauseCombat(): Boolean =
+        (pauseOnEat && PlayerUtils.isEating()) ||
+                NoSlowdown.isWorking() ||
+                AutoPot.isPausingAura ||
+                QuickShield.isPausingAura
+
+    private fun clearCombatState(silent: Boolean) {
+        target = null
+        projectileTarget = null
+        targets.clear()
+        projectileTargets.clear()
+        targetIndex = 0
+        blocking = false
+        attacking = false
+        finishAutoBlock(silent)
+    }
+
+    private fun NonNullContext.updateTargets(): Entity? {
+        val range = maxOf(searchRange, attackRange)
+        refreshLivingTargets(range)
+        refreshProjectiles(range)
+
+        val canEngage = !pauseOnScaffold || !Scaffold.isEnabled
+        target = selectLivingTarget(canEngage)
+        projectileTarget = if (canEngage) projectileTargets.firstOrNull() else null
+
+        return projectileTarget ?: target
+    }
+
+    private fun selectLivingTarget(canEngage: Boolean): LivingEntity? {
         if (!canEngage || targets.isEmpty()) {
             targetIndex = 0
             switchTimer.reset()
             return null
         }
+
         targetIndex = when {
             targetMode != TargetMode.Switch -> 0
-            switchTimer.tickAndReset(switchDelay) -> (targetIndex + 1) % targets.size
+            switchTimer.tickAndReset(switchDelayMs) -> (targetIndex + 1) % targets.size
             else -> targetIndex.coerceIn(0, targets.lastIndex)
         }
         return targets[targetIndex]
     }
 
-    private fun NonNullContext.sortTargets() {
+    private fun NonNullContext.refreshLivingTargets(range: Double) {
         targets.clear()
-        val maxTargets = if (targetMode == TargetMode.Multi) maxTargetAmount else 64
-        val acquired = TargetManager.acquireTargets(
-            range = maxOf(searchRange, attackRange),
+        val candidates = TargetManager.acquireTargets(
+            range = range,
             fov = fov.toFloat(),
             player = players,
             mob = mobs,
@@ -422,54 +273,48 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
             others = others,
             invisible = invisible,
             throughWalls = throughWalls,
-            maxTargets = maxTargets
+            maxTargets = if (targetMode == TargetMode.Multi) maxTargetAmount else 64,
         )
-        targets.addAll(acquired)
-        if (targets.isEmpty()) return
+        targets.addAll(candidates)
+        if (targets.size < 2) return
 
+        // 稳定排序让同优先级的目标沿用 Velocity 的朝向顺序。
         if (Velocity.delay) {
-            targets.sortBy { abs(Velocity.yaw - RotationUtils.calculate(it).yaw).toDouble() }
+            targets.sortBy { abs(Velocity.yaw - RotationUtils.calculate(it).yaw) }
         }
-
         when (priorityMode) {
-            PriorityMode.Range -> targets.sortBy { it.distanceTo(player).toDouble() }
+            PriorityMode.None -> Unit
+            PriorityMode.Range -> targets.sortBy { it.distanceTo(player) }
             PriorityMode.HurtTime -> targets.sortBy { it.hurtTime }
-            PriorityMode.Health -> targets.sortBy { it.health.toDouble() }
+            PriorityMode.Health -> targets.sortBy { it.health }
             PriorityMode.Armor -> targets.sortBy { it.armorValue }
-            PriorityMode.Fov -> targets.sortBy { abs(Mth.wrapDegrees(player.yRot - RotationUtils.calculate(it).yaw)).toDouble() }
-            PriorityMode.None -> {}
+            PriorityMode.Fov -> targets.sortBy { abs(Mth.wrapDegrees(player.yRot - RotationUtils.calculate(it).yaw)) }
         }
     }
 
-    private fun NonNullContext.sortProjectileTargets() {
+    private fun NonNullContext.refreshProjectiles(range: Double) {
         projectileTargets.clear()
         if (!projectiles) return
 
-        val range = maxOf(searchRange, attackRange)
         val fovLimit = fov.toFloat()
-
         for (entity in level.entitiesForRendering()) {
-            if (!isAttackableProjectile(entity)) continue
-            val projectile = entity as Projectile
-            if (RotationUtils.getEyeDistanceToEntity(projectile) > range) continue
-            if (fovLimit < 360.0f && !RotationUtils.isInFov(projectile, fovLimit)) continue
-            if (!throughWalls && !player.hasLineOfSight(projectile)) continue
-            projectileTargets.add(projectile)
+            if (entity !is Projectile || !isAttackableProjectile(entity)) continue
+            if (RotationUtils.getEyeDistanceToEntity(entity) > range) continue
+            if (fovLimit < 360.0f && !RotationUtils.isInFov(entity, fovLimit)) continue
+            if (!throughWalls && !player.hasLineOfSight(entity)) continue
+            projectileTargets.add(entity)
         }
-
-        if (projectileTargets.size > 1) {
-            projectileTargets.sortBy { RotationUtils.getEyeDistanceToEntity(it) }
-        }
+        projectileTargets.sortBy { RotationUtils.getEyeDistanceToEntity(it) }
     }
 
-    private fun NonNullContext.isAttackableProjectile(entity: Entity): Boolean {
-        if (entity !is Projectile || !entity.isAlive || entity.isRemoved || !entity.isAttackable) return false
-        val redirectable = entity.`is`(EntityTypeTags.REDIRECTABLE_PROJECTILE)
-        if (!redirectable && entity !is ShulkerBullet) return false
-        if (entity.owner === player) return false
-        if (entity is WindCharge && entity.tickCount < 5) return false
-        if (redirectable && isProjectileMovingAway(entity)) return false
-        return true
+    private fun NonNullContext.isAttackableProjectile(projectile: Projectile): Boolean {
+        if (!projectile.isAlive || projectile.isRemoved || !projectile.isAttackable) return false
+        if (projectile.owner === player) return false
+        if (projectile is WindCharge && projectile.tickCount < 5) return false
+
+        val redirectable = projectile.`is`(EntityTypeTags.REDIRECTABLE_PROJECTILE)
+        if (!redirectable) return projectile is ShulkerBullet
+        return !isProjectileMovingAway(projectile)
     }
 
     private fun NonNullContext.isProjectileMovingAway(projectile: Projectile): Boolean {
@@ -479,188 +324,177 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         return velocity.dot(toPlayer) <= 0.0
     }
 
-    private fun NonNullContext.updateRotations(currentTarget: Entity) {
-        val speed = rotationSpeed.toDouble()
-        val traceRange = maxOf(searchRange, attackRange)
-        val targetRotations = if (currentTarget is Projectile) {
-            RotationUtils.calculate(currentTarget.boundingBox.center)
+    // 转向与命中判定
+
+    private fun NonNullContext.aimAt(primary: Entity) {
+        val range = maxOf(searchRange, attackRange)
+        val rotation = if (primary is Projectile) {
+            RotationUtils.calculate(primary.boundingBox.center)
         } else {
-            RotationUtils.calculate(currentTarget, !throughWalls, traceRange) { it === currentTarget }
+            RotationUtils.calculate(primary, !throughWalls, range) { it === primary }
         }
-        when (rotationMode) {
-            RotationMode.Normal -> {
-                if (!throughWalls) {
-                    RotationManager.setRotations(
-                        targetRotations,
-                        speed,
-                        { rot -> isRaycastHittingTarget(rot, traceRange, currentTarget) },
-                        rotationPriority,
-                    )
-                } else {
-                    RotationManager.setRotations(targetRotations, speed, rotationPriority)
-                }
-            }
 
-            RotationMode.Instant -> {
-                RotationManager.updateSmoothed(false)
-                RotationManager.setRotations(targetRotations, speed, rotationPriority)
-            }
+        val speed = rotationSpeed.toDouble()
+        if (rotationMode == RotationMode.Instant) RotationManager.updateSmoothed(false)
+        if (rotationMode == RotationMode.Normal && !throughWalls) {
+            RotationManager.setRotations(rotation, speed, { rayHits(primary, it, range) }, rotationPriority)
+        } else {
+            RotationManager.setRotations(rotation, speed, rotationPriority)
         }
     }
 
-    private fun NonNullContext.canPassHitSelect(currentTarget: LivingEntity): Boolean {
-        if (!hitSelect || currentTarget !is Player) return true
-        val latencyTicks = (connection.getPlayerInfo(player.uuid)?.latency ?: 0) / 50
-        return currentTarget.hurtTime <= 3 + latencyTicks || player.hurtTime >= 8 || Criticals.isHitSelectTick
+    private fun NonNullContext.rayHits(entity: Entity, rotation: Rotation, range: Double): Boolean {
+        val hit = RaycastUtils.raycast(rotation, range) { it === entity } as? EntityHitResult
+        return hit?.entity === entity
     }
 
-    private fun NonNullContext.isMouseOverTarget(currentTarget: Entity): Boolean {
-        if (!RotationManager.isActive()) return true
-        return isRaycastHittingTarget(RotationManager.getRotation(), attackRange, currentTarget)
-    }
-
-    private fun NonNullContext.isRaycastHittingTarget(
-        rotation: Rotation,
-        range: Double,
-        currentTarget: Entity,
-    ): Boolean {
-        val hit = RaycastUtils.raycast(rotation, range) { it === currentTarget } as? EntityHitResult
-        return hit != null && hit.entity === currentTarget
-    }
-
-    private fun NonNullContext.tryAttack(currentTarget: Entity) {
+    private fun NonNullContext.tryAttack(primary: Entity) {
         if (Velocity.attackQueue > 0) return
-        if (!throughWalls && (wasBlocking || !isMouseOverTarget(currentTarget))) return
-
         val rotation = RotationManager.getRotation()
-        val direction = Entity.calculateViewVector(rotation.pitch, rotation.yaw)
+        if (!throughWalls) {
+            if (wasBlocking) return
+            if (RotationManager.isActive() && !rayHits(primary, rotation, attackRange)) return
+        }
+
         val eye = player.eyePosition
+        val direction = Entity.calculateViewVector(rotation.pitch, rotation.yaw)
         fun inRange(entity: Entity) = RaycastUtils.hitsBox(eye, direction, entity.boundingBox, attackRange)
 
         if (targetMode != TargetMode.Multi) {
-            if (inRange(currentTarget) && canAttackNow(currentTarget)) attackEntity(currentTarget)
+            if (inRange(primary) && tryStartAttack(primary)) attack(primary)
             return
         }
 
-        val candidates = if (currentTarget is Projectile) projectileTargets else targets
-        var started = false
-        for (entity in candidates) {
-            if (!inRange(entity)) continue
-            if (!started && !canAttackNow(currentTarget)) return
-            started = true
-            attackEntity(entity)
+        val candidates = if (primary is Projectile) projectileTargets else targets
+        var attackStarted = false
+        for (candidate in candidates) {
+            if (!inRange(candidate)) continue
+            if (!attackStarted && !tryStartAttack(primary)) return
+            attackStarted = true
+            attack(candidate)
         }
     }
 
-    private fun NonNullContext.canAttackNow(currentTarget: Entity): Boolean {
-        if (currentTarget is Projectile) {
-            if (mode == Mode.OnePointEight) return tryConsumeClick()
-            return !player.cannotAttackWithItem(player.mainHandItem, 0) && projectileAttackTimer.tickAndReset(100)
-        }
+    private fun NonNullContext.tryStartAttack(primary: Entity): Boolean = when (primary) {
+        is Projectile -> tryStartProjectileAttack()
+        is LivingEntity -> tryStartMeleeAttack(primary)
+        else -> false
+    }
 
-        if (currentTarget !is LivingEntity) return false
-        val canHit = canPassHitSelect(currentTarget)
-        if (mode == Mode.OnePointEight) {
-            Criticals.prepareSprintForCrit(player)
-            return canHit && tryConsumeClick()
-        }
+    private fun NonNullContext.tryStartProjectileAttack(): Boolean = when (mode) {
+        Mode.OnePointEight -> tryConsumeClick()
+        Mode.OnePointNinePlus -> !player.cannotAttackWithItem(player.mainHandItem, 0) && projectileTimer.tickAndReset(
+            100
+        )
+    }
 
+    private fun NonNullContext.tryStartMeleeAttack(entity: LivingEntity): Boolean {
+        val hitAllowed = passesHitSelect(entity)
+        return when (mode) {
+            Mode.OnePointEight -> {
+                Criticals.prepareSprintForCrit(player)
+                hitAllowed && tryConsumeClick()
+            }
+
+            Mode.OnePointNinePlus -> prepareChargedAttack(hitAllowed)
+        }
+    }
+
+    private fun NonNullContext.passesHitSelect(entity: LivingEntity): Boolean {
+        if (!hitSelect || entity !is Player) return true
+        val latencyTicks = (connection.getPlayerInfo(player.uuid)?.latency ?: 0) / 50
+        return entity.hurtTime <= 3 + latencyTicks || player.hurtTime >= 8 || Criticals.isHitSelectTick
+    }
+
+    private fun tryConsumeClick(): Boolean {
+        if (!clickTimer.tickAndReset(clickDelayMs)) return false
+        val low = minOf(minCPS, maxCPS).coerceIn(1, 20)
+        val high = maxOf(minCPS, maxCPS).coerceIn(1, 20)
+        clickDelayMs = 1000 / Random.nextInt(low, high + 1)
+        return true
+    }
+
+    private fun NonNullContext.prepareChargedAttack(hitAllowed: Boolean): Boolean {
         val charged = player.getAttackStrengthScale(0.5f) >= 1.0f
         if (!charged && player.getAttackStrengthScale(1.5f) < 1.0f) return false
-        if (!waitForCrit || !canHit) {
+
+        if (!waitForCrit || !hitAllowed) {
             Criticals.prepareSprintForCrit(player)
-            return canHit && charged
+            return hitAllowed && charged
         }
+
         if (Criticals.shouldWaitForCrit(player, charged)) return false
         return charged
     }
 
-    private fun tryConsumeClick(): Boolean {
-        if (!attackTimer.tickAndReset(attackDelayMs)) return false
-        val low = minOf(minCPS, maxCPS).coerceIn(1, 20)
-        val high = maxOf(minCPS, maxCPS).coerceIn(1, 20)
-        attackDelayMs = 1000 / Random.nextInt(low, high + 1)
-        return true
-    }
+    private fun NonNullContext.attack(entity: Entity) {
+        if (!entity.isAlive) return
+        if (entity is LivingEntity && entity.isDeadOrDying) return
 
-    private fun NonNullContext.attackEntity(entity: Entity) {
-        if (!entity.isAlive || entity is LivingEntity && entity.isDeadOrDying) return
         gameMode.attack(player, entity)
         SwingMode.of(swingHand).attackSwing(InteractionHand.MAIN_HAND)
-        if (entity is LivingEntity && isEsp(ESPMode.Deobf)) {
-            DeobfESP.markHit(entity)
-        }
+        if (entity is LivingEntity) overlay.markHit(entity)
     }
 
-    private fun NonNullContext.handleAutoBlock() {
-        if (blocking && autoBlockMode == AutoBlockMode.Watchdog && isHoldingSword()) {
-            val cycle = abTicks.coerceAtLeast(2)
-            when (player.tickCount % cycle) {
-                0 -> {
-                    gameMode.useItem(player, InteractionHand.MAIN_HAND)
-                    flushPackets()
-                }
-
-                1 -> {
-                    releaseBlock(silent = false)
-                }
-            }
-            if (player.tickCount % cycle == cycle - 1) {
-                wasBlocking = true
-            }
-        } else {
-            if (wasBlocking) {
-                releaseBlock(silent = false)
-            }
-            flushPackets()
-        }
-    }
-
-    private fun NonNullContext.releaseBlock(silent: Boolean) {
-        val packet = ServerboundPlayerActionPacket(
-            ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM,
-            BlockPos.ZERO,
-            Direction.DOWN,
-        )
-        if (silent) {
-            NetworkUtils.sendPacketNoEvent(packet)
-        } else {
-            connection.send(packet)
-        }
-        player.stopUsingItem()
-        wasBlocking = false
-    }
-
-    private fun clearCombatState(releaseSilent: Boolean) {
-        target = null
-        projectileTarget = null
-        targets.clear()
-        projectileTargets.clear()
-        targetIndex = 0
-        blocking = false
-        attacking = false
-        if (wasBlocking) {
-            runSafe { releaseBlock(silent = releaseSilent) }
-            wasBlocking = false
-        }
-        flushPackets()
-    }
-
-    private fun flushPackets() {
-        while (true) {
-            val packet = packets.poll() ?: break
-            NetworkUtils.sendPacketNoEvent(packet)
-        }
-    }
-
-    private fun isPacketValid(packet: Packet<*>): Boolean =
-        packet !is ServerboundHelloPacket &&
-                packet !is ClientIntentionPacket &&
-                packet !is ServerboundStatusRequestPacket &&
-                packet !is ServerboundPingRequestPacket
+    private fun NonNullContext.isWatchdogBlocking(): Boolean =
+        blocking && autoBlockMode == AutoBlockMode.Watchdog && isHoldingSword()
 
     private fun NonNullContext.isHoldingSword(): Boolean = player.mainHandItem.`is`(ItemTags.SWORDS)
 
-    private fun isEsp(mode: ESPMode): Boolean = esp && espMode == mode
+    private fun NonNullContext.updateAutoBlock() {
+        if (!isWatchdogBlocking()) {
+            finishAutoBlock()
+            return
+        }
+
+        val cycle = blockCycleTicks.coerceAtLeast(2)
+        val phase = player.tickCount % cycle
+        when (phase) {
+            0 -> {
+                gameMode.useItem(player, InteractionHand.MAIN_HAND)
+                flushBufferedPackets()
+            }
+
+            1 -> releaseBlock(silent = false)
+        }
+        // 两刻周期中，释放和标记下一轮格挡发生在同一刻
+        if (phase == cycle - 1) wasBlocking = true
+    }
+
+    private fun finishAutoBlock(silent: Boolean = false) {
+        if (wasBlocking) releaseBlock(silent)
+        flushBufferedPackets()
+    }
+
+    private fun releaseBlock(silent: Boolean) {
+        runSafe {
+            val packet = ServerboundPlayerActionPacket(
+                ServerboundPlayerActionPacket.Action.RELEASE_USE_ITEM,
+                BlockPos.ZERO,
+                Direction.DOWN,
+            )
+            if (silent) NetworkUtils.sendPacketNoEvent(packet) else connection.send(packet)
+            player.stopUsingItem()
+        }
+        wasBlocking = false
+    }
+
+
+    private fun canBuffer(packet: Packet<*>): Boolean = when (packet) {
+        is ServerboundKeepAlivePacket,
+        is ServerboundHelloPacket,
+        is ClientIntentionPacket,
+        is ServerboundStatusRequestPacket,
+        is ServerboundPingRequestPacket -> false
+
+        else -> true
+    }
+
+    private fun flushBufferedPackets() {
+        while (true) {
+            val packet = bufferedPackets.poll() ?: return
+            NetworkUtils.sendPacketNoEvent(packet)
+        }
+    }
 
 }
