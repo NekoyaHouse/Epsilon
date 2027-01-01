@@ -403,11 +403,23 @@
         "visual range": "视野范围",
         "pearl": "末影珍珠",
         "joins / leaves": "进出服务器",
+        "totem notify mode": {
+          "_value": "通知模式",
+          "chat": "聊天",
+          "notification": "HUD通知",
+          "both": "聊天和HUD通知"
+        },
         "distance check": "距离检测",
         "player radius": "玩家半径",
         "totem ignore own": "忽略自己",
         "totem ignore friends": "忽略好友",
         "totem ignore others": "忽略他人",
+        "visual range notify mode": {
+          "_value": "通知模式",
+          "chat": "聊天",
+          "notification": "HUD通知",
+          "both": "聊天和HUD通知"
+        },
         "event": {
           "_value": "事件",
           "spawn": "出现",
@@ -423,6 +435,12 @@
           "vanilla": "原版",
           "addentity": "实体提示音"
         },
+        "pearl notify mode": {
+          "_value": "通知模式",
+          "chat": "聊天",
+          "notification": "HUD通知",
+          "both": "聊天和HUD通知"
+        },
         "pearl ignore own": "忽略自己",
         "pearl ignore friends": "忽略好友",
         "player joins/leaves": {
@@ -431,6 +449,12 @@
           "joins": "仅加入",
           "leaves": "仅离开",
           "both": "全部"
+        },
+        "joins/leaves notify mode": {
+          "_value": "通知模式",
+          "chat": "聊天",
+          "notification": "HUD通知",
+          "both": "聊天和HUD通知"
         },
         "notification delay": "通知延迟",
         "simple notifications": "简洁通知"

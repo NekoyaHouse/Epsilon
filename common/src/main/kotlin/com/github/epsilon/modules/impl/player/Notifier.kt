@@ -63,10 +63,13 @@ object Notifier : Module("Notifier", Category.PLAYER) {
     private val sgPearl = settingGroup("Pearl")
     private val sgJoinsLeaves = settingGroup("Joins / Leaves")
 
-    private val notifyMode by enumSetting("Notify Mode", NotifyMode.Both)
-
     // Totem Pops
     private val totemPops by boolSetting("Totem Pops", true).group(sgTotemPops)
+    private val totemNotifyMode by enumSetting(
+        "Totem Notify Mode",
+        NotifyMode.Both,
+        { totemPops },
+    ).group(sgTotemPops)
     private val totemsDistanceCheck by boolSetting("Distance Check", false, { totemPops }).group(sgTotemPops)
     private val totemsDistance by intSetting(
         "Player Radius",
@@ -81,6 +84,11 @@ object Notifier : Module("Notifier", Category.PLAYER) {
 
     // Visual Range
     private val visualRange by boolSetting("Visual Range", false).group(sgVisualRange)
+    private val visualRangeNotifyMode by enumSetting(
+        "Visual Range Notify Mode",
+        NotifyMode.Both,
+        { visualRange },
+    ).group(sgVisualRange)
     private val event by enumSetting("Event", Event.Both, { visualRange }).group(sgVisualRange)
     private val entities = entityTypeListSetting(
         "Entities",
@@ -106,11 +114,21 @@ object Notifier : Module("Notifier", Category.PLAYER) {
 
     // Pearl
     private val pearl by boolSetting("Pearl", true).group(sgPearl)
+    private val pearlNotifyMode by enumSetting(
+        "Pearl Notify Mode",
+        NotifyMode.Chat,
+        { pearl },
+    ).group(sgPearl)
     private val pearlIgnoreOwn by boolSetting("Pearl Ignore Own", false, { pearl }).group(sgPearl)
     private val pearlIgnoreFriends by boolSetting("Pearl Ignore Friends", false, { pearl }).group(sgPearl)
 
     // Joins/Leaves
     private val joinsLeavesMode by enumSetting("Player Joins/Leaves", JoinLeaveModes.None).group(sgJoinsLeaves)
+    private val joinsLeavesNotifyMode by enumSetting(
+        "Joins/Leaves Notify Mode",
+        NotifyMode.Both,
+        { joinsLeavesMode != JoinLeaveModes.None },
+    ).group(sgJoinsLeaves)
     private val notificationDelay by intSetting(
         "Notification Delay",
         0,
@@ -176,6 +194,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                         (!visualRangeIgnoreFakes || !isFakePlayer(entity))
                     ) {
                         sendNotification(
+                            visualRangeNotifyMode,
                             renderTemplate(
                                 EpsilonTranslations.Notifier.VISUAL_RANGE_ENTER,
                                 mapOf("name" to highlight(entity.name.string)),
@@ -190,6 +209,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                     }
                 } else {
                     sendNotification(
+                        visualRangeNotifyMode,
                         renderTemplate(
                             EpsilonTranslations.Notifier.ENTITY_SPAWNED,
                             mapOf(
@@ -215,6 +235,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                         (!visualRangeIgnoreFakes || !isFakePlayer(entity))
                     ) {
                         sendNotification(
+                            visualRangeNotifyMode,
                             renderTemplate(
                                 EpsilonTranslations.Notifier.VISUAL_RANGE_LEAVE,
                                 mapOf("name" to highlight(entity.name.string)),
@@ -229,6 +250,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                     }
                 } else {
                     sendNotification(
+                        visualRangeNotifyMode,
                         renderTemplate(
                             EpsilonTranslations.Notifier.ENTITY_DESPAWNED,
                             mapOf(
@@ -262,6 +284,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                                 defaultColor = ChatFormatting.WHITE,
                             )
                             sendNotification(
+                                pearlNotifyMode,
                                 renderTemplate(
                                     EpsilonTranslations.Notifier.PEARL_LANDED,
                                     mapOf(
@@ -298,6 +321,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                 chatIdMap.computeIfAbsent(target.uuid) { random.nextInt() }
             }
             sendNotification(
+                totemNotifyMode,
                 renderTemplate(
                     translation,
                     mapOf(
@@ -337,6 +361,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                 }
             }
             sendNotification(
+                totemNotifyMode,
                 renderTemplate(
                     translation,
                     mapOf(
@@ -409,19 +434,19 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                 while (timer >= notificationDelay && messageQueue.isNotEmpty()) {
                     timer = 0
                     val queued = messageQueue.pollFirst() ?: break
-                    sendNotification(queued.component, queued.mode, prefix = !queued.simple)
+                    sendNotification(joinsLeavesNotifyMode, queued.component, queued.mode, prefix = !queued.simple)
                 }
             }
         }
     }
 
     private fun sendNotification(
+        displayMode: NotifyMode,
         component: Component,
         mode: NotificationMode,
         chatId: Int? = null,
         prefix: Boolean = true,
     ) {
-        val displayMode = notifyMode
         if (displayMode == NotifyMode.Chat || displayMode == NotifyMode.Both) {
             if (chatId != null) {
                 ChatUtils.sendMessage(component, chatId)

@@ -403,11 +403,23 @@
         "visual range": "Visual Range",
         "pearl": "Pearl",
         "joins / leaves": "Joins / Leaves",
+        "totem notify mode": {
+          "_value": "Notify Mode",
+          "chat": "Chat",
+          "notification": "HUD Notification",
+          "both": "Both"
+        },
         "distance check": "Distance Check",
         "player radius": "Player Radius",
         "totem ignore own": "Ignore Own",
         "totem ignore friends": "Ignore Friends",
         "totem ignore others": "Ignore Others",
+        "visual range notify mode": {
+          "_value": "Notify Mode",
+          "chat": "Chat",
+          "notification": "HUD Notification",
+          "both": "Both"
+        },
         "event": {
           "_value": "Event",
           "spawn": "Spawn",
@@ -423,6 +435,12 @@
           "vanilla": "Vanilla",
           "addentity": "Add Entity"
         },
+        "pearl notify mode": {
+          "_value": "Notify Mode",
+          "chat": "Chat",
+          "notification": "HUD Notification",
+          "both": "Both"
+        },
         "pearl ignore own": "Ignore Own",
         "pearl ignore friends": "Ignore Friends",
         "player joins/leaves": {
@@ -430,6 +448,12 @@
           "none": "None",
           "joins": "Joins",
           "leaves": "Leaves",
+          "both": "Both"
+        },
+        "joins/leaves notify mode": {
+          "_value": "Notify Mode",
+          "chat": "Chat",
+          "notification": "HUD Notification",
           "both": "Both"
         },
         "notification delay": "Notification Delay",
