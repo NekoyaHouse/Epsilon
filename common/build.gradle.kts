@@ -38,6 +38,7 @@ dependencies {
     testImplementation(libs.kotlin.test)
     compileOnly(libs.mixin)
     compileOnly(libs.mixinextras.common)
+    compileOnly(libs.sodium.fabric) { isTransitive = false }
     annotationProcessor(libs.mixinextras.common)
     compileOnly(libs.asm)
     implementation(libs.kotlinx.coroutines.core)

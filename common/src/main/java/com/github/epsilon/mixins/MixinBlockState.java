@@ -2,7 +2,9 @@ package com.github.epsilon.mixins;
 
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine;
 import com.github.epsilon.modules.impl.render.NoRender;
+import com.github.epsilon.modules.impl.render.Xray;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -43,6 +45,13 @@ public abstract class MixinBlockState {
     @Inject(method = "getOffset", at = @At("HEAD"), cancellable = true)
     private void epsilon$constantOffset(CallbackInfoReturnable<Vec3> cir) {
         if (NoRender.INSTANCE.noTextureRotations()) cir.setReturnValue(Vec3.ZERO);
+    }
+
+    @Inject(method = "getShadeBrightness", at = @At("HEAD"), cancellable = true)
+    private void epsilon$xrayBrightness(BlockGetter level, BlockPos pos, CallbackInfoReturnable<Float> cir) {
+        if (level instanceof BlockAndTintGetter && Xray.INSTANCE.getRules() != null) {
+            cir.setReturnValue(1.0F);
+        }
     }
 
 }

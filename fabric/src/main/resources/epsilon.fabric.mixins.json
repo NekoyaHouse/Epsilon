@@ -4,6 +4,8 @@
   "plugin": "com.github.epsilon.fabric.mixins.MixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "MixinIndigoBlockRenderer",
+    "MixinIndigoTerrainRenderer",
     "MixinMinecraftFabric",
     "MixinSoundEngine",
     "iris.MixinIrisHandRenderer"

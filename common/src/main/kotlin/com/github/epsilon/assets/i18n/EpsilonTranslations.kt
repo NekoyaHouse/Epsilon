@@ -219,6 +219,7 @@ object EpsilonTranslations {
         DeltaForceMelee.RESOURCE_FAILURE,
         DeltaForceMelee.RETRYING,
         DeltaForceMelee.DOWNLOADING,
+        Xray.SHADERS,
         Notifications.PREVIEW_TITLE,
         Notifications.PREVIEW_MESSAGE,
         Via.BASE_CANCEL,
@@ -579,6 +580,10 @@ object EpsilonTranslations {
         val RESOURCE_FAILURE: TranslateComponent = create("modules.delta force melee", "runtime.resource-failure")
         val RETRYING: TranslateComponent = create("modules.delta force melee", "runtime.retrying")
         val DOWNLOADING: TranslateComponent = create("modules.delta force melee", "runtime.downloading")
+    }
+
+    object Xray {
+        val SHADERS: TranslateComponent = create("modules.xray", "shaders")
     }
 
     object Via {
