@@ -181,14 +181,15 @@ internal class ElytraEquipment(
     fun rocketSlot() = findItem(matches = ::isRocket)
 
     context(nn: NonNullContext)
-    fun useRocket(slot: Int, matches: (ItemStack) -> Boolean = ::isRocket) = withItem(slot, mainHandOnly = false) { hand ->
-        val player = nn.player
-        if (!matches(player.getItemInHand(hand))) return@withItem false
-        val result = nn.gameMode.useItem(player, hand) as? InteractionResult.Success ?: return@withItem false
-        if (result.swingSource() == InteractionResult.SwingSource.PREDICTED) SwingMode.Both.interactSwing(hand)
-        player.itemUsed(hand)
-        true
-    }
+    fun useRocket(slot: Int, matches: (ItemStack) -> Boolean = ::isRocket) =
+        withItem(slot, mainHandOnly = false) { hand ->
+            val player = nn.player
+            if (!matches(player.getItemInHand(hand))) return@withItem false
+            val result = nn.gameMode.useItem(player, hand) as? InteractionResult.Success ?: return@withItem false
+            if (result.swingSource() == InteractionResult.SwingSource.PREDICTED) SwingMode.Both.interactSwing(hand)
+            player.itemUsed(hand)
+            true
+        }
 
     context(nn: NonNullContext)
     inline fun findItem(offhandFirst: Boolean = false, matches: (ItemStack) -> Boolean): Int? {

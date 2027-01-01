@@ -242,7 +242,12 @@ internal class MaceStrikePlanner {
                 positions[index] = position
                 velocities[index] = velocity
                 val look = rotation.look()
-                velocity = controlled ?: FlightPhysics.glide(velocity, look, flight.gravity, FlightPhysics.lift(rotation.pitch))
+                velocity = controlled ?: FlightPhysics.glide(
+                    velocity,
+                    look,
+                    flight.gravity,
+                    FlightPhysics.lift(rotation.pitch)
+                )
                 previousRotation = rotation
                 if (!movementClear(position, velocity)) return null
                 position = position.add(velocity)

@@ -187,6 +187,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
                 target = null
                 disengage()
             }
+
             SpearApproach.BreakOff -> disengage()
             is SpearApproach.Fly -> fly(plan, spear, boosted)
         }

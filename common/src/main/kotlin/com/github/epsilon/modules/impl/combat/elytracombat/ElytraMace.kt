@@ -20,7 +20,6 @@ import com.github.epsilon.modules.impl.combat.elytracombat.helper.MaceTargets
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.hasAttachedRocket
 import com.github.epsilon.settings.group
 import net.minecraft.network.protocol.game.ServerboundAttackPacket
-import net.minecraft.network.protocol.game.ServerboundPunchPacket
 import net.minecraft.util.Mth
 import net.minecraft.util.Util
 import net.minecraft.world.effect.MobEffects
@@ -31,7 +30,7 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.MaceItem
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.CollisionContext
-import java.util.Locale
+import java.util.*
 import kotlin.math.abs
 
 object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
@@ -327,7 +326,12 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         if (control) movement = controlMovement(aim, horizontal)
     }
 
-    private fun NonNullContext.prepareDive(entity: LivingEntity, mace: Int, above: Double, rocketActive: Boolean): Boolean {
+    private fun NonNullContext.prepareDive(
+        entity: LivingEntity,
+        mace: Int,
+        above: Double,
+        rocketActive: Boolean
+    ): Boolean {
         val range = player.getAttackRangeWith(player.inventory.getItem(mace))
         val reach = range.effectiveMaxRange(player).toDouble() + range.hitboxMargin()
         val plan = if (smart) planStrike(entity, reach, rocketActive) else null

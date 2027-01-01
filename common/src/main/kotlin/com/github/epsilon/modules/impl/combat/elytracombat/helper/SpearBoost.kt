@@ -45,5 +45,6 @@ internal class SpearBoost(private val equipment: ElytraEquipment) {
     // 带烟火之星的火箭爆炸时会伤害佩戴鞘翅的玩家。
     context(nn: NonNullContext)
     private fun usable(stack: ItemStack) = stack.`is`(Items.FIREWORK_ROCKET) &&
-            stack.get(DataComponents.FIREWORKS)?.explosions().isNullOrEmpty() && !nn.player.cooldowns.isOnCooldown(stack)
+            stack.get(DataComponents.FIREWORKS)?.explosions()
+                .isNullOrEmpty() && !nn.player.cooldowns.isOnCooldown(stack)
 }

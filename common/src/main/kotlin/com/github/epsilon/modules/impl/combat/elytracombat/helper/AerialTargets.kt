@@ -40,7 +40,12 @@ internal class AerialTargets(host: SettingHost) {
         if (!players && !animals && !hostiles && !neutrals) return null
         val radius = if (range >= 256.0) 2048.0 else range
         val eye = nn.player.eyePosition
-        if (current != null && nn.level.getEntity(current.id) === current && eligible(current, eye, radius)) return current
+        if (current != null && nn.level.getEntity(current.id) === current && eligible(
+                current,
+                eye,
+                radius
+            )
+        ) return current
 
         val order = sorting
         val cameraYaw = if (order == Sorting.Crosshair) nn.mc.gameRenderer.mainCamera().yaw() else 0f
@@ -57,6 +62,7 @@ internal class AerialTargets(host: SettingHost) {
                     val yaw = Math.toDegrees(-atan2(entity.x - eye.x, entity.z - eye.z)).toFloat()
                     Mth.degreesDifferenceAbs(cameraYaw, yaw)
                 }
+
                 Sorting.Health -> entity.health + entity.absorptionAmount
             }
             // 只对有机会替换当前最优解的候选做路径检查。相同分数保留先出现的目标。

@@ -4,6 +4,15 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.world.phys.Vec3
 import java.util.PriorityQueue
+import kotlin.collections.ArrayDeque
+import kotlin.collections.HashMap
+import kotlin.collections.firstOrNull
+import kotlin.collections.getOrNull
+import kotlin.collections.getValue
+import kotlin.collections.indexOfLast
+import kotlin.collections.isNotEmpty
+import kotlin.collections.listOf
+import kotlin.collections.set
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.min

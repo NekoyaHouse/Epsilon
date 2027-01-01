@@ -55,6 +55,7 @@ internal class SpearCharge {
             if (!stack.isItemEnabled(nn.level.enabledFeatures()) || player.cooldowns.isOnCooldown(stack)) return null
             return Spear(slot, stack, weapon, damage)
         }
+
         val selected = inventory.selectedSlot
         candidate(selected)?.let { return it }
         candidate(Inventory.SLOT_OFFHAND)?.let { return it }
