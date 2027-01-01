@@ -83,9 +83,19 @@ internal object MsdfGlyphGenerator {
                     startX = nextX
                     startY = nextY
                 }
+
                 PathIterator.SEG_LINETO, PathIterator.SEG_CLOSE -> contour.line(x, y, nextX, nextY)
                 PathIterator.SEG_QUADTO -> contour.quadratic(x, y, coords[0], coords[1], nextX, nextY)
-                PathIterator.SEG_CUBICTO -> contour.cubic(x, y, coords[0], coords[1], coords[2], coords[3], nextX, nextY)
+                PathIterator.SEG_CUBICTO -> contour.cubic(
+                    x,
+                    y,
+                    coords[0],
+                    coords[1],
+                    coords[2],
+                    coords[3],
+                    nextX,
+                    nextY
+                )
             }
             x = nextX
             y = nextY

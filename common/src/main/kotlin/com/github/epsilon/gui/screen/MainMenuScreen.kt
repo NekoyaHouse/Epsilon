@@ -92,7 +92,8 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
                 minecraft.gui.setScreen(SelectWorldScreen(this))
             },
             MenuButton(InputConstants.KEY_M, Gui.MENU_MULTIPLAYER) {
-                val next = if (minecraft.options.skipMultiplayerWarning) JoinMultiplayerScreen(this) else SafetyScreen(this)
+                val next =
+                    if (minecraft.options.skipMultiplayerWarning) JoinMultiplayerScreen(this) else SafetyScreen(this)
                 minecraft.gui.setScreen(next)
             }.apply {
                 active = minecraft.allowsMultiplayer()
