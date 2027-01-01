@@ -62,8 +62,7 @@ object WorldToScreen {
             }
             VIEW_BOBBING_MATRIX.rotateZ(Math.toRadians((sin * bob * 3.0f).toDouble()).toFloat())
             VIEW_BOBBING_MATRIX.rotateX(
-                Math.toRadians((abs(Mth.cos((walkDistance * PI.toFloat() - 0.2f).toDouble()) * bob) * 5.0f).toDouble())
-                    .toFloat()
+                Math.toRadians((abs(Mth.cos((walkDistance * PI.toFloat() - 0.2f).toDouble()) * bob) * 5.0f).toDouble()).toFloat()
             )
             WORLD_PROJECTION_MATRIX.mul(VIEW_BOBBING_MATRIX)
         }

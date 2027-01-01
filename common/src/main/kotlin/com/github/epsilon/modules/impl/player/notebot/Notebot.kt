@@ -120,6 +120,8 @@ object Notebot : Module("Notebot", Category.PLAYER) {
         var highlighted = emptyList<BlockPos>()
     }
 
+    override fun getInfo(): String? = session?.let { state(it).getTranslatedName() }
+
     init {
         onEnable {
             stop()
@@ -218,8 +220,6 @@ object Notebot : Module("Notebot", Category.PLAYER) {
         lastError = null
     }
 
-    override fun getInfo(): String? = session?.let { state(it).getTranslatedName() }
-
     private fun state(current: Session) = when {
         current.paused -> Text.PAUSED
         current.song == null -> Text.LOADING
@@ -295,7 +295,7 @@ object Notebot : Module("Notebot", Category.PLAYER) {
         val scanned = linkedMapOf<BlockPos, Note>()
         for (pos in BlockPos.betweenClosed(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius))) {
             val note = readNote(current, pos) ?: continue
-            if (visibleNoteHit(pos) != null) scanned[pos.immutable()] = note
+            scanned[pos.immutable()] = note
         }
         if (scanned.isEmpty()) return fail(Text.NO_BLOCKS)
         val plan = NoteBlockPlan(scanned, song.requirements)
@@ -334,16 +334,16 @@ object Notebot : Module("Notebot", Category.PLAYER) {
 
         val target = if (rotate) plan.nextTarget(batchSize) else null
         if (target != null) {
-            val visible = visibleNoteHit(target) ?: return fail(Text.INVALID_BLOCK)
-            RotationManager.setRotations(RotationUtils.calculate(visible.location), 180.0, RotationPriority.Low)
+            val aim = noteTarget(target) ?: return fail(Text.INVALID_BLOCK)
+            RotationManager.setRotations(RotationUtils.calculate(aim.location), 180.0, RotationPriority.Low)
         }
         if (current.delay > 0) {
             current.delay--
             return
         }
 
-        val hit = currentNoteHit(rotate)
-        if (hit == null || hit.blockPos !in plan.remaining || (target != null && hit.blockPos != target)) {
+        val hit = currentNoteHit(target, plan.remaining.keys)
+        if (hit == null) {
             if (target != null && ++current.aimTicks > 40) return fail(Text.TUNE_FAILED)
             return
         }
@@ -371,7 +371,7 @@ object Notebot : Module("Notebot", Category.PLAYER) {
             if (level.getBlockState(pos).getDestroyProgress(player, level, pos) >= 1f) {
                 return fail(Text.INSTANT_BREAK)
             }
-            val hit = visibleNoteHit(pos) ?: return fail(Text.INVALID_BLOCK)
+            val hit = noteTarget(pos) ?: return fail(Text.INVALID_BLOCK)
             if (rotate && pos == targets.first()) {
                 RotationManager.setRotations(RotationUtils.calculate(hit.location), 180.0, RotationPriority.Low)
             }

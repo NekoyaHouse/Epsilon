@@ -149,4 +149,5 @@ object AntiAFK : Module("Anti AFK", Category.PLAYER) {
         messageTicks = 0
         messageIndex = 0
     }
+
 }
