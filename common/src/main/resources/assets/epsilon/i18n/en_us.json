@@ -1860,6 +1860,7 @@
           "onepointeight": "1.8",
           "onepointnineplus": "1.9+"
         },
+        "wait for crit": "Wait for Crit",
         "target mode": {
           "_value": "Target Mode",
           "single": "Single",
