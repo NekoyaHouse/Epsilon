@@ -2,6 +2,7 @@ package com.github.epsilon.modules.impl.player
 
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -37,10 +38,12 @@ object AutoKouZi : Module("Auto Kou Zi", Category.PLAYER) {
 
     init {
         onEnable {
-            loadSentences()
-            sentSentences.clear()
-            lastSendTime = System.currentTimeMillis()
-            sendMessage("已加载 " + allSentences.size + " 条句子")
+            runSafe {
+                loadSentences()
+                sentSentences.clear()
+                lastSendTime = System.currentTimeMillis()
+                sendMessage("已加载 " + allSentences.size + " 条句子")
+            }
         }
 
         onDisable {
@@ -65,7 +68,7 @@ object AutoKouZi : Module("Auto Kou Zi", Category.PLAYER) {
         return System.currentTimeMillis() - lastSendTime >= delay
     }
 
-    private fun sendTxtMode() {
+    private fun NonNullContext.sendTxtMode() {
         if (allSentences.isEmpty()) {
             sendMessage("句子列表为空，请检查文件")
             toggle()
@@ -91,7 +94,7 @@ object AutoKouZi : Module("Auto Kou Zi", Category.PLAYER) {
         sendChatMessage(selected)
     }
 
-    private fun sendSentenceMode() {
+    private fun NonNullContext.sendSentenceMode() {
         if (allSentences.isEmpty()) {
             sendMessage("关键词列表为空，请检查文件")
             toggle()
@@ -152,7 +155,7 @@ object AutoKouZi : Module("Auto Kou Zi", Category.PLAYER) {
         return template
     }
 
-    private fun loadSentences() {
+    private fun NonNullContext.loadSentences() {
         allSentences.clear()
 
         val path = customPath
@@ -163,7 +166,7 @@ object AutoKouZi : Module("Auto Kou Zi", Category.PLAYER) {
         }
     }
 
-    private fun loadFromDefaultPath() {
+    private fun NonNullContext.loadFromDefaultPath() {
         try {
             val stream: InputStream = javaClass.classLoader.getResourceAsStream("assets/epsilon/kouzi.txt") ?: run {
                 sendMessage("无法找到默认文件")
@@ -185,7 +188,7 @@ object AutoKouZi : Module("Auto Kou Zi", Category.PLAYER) {
         }
     }
 
-    private fun loadFromCustomPath(path: String) {
+    private fun NonNullContext.loadFromCustomPath(path: String) {
         try {
             val filePath = Paths.get(path)
             Files.newBufferedReader(filePath, StandardCharsets.UTF_8).use { reader ->
@@ -204,22 +207,18 @@ object AutoKouZi : Module("Auto Kou Zi", Category.PLAYER) {
         }
     }
 
-    private fun sendChatMessage(message: String) {
-        runSafe {
-            var text = message
-            if (text.isNotEmpty()) {
-                if (text.length > 256) {
-                    text = text.substring(0, 256)
-                }
-                player.connection.sendChat(text)
+    private fun NonNullContext.sendChatMessage(message: String) {
+        var text = message
+        if (text.isNotEmpty()) {
+            if (text.length > 256) {
+                text = text.substring(0, 256)
             }
+            player.connection.sendChat(text)
         }
     }
 
-    private fun sendMessage(message: String) {
-        runSafe {
-            player.sendSystemMessage(Component.literal("[AutoKouZi] $message"))
-        }
+    private fun NonNullContext.sendMessage(message: String) {
+        player.sendSystemMessage(Component.literal("[AutoKouZi] $message"))
     }
 
 }
