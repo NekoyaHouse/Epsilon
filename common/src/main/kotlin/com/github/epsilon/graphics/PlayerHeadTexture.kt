@@ -64,44 +64,47 @@ open class PlayerHeadTexture private constructor(uploaded: Uploaded) :
 
             if (skin == null) throw IOException("Failed to decode skin image.")
 
-            val head = ByteArray(8 * 8 * 4)
-            val pixel = IntArray(4)
+            return extractHead(skin)
+        }
+
+        fun decodeHead(png: ByteArray): ByteArray {
+            val skin = ImageIO.read(png.inputStream()) ?: throw IOException("Failed to decode skin image.")
+            return extractHead(skin)
+        }
+
+        private fun extractHead(skin: BufferedImage): ByteArray {
+            val scale = (skin.width / 64).coerceAtLeast(1)
+            val face = ByteArray(8 * 8 * 4)
 
             var i = 0
-            for (x in 8 until 16) {
-                for (y in 8 until 16) {
-                    skin.data.getPixel(x, y, pixel)
-
-                    for (j in 0 until 4) {
-                        head[i++] = pixel[j].toByte()
-                    }
+            for (y in 0 until 8) {
+                for (x in 0 until 8) {
+                    writeRgba(face, i, skin.getRGB((8 + x) * scale, (8 + y) * scale))
+                    i += 4
                 }
             }
 
             i = 0
-            for (x in 40 until 48) {
-                for (y in 8 until 16) {
-                    skin.data.getPixel(x, y, pixel)
-
-                    if (pixel[3] != 0) {
-                        for (j in 0 until 4) {
-                            head[i++] = pixel[j].toByte()
-                        }
-                    } else {
-                        i += 4
-                    }
-                }
-            }
-
-            // 顺时针旋转 90°：源像素 (x, y) -> 目标 (7 - y, x)
-            val rotated = ByteArray(8 * 8 * 4)
             for (y in 0 until 8) {
                 for (x in 0 until 8) {
-                    System.arraycopy(head, (y * 8 + x) * 4, rotated, (x * 8 + (7 - y)) * 4, 4)
+                    val hx = (40 + x) * scale
+                    val hy = (8 + y) * scale
+                    if (hx < skin.width && hy < skin.height) {
+                        val argb = skin.getRGB(hx, hy)
+                        if ((argb ushr 24) != 0) writeRgba(face, i, argb)
+                    }
+                    i += 4
                 }
             }
 
-            return rotated
+            return face
+        }
+
+        private fun writeRgba(target: ByteArray, offset: Int, argb: Int) {
+            target[offset] = (argb ushr 16).toByte()
+            target[offset + 1] = (argb ushr 8).toByte()
+            target[offset + 2] = argb.toByte()
+            target[offset + 3] = (argb ushr 24).toByte()
         }
     }
 }

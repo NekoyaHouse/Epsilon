@@ -11,19 +11,27 @@ import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.gui.lib.compose.*
 
 /** 所有账号控件以同一设计尺寸排版。渲染、裁剪、命中和原版模型共用同一缩放。 */
-internal class AccountLayout(area: Bounds, val pixelScale: Double = 1.0) {
-    val scale = area.width / WIDTH
+internal class AccountLayout(area: Bounds, val pixelScale: Double = 1.0, val capeOpen: Boolean = false) {
+    val scale = area.width / width(capeOpen)
     val transform = Entrance(scale, area.x, area.y)
     val modelSlot = LayoutCoordinates()
     val sortAnchor = LayoutCoordinates()
+    val uuidFormatAnchor = LayoutCoordinates()
     val model get() = transform.map(modelSlot.bounds).let { UiRect(it.x, it.y, it.width, it.height) }
+
+    private val designWidth get() = width(capeOpen)
+
+    private val design = MeasurePolicy { limits, children ->
+        val measured = Stack(Alignment.Center).measure(Limits(designWidth, HEIGHT, designWidth, HEIGHT), children)
+        Measured(limits.size(limits.width, limits.height)) { measured.place(Bounds(0f, 0f, designWidth, HEIGHT)) }
+    }
 
     @Composable
     fun Surface(content: @Composable () -> Unit) {
         if (scale <= 0f) return
         CompositionLocalProvider(LocalEntrance provides transform) {
             Layout(
-                measurePolicy = Design,
+                measurePolicy = design,
                 content = content
             )
         }
@@ -44,23 +52,24 @@ internal class AccountLayout(area: Bounds, val pixelScale: Double = 1.0) {
         const val VISIBLE_ROWS = 5
         const val ROW_HEIGHT = 80
         const val ROW_GAP = 8
+        const val CAPE_WIDTH = 300f
+        const val CAPE_GAP = 28f
         private const val WIDTH = 936f
         private const val HEIGHT = 640f
-        val minimum = Size(WIDTH * 0.45f, HEIGHT * 0.45f)
 
-        fun initial(viewport: Bounds): Bounds {
-            val scale = minOf(0.65f, viewport.width / 1000f, viewport.height / 704f)
-            val width = WIDTH * scale
+        fun width(capeOpen: Boolean): Float = if (capeOpen) WIDTH + CAPE_GAP + CAPE_WIDTH else WIDTH
+
+        fun minimum(capeOpen: Boolean): Size = Size(width(capeOpen) * 0.45f, HEIGHT * 0.45f)
+
+        fun initial(viewport: Bounds, capeOpen: Boolean): Bounds {
+            val designWidth = width(capeOpen)
+            val scale = minOf(0.65f, viewport.width / (designWidth + 64f), viewport.height / 704f)
+            val width = designWidth * scale
             val height = HEIGHT * scale
             return Bounds(
                 viewport.x + (viewport.width - width) / 2, viewport.y + (viewport.height - height) / 2,
                 width, height
             )
-        }
-
-        private val Design = MeasurePolicy { limits, children ->
-            val design = Stack(Alignment.Center).measure(Limits(WIDTH, HEIGHT, WIDTH, HEIGHT), children)
-            Measured(limits.size(limits.width, limits.height)) { design.place(Bounds(0f, 0f, WIDTH, HEIGHT)) }
         }
     }
 }
@@ -71,6 +80,7 @@ internal fun AccountColumns(
     list: @Composable () -> Unit,
     preview: @Composable () -> Unit,
     actions: @Composable () -> Unit,
+    cape: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier.padding(32.dp, 26.dp, 32.dp, 30.dp),
@@ -99,6 +109,13 @@ internal fun AccountColumns(
                     .height(62.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) { actions() }
+        }
+        if (cape != null) {
+            Box(
+                modifier = Modifier
+                    .width(AccountLayout.CAPE_WIDTH.dp)
+                    .fillMaxHeight()
+            ) { cape() }
         }
     }
 }

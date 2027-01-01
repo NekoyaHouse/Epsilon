@@ -235,7 +235,8 @@ internal class AccountView(val layout: AccountLayout, val interactive: Boolean) 
         account: Account<*>,
         head: Int,
         trailing: Int,
-        selected: Boolean = false
+        selected: Boolean = false,
+        footer: (@Composable () -> Unit)? = null
     ) {
         val title = if (selected) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_PRIMARY
         val subtitle = if (selected) MD3Theme.withAlpha(title, 210) else MD3Theme.TEXT_SECONDARY
@@ -247,7 +248,7 @@ internal class AccountView(val layout: AccountLayout, val interactive: Boolean) 
             Image(modifier = Modifier.size(head.dp)) {
                 Render2DTexture.LuminRef(account.cache.getHeadTexture())
             }
-            Box(
+            if (footer == null) Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
@@ -269,6 +270,30 @@ internal class AccountView(val layout: AccountLayout, val interactive: Boolean) 
                     size = 14,
                     color = subtitle
                 )
+            }
+            else Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(68.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Label(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(24.dp),
+                    value = account.username,
+                    size = 18,
+                    color = title
+                )
+                Label(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(19.dp),
+                    value = account.type.label(),
+                    size = 13,
+                    color = subtitle
+                )
+                footer()
             }
         }
     }

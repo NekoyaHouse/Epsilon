@@ -92,6 +92,38 @@
           "added": "添加顺序",
           "name": "名称",
           "type": "类型"
+        },
+        "skin": {
+          "button": "修改皮肤",
+          "title": "修改皮肤",
+          "hint": "选择一张 64×64 的 PNG 皮肤文件，确认后将应用到该正版账号。",
+          "choose": "选择文件",
+          "none": "尚未选择文件",
+          "confirm": "上传并应用",
+          "busy": "上传中…",
+          "error": "上传失败，请检查文件后重试。"
+        },
+        "cape": {
+          "search": "搜索披风...",
+          "search_empty": "没有匹配的披风",
+          "button": "披风",
+          "title": "披风",
+          "none": "无披风",
+          "select": "选择",
+          "selected": "使用中",
+          "loading": "正在获取披风…",
+          "error": "获取披风失败，请重试。",
+          "empty": "该账号没有可用的披风"
+        },
+        "uuid": {
+          "format": "UUID格式：",
+          "hyphenated": "带连字符",
+          "hexadecimal": "十六进制",
+          "int_array": "整型数组",
+          "none": "无 UUID"
+        },
+        "preview": {
+          "elytra": "鞘翅"
         }
       },
       "tab": {

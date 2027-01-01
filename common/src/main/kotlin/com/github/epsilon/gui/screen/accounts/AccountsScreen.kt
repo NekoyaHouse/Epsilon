@@ -23,6 +23,8 @@ object AccountsScreen : ComposeScreen("") {
     private var window by mutableStateOf<Bounds?>(null)
     private var busy by mutableStateOf<Account<*>?>(null, referentialEqualityPolicy())
     private var user by mutableStateOf<User?>(null, referentialEqualityPolicy())
+    private var lastCapeOpen = false
+    private var previewRevision = -1
 
     override fun getTitle(): Component = Component.literal(Gui.ACCOUNTS_TITLE.getTranslatedName())
 
@@ -33,8 +35,14 @@ object AccountsScreen : ComposeScreen("") {
 
     override fun beforeUi(graphics: GuiGraphicsExtractor) {
         controller.refresh()
+        controller.syncSelection()
+        controller.refreshCapeFilter()
         busy = controller.busyAccount
         user = minecraft.user
+        if (previewRevision != controller.skinRevision) {
+            previewRevision = controller.skinRevision
+            preview.invalidate()
+        }
     }
 
     @Composable
@@ -42,19 +50,35 @@ object AccountsScreen : ComposeScreen("") {
         val host = LocalScene.current
         val dialog = controller.dialog
         val cursor = controller.sortCursor
+        val uuidMenuOpen = controller.uuidFormatMenu
+        val capeOpen = controller.capePanelOpen
         val pixelScale = LuminRenderSystem.getGuiScale()
+        val requested = window?.let { current ->
+            if (lastCapeOpen == capeOpen) current
+            else Bounds(
+                current.x, current.y,
+                current.width / AccountLayout.width(lastCapeOpen) * AccountLayout.width(capeOpen),
+                current.height
+            )
+        } ?: AccountLayout.initial(bounds, capeOpen)
         val panel = FloatingWindow(
-            window ?: AccountLayout.initial(bounds), bounds.inset(6f), AccountLayout.minimum, lockAspectRatio = true
+            requested, bounds.inset(6f), AccountLayout.minimum(capeOpen), lockAspectRatio = true
         ) { window = it }
-        val geometry = remember(panel.area, pixelScale) { AccountLayout(panel.area, pixelScale) }
+        val geometry = remember(panel.area, pixelScale, capeOpen) { AccountLayout(panel.area, pixelScale, capeOpen) }
+        SideEffect {
+            if (lastCapeOpen != capeOpen) {
+                if (window != null) window = requested
+                lastCapeOpen = capeOpen
+            }
+        }
         // Account metadata and the Minecraft user can change outside Compose.
-        val view = remember(geometry, dialog, cursor != null, user, busy, controller.list.contentRevision) {
-            AccountView(geometry, dialog == null && cursor == null)
+        val view = remember(geometry, dialog, cursor != null, uuidMenuOpen, user, busy, controller.list.contentRevision) {
+            AccountView(geometry, dialog == null && cursor == null && !uuidMenuOpen)
         }
         DisposableEffect(host) {
             host.shortcuts = ::shortcut
             host.typeAhead = { text ->
-                if (controller.dialog == null && controller.sortCursor == null) {
+                if (controller.dialog == null && controller.sortCursor == null && !controller.uuidFormatMenu) {
                     host.focus(host.root.findFocus(controller.search))
                     controller.search.insertText(text)
                 }
@@ -74,7 +98,7 @@ object AccountsScreen : ComposeScreen("") {
             fill(area, MD3Theme.WINDOW_SURFACE, radius)
             innerOutline(area, radius, 1.3f * geometry.scale, MD3Theme.OUTLINE_SOFT)
         }) {
-            geometry.Surface { view.Panel(controller, ::onClose) }
+            geometry.Surface { view.Panel(controller, ::onClose) { dx, dy -> preview.rotate(dx, dy) } }
         }
         if (cursor != null) {
             val menu = remember(geometry) { AccountView(geometry, true) }
@@ -83,6 +107,14 @@ object AccountsScreen : ComposeScreen("") {
                 events = Events(press = { _, _ -> controller.closeSortMenu() }, scroll = {})
             ) {
                 geometry.Surface { menu.SortMenu(controller, cursor) }
+            }
+        } else if (uuidMenuOpen) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                events = Events(press = { _, _ -> controller.closeUuidFormatMenu() }, scroll = {})
+            ) {
+                val menu = remember(geometry, controller.list.contentRevision) { AccountView(geometry, true) }
+                geometry.Surface { menu.UuidMenu(controller) }
             }
         } else if (dialog != null) {
             Box(
@@ -104,7 +136,9 @@ object AccountsScreen : ComposeScreen("") {
     internal override fun overlay(root: Node) = if (controller.dialog != null) root.children.last() else null
 
     internal override fun drawNativeContent(graphics: GuiGraphicsExtractor) {
-        if (layout.scale > 0f) controller.list.selected?.let { preview.draw(graphics, it, layout.model) }
+        if (layout.scale > 0f) controller.list.selected?.let {
+            preview.draw(graphics, it, layout.model, controller.elytraPreview)
+        }
     }
 
     private fun shortcut(event: KeyEvent): Boolean {
@@ -125,6 +159,11 @@ object AccountsScreen : ComposeScreen("") {
                 event.key() == InputConstants.KEY_DOWN -> controller.moveSortCursor(1)
                 enter -> controller.closeSortMenu(cursor)
             }
+            return true
+        }
+
+        if (controller.uuidFormatMenu) {
+            if (event.isEscape) controller.closeUuidFormatMenu()
             return true
         }
 
@@ -153,6 +192,12 @@ object AccountsScreen : ComposeScreen("") {
 
     override fun removed() {
         controller.dismiss()
+        controller.closeUuidFormatMenu()
+        controller.closeCapePanel()
+        window = window?.let {
+            if (lastCapeOpen) it.copy(width = it.width / AccountLayout.width(true) * AccountLayout.width(false)) else it
+        }
+        lastCapeOpen = false
         preview = AccountPreview()
         super.removed()
     }

@@ -155,6 +155,26 @@ object Http {
             return body(GSON.toJson(objectValue))
         }
 
+        fun putJson(objectValue: Any): Request {
+            builder.header("Content-Type", "application/json")
+            builder.method("PUT", HttpRequest.BodyPublishers.ofString(GSON.toJson(objectValue)))
+            hasBody = true
+            return this
+        }
+
+        fun bodyBytes(contentType: String, bytes: ByteArray): Request {
+            builder.header("Content-Type", contentType)
+            builder.method("POST", HttpRequest.BodyPublishers.ofByteArray(bytes))
+            hasBody = true
+            return this
+        }
+
+        fun delete(): Request {
+            builder.method("DELETE", HttpRequest.BodyPublishers.noBody())
+            hasBody = true
+            return this
+        }
+
         private fun body(string: String): Request {
             builder.method("POST", HttpRequest.BodyPublishers.ofString(string))
             hasBody = true
@@ -192,6 +212,21 @@ object Http {
             }
         }
 
+        fun sendStatus(): Int {
+            try {
+                if (!hasBody) {
+                    builder.method("GET", HttpRequest.BodyPublishers.noBody())
+                }
+                return CLIENT.send(builder.build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+            } catch (e: IOException) {
+                exceptionHandler.accept(e)
+                return -1
+            } catch (e: InterruptedException) {
+                exceptionHandler.accept(e)
+                return -1
+            }
+        }
+
         private fun <T> send(bodyHandler: HttpResponse.BodyHandler<T>, accept: String): HttpResponse<T>? {
             builder.header("Accept", accept)
             if (!hasBody) {
@@ -209,6 +244,14 @@ object Http {
 
     fun post(url: String): Request {
         return Request(url)
+    }
+
+    fun put(url: String): Request {
+        return Request(url)
+    }
+
+    fun delete(url: String): Request {
+        return Request(url).delete()
     }
 
 }

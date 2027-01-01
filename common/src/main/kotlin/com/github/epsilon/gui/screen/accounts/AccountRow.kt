@@ -9,6 +9,7 @@ import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
+import java.awt.Color
 
 @Composable
 internal fun AccountView.DrawAccountRow(
@@ -17,6 +18,7 @@ internal fun AccountView.DrawAccountRow(
     current: Boolean,
     selected: Boolean,
     busy: Boolean,
+    controller: AccountController,
     select: () -> Unit
 ) {
     val hover = rememberHoverState()
@@ -41,7 +43,9 @@ internal fun AccountView.DrawAccountRow(
             head = 48,
             trailing = if (current || busy) 132 else 60,
             selected = selected
-        )
+        ) {
+            DrawUuidLine(account = account, selected = selected, controller = controller)
+        }
         val end = Modifier
             .align(Alignment.CenterEnd)
             .padding(0.dp, 0.dp, 16.dp, 0.dp)
@@ -103,5 +107,57 @@ internal fun AccountView.DrawAccountRow(
                 color = MD3Theme.TEXT_SECONDARY
             )
         }
+    }
+}
+
+@Composable
+private fun AccountView.DrawUuidLine(account: Account<*>, selected: Boolean, controller: AccountController) {
+    val uuid = account.uuidDisplay(controller.uuidFormat)
+    val copied = controller.copiedUuid === account
+    val tint = if (selected) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_SECONDARY
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Label(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            value = uuid.ifEmpty { Gui.ACCOUNTS_UUID_NONE.getTranslatedName() },
+            size = 11,
+            color = if (selected) MD3Theme.withAlpha(MD3Theme.ON_PRIMARY_CONTAINER, 200) else MD3Theme.TEXT_MUTED
+        )
+        if (uuid.isNotEmpty()) {
+            UuidIconButton(
+                glyph = if (copied) IconMapping.CHECK else IconMapping.CONTENT_COPY,
+                color = if (copied) MD3Theme.SUCCESS else tint
+            ) { controller.copyUuid(account) }
+        }
+    }
+}
+
+@Composable
+private fun AccountView.UuidIconButton(
+    glyph: String,
+    color: Color = MD3Theme.TEXT_SECONDARY,
+    action: () -> Unit,
+) {
+    val hover = rememberHoverState()
+    val background = if (interactive && hover.hovered) MD3Theme.rowSurface(1f) else Color(0, 0, 0, 0)
+    Box(
+        modifier = Modifier
+            .size(20.dp, 18.dp)
+            .hoverable(hover)
+            .background(background, 6.dp),
+        events = click(action)
+    ) {
+        Icon(
+            modifier = Modifier.fillMaxSize(),
+            glyph = glyph,
+            size = 13,
+            color = color
+        )
     }
 }

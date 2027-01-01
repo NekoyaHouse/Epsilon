@@ -17,6 +17,7 @@ internal fun AccountView.Dialog(dialog: AccountDialog, controller: AccountContro
     val height = when (dialog) {
         AccountDialog.Choose -> 336
         is AccountDialog.Remove -> 312
+        is AccountDialog.Skin -> 344
         else -> 290
     }
     Box(modifier = Modifier.size(416.dp, height.dp)) {
@@ -79,10 +80,11 @@ private fun AccountView.DialogHeader(
     dialog: AccountDialog,
     controller: AccountController
 ) {
-    val back = dialog !is AccountDialog.Remove && dialog != AccountDialog.Choose
+    val back = dialog is AccountDialog.Form || dialog is AccountDialog.Waiting || dialog == AccountDialog.Failed
     val title = when (dialog) {
         AccountDialog.Choose -> Gui.ACCOUNTS_ADD_TITLE.getTranslatedName()
         is AccountDialog.Remove -> Gui.ACCOUNTS_DELETE_TITLE.getTranslatedName()
+        is AccountDialog.Skin -> Gui.ACCOUNTS_SKIN_TITLE.getTranslatedName()
         is AccountDialog.Form -> dialog.type.label()
         is AccountDialog.Waiting, AccountDialog.Failed -> AccountType.Microsoft.label()
     }
@@ -186,6 +188,53 @@ private fun AccountView.DialogBody(
                 )
             }
 
+            is AccountDialog.Skin -> {
+                Spacer(modifier = Modifier.height(14.dp))
+                Label(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(40.dp)
+                        .padding(horizontal = 2.dp),
+                    value = Gui.ACCOUNTS_SKIN_HINT.getTranslatedName(),
+                    size = 14,
+                    color = MD3Theme.TEXT_SECONDARY
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                ActionButton(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    style = AccountButton.NEUTRAL,
+                    title = Gui.ACCOUNTS_SKIN_CHOOSE.getTranslatedName(),
+                    glyph = IconMapping.FOLDER,
+                    size = 15,
+                    enabled = !controller.skinBusy,
+                    action = controller::chooseSkinFile
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Label(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(24.dp)
+                        .padding(horizontal = 4.dp),
+                    value = controller.skinFile?.name ?: Gui.ACCOUNTS_SKIN_NONE.getTranslatedName(),
+                    size = 13,
+                    color = if (controller.skinFile != null) MD3Theme.TEXT_PRIMARY else MD3Theme.TEXT_MUTED
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                if (controller.skinError) {
+                    Label(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(24.dp)
+                            .padding(horizontal = 4.dp),
+                        value = Gui.ACCOUNTS_SKIN_ERROR.getTranslatedName(),
+                        size = 13,
+                        color = MD3Theme.ERROR
+                    )
+                }
+            }
+
             AccountDialog.Choose -> Unit
         }
     }
@@ -207,6 +256,7 @@ private fun AccountView.DialogActions(
                 .fillMaxHeight(),
             style = AccountButton.NEUTRAL,
             title = Gui.ACCOUNTS_CANCEL.getTranslatedName(),
+            enabled = !(dialog is AccountDialog.Skin && controller.skinBusy),
             action = controller::dismiss
         )
         val confirm = Modifier
@@ -217,6 +267,15 @@ private fun AccountView.DialogActions(
                 modifier = confirm,
                 style = AccountButton.DESTRUCTIVE,
                 title = Gui.ACCOUNTS_DELETE_CONFIRM.getTranslatedName(),
+                action = controller::confirm
+            )
+
+            is AccountDialog.Skin -> ActionButton(
+                modifier = confirm,
+                style = AccountButton.PRIMARY,
+                title = if (controller.skinBusy) Gui.ACCOUNTS_SKIN_BUSY.getTranslatedName()
+                else Gui.ACCOUNTS_SKIN_CONFIRM.getTranslatedName(),
+                enabled = controller.skinFile != null && !controller.skinBusy,
                 action = controller::confirm
             )
 

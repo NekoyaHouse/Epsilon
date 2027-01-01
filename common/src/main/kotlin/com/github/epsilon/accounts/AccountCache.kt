@@ -13,6 +13,7 @@ class AccountCache {
     var uuid: String = ""
 
     private var headTexture: PlayerHeadTexture? = null
+    private var headRevision: Int = 0
 
     @Volatile
     private var loadingHead: Boolean = false
@@ -26,6 +27,24 @@ class AccountCache {
         loadHead(null)
     }
 
+    var uploadedSkinPng: ByteArray? = null
+        private set
+    var uploadedSkinRevision: Int = 0
+        private set
+
+    fun applyUploadedSkin(skinPng: ByteArray) {
+        updateHead(skinPng)
+        uploadedSkinPng = skinPng
+        uploadedSkinRevision++
+    }
+
+    private fun updateHead(skinPng: ByteArray) {
+        val head = runCatching { PlayerHeadTexture.decodeHead(skinPng) }.getOrNull() ?: return
+        headRevision++
+        headTexture = PlayerHeadTexture(head)
+        loadingHead = false
+    }
+
     fun loadHead(callback: Runnable?) {
         if (headTexture != null || uuid.isBlank()) {
             if (callback != null) mc.execute(callback)
@@ -36,10 +55,11 @@ class AccountCache {
 
         loadingHead = true
 
+        val revision = headRevision
         AsyncManager.execute {
             val head = SkinManager.fetchHead(UndashedUuid.fromStringLenient(uuid))
             mc.execute {
-                if (head != null) headTexture = PlayerHeadTexture(head)
+                if (head != null && revision == headRevision) headTexture = PlayerHeadTexture(head)
                 loadingHead = false
                 callback?.run()
             }
