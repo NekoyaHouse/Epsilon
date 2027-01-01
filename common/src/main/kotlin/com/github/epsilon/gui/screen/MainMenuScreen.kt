@@ -101,6 +101,9 @@ object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
             MenuButton(InputConstants.KEY_A, Gui.MENU_ALT_MANAGER) {
                 minecraft.gui.setScreen(AccountsScreen)
             },
+            MenuButton(InputConstants.KEY_G, Gui.MENU_GUI) {
+                minecraft.gui.setScreen(ClientSetting.getGuiScreen())
+            },
             MenuButton(InputConstants.KEY_O, Gui.MENU_OPTIONS) {
                 minecraft.gui.setScreen(OptionsScreen(this, minecraft.options))
             },

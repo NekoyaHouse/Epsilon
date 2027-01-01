@@ -45,6 +45,7 @@
         "singleplayer": "Singleplayer",
         "multiplayer": "Multiplayer",
         "altmanager": "AltManager",
+        "gui": "GUI",
         "options": "Options",
         "exit": "Exit"
       },

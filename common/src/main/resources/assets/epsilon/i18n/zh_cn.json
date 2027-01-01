@@ -45,6 +45,7 @@
         "singleplayer": "单人游戏",
         "multiplayer": "多人游戏",
         "altmanager": "账号管理",
+        "gui": "GUI",
         "options": "选项",
         "exit": "退出游戏"
       },
