@@ -1,12 +1,12 @@
 package com.github.epsilon.graphics.text.ttf
 
 import com.github.epsilon.assets.resources.ResourceLocationUtils
-import io.github.slmpc.msdfgen.Shape
 import net.minecraft.resources.Identifier
 import org.lwjgl.stb.STBTTFontinfo
 import org.lwjgl.stb.STBTruetype
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
+import java.awt.geom.Path2D
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.file.Files
@@ -109,7 +109,7 @@ class TtfFontFile private constructor(
 
     fun generateGlyph(codepoint: Int): TtfGlyph {
         // STB uses the shared fontInfo, so copy its outline and alpha bitmap while holding the
-        // font lock. MSDF rasterization only uses the copied Java shape and can run independently.
+        // font lock. MSDF rasterization only uses the copied path and can run independently.
         val work = synchronized(this) {
             check(!destroyed) { "TTF font has been destroyed" }
             val glyphIndex = STBTruetype.stbtt_FindGlyphIndex(fontInfo, codepoint)
@@ -162,12 +162,12 @@ class TtfFontFile private constructor(
                     } finally {
                         if (bitmap != null) STBTruetype.stbtt_FreeBitmap(bitmap)
                     }
-                    val shape = MsdfGlyphGenerator.createShape(fontInfo, glyphIndex)
+                    val path = MsdfGlyphGenerator.createPath(fontInfo, glyphIndex)
                         ?: run {
                             MemoryUtil.memFree(alphaPixels)
                             return TtfGlyph(null, null, 0, 0, 0, 0, glyphAdvance)
                         }
-                    GlyphWork(shape, alphaPixels, glyphWidth, glyphHeight, xOffset, yOffset, glyphAdvance)
+                    GlyphWork(path, alphaPixels, glyphWidth, glyphHeight, xOffset, yOffset, glyphAdvance)
                 } catch (failure: Throwable) {
                     MemoryUtil.memFree(alphaPixels)
                     throw failure
@@ -179,7 +179,7 @@ class TtfFontFile private constructor(
 
         try {
             val msdfPixels = MsdfGlyphGenerator.generate(
-                work.shape, scale, work.width, work.height, work.xOffset, work.yOffset, work.alphaPixels
+                work.path, scale, work.width, work.height, work.xOffset, work.yOffset, work.alphaPixels
             )
             return TtfGlyph(
                 msdfPixels, work.alphaPixels, work.width, work.height,
@@ -192,7 +192,7 @@ class TtfFontFile private constructor(
     }
 
     private data class GlyphWork(
-        val shape: Shape,
+        val path: Path2D.Double,
         val alphaPixels: ByteBuffer,
         val width: Int,
         val height: Int,
