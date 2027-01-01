@@ -3,11 +3,7 @@ package com.github.epsilon.modules.impl.render
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.AfterRender3DEvent
-import com.github.epsilon.events.impl.AttackEntityEvent
-import com.github.epsilon.events.impl.GameLeftEvent
-import com.github.epsilon.events.impl.LevelUpdateEvent
-import com.github.epsilon.events.impl.RespawnEvent
+import com.github.epsilon.events.impl.*
 import com.github.epsilon.graphics.shaders.ImpactFrameShader
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -91,7 +87,14 @@ object ImpactFrames : Module("Impact Frames", Category.RENDER) {
             }
 
             if (start == null) current.startedAt = Util.getMillis()
-            ImpactFrameShader.render(target, elapsed.toFloat() / duration, strength.toFloat(), style, accent, speedLines)
+            ImpactFrameShader.render(
+                target,
+                elapsed.toFloat() / duration,
+                strength.toFloat(),
+                style,
+                accent,
+                speedLines
+            )
         }
     }
 
@@ -109,7 +112,8 @@ object ImpactFrames : Module("Impact Frames", Category.RENDER) {
         val hit = when {
             type.`is`(DamageTypes.MACE_SMASH) -> maceSmash
             type.`is`(DamageTypes.PLAYER_ATTACK) -> meleeHit ||
-                (maceHit && id == maceTarget && Util.getMillis() - maceAttackAt <= MACE_HIT_WINDOW_MS)
+                    (maceHit && id == maceTarget && Util.getMillis() - maceAttackAt <= MACE_HIT_WINDOW_MS)
+
             type.`is`(DamageTypes.SPEAR) -> spearHit
             type.`is`(DamageTypes.ARROW) || type.`is`(DamageTypes.TRIDENT) -> rangedHit
             else -> false

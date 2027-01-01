@@ -111,7 +111,10 @@ internal class ElytraEquipment(
         val slot = findStorage(hotbarFirst = temporaryWear) { stack ->
             stack.`is`(Items.ELYTRA) && LivingEntity.canGlideUsing(stack, EquipmentSlot.CHEST) &&
                     (stack.maxDamage - stack.damageValue) * 100L >= 2L * stack.maxDamage &&
-                    (!temporaryWear || nn.player.isCreative || !EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE))
+                    (!temporaryWear || nn.player.isCreative || !EnchantmentHelper.has(
+                        stack,
+                        EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE
+                    ))
         } ?: return false
         original = exchangeChest(slot)
         return original != null

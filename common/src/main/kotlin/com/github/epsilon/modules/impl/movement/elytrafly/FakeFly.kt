@@ -21,14 +21,17 @@ import net.minecraft.world.item.Items
 
 internal class FakeFly(private val host: ElytraFly, private val equipment: ElytraEquipment) {
     private class Deployment(val playerId: Int, val tick: Int) {
-        @Volatile var cleared: Clear? = null
+        @Volatile
+        var cleared: Clear? = null
     }
 
     private class Clear(val ping: Int?)
     private class QueuedRocket(val slot: Int, val deadline: Int)
 
-    @Volatile private var deployment: Deployment? = null
-    @Volatile private var lastPing: Int? = null
+    @Volatile
+    private var deployment: Deployment? = null
+    @Volatile
+    private var lastPing: Int? = null
     private var lastPong: Int? = null
     private val held = ArrayDeque<ServerboundPongPacket>()
     private var owner: ClientPacketListener? = null
@@ -123,7 +126,12 @@ internal class FakeFly(private val host: ElytraFly, private val equipment: Elytr
         nn.player.startFallFlying()
         val last = nn.player.lastSentInput
         if (last.jump) nn.connection.send(ServerboundPlayerInputPacket(last.withJump(false)))
-        nn.connection.send(ServerboundPlayerCommandPacket(nn.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING))
+        nn.connection.send(
+            ServerboundPlayerCommandPacket(
+                nn.player,
+                ServerboundPlayerCommandPacket.Action.START_FALL_FLYING
+            )
+        )
         nn.connection.send(ServerboundPlayerInputPacket(last.withJump(true)))
         jumpPressed = true
     }

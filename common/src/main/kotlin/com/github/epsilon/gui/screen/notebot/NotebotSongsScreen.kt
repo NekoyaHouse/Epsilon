@@ -4,13 +4,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
-import com.github.epsilon.assets.i18n.EpsilonTranslations.Notebot as Labels
 import com.github.epsilon.gui.lib.compose.*
-import com.github.epsilon.gui.theme.MD3Theme as Theme
+import com.github.epsilon.gui.lib.compose.Stack
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
+import com.github.epsilon.assets.i18n.EpsilonTranslations.Notebot as Labels
+import com.github.epsilon.gui.theme.MD3Theme as Theme
 
 /** 非暂停曲库，退出界面只释放目录扫描和绘制资源，演奏由模块继续管理。 */
 internal class NotebotSongsScreen(private val parent: Screen?) : ComposeScreen(Labels.LIBRARY.getTranslatedName()) {
@@ -95,6 +96,7 @@ private fun SongLibrary.shortcut(event: KeyEvent, scene: ComposeScene, close: ()
         event.isEscape -> if (search.isEmpty()) close() else search.clear()
         event.key() == InputConstants.KEY_F && event.hasControlDownWithQuirk() ->
             scene.focus(scene.root.findFocus(search))
+
         event.key() == InputConstants.KEY_F5 -> if (!event.repeat()) refresh()
         event.isUp -> select(cursor - 1)
         event.isDown -> select(cursor + 1)
@@ -106,6 +108,7 @@ private fun SongLibrary.shortcut(event: KeyEvent, scene: ComposeScene, close: ()
             scene.focus(null)
             play(it, event.hasShiftDown())
         }
+
         event.key() == InputConstants.KEY_SPACE && !search.isFocused() -> if (!event.repeat()) toggle()
         else -> return false
     }

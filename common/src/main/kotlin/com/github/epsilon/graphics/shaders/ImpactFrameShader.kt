@@ -79,7 +79,14 @@ object ImpactFrameShader {
         return true
     }
 
-    fun render(target: RenderTarget, progress: Float, strength: Float, style: Style, accent: Color, speedLines: Boolean) {
+    fun render(
+        target: RenderTarget,
+        progress: Float,
+        strength: Float,
+        style: Style,
+        accent: Color,
+        speedLines: Boolean
+    ) {
         val input = snapshot ?: return
         if (input.width != target.width || input.height != target.height) return
         val source = input.colorTextureView ?: return
@@ -115,4 +122,5 @@ object ImpactFrameShader {
                 .putIVec2(style.ordinal, if (speedLines) 1 else 0)
         }
     }
+
 }

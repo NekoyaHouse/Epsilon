@@ -38,11 +38,12 @@ internal class GrimControlElytraFly(private val host: ElytraFly) {
         private set
     var paused = false
         private set
-    private val alternating get() = when (flipMode) {
-        FlipFlop.Full -> true
-        FlipFlop.WithFirework -> host.hasFirework
-        FlipFlop.None -> false
-    }
+    private val alternating
+        get() = when (flipMode) {
+            FlipFlop.Full -> true
+            FlipFlop.WithFirework -> host.hasFirework
+            FlipFlop.None -> false
+        }
 
     fun reset() {
         flip = false

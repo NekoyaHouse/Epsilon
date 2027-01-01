@@ -2,7 +2,6 @@ package com.github.epsilon.modules.impl.player.notebot
 
 import com.github.epsilon.Constants
 import com.github.epsilon.assets.i18n.EpsilonTranslations
-import com.github.epsilon.assets.i18n.EpsilonTranslations.Notebot as Text
 import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
@@ -39,6 +38,7 @@ import java.util.concurrent.CompletionException
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.name
 import kotlin.math.ceil
+import com.github.epsilon.assets.i18n.EpsilonTranslations.Notebot as Text
 
 object Notebot : Module("Notebot", Category.PLAYER) {
     private enum class Mode {
@@ -64,7 +64,10 @@ object Notebot : Module("Notebot", Category.PLAYER) {
     private val tickDelay by intSetting("Tick Delay", 1, 1..20, 1).group(sgGeneral)
     private val batchSize by intSetting("Concurrent Tune Blocks", 1, 1..20, 1).group(sgGeneral)
     private val mode by enumSetting("Mode", Mode.ExactInstruments).group(sgGeneral)
-    private val detection by enumSetting("Instrument Detection", Detection.BlockState, { mode == Mode.ExactInstruments }).group(sgGeneral)
+    private val detection by enumSetting(
+        "Instrument Detection",
+        Detection.BlockState,
+        { mode == Mode.ExactInstruments }).group(sgGeneral)
     private val polyphonic by boolSetting("Polyphonic", true).group(sgGeneral)
     private val rotate by boolSetting("Auto Rotate", true).group(sgGeneral)
     private val autoPlay by boolSetting("Auto Play", false).group(sgGeneral)
@@ -108,7 +111,9 @@ object Notebot : Module("Notebot", Category.PLAYER) {
         val detection: Detection,
         val options: SongOptions,
     ) {
-        val loading: CompletableFuture<Song> = CompletableFuture.supplyAsync({ SongDecoder.read(file, options) }, Util.nonCriticalIoPool(),).orTimeout(60, TimeUnit.SECONDS)
+        val loading: CompletableFuture<Song> =
+            CompletableFuture.supplyAsync({ SongDecoder.read(file, options) }, Util.nonCriticalIoPool())
+                .orTimeout(60, TimeUnit.SECONDS)
         var song: Song? = null
         var plan: NoteBlockPlan? = null
         var paused = false
@@ -268,7 +273,8 @@ object Notebot : Module("Notebot", Category.PLAYER) {
         val notes = song.notes[current.tick++] ?: return
         if (current.preview) {
             for (note in notes) {
-                val instrument = note.instrument?.let { NoteBlockInstrument.valueOf(it.name) } ?: NoteBlock.DEFAULT_INSTRUMENT
+                val instrument =
+                    note.instrument?.let { NoteBlockInstrument.valueOf(it.name) } ?: NoteBlock.DEFAULT_INSTRUMENT
                 player.playSound(instrument.soundEvent.value(), 2f, NoteBlock.getPitchFromNote(note.pitch))
             }
         } else if (plan != null) {
@@ -286,14 +292,20 @@ object Notebot : Module("Notebot", Category.PLAYER) {
         }
         current.song = song
         if (song.skipped > 0) {
-            NotificationManager.warning(translatedName, EpsilonTranslations.component(Text.SKIPPED, song.skipped).string)
+            NotificationManager.warning(
+                translatedName,
+                EpsilonTranslations.component(Text.SKIPPED, song.skipped).string
+            )
         }
         if (current.preview) return
 
         val radius = ceil(player.blockInteractionRange()).toInt() + 1
         val center = player.blockPosition().above()
         val scanned = linkedMapOf<BlockPos, Note>()
-        for (pos in BlockPos.betweenClosed(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius))) {
+        for (pos in BlockPos.betweenClosed(
+            center.offset(-radius, -radius, -radius),
+            center.offset(radius, radius, radius)
+        )) {
             val note = readNote(current, pos) ?: continue
             scanned[pos.immutable()] = note
         }
@@ -376,7 +388,14 @@ object Notebot : Module("Notebot", Category.PLAYER) {
                 RotationManager.setRotations(RotationUtils.calculate(hit.location), 180.0, RotationPriority.Low)
             }
             level.blockStatePredictionHandler.startPredicting().use {
-                connection.send(ServerboundPlayerActionPacket(START_DESTROY_BLOCK, pos, hit.direction, it.currentSequence()))
+                connection.send(
+                    ServerboundPlayerActionPacket(
+                        START_DESTROY_BLOCK,
+                        pos,
+                        hit.direction,
+                        it.currentSequence()
+                    )
+                )
             }
         }
         current.highlighted = targets

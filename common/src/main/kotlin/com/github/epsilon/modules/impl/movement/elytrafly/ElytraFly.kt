@@ -14,7 +14,10 @@ import com.github.epsilon.modules.impl.combat.elytracombat.helper.ElytraEquipmen
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.hasAttachedRocket
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.protocol.common.ServerboundPongPacket
-import net.minecraft.network.protocol.game.*
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket
 import net.minecraft.util.Util
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.effect.MobEffects
@@ -122,7 +125,8 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
         safeEventHandler<MoveEvent> { event ->
             if (event.isCancelled || boost == 0.0 || !player.isFallFlying || player.isUsingItem) return@safeEventHandler
             val input = player.input.moveVector
-            val angle = Math.toRadians(RotationManager.getYaw().toDouble()) + atan2(-input.x.toDouble(), input.y.toDouble())
+            val angle =
+                Math.toRadians(RotationManager.getYaw().toDouble()) + atan2(-input.x.toDouble(), input.y.toDouble())
             player.addDeltaMovement(-sin(angle) * boost, 0.0, cos(angle) * boost)
         }
 
@@ -147,6 +151,7 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
                     lastLook = Vec3.directionFromRotation(packet.xRot, packet.yRot)
                     includedPosition = true
                 }
+
                 is ServerboundUseItemPacket -> {
                     val stack = player.getItemInHand(packet.hand)
                     if (stack.`is`(Items.FIREWORK_ROCKET) && player.isFallFlying) {
@@ -154,6 +159,7 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
                         fireworkUntil = Util.getMillis() + (duration + 1) * 500L
                     }
                 }
+
                 is ServerboundMovePlayerPacket -> {
                     if (controlling) control.movement(event, packet)
                     if (!event.isCancelled) recordMovement(event.packet as ServerboundMovePlayerPacket)

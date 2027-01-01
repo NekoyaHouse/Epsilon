@@ -50,7 +50,10 @@ object AntiAFK : Module("Anti AFK", Category.PLAYER) {
     private var sendMessages by boolSetting("Send Messages", false, onChanged = { messageTicks = 0 }).group(sgMessages)
     private val randomMessage by boolSetting("Random", false, { sendMessages }).group(sgMessages)
     private val delay by intSetting("Delay", 15, 0..30, 1, { sendMessages }).group(sgMessages)
-    private val messages by stringListSetting("Message List", listOf("Meteor on top!", "Meteor on crack!"), { sendMessages }).group(sgMessages)
+    private val messages by stringListSetting(
+        "Message List",
+        listOf("Meteor on top!", "Meteor on crack!"),
+        { sendMessages }).group(sgMessages)
 
     private var sneakTicks = 0
     private var strafeTicks = 0
@@ -64,7 +67,10 @@ object AntiAFK : Module("Anti AFK", Category.PLAYER) {
             if (sendMessages && messages.isEmpty()) {
                 sendMessages = false
                 runSafe {
-                    NotificationManager.warning(translatedName, EpsilonTranslations.AntiAFK.EMPTY_MESSAGES.getTranslatedName())
+                    NotificationManager.warning(
+                        translatedName,
+                        EpsilonTranslations.AntiAFK.EMPTY_MESSAGES.getTranslatedName()
+                    )
                 }
             }
         }
@@ -108,7 +114,11 @@ object AntiAFK : Module("Anti AFK", Category.PLAYER) {
                 lastYaw = yaw
                 when (spinMode) {
                     SpinMode.Client -> player.yRot = yaw
-                    SpinMode.Server -> RotationManager.setRotations(Rotation(yaw, pitch.coerceIn(-90, 90).toFloat()), 360.0, RotationPriority.Lowest)
+                    SpinMode.Server -> RotationManager.setRotations(
+                        Rotation(yaw, pitch.coerceIn(-90, 90).toFloat()),
+                        360.0,
+                        RotationPriority.Lowest
+                    )
                 }
             }
 

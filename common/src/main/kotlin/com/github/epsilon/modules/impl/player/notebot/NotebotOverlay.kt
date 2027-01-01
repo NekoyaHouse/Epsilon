@@ -20,7 +20,10 @@ internal class NotebotOverlay(host: SettingHost) {
     private val showScanned by host.boolSetting("Show Scanned Noteblocks", false, { renderBoxes }).group(render)
 
     private inner class Colors(host: SettingHost, name: String, color: Color, scanned: Boolean = false) {
-        val sides by host.colorSetting("$name Side Color", Color(color.red, color.green, color.blue, if (scanned) 30 else 10)).group(render)
+        val sides by host.colorSetting(
+            "$name Side Color",
+            Color(color.red, color.green, color.blue, if (scanned) 30 else 10)
+        ).group(render)
         val lines by host.colorSetting("$name Line Color", color).group(render)
     }
 

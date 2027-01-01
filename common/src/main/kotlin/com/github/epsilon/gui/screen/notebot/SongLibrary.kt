@@ -2,7 +2,6 @@ package com.github.epsilon.gui.screen.notebot
 
 import androidx.compose.runtime.*
 import com.github.epsilon.Constants
-import com.github.epsilon.assets.i18n.EpsilonTranslations.Notebot as Labels
 import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.gui.lib.control.UiTextField
 import com.github.epsilon.modules.impl.player.notebot.Notebot
@@ -14,6 +13,7 @@ import java.util.concurrent.CompletionException
 import kotlin.io.path.extension
 import kotlin.io.path.name
 import kotlin.random.Random
+import com.github.epsilon.assets.i18n.EpsilonTranslations.Notebot as Labels
 
 internal enum class SongFilter(val extension: String?, val label: TranslateComponent) {
     All(null, Labels.ALL),

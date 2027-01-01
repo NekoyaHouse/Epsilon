@@ -5,12 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.assets.i18n.EpsilonTranslations.Notebot as Labels
 import com.github.epsilon.graphics.render2d.Canvas2D
-import com.github.epsilon.graphics.text.IconMapping as Icons
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.compose.*
-import com.github.epsilon.gui.theme.MD3Theme as Theme
 import com.github.epsilon.modules.impl.player.notebot.Notebot
 import net.minecraft.SharedConstants.TICKS_PER_SECOND
 import java.awt.Color
@@ -18,6 +15,9 @@ import kotlin.io.path.extension
 import kotlin.io.path.nameWithoutExtension
 import kotlin.math.cos
 import kotlin.math.sin
+import com.github.epsilon.assets.i18n.EpsilonTranslations.Notebot as Labels
+import com.github.epsilon.graphics.text.IconMapping as Icons
+import com.github.epsilon.gui.theme.MD3Theme as Theme
 
 @Composable
 internal fun Player(library: SongLibrary, modifier: Modifier, compact: Boolean) {
@@ -66,9 +66,14 @@ internal fun Player(library: SongLibrary, modifier: Modifier, compact: Boolean) 
     @Composable
     fun SwitchMode(modifier: Modifier = Modifier) {
         SongButton(
-            if (preview) Icons.PIANO else Icons.HEADPHONES, if (preview) Labels.PLAY_BLOCKS else Labels.PREVIEW,
-            modifier, showLabel = !compact, iconSize = 21f, background = if (compact) null else Theme.SECONDARY_CONTAINER,
-            foreground = if (compact) Theme.TEXT_SECONDARY else Theme.ON_SECONDARY_CONTAINER, enabled = file != null
+            if (preview) Icons.PIANO else Icons.HEADPHONES,
+            if (preview) Labels.PLAY_BLOCKS else Labels.PREVIEW,
+            modifier,
+            showLabel = !compact,
+            iconSize = 21f,
+            background = if (compact) null else Theme.SECONDARY_CONTAINER,
+            foreground = if (compact) Theme.TEXT_SECONDARY else Theme.ON_SECONDARY_CONTAINER,
+            enabled = file != null
         ) { if (file != null) library.play(file, !preview) }
     }
 

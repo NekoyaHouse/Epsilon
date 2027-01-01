@@ -5,17 +5,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.epsilon.assets.i18n.EpsilonTranslations.Notebot as Labels
 import com.github.epsilon.assets.i18n.TranslateComponent
-import com.github.epsilon.graphics.text.IconMapping as Icons
 import com.github.epsilon.graphics.text.StaticFontLoader
 import com.github.epsilon.gui.lib.compose.*
-import com.github.epsilon.gui.theme.MD3Theme as Theme
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
 import java.nio.file.Path
 import kotlin.io.path.extension
 import kotlin.io.path.nameWithoutExtension
+import com.github.epsilon.assets.i18n.EpsilonTranslations.Notebot as Labels
+import com.github.epsilon.graphics.text.IconMapping as Icons
+import com.github.epsilon.gui.theme.MD3Theme as Theme
 
 @Composable
 internal fun LibraryPanel(library: SongLibrary, compact: Boolean, close: () -> Unit) {
@@ -110,11 +110,13 @@ private fun SearchBar(library: SongLibrary) {
     val background = Theme.hoverSurface(Theme.SURFACE_CONTAINER_HIGH, Theme.ON_SURFACE, if (hover.hovered) 1f else 0f)
     Row(
         Modifier.fillMaxWidth().height(52.dp).hoverable(hover)
-            .events(Events(
-                focusId = field, press = { _, _ -> },
-                focus = { if (it) field.focus() else field.blur() },
-                key = field::keyPressed, text = field::insertText,
-            ))
+            .events(
+                Events(
+                    focusId = field, press = { _, _ -> },
+                    focus = { if (it) field.focus() else field.blur() },
+                    key = field::keyPressed, text = field::insertText,
+                )
+            )
             .background(background, 26.dp)
             .then(if (focused) Modifier.border(2.dp, Theme.PRIMARY, 26.dp) else Modifier)
             .padding(16.dp, 0.dp, 6.dp, 0.dp),
@@ -160,7 +162,13 @@ private fun EmptyState(library: SongLibrary) {
         Text(title.getTranslatedName(), 21f, Theme.TEXT_PRIMARY)
         when {
             library.refreshing -> Unit
-            library.folderError -> SongButton(Icons.REFRESH, Labels.REFRESH, showLabel = true, action = library::refresh)
+            library.folderError -> SongButton(
+                Icons.REFRESH,
+                Labels.REFRESH,
+                showLabel = true,
+                action = library::refresh
+            )
+
             empty -> {
                 Text(Labels.EMPTY.getTranslatedName(), 15f, Theme.TEXT_SECONDARY)
                 SongButton(
@@ -168,6 +176,7 @@ private fun EmptyState(library: SongLibrary) {
                     foreground = Theme.ON_PRIMARY, action = library::openFolder
                 )
             }
+
             else -> SongButton(
                 Icons.CLOSE, Labels.CLEAR_FILTERS, showLabel = true, foreground = Theme.PRIMARY,
                 action = library::resetFilters
@@ -243,7 +252,11 @@ internal fun SongButton(
     val radius = if (chip) 10f else 50f
     Box(
         modifier.then(size).hoverable(hover).drawBehind { area ->
-            if (background != null) fill(area, if (enabled) background else Theme.withAlpha(Theme.ON_SURFACE, 30), radius)
+            if (background != null) fill(
+                area,
+                if (enabled) background else Theme.withAlpha(Theme.ON_SURFACE, 30),
+                radius
+            )
             if (chip && background == null) innerOutline(area, radius, 1f, Theme.OUTLINE)
             if (strength > 0f) fill(area, Theme.stateLayer(color, strength / 1.5f, 31), radius)
         },
