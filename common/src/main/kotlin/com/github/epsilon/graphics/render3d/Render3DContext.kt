@@ -7,6 +7,7 @@ import com.github.epsilon.modules.impl.render.AntiAlias
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.renderer.state.level.CameraRenderState
+import net.minecraft.core.Direction
 import net.minecraft.world.phys.AABB
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
@@ -28,6 +29,10 @@ object Render3DContext {
 
     fun addBlurredBox(box: AABB, blurStrength: Double) {
         blurredBoxes.add(BlurredBoxRequest(box, blurStrength))
+    }
+
+    fun addBlurredBoxSide(box: AABB, direction: Direction, blurStrength: Double) {
+        blurredBoxes.add(BlurredBoxRequest(box, blurStrength, direction))
     }
 
     fun renderWorld(cameraState: CameraRenderState) {
@@ -89,6 +94,10 @@ object Render3DContext {
         BlurShader.render3DBoxes(blurredBoxes)
     }
 
-    data class BlurredBoxRequest(val box: AABB, val blurStrength: Double)
+    data class BlurredBoxRequest(
+        val box: AABB,
+        val blurStrength: Double,
+        val direction: Direction? = null
+    )
 
 }

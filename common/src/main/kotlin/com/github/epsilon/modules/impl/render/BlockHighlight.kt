@@ -5,6 +5,7 @@ import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.graphics.render3d.Renderer3D
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import net.minecraft.core.Direction
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
@@ -65,7 +66,7 @@ object BlockHighlight : Module("Block Highlight", Category.RENDER) {
                 }
 
                 Mode.BothSide -> {
-                    drawBlur(renderer, box)
+                    drawBlur(renderer, box, direction)
                     renderer.boxSide(box, direction, fillColor, outlineColor, width)
                 }
 
@@ -91,6 +92,10 @@ object BlockHighlight : Module("Block Highlight", Category.RENDER) {
 
     private fun drawBlur(renderer: Renderer3D, aabb: AABB) {
         if (blur) renderer.blurredBox(aabb, blurStrength)
+    }
+
+    private fun drawBlur(renderer: Renderer3D, aabb: AABB, direction: Direction) {
+        if (blur) renderer.blurredBoxSide(aabb, direction, blurStrength)
     }
 
 }

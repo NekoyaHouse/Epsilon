@@ -25,6 +25,7 @@ import com.mojang.renderpearl.api.textures.GpuTexture
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import net.minecraft.client.renderer.DynamicGpuDataStorage
 import net.minecraft.client.renderer.RenderPassLayouts
+import net.minecraft.core.Direction
 import net.minecraft.resources.Identifier
 import net.minecraft.world.phys.AABB
 import java.nio.ByteBuffer
@@ -277,6 +278,10 @@ object BlurShader {
         render3DBoxes(listOf(Render3DContext.BlurredBoxRequest(box, blurStrength)))
     }
 
+    fun render3DBoxSide(box: AABB, direction: Direction, blurStrength: Double) {
+        render3DBoxes(listOf(Render3DContext.BlurredBoxRequest(box, blurStrength, direction)))
+    }
+
     fun render3DBoxes(requests: List<Render3DContext.BlurredBoxRequest>) {
         if (requests.isEmpty()) return
 
@@ -312,13 +317,13 @@ object BlurShader {
         )
 
         val linearSampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
-        val grouped = LinkedHashMap<Float, MutableList<AABB>>()
+        val grouped = LinkedHashMap<Float, MutableList<Render3DContext.BlurredBoxRequest>>()
         for (request in requests) {
             val quality = maxOf(0.0f, request.blurStrength.toFloat())
-            grouped.computeIfAbsent(quality) { ArrayList() }.add(request.box)
+            grouped.computeIfAbsent(quality) { ArrayList() }.add(request)
         }
 
-        for ((quality, boxes) in grouped) {
+        for ((quality, batch) in grouped) {
             val boxBlurUniforms: GpuBufferSlice = LuminRenderSystem.writeDynamicUniform(
                 "box_blur_uniforms",
                 "Lumin 3D Box Blur UBO",
@@ -328,8 +333,13 @@ object BlurShader {
             )
 
             boxMesh.begin()
-            for (box in boxes) {
-                emitBoxToMesh(boxMesh, box)
+            for (request in batch) {
+                val direction = request.direction
+                if (direction == null) {
+                    emitBoxToMesh(boxMesh, request.box)
+                } else {
+                    emitBoxSideToMesh(boxMesh, request.box, direction)
+                }
             }
             MeshRenderer.begin()
                 .attachments(fb)
@@ -357,6 +367,38 @@ object BlurShader {
         mesh.quad(blf, brf, trf, tlf)
         mesh.quad(blb, brb, brf, blf)
         mesh.quad(tlb, tlf, trf, trb)
+    }
+
+    private fun emitBoxSideToMesh(mesh: MeshBuilder, box: AABB, direction: Direction) {
+        val x1 = box.minX
+        val y1 = box.minY
+        val z1 = box.minZ
+        val x2 = box.maxX
+        val y2 = box.maxY
+        val z2 = box.maxZ
+
+        when (direction) {
+            Direction.DOWN -> emitQuadToMesh(mesh, x1, y1, z1, x2, y1, z1, x2, y1, z2, x1, y1, z2)
+            Direction.UP -> emitQuadToMesh(mesh, x1, y2, z1, x1, y2, z2, x2, y2, z2, x2, y2, z1)
+            Direction.NORTH -> emitQuadToMesh(mesh, x1, y1, z1, x1, y2, z1, x2, y2, z1, x2, y1, z1)
+            Direction.SOUTH -> emitQuadToMesh(mesh, x1, y1, z2, x2, y1, z2, x2, y2, z2, x1, y2, z2)
+            Direction.WEST -> emitQuadToMesh(mesh, x1, y1, z1, x1, y1, z2, x1, y2, z2, x1, y2, z1)
+            Direction.EAST -> emitQuadToMesh(mesh, x2, y1, z1, x2, y2, z1, x2, y2, z2, x2, y1, z2)
+        }
+    }
+
+    private fun emitQuadToMesh(
+        mesh: MeshBuilder,
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        x3: Double, y3: Double, z3: Double,
+        x4: Double, y4: Double, z4: Double,
+    ) {
+        val v1 = mesh.vec3(x1, y1, z1).next()
+        val v2 = mesh.vec3(x2, y2, z2).next()
+        val v3 = mesh.vec3(x3, y3, z3).next()
+        val v4 = mesh.vec3(x4, y4, z4).next()
+        mesh.quad(v1, v2, v3, v4)
     }
 
     private data class BlurUniforms(

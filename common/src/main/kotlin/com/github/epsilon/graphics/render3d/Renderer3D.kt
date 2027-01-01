@@ -67,6 +67,10 @@ class Renderer3D(
         Render3DContext.addBlurredBox(box, blurStrength)
     }
 
+    fun blurredBoxSide(box: AABB, direction: Direction, blurStrength: Double) {
+        Render3DContext.addBlurredBoxSide(box, direction, blurStrength)
+    }
+
     // Lines
 
     fun line(
