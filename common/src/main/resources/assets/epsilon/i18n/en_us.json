@@ -614,7 +614,6 @@
         "anti cheat": "Anti Cheat",
         "appearance": "Appearance",
         "notification": "Notification",
-        "resources": "Resources",
         "utility": {
           "_value": "Utility",
           "kits": "Kits"
@@ -736,11 +735,6 @@
           "black_hole": "Black Hole",
           "minecraft": "Minecraft"
         },
-        "resource base url": "Resource Base URL",
-        "ffmpeg download url": "FFmpeg Download URL",
-        "download assets": "Download Assets",
-        "clear asset cache": "Clear Asset Cache",
-        "open asset folder": "Open Asset Folder",
         "sound notify": "Sound Notify",
         "chat notify": "Chat Notify",
         "animated chat prefix": "Animated Chat Prefix",
@@ -837,13 +831,31 @@
         "angle": "Climb angle (°)",
         "stop sprinting": "Stop Sprinting",
         "cancel input": "Cancel Input",
-        "render": "Show target ring",
-        "color": "Ring color",
         "control": "Direct flight control",
         "speed": "Horizontal speed",
         "vspeed": "Vertical speed",
         "glide": "Glide descent speed",
         "early swap": "Swap armor one tick early"
+      },
+      "elytra spear": {
+        "_value": "Elytra Spear",
+        "_description": "Uses firework rockets to fly around obstacles, intercept a target with a charged spear and pull up. Carry an elytra, rockets without firework stars and a spear in the hotbar or offhand.",
+        "targets": "Targets",
+        "sorting": {
+          "_value": "Sort by",
+          "distance": "Distance",
+          "crosshair": "Crosshair",
+          "health": "Lowest health"
+        },
+        "range": "Range (m, max for unlimited)",
+        "players": "Players",
+        "nakeds": "Include unarmored players",
+        "enemies": "Priority players",
+        "animals": "Animals",
+        "hostiles": "Hostile mobs",
+        "neutrals": "Neutral mobs",
+        "charge lead": "Extra charge time (ticks)",
+        "pull up": "Pull-up time (ticks)"
       },
       "crystal optimizer": {
         "_value": "Crystal Optimizer",
@@ -1638,6 +1650,24 @@
         "accurate hitting": "Accurate Hitting",
         "aim offset": "Aim Offset"
       },
+      "web aura": {
+        "_value": "Web Aura",
+        "_description": "Automatically places cobwebs around nearby enemy players to slow them down.",
+        "target range": "Target Range",
+        "place delay": "Place Delay",
+        "place on face": "Place On Face",
+        "place on feet": "Place On Feet",
+        "place on down": "Place On Down",
+        "offset": "Offset",
+        "switch": {
+          "_value": "Switch",
+          "normal": "Normal",
+          "silent": "Silent"
+        },
+        "swing": "Swing",
+        "rotate": "Rotate",
+        "rotation speed": "Rotation Speed"
+      },
       "wind jump": {
         "_value": "Wind Jump",
         "_description": "Uses a wind charge below you to launch upward.",
@@ -1754,12 +1784,6 @@
           "random": "Random"
         },
         "delay": "Delay"
-      },
-      "auto mlg": {
-        "_value": "Auto MLG",
-        "_description": "Automatically places a water bucket or block before hitting the ground.",
-        "interact delay": "Interact Delay",
-        "collect delay ticks": "Collect Delay Ticks"
       },
       "auto replenish": {
         "_value": "Auto Replenish",
@@ -3120,25 +3144,6 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
-      },
-      "web aura": {
-        "_value": "Web Aura",
-        "_description": "Automatically places cobwebs around nearby enemy players to slow them down.",
-        "target range": "Target Range",
-        "place delay": "Place Delay",
-        "place on face": "Place On Face",
-        "place on feet": "Place On Feet",
-        "place on down": "Place On Down",
-        "offset": "Offset",
-        "switch": {
-          "_value": "Switch",
-          "normal": "Normal",
-          "silent": "Silent"
-        },
-        "swing": "Swing",
-        "rotate": "Rotate",
-        "rotation speed": "Rotation Speed",
-        "rotation back speed": "Rotation Back Speed"
       }
     },
     "elements": {

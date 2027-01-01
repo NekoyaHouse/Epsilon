@@ -1,12 +1,10 @@
-package com.github.epsilon.modules.impl.combat.elytramace.helper
+package com.github.epsilon.modules.impl.combat.elytracombat.helper
 
-import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.FriendManager
 import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.settings.SettingHost
 import com.github.epsilon.settings.group
-import net.minecraft.core.BlockPos
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.*
 import net.minecraft.world.entity.animal.fish.AbstractFish
@@ -17,10 +15,10 @@ import net.minecraft.world.entity.monster.piglin.PiglinArmPose
 import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin
 import net.minecraft.world.entity.npc.villager.Villager
 import net.minecraft.world.entity.player.Player
-import net.minecraft.world.level.BlockGetter
-import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
+import kotlin.math.atan2
 
-internal class MaceTargets(host: SettingHost) {
+internal class AerialTargets(host: SettingHost) {
     private enum class Sorting {
         Distance,
         Crosshair,
@@ -38,29 +36,49 @@ internal class MaceTargets(host: SettingHost) {
     private val neutrals by host.boolSetting("Neutrals", false).group(targets)
 
     context(nn: NonNullContext)
-    fun select(current: LivingEntity?): LivingEntity? {
-        if (nn.player.isInWater) return null
+    fun select(current: LivingEntity?, acceptNew: (LivingEntity) -> Boolean = { true }): LivingEntity? {
+        if (!players && !animals && !hostiles && !neutrals) return null
         val radius = if (range >= 256.0) 2048.0 else range
-        if (current != null && nn.level.getEntity(current.id) === current && eligible(current, radius)) return current
+        val eye = nn.player.eyePosition
+        if (current != null && nn.level.getEntity(current.id) === current && eligible(
+                current,
+                eye,
+                radius
+            )
+        ) return current
 
-        val cameraYaw = nn.mc.gameRenderer.mainCamera().yaw()
-        val order = compareBy<LivingEntity> { it !is Player || it.gameProfile.name() !in enemies }
-            .thenBy {
-                when (sorting) {
-                    Sorting.Distance -> it.distanceTo(nn.player)
-                    Sorting.Crosshair -> Mth.degreesDifferenceAbs(cameraYaw, RotationUtils.getRotationsToEntity(it).yaw)
-                    Sorting.Health -> it.health + it.absorptionAmount
+        val order = sorting
+        val cameraYaw = if (order == Sorting.Crosshair) nn.mc.gameRenderer.mainCamera().yaw() else 0f
+        var best: LivingEntity? = null
+        var bestPriority = false
+        var bestScore = Float.POSITIVE_INFINITY
+        for (entity in nn.level.entitiesForRendering()) {
+            if (entity !is LivingEntity || !eligible(entity, eye, radius)) continue
+            val priority = entity is Player && entity.gameProfile.name() in enemies
+            if (bestPriority && !priority) continue
+            val score = when (order) {
+                Sorting.Distance -> entity.distanceTo(nn.player)
+                Sorting.Crosshair -> {
+                    val yaw = Math.toDegrees(-atan2(entity.x - eye.x, entity.z - eye.z)).toFloat()
+                    Mth.degreesDifferenceAbs(cameraYaw, yaw)
                 }
+
+                Sorting.Health -> entity.health + entity.absorptionAmount
             }
-        return nn.level.entitiesForRendering().asSequence().filterIsInstance<LivingEntity>()
-            .filter { eligible(it, radius) && hasApproachPath(it) }
-            .minWithOrNull(order)
+            // 只对有机会替换当前最优解的候选做路径检查。相同分数保留先出现的目标。
+            if (priority == bestPriority && score >= bestScore) continue
+            if (!acceptNew(entity)) continue
+            best = entity
+            bestPriority = priority
+            bestScore = score
+        }
+        return best
     }
 
     context(nn: NonNullContext)
-    private fun eligible(entity: LivingEntity, radius: Double): Boolean {
+    private fun eligible(entity: LivingEntity, eye: Vec3, radius: Double): Boolean {
         if (entity === nn.player || !entity.isAlive || entity.isSpectator || !entity.isAttackable) return false
-        if (!nn.player.eyePosition.closerThan(entity.position(), radius)) return false
+        if (!eye.closerThan(entity.position(), radius)) return false
         if (entity is Player) {
             if (!players || entity.isCreative || FriendManager.isFriend(entity) || TargetManager.isSameTeam(entity)) return false
             return nakeds || ARMOR.any { !entity.getItemBySlot(it).isEmpty }
@@ -96,37 +114,6 @@ internal class MaceTargets(host: SettingHost) {
         return playerAlignment > 0.5 && nn.level.getEntities(entity, entity.boundingBox.inflate(16.0)) {
             it is LivingEntity && it !== nn.player && it.isAlive && alignment(it) > playerAlignment
         }.isEmpty()
-    }
-
-    // 只在锁定新目标时检查接近路线，允许绕过一格周围有空间的障碍物。
-    context(nn: NonNullContext)
-    private fun hasApproachPath(entity: LivingEntity): Boolean {
-        val bounds = entity.boundingBox.inflate(0.5)
-        var obstacle = false
-        return BlockGetter.traverseBlocks(nn.player.eyePosition, entity.position(), nn.level, { level, pos ->
-            when {
-                bounds.intersects(pos) || level.getBlockState(pos).getCollisionShape(level, pos).isEmpty -> null
-                obstacle -> false
-                else -> {
-                    obstacle = true
-                    val neighbors = BlockPos.betweenClosed(AABB(pos).inflate(0.5, -0.5, 0.5))
-                    if (neighbors.count {
-                            level.getBlockState(it).getCollisionShape(level, it).isEmpty
-                        } > 2) null else false
-                }
-            }
-        }, { true })
-    }
-
-    context(nn: NonNullContext)
-    fun hasOverheadCollision(): Boolean {
-        val box = nn.player.boundingBox
-        var solid = 0
-        for (pos in BlockPos.betweenClosed(box.setMinY(box.maxY).inflate(1.0, 0.0, 1.0))) {
-            val above = pos.above()
-            if (!nn.level.getBlockState(above).getCollisionShape(nn.level, above).isEmpty && ++solid > 3) return true
-        }
-        return false
     }
 
     private companion object {

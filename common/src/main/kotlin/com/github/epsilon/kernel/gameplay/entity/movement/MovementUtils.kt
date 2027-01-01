@@ -1,4 +1,4 @@
-package com.github.epsilon.kernel.gameplay.movement
+package com.github.epsilon.kernel.gameplay.entity.movement
 
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.RotationManager

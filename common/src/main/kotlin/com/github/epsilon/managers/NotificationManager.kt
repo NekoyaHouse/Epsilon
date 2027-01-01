@@ -90,6 +90,13 @@ object NotificationManager {
     }
 
     /**
+     * 仅向 HUD 发布一条独立通知，不创建聊天栏镜像。
+     */
+    fun notifyHud(title: String, subTitle: String, mode: NotificationMode) {
+        enqueue(Notification(title, subTitle, mode, false))
+    }
+
+    /**
      * 仅向 HUD 发布或刷新一条可替换通知，不创建聊天栏镜像。
      */
     fun notifyHud(title: String, subTitle: String, mode: NotificationMode, hash: Int) {

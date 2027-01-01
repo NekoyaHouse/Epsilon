@@ -12,7 +12,8 @@ import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.combat.*
-import com.github.epsilon.modules.impl.combat.elytramace.ElytraMace
+import com.github.epsilon.modules.impl.combat.elytracombat.ElytraMace
+import com.github.epsilon.modules.impl.combat.elytracombat.ElytraSpear
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlCatch
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlChase
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlIntercept
@@ -60,6 +61,7 @@ object ModuleManager : AlwaysListening {
         addModule(AutoCrystal)
         addModule(AutoHitCrystal)
         addModule(ElytraMace)
+        addModule(ElytraSpear)
         addModule(CrystalOptimizer)
         addModule(SelfTrap)
         addModule(AutoMend)
@@ -93,7 +95,6 @@ object ModuleManager : AlwaysListening {
         addModule(AutoFirework)
         addModule(AutoKouZi)
         addModule(AutoBan)
-        addModule(AutoMLG)
         addModule(AutoReplenish)
         addModule(AutoTool)
         addModule(BedNuker)
