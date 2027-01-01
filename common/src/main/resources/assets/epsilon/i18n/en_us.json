@@ -681,6 +681,21 @@
         "play sounds": "Play Sounds",
         "sound volume": "Sound Volume"
       },
+      "xray": {
+        "_value": "Xray",
+        "shaders": "While a shader pack is active, Xray uses 0 opacity.",
+        "_description": "See selected blocks through the terrain. Adjust the opacity of other blocks and fluids.",
+        "whitelist": "Whitelist",
+        "opacity": "Opacity",
+        "fluid opacity": {
+          "_value": "Apply Opacity to Fluids",
+          "none": "Neither",
+          "water": "Water",
+          "lava": "Lava",
+          "both": "Both"
+        },
+        "exposed only": "Exposed Only"
+      },
       "notebot": {
         "_value": "Notebot",
         "messages": {
@@ -3819,21 +3834,6 @@
         "cinematic": "Cinematic",
         "hide hud": "Hide HUD",
         "show hands": "Show Hands"
-      },
-      "xray": {
-        "_value": "Xray",
-        "shaders": "While a shader pack is active, Xray uses 0 opacity.",
-        "_description": "See selected blocks through the terrain. Adjust the opacity of other blocks and fluids.",
-        "whitelist": "Whitelist",
-        "opacity": "Opacity",
-        "fluid opacity": {
-          "_value": "Apply Opacity to Fluids",
-          "none": "Neither",
-          "water": "Water",
-          "lava": "Lava",
-          "both": "Both"
-        },
-        "exposed only": "Exposed Only"
       }
     },
     "elements": {

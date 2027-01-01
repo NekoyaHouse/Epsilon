@@ -102,10 +102,6 @@ class RegistryListSetting<T : Any>(
         writeValueSilently(normalized)
     }
 
-    override fun reset() {
-        value = ArrayList(defaultValue)
-    }
-
     fun contains(entry: T): Boolean {
         val current = value
         if (current.isEmpty()) return false

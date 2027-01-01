@@ -60,8 +60,10 @@ abstract class Setting<V>(
         valueStore = newValue
     }
 
-    open fun reset() {
-        valueStore = defaultValue
+    /** 手动重置通过 [value] 应用默认值并触发 [onChanged]。批量恢复配置时可静默写入。 */
+    @JvmOverloads
+    open fun reset(silent: Boolean = false) {
+        if (silent) setValueSilently(defaultValue) else value = defaultValue
     }
 
     /** 直接写入当前值并触发回调，绕过子类对 [value] 的重写。 */

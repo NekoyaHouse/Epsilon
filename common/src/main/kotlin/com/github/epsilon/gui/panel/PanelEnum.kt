@@ -91,7 +91,7 @@ internal fun PanelEnumRow(
 
     val events = if (inline) null else Events(
         focusId = setting,
-        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || it == InputConstants.MOUSE_BUTTON_RIGHT },
         focus = { focused = it },
         press = { _, _ -> scene.focus(null); show() },
         key = { event ->
@@ -100,18 +100,21 @@ internal fun PanelEnumRow(
             activate
         },
     )
-    val row = if (inline) modifier else modifier.hoverable(interaction)
-    Box(
-        modifier = row.background(T.rowSurface(hover), T.CARD_RADIUS.dp),
-        events = events
+    Row(
+        modifier = modifier
+            .background(T.rowSurface(hover), T.CARD_RADIUS.dp)
+            .padding(horizontal = T.ROW_CONTENT_INSET.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        Layout(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = T.ROW_CONTENT_INSET.dp)
+                .weight(1f)
+                .fillMaxHeight()
+                .then(if (inline) Modifier else Modifier.hoverable(interaction))
                 .then(line.modifier),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
+            measurePolicy = Linear(horizontal = Arrangement.spacedBy(6.dp), alignY = Alignment.CenterVertically),
+            events = events
         ) {
             val supported = observe { setting.isModeSupportedUnchecked(selected) }
             SettingLabel(
@@ -145,6 +148,7 @@ internal fun PanelEnumRow(
                 expanded = expanded
             )
         }
+        SettingResetButton { setting.reset() }
     }
 }
 

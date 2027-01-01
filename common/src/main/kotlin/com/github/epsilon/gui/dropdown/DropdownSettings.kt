@@ -193,27 +193,13 @@ private fun Rows.DropdownSections(
 
             value is StringSetting -> {
                 val current = observe { value.value }
-                item(value, 30f) { modifier ->
-                    Column(
-                        modifier = modifier.padding(horizontal = inset.dp),
-                        verticalArrangement = Arrangement.spacedBy((2f * scale).dp)
-                    ) {
-                        MarqueeText(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height((12f * scale).dp)
-                                .events(Events(press = { _, button ->
-                                    if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset()
-                                })),
-                            text = name,
-                            size = font,
-                            color = DropdownTheme.settingLabel(),
-                            scale = scale
-                        )
+                item(value, SETTING_HEADER_HEIGHT + DropdownTheme.INPUT_HEIGHT) { modifier ->
+                    Column(modifier = modifier.padding(horizontal = inset.dp)) {
+                        DropdownSettingHeader(name, scale) { value.reset() }
                         DropdownField(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height((16f * scale).dp),
+                                .height((DropdownTheme.INPUT_HEIGHT * scale).dp),
                             value = current,
                             hint = name,
                             scale = scale
@@ -232,10 +218,7 @@ private fun Rows.DropdownSections(
                         MarqueeText(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxHeight()
-                                .events(Events(press = { _, button ->
-                                    if (button == InputConstants.MOUSE_BUTTON_RIGHT) value.reset()
-                                })),
+                                .fillMaxHeight(),
                             text = name,
                             size = font,
                             color = DropdownTheme.settingLabel(),
@@ -264,15 +247,15 @@ private fun Rows.DropdownSections(
                     val hover = motion(if (interaction.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
                     Row(
                         modifier = area
-                            .events(Events(press = { _, button ->
-                                if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
-                                    value.reset()
-                                } else {
+                            .events(
+                                Events(
+                                acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+                                press = { _, _ ->
                                     val next = !checked
                                     value.value = next
                                     SoundManager.playInUi(if (next) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
                                 }
-                            }))
+                            ))
                             .drawBehind {
                                 val track = position.bounds
                                 fill(track, MD3Theme.switchTrack(progress), track.height / 2)
@@ -499,6 +482,33 @@ private const val OPTION_GAP = 1f
 private const val LIST_PADDING = 2f
 private const val FIELD_HEIGHT = 14f
 private const val FIELD_TEXT_PADDING = 6f
+private const val SETTING_HEADER_HEIGHT = DropdownTheme.SETTING_HEIGHT - 1f
+
+@Composable
+private fun DropdownSettingHeader(
+    name: String,
+    scale: Float,
+    modifier: Modifier = Modifier,
+    requirement: String? = null,
+    keepFocusOnPress: Boolean = false,
+    reset: () -> Unit,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().height((SETTING_HEADER_HEIGHT * scale).dp),
+        horizontalArrangement = Arrangement.spacedBy((2f * scale).dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SettingLabel(
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            name = name,
+            size = DropdownTheme.SETTING_TEXT_SCALE * scale,
+            color = DropdownTheme.settingLabel(),
+            requirement = requirement,
+            scale = scale
+        )
+        SettingResetButton(14f * scale, keepFocusOnPress, reset)
+    }
+}
 
 @Composable
 @NonRestartableComposable
@@ -509,39 +519,36 @@ private fun Rows.DropdownEnum(value: EnumSetting<*>, name: String) {
     val modes = observe { value.modes.filter { it !== value.value } }
     val open = expanded && modes.isNotEmpty()
     val progress = expansion(open, DropdownTheme.ANIM_EXPAND, Easing.DECELERATE)
-    val labelHeight = DropdownTheme.SETTING_HEIGHT - 1f
-    val collapsedHeight = labelHeight + FIELD_HEIGHT
+    val collapsedHeight = SETTING_HEADER_HEIGHT + FIELD_HEIGHT
     val listHeight = 2 * LIST_PADDING + modes.size * OPTION_HEIGHT + (modes.size - 1).coerceAtLeast(0) * OPTION_GAP
     item(value, collapsedHeight + (DropdownTheme.SETTING_GAP + listHeight) * progress) { area ->
         val interaction = rememberHoverState()
         val hover = motion(if (open || interaction.hovered) 1f else 0f, DropdownTheme.ANIM_HOVER)
         Column(modifier = area.padding(horizontal = (DropdownTheme.SETTING_PADDING_X * scale).dp)) {
             val radius = DropdownTheme.INPUT_RADIUS * scale
-            SettingLabel(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height((labelHeight * scale).dp),
+            DropdownSettingHeader(
                 name = name,
-                size = DropdownTheme.SETTING_TEXT_SCALE * scale,
-                color = DropdownTheme.settingLabel(),
-                requirement = if (supported) null else observe { Tr.PlatformOnly.BADGE.getTranslatedName() },
-                scale = scale
-            )
+                scale = scale,
+                requirement = if (supported) null else observe { Tr.PlatformOnly.BADGE.getTranslatedName() }
+            ) {
+                expanded = false
+                value.reset()
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height((FIELD_HEIGHT * scale).dp)
                     .hoverable(interaction)
-                    .events(Events(press = { _, code ->
-                        if (code == InputConstants.MOUSE_BUTTON_RIGHT) {
-                            value.reset()
-                        } else {
+                    .events(
+                        Events(
+                        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || it == InputConstants.MOUSE_BUTTON_RIGHT },
+                        press = { _, _ ->
                             expanded = !open && modes.isNotEmpty()
                             if (modes.isNotEmpty()) {
                                 SoundManager.playInUi(if (expanded) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
                             }
                         }
-                    }))
+                    ))
                     .background(
                         if (supported) MD3Theme.filledFieldSurface(
                             open,
@@ -663,7 +670,6 @@ private fun <T : Number> Rows.DropdownNumberSlider(
     var editing by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var pendingInput by remember { mutableStateOf<T?>(null) }
-    var cancelled by remember { mutableStateOf(false) }
     val focusId = remember { Any() }
 
     LaunchedEffect(editing) {
@@ -671,96 +677,78 @@ private fun <T : Number> Rows.DropdownNumberSlider(
     }
 
     fun commitDraft() {
-        val parsed = parse(draft)
-        if (parsed != null) {
-            pendingInput = null
-            applyUnbounded(parsed)
-        } else {
-            pendingInput?.let {
-                pendingInput = null
-                applyUnbounded(it)
-            }
-        }
+        val next = parse(draft) ?: pendingInput
+        pendingInput = null
+        next?.let(applyUnbounded)
     }
 
-    item(setting, DropdownTheme.SETTING_HEIGHT + 15f) { area ->
+    fun closeEditor() {
+        pendingInput = null
+        editing = false
+        host.focus(null)
+    }
+
+    item(setting, SETTING_HEADER_HEIGHT + DropdownTheme.INPUT_HEIGHT) { area ->
         val deferred = setting.isApplyWhenRelease
         val inset = DropdownTheme.SETTING_PADDING_X * scale
-        val editor = Modifier
-            .fillMaxWidth()
-            .height((DropdownTheme.INPUT_HEIGHT * scale).dp)
-            .offset(y = ((DropdownTheme.SETTING_HEIGHT - 5f) * scale).dp)
-        Box(modifier = area) {
+        Column(modifier = area) {
+            DropdownSettingHeader(
+                name = name,
+                scale = scale,
+                modifier = Modifier.padding(horizontal = inset.dp),
+                keepFocusOnPress = editing
+            ) {
+                if (editing) closeEditor()
+                setting.reset()
+            }
             if (editing) {
-                Box(
+                Field(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = inset.dp)
-                ) {
-                    MarqueeText(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(((DropdownTheme.SETTING_HEIGHT - 1f) * scale).dp)
-                            .offset(y = scale.dp),
-                        text = name,
-                        size = DropdownTheme.SETTING_TEXT_SCALE * scale,
-                        color = DropdownTheme.settingLabel(),
-                        scale = scale,
-                        alignment = Alignment.TopStart
-                    )
-                    Field(
-                        modifier = editor,
-                        value = draft,
-                        hint = formatPlain(current),
-                        focusId = focusId,
-                        submit = {
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = inset.dp),
+                    value = draft,
+                    hint = formatPlain(current),
+                    focusId = focusId,
+                    submit = {
+                        commitDraft()
+                        closeEditor()
+                    },
+                    dismiss = ::closeEditor,
+                    onFocusChange = { focused ->
+                        if (!focused && editing) {
                             commitDraft()
                             editing = false
-                            host.focus(null)
-                        },
-                        dismiss = {
-                            cancelled = true
-                            pendingInput = null
-                            editing = false
-                            host.focus(null)
-                        },
-                        onFocusChange = { focused ->
-                            if (!focused && editing) {
-                                if (!cancelled) commitDraft()
-                                cancelled = false
-                                pendingInput = null
-                                editing = false
+                        }
+                    },
+                    content = { display, cursor ->
+                        val radius = (DropdownTheme.INPUT_RADIUS * scale).dp
+                        FieldText(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(DropdownTheme.inputSurface(true), radius)
+                                .border((0.65f * scale).dp, DropdownTheme.inputIndicator(true), radius),
+                            text = display,
+                            cursor = cursor,
+                            size = DropdownTheme.SETTING_TEXT_SCALE * scale,
+                            color = DropdownTheme.inputText(),
+                            horizontalInset = (5f * scale).dp
+                        )
+                    },
+                    change = { next ->
+                        val filtered = next.filter(charAllowed).take(maxLength)
+                        if (filtered != draft) {
+                            draft = filtered
+                            parse(filtered)?.let { parsed ->
+                                if (deferred) pendingInput = parsed else applyUnbounded(parsed)
                             }
-                        },
-                        content = { display, cursor ->
-                            val radius = (DropdownTheme.INPUT_RADIUS * scale).dp
-                            FieldText(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(DropdownTheme.inputSurface(true), radius)
-                                    .border((0.65f * scale).dp, DropdownTheme.inputIndicator(true), radius),
-                                text = display,
-                                cursor = cursor,
-                                size = DropdownTheme.SETTING_TEXT_SCALE * scale,
-                                color = DropdownTheme.inputText(),
-                                horizontalInset = (5f * scale).dp
-                            )
-                        },
-                        change = { next ->
-                            val filtered = next.filter(charAllowed).take(maxLength)
-                            if (filtered != draft) {
-                                draft = filtered
-                                parse(filtered)?.let { parsed ->
-                                    if (deferred) pendingInput = parsed else applyUnbounded(parsed)
-                                }
-                            }
-                        },
-                    )
-                }
+                        }
+                    },
+                )
             } else {
                 val clamped = progress.coerceIn(0f, 1f)
                 Slider(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                     progress = clamped,
                     deferred = deferred,
                     trackInset = inset,
@@ -772,16 +760,6 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                             .padding(horizontal = inset.dp)
                     ) {
                         Spacer(modifier = Modifier.height(scale.dp))
-                        MarqueeText(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(((DropdownTheme.SETTING_HEIGHT - 1f) * scale).dp),
-                            text = name,
-                            size = DropdownTheme.SETTING_TEXT_SCALE * scale,
-                            color = DropdownTheme.settingLabel(),
-                            scale = scale,
-                            alignment = Alignment.TopStart
-                        )
                         DropdownSliderTrack(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -793,7 +771,15 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f)
+                                .weight(1f),
+                            events = Events(
+                                acceptsPress = { it == InputConstants.MOUSE_BUTTON_RIGHT },
+                                press = { _, _ ->
+                                    draft = formatPlain(current)
+                                    pendingInput = null
+                                    editing = true
+                                },
+                            )
                         ) {
                             val size = 4.9f * scale
                             Text(
@@ -822,18 +808,6 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                         }
                     }
                 }
-                Box(
-                    modifier = editor.padding(horizontal = inset.dp),
-                    events = Events(
-                        acceptsPress = { it == InputConstants.MOUSE_BUTTON_RIGHT },
-                        press = { _, _ ->
-                            draft = formatPlain(current)
-                            pendingInput = null
-                            cancelled = false
-                            editing = true
-                        },
-                    )
-                )
             }
         }
     }

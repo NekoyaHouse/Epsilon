@@ -21,10 +21,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AltModelBlockRendererImpl.class)
 public abstract class MixinIndigoBlockRenderer {
 
-    @Shadow BlockAndTintGetter level;
-    @Shadow BlockPos pos;
-    @Shadow BlockState blockState;
-    @Unique protected int epsilon$alpha;
+    @Shadow
+    BlockAndTintGetter level;
+    @Shadow
+    BlockPos pos;
+    @Shadow
+    BlockState blockState;
+    @Unique
+    protected int epsilon$alpha;
 
     @Inject(method = "tesselateBlock", at = @At("HEAD"), cancellable = true)
     private void epsilon$xrayBlock(QuadEmitter output, float x, float y, float z, BlockAndTintGetter level, BlockPos pos, BlockState blockState, BlockStateModel model, long seed, CallbackInfo ci) {

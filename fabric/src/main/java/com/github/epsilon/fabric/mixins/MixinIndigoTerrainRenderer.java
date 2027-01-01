@@ -16,7 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(TerrainAltModelBlockRendererImpl.class)
 public abstract class MixinIndigoTerrainRenderer extends MixinIndigoBlockRenderer {
 
-    @Shadow @Final private QuadInstance quadInstance;
+    @Shadow
+    @Final
+    private QuadInstance quadInstance;
 
     @Inject(method = "transform", at = @At("RETURN"))
     private void epsilon$xrayTint(MutableQuadView quad, CallbackInfoReturnable<Boolean> cir) {

@@ -134,7 +134,7 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
                             selectedElement = element
                             grab = p - Offset(rect.x, rect.y)
                         },
-                        drag = { p, _ -> moveElementTo(element, p.x - grab.x, p.y - grab.y, true) },
+                        drag = { p, _ -> moveElementTo(element, p.x - grab.x, p.y - grab.y, !isSnapBypassed()) },
                         release = { currentSnap = SnapInfo.none() }
                     ),
                     paint = {
@@ -212,6 +212,9 @@ object HudEditorScreen : ComposeScreen("HudEditor") {
             else -> false
         }
     }
+
+    private fun isSnapBypassed(): Boolean =
+        InputConstants.isKeyDown(InputConstants.KEY_LALT) || InputConstants.isKeyDown(InputConstants.KEY_RALT)
 
     private fun moveElementTo(element: HudModule, targetX: Float, targetY: Float, snap: Boolean) {
         val snapInfo = if (snap) {

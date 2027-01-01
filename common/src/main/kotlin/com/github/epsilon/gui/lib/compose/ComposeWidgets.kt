@@ -311,6 +311,7 @@ internal fun Slider(
             .fillMaxSize()
             .track(coordinates),
         events = Events(
+            acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
             press = { point, _ -> onDragChange?.invoke(true); apply(point) },
             drag = { point, _ -> apply(point) },
             release = { onDragChange?.invoke(false); pending?.let(update); pending = null }
@@ -690,6 +691,7 @@ internal fun FixedLazyColumn(
                 val travel = trackHeight - length
                 return if (travel > 0f) length to travel else null
             }
+
             fun dragTo(localY: Float, travel: Float) {
                 val target = ((localY - scrollbarGrab) / travel * limit).coerceIn(0f, limit.toFloat())
                 val delta = target - appliedOffset
@@ -698,6 +700,7 @@ internal fun FixedLazyColumn(
                     appliedOffset = target
                 }
             }
+
             val events = Events(
                 acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
                 press = { point, _ ->

@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.panel.PanelColorRow
 import com.github.epsilon.gui.panel.PanelEnumRow
 import com.github.epsilon.gui.panel.PanelField
@@ -18,6 +19,28 @@ import com.github.epsilon.settings.impl.*
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
 import kotlin.math.roundToInt
+
+@Composable
+internal fun SettingResetButton(size: Float = 16f, keepFocusOnPress: Boolean = false, reset: () -> Unit) {
+    val interaction = rememberHoverState()
+    val hover = motion(if (interaction.hovered) 1f else 0f, 120L)
+    Icon(
+        modifier = Modifier
+            .size(size.dp)
+            .hoverable(interaction)
+            .events(
+                Events(
+                    acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+                    keepFocusOnPress = keepFocusOnPress,
+                    click = reset
+                )
+            )
+            .background(MD3Theme.hoverLayer(MD3Theme.PRIMARY, hover), (size / 2f).dp),
+        glyph = IconMapping.RESTART_ALT,
+        size = size * 0.68f,
+        color = MD3Theme.lerp(MD3Theme.TEXT_SECONDARY, MD3Theme.PRIMARY, hover)
+    )
+}
 
 @Composable
 @NonRestartableComposable
@@ -65,19 +88,17 @@ internal fun Rows.Setting(s: Setting<*>) {
                     is StringSetting -> 120f
                     else -> 0f
                 }
-                val events = when (s) {
-                    is ButtonSetting -> pickerClick { s.value.run() }
-                    is BoolSetting -> pickerClick {
+                val surface = area.hoverable(interaction)
+                val row = when (s) {
+                    is ButtonSetting -> surface.clickable { s.value.run() }
+                    is BoolSetting -> surface.clickable {
                         val next = !s.value
                         s.value = next
                         SoundManager.playInUi(if (next) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
                     }
 
-                    else -> Events(press = { _, button -> if (button == InputConstants.MOUSE_BUTTON_RIGHT) s.reset() })
+                    else -> surface
                 }
-                val row = area
-                    .hoverable(interaction)
-                    .events(events)
                 if (s is ButtonSetting) {
                     Text(
                         modifier = row.background(
@@ -164,6 +185,9 @@ internal fun Rows.Setting(s: Setting<*>) {
                             }
                         }
                     }
+                    if (s is IntSetting || s is DoubleSetting || s is StringSetting) {
+                        SettingResetButton { s.reset() }
+                    }
                 }
             }
         }
@@ -207,10 +231,9 @@ private fun PanelNumber(
             hint = value,
             submit = {
                 draft?.let(update)
-                draft = null
                 scene.focus(null)
             },
-            dismiss = { draft = null; scene.focus(null) },
+            onFocusChange = { focused -> if (!focused) draft = null },
             content = { display, cursor ->
                 val focused = cursor != null
                 Text(

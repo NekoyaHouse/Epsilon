@@ -119,9 +119,15 @@ object Xray : Module("Xray", Category.RENDER) {
         fun revealFace(level: BlockGetter, pos: BlockPos, state: BlockState, direction: Direction): Boolean {
             val neighborPos = pos.relative(direction)
             val neighbor = level.getBlockState(neighborPos)
-            return neighbor.block !== state.block || !neighbor.isSolidRender || neighbor.getFaceOcclusionShape(direction.opposite) !== Shapes.block() || blockAlpha(level, neighborPos, neighbor) != -1
+            return neighbor.block !== state.block || !neighbor.isSolidRender || neighbor.getFaceOcclusionShape(direction.opposite) !== Shapes.block() || blockAlpha(
+                level,
+                neighborPos,
+                neighbor
+            ) != -1
         }
 
-        fun revealFluidSide(direction: Direction, neighbor: BlockState): Boolean = direction.axis.isHorizontal && neighbor.block !in whitelist
+        fun revealFluidSide(direction: Direction, neighbor: BlockState): Boolean =
+            direction.axis.isHorizontal && neighbor.block !in whitelist
     }
+
 }

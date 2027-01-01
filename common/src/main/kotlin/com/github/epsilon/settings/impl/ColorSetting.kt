@@ -44,10 +44,10 @@ class ColorSetting(
             super.value = value
         }
 
-    override fun reset() {
+    override fun reset(silent: Boolean) {
         rainbow = false
         rainbowSpeed = 1f
-        super.reset()
+        super.reset(silent)
     }
 
     companion object {

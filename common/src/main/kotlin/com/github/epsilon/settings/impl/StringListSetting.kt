@@ -23,10 +23,6 @@ class StringListSetting(
         writeValueSilently(normalize(newValue))
     }
 
-    override fun reset() {
-        value = ArrayList(defaultValue)
-    }
-
     fun contains(entry: String): Boolean = value.contains(entry)
 
     fun add(entry: String?) {

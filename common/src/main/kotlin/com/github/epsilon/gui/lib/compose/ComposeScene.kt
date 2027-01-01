@@ -278,6 +278,8 @@ internal class Events(
     val preview: ((Int) -> Boolean)? = null,
     // 未接收该按键的子控件让父级继续命中，避免抢走模块行的右键。
     val acceptsPress: (Int) -> Boolean = { true },
+    // 编辑器内的操作可保留焦点，避免在点击生效前因失焦而提交草稿。
+    val keepFocusOnPress: Boolean = false,
     // 仅在松开时仍命中按下的控件时触发。拖动收尾继续使用 release。
     val click: (() -> Unit)? = null,
 )
@@ -416,7 +418,9 @@ internal class ComposeScene : AutoCloseable {
     fun press(at: Offset, code: Int): Boolean {
         if (focused?.input?.preview?.invoke(code) == true) return true
         val node = pressTarget(at, code)
-        focus(node?.takeIf { it.input?.key != null || it.input?.text != null })
+        if (node?.input?.keepFocusOnPress != true) {
+            focus(node?.takeIf { it.input?.key != null || it.input?.text != null })
+        }
         capture = node
         button = code
         node?.input?.press?.invoke(node.entrance.local(at), code)
