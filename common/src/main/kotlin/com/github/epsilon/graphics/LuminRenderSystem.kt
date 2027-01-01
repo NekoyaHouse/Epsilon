@@ -3,6 +3,7 @@ package com.github.epsilon.graphics
 import com.github.epsilon.assets.resources.ResourceLocationUtils
 import com.github.epsilon.graphics.render3d.MeshUniforms
 import com.github.epsilon.graphics.shaders.FXAAShader
+import com.github.epsilon.graphics.shaders.ImpactFrameShader
 import com.github.epsilon.graphics.shaders.MotionBlurShader
 import com.github.epsilon.graphics.shaders.OverlayAntiAlias
 import com.github.epsilon.graphics.text.StaticFontLoader
@@ -65,6 +66,7 @@ object LuminRenderSystem {
     fun destroyAll() {
         guiProjectionMatrixBuffer.close()
         FXAAShader.close()
+        ImpactFrameShader.close()
         MotionBlurShader.close()
         OverlayAntiAlias.close()
         MeshUniforms.close()

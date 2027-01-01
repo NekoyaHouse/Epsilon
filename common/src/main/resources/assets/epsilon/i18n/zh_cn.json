@@ -2729,6 +2729,32 @@
         "range": "范围",
         "vertical range": "垂直范围"
       },
+      "impact frames": {
+        "_value": "冲击帧",
+        "_description": "在选定的战斗时刻短暂定格画面并叠加特效。效果包含高对比度闪光。",
+        "triggers": "触发场景",
+        "mace smash": "重锤下砸",
+        "mace hit": "重锤平击",
+        "critical hit": "暴击",
+        "melee hit": "普通近战命中",
+        "spear hit": "长矛命中",
+        "ranged hit": "箭矢或投掷三叉戟命中",
+        "kill": "击杀",
+        "totem pop": "打出目标的图腾",
+        "damage taken": "自身受伤",
+        "style": {
+          "_value": "风格",
+          "ink": "黑白漫画",
+          "negative": "反色底片",
+          "chromatic": "色差分离"
+        },
+        "accent color": "强调色",
+        "speed lines": "放射速度线",
+        "strength": "强度",
+        "duration": "持续时间（毫秒）",
+        "cooldown": "冷却时间（毫秒）",
+        "preview": "预览效果"
+      },
       "item physics": {
         "_value": "物品物理",
         "_description": "让掉落物呈现物理平躺与旋转效果。"

@@ -15,6 +15,8 @@ object LuminBindGroupLayouts {
 
     val FILTER_COLOR: BindGroupLayout = uniform("FilterColor")
 
+    val IMPACT_FRAME: BindGroupLayout = uniform("ImpactFrame")
+
     val CUSTOM_SKY: BindGroupLayout = uniform("CustomSky")
 
     val BLUR: BindGroupLayout = uniform("BlurUniforms")

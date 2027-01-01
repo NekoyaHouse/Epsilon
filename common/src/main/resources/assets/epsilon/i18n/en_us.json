@@ -2729,6 +2729,32 @@
         "range": "Range",
         "vertical range": "Vertical Range"
       },
+      "impact frames": {
+        "_value": "Impact Frames",
+        "_description": "Briefly freezes and stylizes the scene on selected hits. The effect contains high-contrast flashes.",
+        "triggers": "Triggers",
+        "mace smash": "Mace Smash",
+        "mace hit": "Regular Mace Hit",
+        "critical hit": "Critical Hit",
+        "melee hit": "Standard Melee Hit",
+        "spear hit": "Spear Hit",
+        "ranged hit": "Arrow or Thrown Trident Hit",
+        "kill": "Kill",
+        "totem pop": "Trigger Target's Totem",
+        "damage taken": "Take Damage",
+        "style": {
+          "_value": "Style",
+          "ink": "Ink",
+          "negative": "Negative",
+          "chromatic": "Chromatic Split"
+        },
+        "accent color": "Accent Color",
+        "speed lines": "Speed Lines",
+        "strength": "Intensity",
+        "duration": "Duration (ms)",
+        "cooldown": "Cooldown (ms)",
+        "preview": "Preview Effect"
+      },
       "item physics": {
         "_value": "Item Physics",
         "_description": "Makes dropped items lie flat and rotate with physics."

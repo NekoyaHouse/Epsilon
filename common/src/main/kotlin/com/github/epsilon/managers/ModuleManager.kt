@@ -172,6 +172,7 @@ object ModuleManager : AlwaysListening {
         addModule(HitColor)
         addModule(HitParticles)
         addModule(HoleESP)
+        addModule(ImpactFrames)
         addModule(ItemPhysics)
         addModule(ItemTags)
         addModule(JumpCircle)

@@ -5,6 +5,7 @@ import com.github.epsilon.events.impl.GameLeftEvent;
 import com.github.epsilon.events.impl.RespawnEvent;
 import com.github.epsilon.kernel.jvm.NonNullContext;
 import com.github.epsilon.modules.impl.player.NoRotate;
+import com.github.epsilon.modules.impl.render.ImpactFrames;
 import com.github.epsilon.modules.impl.render.SneakTweak;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
@@ -64,6 +65,23 @@ public abstract class MixinClientPacketListener extends ClientCommonPacketListen
     private void onHandleRespawnReturn(ClientboundRespawnPacket packet, CallbackInfo ci) {
         NonNullContext.update();
         new RespawnEvent().post();
+    }
+
+    @Inject(method = "handleDamageEvent", at = @At("TAIL"))
+    private void epsilon$impactDamage(ClientboundDamageEventPacket packet, CallbackInfo ci) {
+        ImpactFrames.INSTANCE.onDamage(packet);
+    }
+
+    @Inject(method = "handleAnimate", at = @At("TAIL"))
+    private void epsilon$impactCritical(ClientboundAnimatePacket packet, CallbackInfo ci) {
+        if (packet.getAction() == ClientboundAnimatePacket.CRITICAL_HIT) {
+            ImpactFrames.INSTANCE.onCriticalHit(packet.getId());
+        }
+    }
+
+    @Inject(method = "handleEntityEvent", at = @At("TAIL"))
+    private void epsilon$impactEntityEvent(ClientboundEntityEventPacket packet, CallbackInfo ci) {
+        ImpactFrames.INSTANCE.onEntityEvent(packet);
     }
 
     @Inject(method = "handleSetEntityData", at = @At("HEAD"), cancellable = true)
