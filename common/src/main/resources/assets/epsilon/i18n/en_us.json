@@ -1534,9 +1534,9 @@
           "crosshair": "Crosshair",
           "health": "Lowest health"
         },
-        "range": "Range (m, max for unlimited)",
+        "range": "Range",
         "players": "Players",
-        "nakeds": "Include unarmored players",
+        "nakeds": "Nakeds",
         "enemies": "Priority players",
         "animals": "Animals",
         "hostiles": "Hostile mobs",
