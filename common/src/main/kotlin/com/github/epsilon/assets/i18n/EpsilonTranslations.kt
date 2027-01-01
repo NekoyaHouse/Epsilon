@@ -233,7 +233,7 @@ object EpsilonTranslations {
         Via.FORCE_VERSION_TITLE,
         Via.JAVA_FAILED_TO_VERIFY_SESSION,
         Via.PACKET_ERROR,
-    ) + ThemeEditor.all() + Command.all()
+    ) + ThemeEditor.all() + Command.all() + Notebot.all()
 
     fun all(): List<TranslateComponent> = ALL
 
@@ -444,6 +444,58 @@ object EpsilonTranslations {
         val REMOVE_ELYTRA: TranslateComponent = create("modules.elytra fly", "remove_elytra")
         val NEED_ELYTRA: TranslateComponent = create("modules.elytra fly", "need_elytra")
     }
+
+    object Notebot {
+        private val entries = mutableListOf<TranslateComponent>()
+        private fun entry(key: String) = create("modules.notebot", "messages.$key").also { entries.add(it) }
+        fun all(): List<TranslateComponent> = entries
+
+        val LIBRARY = entry("library")
+        val ALL = entry("all")
+        val NBS = entry("nbs")
+        val TXT = entry("txt")
+        val CLEAR_SEARCH = entry("clear_search")
+        val CLEAR_FILTERS = entry("clear_filters")
+        val EMPTY_TITLE = entry("empty_title")
+        val READY = entry("ready")
+        val TUNING_LEFT = entry("tuning_left")
+        val RANDOM_PREVIEW = entry("random_preview")
+        val PLAY_BLOCKS = entry("play_blocks")
+        val PREVIOUS = entry("previous")
+        val NEXT = entry("next")
+        val SEARCH = entry("search")
+        val FOLDER = entry("folder")
+        val REFRESH = entry("refresh")
+        val RANDOM = entry("random")
+        val PLAY = entry("play")
+        val PREVIEW = entry("preview")
+        val PAUSE = entry("pause")
+        val RESUME = entry("resume")
+        val STOP = entry("stop")
+        val BACK = entry("back")
+        val EMPTY = entry("empty")
+        val NO_MATCH = entry("no_match")
+        val FOLDER_ERROR = entry("folder_error")
+        val NOT_FOUND = entry("not_found")
+        val LOAD_ERROR = entry("load_error")
+        val SKIPPED = entry("skipped")
+        val SURVIVAL = entry("survival")
+        val INSTANT_BREAK = entry("instant_break")
+        val NO_BLOCKS = entry("no_blocks")
+        val NO_INSTRUMENTS = entry("no_instruments")
+        val MISSING = entry("missing")
+        val INVALID_BLOCK = entry("invalid_block")
+        val TUNE_FAILED = entry("tune_failed")
+        val SNEAKING = entry("sneaking")
+        val EMPTY_HAND = entry("empty_hand")
+        val AIM = entry("aim")
+        val IDLE = entry("idle")
+        val LOADING = entry("loading")
+        val TUNING = entry("tuning")
+        val CHECKING = entry("checking")
+        val PLAYING = entry("playing")
+        val PREVIEWING = entry("previewing")
+        val PAUSED = entry("paused")
     }
 
     object PlayerAlarms {
@@ -565,6 +617,7 @@ object EpsilonTranslations {
         val DESC_HCLIP = entry("desc.hclip")
         val DESC_VCLIP = entry("desc.vclip")
         val DESC_CALC = entry("desc.calc")
+        val DESC_NOTEBOT = entry("desc.notebot")
 
         val PREFIX_CURRENT = entry("prefix.current")
         val PREFIX_CHANGED = entry("prefix.changed")

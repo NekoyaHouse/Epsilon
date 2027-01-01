@@ -22,6 +22,7 @@ import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.*
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import com.github.epsilon.modules.impl.player.*
+import com.github.epsilon.modules.impl.player.notebot.Notebot
 import com.github.epsilon.modules.impl.render.*
 import com.github.epsilon.modules.impl.render.deltaforce.DeltaForceMelee
 import com.mojang.blaze3d.platform.InputConstants
@@ -111,6 +112,7 @@ object ModuleManager : AlwaysListening {
         addModule(KeyFriend)
         addModule(MultiTask)
         addModule(NoRotate)
+        addModule(Notebot)
         addModule(Notifier)
         addModule(PacketEat)
         addModule(PlayerAlarms)
