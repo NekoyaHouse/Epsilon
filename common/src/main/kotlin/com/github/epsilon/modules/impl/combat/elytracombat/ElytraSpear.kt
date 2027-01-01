@@ -15,6 +15,7 @@ import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.*
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.item.component.PiercingWeapon
 import net.minecraft.world.phys.Vec3
@@ -31,6 +32,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private val boost = SpearBoost(equipment)
     private val charge = SpearCharge()
     private val unreachable = HashMap<Int, Int>()
+    private var target: LivingEntity? = null
     private var approach: SpearApproach? = null
     private var jump: Boolean? = null
     private var crouch = false
@@ -88,7 +90,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         }
     }
 
-    override fun getInfo() = approach?.target?.name?.string
+    override fun getInfo() = target?.takeIf { it.isAlive }?.name?.string
 
     fun holdingSpear(player: LocalPlayer) = isEnabled && charge.holding(player)
 
@@ -100,7 +102,8 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     }
 
     private fun resetFlight() {
-        clearTarget()
+        target = null
+        resetApproach()
         unreachable.clear()
         jump = null
         ignite = false
@@ -109,7 +112,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         exitDirection = null
     }
 
-    private fun clearTarget() {
+    private fun resetApproach() {
         approach = null
         crouchTicks = 0
     }
@@ -137,23 +140,20 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             return
         }
         if (unreachable.isNotEmpty()) unreachable.values.removeIf { it <= player.tickCount }
-        val target = approach?.target
-        val entity = if (equipment.canSwap()) {
-            targets.select(target) { it.id !in unreachable && PiercingWeapon.canHitEntity(player, it) }
-        } else null
-        if (target != null && entity !== target) {
-            disengage()
-            return
+        val entity = targets.select(target) { it.id !in unreachable && PiercingWeapon.canHitEntity(player, it) }
+        if (entity !== target) {
+            target = entity
+            if (approach != null) return disengage()
         }
-        val spear = if (entity != null) charge.find() else null
-        val boosted = entity != null && boost.active()
+        val spear = if (entity != null && equipment.canSwap()) charge.find() else null
+        val boosted = spear != null && boost.active()
         val grounded = player.onGround() || player.isInWater
         if (entity == null || spear == null ||
-            (!boosted && (grounded || target == null) && !boost.hasRocket()) ||
+            (!boosted && (grounded || approach == null) && !boost.hasRocket()) ||
             (!player.isFallFlying && player.abilities.mayfly) || !equipment.equipElytra()
         ) {
             when {
-                target != null -> disengage()
+                approach != null -> disengage()
                 guardTicks > 0 -> recover()
                 else -> restoreOnLanding()
             }
@@ -171,6 +171,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             SpearApproach.Waiting -> return
             SpearApproach.Blocked -> {
                 unreachable[entity.id] = player.tickCount + RETRY_TARGET_TICKS
+                target = null
                 disengage()
             }
             SpearApproach.BreakOff -> disengage()
@@ -206,7 +207,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
 
     private fun NonNullContext.disengage() {
         charge.release()
-        clearTarget()
+        resetApproach()
         exitDirection = null
         recovery = pullUp
         guardTicks = RECOVERY_GUARD_TICKS
@@ -225,7 +226,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         val pilot = space.pilot(boosted)
         val direction = exitDirection ?: pilot.exitDirection().also { exitDirection = it }
         if (recovery == 0) {
-            // 拉起结束即可锁定下一个目标。没有目标时，防止剩余的助推沿玩家视角冲向地面。
+            // 暂时无法切入时，防止剩余的助推沿玩家视角冲向地面。
             if (!player.isFallFlying || pilot.canHandBack(player.lookAngle)) {
                 guardTicks = 0
                 return

@@ -6,8 +6,7 @@ import com.github.epsilon.kernel.jvm.NonNullContext
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 
-/** 一次锁定只保留一套轨迹、路线和接敌进度。换目标时整体丢弃。 */
-internal class SpearApproach(val target: LivingEntity) {
+internal class SpearApproach(target: LivingEntity) {
     sealed interface Plan
     object Waiting : Plan
     object Blocked : Plan
