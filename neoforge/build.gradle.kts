@@ -67,6 +67,16 @@ neoForge {
         register("client") {
             client()
             gameDirectory = file("runs/client").also { it.mkdirs() }
+            listOf(
+                "epsilon.updater.force",
+                "epsilon.updater.allowDev",
+                "epsilon.updater.disabled",
+                "epsilon.updater.apiUrl"
+            ).forEach { key ->
+                System.getProperty(key)?.takeIf { it.isNotBlank() }?.let { value ->
+                    systemProperty(key, value)
+                }
+            }
         }
         register("data") {
             clientData()

@@ -31,6 +31,16 @@ loom {
             configName = "Fabric Client"
             ideConfigGenerated(true)
             runDir("runs/client")
+            listOf(
+                "epsilon.updater.force",
+                "epsilon.updater.allowDev",
+                "epsilon.updater.disabled",
+                "epsilon.updater.apiUrl"
+            ).forEach { key ->
+                System.getProperty(key)?.takeIf { it.isNotBlank() }?.let { value ->
+                    vmArg("-D$key=$value")
+                }
+            }
         }
     }
 }
