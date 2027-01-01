@@ -36,10 +36,12 @@ val javaVersion = project.property("java_version").toString()
 val modName = project.findProperty("mod_name")?.toString() ?: ""
 val modAuthor = project.findProperty("mod_author")?.toString() ?: ""
 val minecraftVersionRange = project.property("minecraft_version_range").toString()
+val fabricMinecraftVersionRange = project.property("fabric_minecraft_version_range").toString()
 val fabricVersion = project.property("fabric_version").toString()
 val fabricLoaderVersion = project.property("fabric_loader_version").toString()
 val license = project.property("license").toString()
 val neoforgeVersion = project.property("neoforge_version").toString()
+val neoforgeVersionRange = project.property("neoforge_version_range").toString()
 val neoforgeLoaderVersionRange = project.property("neoforge_loader_version_range").toString()
 
 base {
@@ -132,6 +134,7 @@ tasks.named<ProcessResources>("processResources") {
         "group" to project.group,
         "minecraft_version" to minecraftVersion,
         "minecraft_version_range" to minecraftVersionRange,
+        "fabric_minecraft_version_range" to fabricMinecraftVersionRange,
         "fabric_version" to fabricVersion,
         "fabric_loader_version" to fabricLoaderVersion,
         "mod_name" to modName,
@@ -140,6 +143,7 @@ tasks.named<ProcessResources>("processResources") {
         "license" to license,
         "description" to (project.findProperty("description")?.toString() ?: ""),
         "neoforge_version" to neoforgeVersion,
+        "neoforge_version_range" to neoforgeVersionRange,
         "neoforge_loader_version_range" to neoforgeLoaderVersionRange,
         "java_version" to javaVersion
     )
