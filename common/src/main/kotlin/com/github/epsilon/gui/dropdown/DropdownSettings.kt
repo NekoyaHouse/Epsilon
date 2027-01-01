@@ -748,7 +748,18 @@ private fun <T : Number> Rows.DropdownNumberSlider(
             } else {
                 val clamped = progress.coerceIn(0f, 1f)
                 Slider(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .events(
+                            Events(
+                            acceptsPress = { it == InputConstants.MOUSE_BUTTON_RIGHT },
+                            press = { _, _ ->
+                                draft = formatPlain(current)
+                                pendingInput = null
+                                editing = true
+                            }
+                        )),
                     progress = clamped,
                     deferred = deferred,
                     trackInset = inset,
@@ -768,19 +779,7 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                             scale = scale
                         )
                         Spacer(modifier = Modifier.height((3f * scale).dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            events = Events(
-                                acceptsPress = { it == InputConstants.MOUSE_BUTTON_RIGHT },
-                                press = { _, _ ->
-                                    draft = formatPlain(current)
-                                    pendingInput = null
-                                    editing = true
-                                },
-                            )
-                        ) {
+                        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                             val size = 4.9f * scale
                             Text(
                                 modifier = Modifier.fillMaxSize(),
