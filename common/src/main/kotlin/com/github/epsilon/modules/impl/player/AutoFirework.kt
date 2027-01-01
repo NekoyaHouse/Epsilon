@@ -4,11 +4,8 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
-import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import net.minecraft.world.InteractionHand
-import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
 object AutoFirework : Module("Auto Firework", Category.PLAYER) {
@@ -23,7 +20,6 @@ object AutoFirework : Module("Auto Firework", Category.PLAYER) {
     private var previousSelectedSlot = -1
     private var switchDelayCounter = 0
     private var cooldownCounter = 0
-    private var previousItem: ItemStack? = null
     private var isKeyDown = false
 
     init {
@@ -49,16 +45,15 @@ object AutoFirework : Module("Auto Firework", Category.PLAYER) {
 
                 if (previousSelectedSlot == -1) {
                     previousSelectedSlot = player.inventory.selectedSlot
-                    previousItem = player.mainHandItem
                 }
 
-                val fireworkSlot = InvUtils.findInHotbar(Items.FIREWORK_ROCKET).slot
-                if (fireworkSlot == -1) {
+                val result = InvUtils.findInHotbar(Items.FIREWORK_ROCKET)
+                if (!result.found()) {
                     resetState()
                     return@safeEventHandler
                 }
 
-                InvUtils.swap(fireworkSlot, false)
+                player.inventory.selectedSlot = result.slot
 
                 if (useDelayCounter < delay) {
                     ++useDelayCounter
@@ -66,7 +61,7 @@ object AutoFirework : Module("Auto Firework", Category.PLAYER) {
                 }
 
                 if (!hasUsedFirework) {
-                    gameMode.useItem(player, InteractionHand.MAIN_HAND)
+                    gameMode.useItem(player, result.getHand())
                     hasUsedFirework = true
                     if (!switchBack) {
                         resetState()
@@ -74,28 +69,23 @@ object AutoFirework : Module("Auto Firework", Category.PLAYER) {
                 }
 
                 if (hasUsedFirework && switchBack) {
-                    handleSwitchBack()
+                    if (switchDelayCounter < switchDelay) {
+                        ++switchDelayCounter
+                        return@safeEventHandler
+                    }
+
+                    if (previousSelectedSlot != -1) {
+                        player.inventory.selectedSlot = previousSelectedSlot
+                    }
+
+                    resetState()
                 }
             }
         }
     }
 
-    private fun NonNullContext.handleSwitchBack() {
-        if (switchDelayCounter < switchDelay) {
-            ++switchDelayCounter
-            return
-        }
-
-        if (previousSelectedSlot != -1) {
-            InvUtils.swap(previousSelectedSlot, false)
-        }
-
-        resetState()
-    }
-
     private fun resetState() {
         previousSelectedSlot = -1
-        previousItem = null
         useDelayCounter = 0
         switchDelayCounter = 0
         cooldownCounter = 4

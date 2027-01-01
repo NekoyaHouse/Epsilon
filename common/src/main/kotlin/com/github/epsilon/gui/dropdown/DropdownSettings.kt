@@ -249,13 +249,13 @@ private fun Rows.DropdownSections(
                         modifier = area
                             .events(
                                 Events(
-                                acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
-                                press = { _, _ ->
-                                    val next = !checked
-                                    value.value = next
-                                    SoundManager.playInUi(if (next) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
-                                }
-                            ))
+                                    acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+                                    press = { _, _ ->
+                                        val next = !checked
+                                        value.value = next
+                                        SoundManager.playInUi(if (next) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+                                    }
+                                ))
                             .drawBehind {
                                 val track = position.bounds
                                 fill(track, MD3Theme.switchTrack(progress), track.height / 2)
@@ -541,14 +541,14 @@ private fun Rows.DropdownEnum(value: EnumSetting<*>, name: String) {
                     .hoverable(interaction)
                     .events(
                         Events(
-                        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || it == InputConstants.MOUSE_BUTTON_RIGHT },
-                        press = { _, _ ->
-                            expanded = !open && modes.isNotEmpty()
-                            if (modes.isNotEmpty()) {
-                                SoundManager.playInUi(if (expanded) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+                            acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || it == InputConstants.MOUSE_BUTTON_RIGHT },
+                            press = { _, _ ->
+                                expanded = !open && modes.isNotEmpty()
+                                if (modes.isNotEmpty()) {
+                                    SoundManager.playInUi(if (expanded) SoundKey.SETTINGS_OPEN else SoundKey.SETTINGS_CLOSE)
+                                }
                             }
-                        }
-                    ))
+                        ))
                     .background(
                         if (supported) MD3Theme.filledFieldSurface(
                             open,
