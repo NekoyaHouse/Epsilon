@@ -18,11 +18,13 @@ internal class SpearApproach(target: LivingEntity) {
     private var bestDistance = Double.MAX_VALUE
     private var stalledTicks = 0
     private var outbound: Vec3? = null
+    private var inheritedBoost = true
     private var committed = false
     private var contactTicks = 0
 
     context(nn: NonNullContext)
     fun plan(spear: SpearCharge.Spear, boosted: Boolean, chargeLead: Int): Plan {
+        if (!boosted) inheritedBoost = false
         val player = nn.player
         val space = SpearAirspace(player)
         val from = player.position()
@@ -60,10 +62,11 @@ internal class SpearApproach(target: LivingEntity) {
 
         val charge = away != null || distance <= far + speed * (delay + chargeLead)
         if (away != null || distance > far + speed * 4 || wait > 2) {
-            // 续火会中断蓄力，速度尚足且即将接敌时保持滑翔。
-            val coasting = used > 0 && away == null && player.deltaMovement.lengthSqr() > 1.0 &&
+            // 上一轮的烟花随时可能耗尽。等能滑行接敌或补过烟花再切矛，避免刚蓄力就被续火打断。
+            val canCoast = away == null && player.deltaMovement.lengthSqr() > 1.0 &&
                     distance < far + speed * (delay + 2)
-            return Fly(cruise, canBoost = !boosted && !coasting, charge = charge)
+            val refuel = !boosted && (used == 0 || !canCoast)
+            return Fly(cruise, canBoost = refuel, charge = charge && (!inheritedBoost || canCoast))
         }
 
         // 只在最后几刻改瞄刺击点，先验算这一刻的位移和下一刻的拉起空间。
