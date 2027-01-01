@@ -92,13 +92,14 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             }
         }
 
-        safeEventHandler<PlayerTickEvent.Post> {
-            postBoostSlot?.let { boost.fire(it) }
-        }
-
-        safeEventHandler<ClientTickEvent.Post>(alwaysListening = true) {
-            // 下一刻可能直接从烟花切到矛或反过来。只在空闲刻还槽并同步，避免原版先发一次原槽。
-            if (postBoostSlot != null || charge.releasedThisTick(player)) return@safeEventHandler
+        safeEventHandler<PlayerTickEvent.Post>(alwaysListening = true) {
+            val slot = postBoostSlot
+            if (slot != null) {
+                boost.fire(slot)
+                return@safeEventHandler
+            }
+            // 连续使用烟花和矛时直接切槽。空闲刻在原版发送刻结束包前同步还槽。
+            if (charge.releasedThisTick(player)) return@safeEventHandler
             if (player.isUsingItem && player.usedItemHand == InteractionHand.MAIN_HAND) return@safeEventHandler
             if (equipment.restoreHotbarSlot()) gameMode.ensureHasSentCarriedItem()
         }
