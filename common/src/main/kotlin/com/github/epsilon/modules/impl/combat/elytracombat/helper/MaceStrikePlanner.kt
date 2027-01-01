@@ -195,7 +195,8 @@ internal class MaceStrikePlanner {
             repeat(6) {
                 if (!movementClear(position, velocity)) return false
                 position = position.add(velocity)
-                val reachable = (it > 0 || flight.needsAxe) && inRange(position, release + it + 1, flight.strikeEyeHeight)
+                val reachable =
+                    (it > 0 || flight.needsAxe) && inRange(position, release + it + 1, flight.strikeEyeHeight)
                 if (reachable && !flight.needsAxe) return true
                 if (reachable && previousInRange) return movementClear(position, velocity)
                 previousInRange = reachable
