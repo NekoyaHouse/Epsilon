@@ -434,14 +434,11 @@ object Notifier : Module("Notifier", Category.PLAYER) {
         if (displayMode == NotifyMode.Notification || displayMode == NotifyMode.Both) {
             val title = translatedName
             val subTitle = component.string
-            val dispatch = {
-                if (chatId != null) {
-                    NotificationManager.notifyHud(title, subTitle, mode, chatId)
-                } else {
-                    NotificationManager.notifyHud(title, subTitle, mode)
-                }
+            if (chatId != null) {
+                NotificationManager.notifyHud(title, subTitle, mode, chatId)
+            } else {
+                NotificationManager.notifyHud(title, subTitle, mode)
             }
-            if (mc.isSameThread) dispatch() else mc.execute(dispatch)
         }
     }
 
