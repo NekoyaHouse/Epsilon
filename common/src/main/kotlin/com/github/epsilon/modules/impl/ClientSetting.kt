@@ -377,10 +377,22 @@ object ClientSetting : Module("Client Setting", null) {
 
     val useMainMenu by boolSetting("Use MainMenu", true).group(sgAppearance)
 
+    val mainMenuTitle = enumSetting(
+        "MainMenu Title", MainMenuScreen.Title.EPSILON, { useMainMenu }
+    ).group(sgAppearance)
+
+    val randomMainMenuBackground by boolSetting(
+        "Random MainMenu Background", false, { useMainMenu }
+    ).group(sgAppearance)
+
     val mainMenuBackground by enumSetting(
         "MainMenu Background",
         MainMenuScreen.Background.PLANET,
-        { useMainMenu }
+        { useMainMenu && !randomMainMenuBackground }
+    ).group(sgAppearance)
+
+    val mainMenuFpsLimit by intSetting(
+        "MainMenu FPS Limit", 60, 10..240, 10, { useMainMenu }
     ).group(sgAppearance)
 
     // Notification

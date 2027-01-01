@@ -38,7 +38,7 @@ object AccountsScreen : ComposeScreen("") {
     }
 
     @Composable
-    internal override fun Content(bounds: Bounds) {
+    override fun Content(bounds: Bounds) {
         val host = LocalScene.current
         val dialog = controller.dialog
         val cursor = controller.sortCursor

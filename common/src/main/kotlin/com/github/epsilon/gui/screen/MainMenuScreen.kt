@@ -1,378 +1,289 @@
 package com.github.epsilon.gui.screen
 
-import com.github.epsilon.Constants
-import com.github.epsilon.assets.i18n.EpsilonTranslations
+import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
+import com.github.epsilon.assets.i18n.TranslateComponent
+import com.github.epsilon.assets.resources.ResourceLocationUtils
 import com.github.epsilon.graphics.LuminRenderSystem
+import com.github.epsilon.graphics.LuminRenderSystem.LuminRenderTarget
+import com.github.epsilon.graphics.render2d.Canvas2D
+import com.github.epsilon.graphics.render2d.Renderer2D
+import com.github.epsilon.graphics.render2d.TextMetrics
 import com.github.epsilon.graphics.shaders.GlslSandBox
 import com.github.epsilon.graphics.text.StaticFontLoader
-import com.github.epsilon.gui.lib.Interaction
-import com.github.epsilon.gui.lib.LuminUITree
-import com.github.epsilon.gui.lib.UiRect
-import com.github.epsilon.gui.lib.asUiScope
-import com.github.epsilon.gui.lib.scene.LayerOffset
-import com.github.epsilon.gui.lib.scene.UiLayer
-import com.github.epsilon.gui.lib.scene.UiScene
 import com.github.epsilon.gui.screen.accounts.AccountsScreen
-import com.github.epsilon.gui.theme.EpsilonUiTheme
-import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.kernel.render.ColorUtils
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.modules.impl.ClientSetting
+import com.mojang.blaze3d.platform.FramerateLimitTracker.FramerateThrottleReason
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.Button
+import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
+import net.minecraft.client.input.InputWithModifiers
+import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
-import net.minecraft.util.Mth
+import net.minecraft.resources.Identifier
 import net.minecraft.util.Util
 import java.awt.Color
 import kotlin.math.roundToInt
 
 object MainMenuScreen : Screen(Component.literal("MainMenuScreen")) {
 
-    enum class Background {
-        PLANET,
-        BLACK_HOLE,
-        MINECRAFT,
+    enum class Title { EPSILON, MINECRAFT }
+
+    enum class Background(shader: Identifier? = null) {
+        PLANET(GlslSandBox.PLANET),
+        BLACK_HOLE(GlslSandBox.BLACK_HOLE),
+        MINECRAFT(GlslSandBox.MINECRAFT),
+        GALAXY,
+        BLUE_GRID,
+        BLUE_LANDSCAPE,
+        CIRCUITS,
+        CUBE_CAVE,
+        GREEN_NEBULA,
+        GRID_CAVE,
+        MATRIX,
+        PURPLE_GRID,
+        RECT_WAVES,
+        RED_LANDSCAPE,
+        SPACE,
+        TUBE;
+
+        val shader = shader ?: ResourceLocationUtils.getIdentifier("menu/${name.lowercase()}")
     }
 
-    private const val MENU_REFERENCE_WIDTH = 1600.0f
-    private const val MENU_REFERENCE_HEIGHT = 900.0f
+    private val idle = Color(183, 183, 183)
+    private val hover = Color(215, 121, 39)
+    private val pressed = Color(172, 97, 32)
+    private val initial = Color(230, 158, 42)
+    private val lineShadow = Color(64, 64, 64, 160)
+    private val textShadow = Color(0, 0, 0, 150)
+    private val transparent = Color(0, 0, 0, 0)
+    private val bottomShade = Color(0, 0, 0, 185)
+    private val metrics = TextMetrics()
+    private var renderer: Renderer2D? = null
+    private var target: LuminRenderTarget? = null
+    private var background = Background.PLANET
+    private var buttons = emptyList<MenuButton>()
+    private var held: MenuButton? = null
+    private var heldMouseButton = 0
+    private var buttonScale = 1f
 
-    private val scene = UiScene(EpsilonUiTheme)
+    override fun shouldCloseOnEsc() = false
+    override fun isPauseScreen() = false
+    override fun canInterruptWithAnotherScreen() = true
 
-    private val entries: MutableList<MenuEntry> = ArrayList()
-
-    private var backgroundRenderTarget: LuminRenderSystem.LuminRenderTarget? = null
-    private var uiRenderTarget: LuminRenderSystem.LuminRenderTarget? = null
-
-    private var introStartMs: Long = 0L
-    private var initialized: Boolean = false
-
-    init {
-        entries.add(MenuEntry("Singleplayer") { minecraft.gui.setScreen(SelectWorldScreen(this)) })
-        entries.add(
-            MenuEntry("Multiplayer") {
-                val minecraft = minecraft
-                val screen: Screen = if (minecraft.options.skipMultiplayerWarning) {
-                    JoinMultiplayerScreen(this)
-                } else {
-                    SafetyScreen(this)
-                }
-                minecraft.gui.setScreen(screen)
-            }
-        )
-        entries.add(MenuEntry("Accounts") { minecraft.gui.setScreen(AccountsScreen) })
-        entries.add(MenuEntry("GUI") { minecraft.gui.setScreen(ClientSetting.getGuiScreen()) })
-        entries.add(
-            MenuEntry("Options") {
-                minecraft.gui.setScreen(OptionsScreen(this, minecraft.options))
-            }
-        )
-        entries.add(
-            MenuEntry("Quit") {
-                minecraft.stop()
-            }
-        )
+    override fun added() {
+        super.added()
+        background = if (ClientSetting.randomMainMenuBackground) Background.entries.random()
+        else ClientSetting.mainMenuBackground
     }
 
     override fun init() {
-        super.init()
-        if (!initialized) {
-            initialized = true
-            introStartMs = Util.getMillis()
-            GlslSandBox.resetTime()
-            for (entry in entries) {
-                entry.hoverProgress = 0.0f
-                entry.setBounds(0.0f, 0.0f, 0.0f, 0.0f)
+        held = null
+        buttons = listOf(
+            MenuButton(InputConstants.KEY_S, Gui.MENU_SINGLEPLAYER) {
+                minecraft.gui.setScreen(SelectWorldScreen(this))
+            },
+            MenuButton(InputConstants.KEY_M, Gui.MENU_MULTIPLAYER) {
+                val next =
+                    if (minecraft.options.skipMultiplayerWarning) JoinMultiplayerScreen(this) else SafetyScreen(this)
+                minecraft.gui.setScreen(next)
+            }.apply {
+                active = minecraft.allowsMultiplayer()
+                if (!active) setTooltip(Tooltip.create(Component.translatable("title.multiplayer.disabled")))
+            },
+            MenuButton(InputConstants.KEY_A, Gui.MENU_ALT_MANAGER) {
+                minecraft.gui.setScreen(AccountsScreen)
+            },
+            MenuButton(InputConstants.KEY_G, Gui.MENU_GUI) {
+                minecraft.gui.setScreen(ClientSetting.getGuiScreen())
+            },
+            MenuButton(InputConstants.KEY_O, Gui.MENU_OPTIONS) {
+                minecraft.gui.setScreen(OptionsScreen(this, minecraft.options))
+            },
+            MenuButton(InputConstants.KEY_E, Gui.MENU_EXIT) {
+                minecraft.reportingContext.draftReportHandled(minecraft, this, minecraft::stop, true)
             }
-        }
-    }
-
-    override fun extractBackground(graphics: GuiGraphicsExtractor) {
-        val mouseX = graphics.mouseX()
-        val mouseY = graphics.mouseY()
-        val minecraft = this.minecraft
-        val window = minecraft.window
-        if (backgroundRenderTarget == null) {
-            backgroundRenderTarget =
-                LuminRenderSystem.LuminRenderTarget.create("main-menu-background", window.width, window.height)
-        }
-
-        backgroundRenderTarget!!.resize(window.width, window.height)
-        backgroundRenderTarget!!.clear()
-        LuminRenderSystem.setActiveTarget(backgroundRenderTarget)
-
-        val background = when (ClientSetting.mainMenuBackground) {
-            Background.PLANET -> GlslSandBox.PLANET
-            Background.BLACK_HOLE -> GlslSandBox.BLACK_HOLE
-            Background.MINECRAFT -> GlslSandBox.MINECRAFT
-        }
-
-        GlslSandBox.render(
-            background,
-            LuminRenderSystem.toEpsilonMouseX(mouseX).toDouble(),
-            LuminRenderSystem.toEpsilonMouseY(mouseY).toDouble()
         )
 
-        LuminRenderSystem.setActiveTarget(null)
-        backgroundRenderTarget!!.blitToScreen(graphics)
+        val window = minecraft.window
+        val w = window.width.toFloat()
+        val h = window.height.toFloat()
+        val guiScale = window.guiScale
+        buttonScale = minOf((2f * w + h) / 5000f + 1.25f, 3f)
+        // 小窗口分两行，避免较长的英文标签被压缩到难以辨认。
+        val rows = if (w < 600f) 2 else 1
+        val columns = (buttons.size + rows - 1) / rows
+        val buttonWidth = minOf(w * 0.75f / columns, 300f)
+        val buttonHeight = maxOf(30f, 8f + metrics.getHeight(9f * buttonScale))
+        val gap = 10f
+        val left = (w - columns * buttonWidth - (columns - 1) * gap) / 2f
+        val bottomRow = h - ((w + 2f * h) / 25f).coerceIn(buttonHeight + 3f, 150f)
+        val top = bottomRow - (rows - 1) * (buttonHeight + gap)
+        for ([index, button] in buttons.withIndex()) {
+            val x = left + index % columns * (buttonWidth + gap)
+            val y = top + index / columns * (buttonHeight + gap)
+            button.setRectangle(
+                (buttonWidth / guiScale).roundToInt(), (buttonHeight / guiScale).roundToInt(),
+                (x / guiScale).roundToInt(), (y / guiScale).roundToInt()
+            )
+            addRenderableWidget(button)
+        }
     }
+
+    override fun extractBackground(graphics: GuiGraphicsExtractor) = Unit
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor) {
-        val mouseX = graphics.mouseX()
-        val mouseY = graphics.mouseY()
-        val minecraft = this.minecraft
         val window = minecraft.window
-        if (uiRenderTarget == null) {
-            uiRenderTarget = LuminRenderSystem.LuminRenderTarget.create("main-menu-ui", window.width, window.height)
+        val w = window.width
+        val h = window.height
+        if (w <= 0 || h <= 0) return
+
+        if (minecraft.gui.screen() === this &&
+            minecraft.framerateLimitTracker.throttleReason == FramerateThrottleReason.OUT_OF_LEVEL_MENU
+        ) {
+            minecraft.gameRenderer.gameRenderState().framerateLimit = ClientSetting.mainMenuFpsLimit
         }
-
-        uiRenderTarget!!.resize(window.width, window.height)
-        uiRenderTarget!!.clear()
-        LuminRenderSystem.setActiveTarget(uiRenderTarget)
-
-        scene.beginFrame()
-        drawClassicMenu(LuminRenderSystem.toEpsilonMouseX(mouseX), LuminRenderSystem.toEpsilonMouseY(mouseY))
-        scene.endFrame()
-
-        LuminRenderSystem.setActiveTarget(null)
-        uiRenderTarget!!.blitToScreen(graphics)
+        super.extractRenderState(graphics)
+        val buffer = target ?: LuminRenderTarget.create("main-menu", w, h).also { target = it }
+        buffer.resize(w, h)
+        val backend = renderer ?: Renderer2D().also { renderer = it }
+        backend.render(buffer) {
+            GlslSandBox.render(
+                background.shader,
+                LuminRenderSystem.toEpsilonMouseX(graphics.mouseX().toDouble()),
+                LuminRenderSystem.toEpsilonMouseY(graphics.mouseY().toDouble())
+            )
+            setState(0, 0, w, h, 1f / LuminRenderSystem.getGuiScale().toFloat(), 0f, 0f, 1f)
+            addRectGradient(0f, h * 0.65f, w.toFloat(), h * 0.35f, transparent, bottomShade, bottomShade, transparent)
+            drawTitle(w.toFloat(), h.toFloat())
+            val now = Util.getMillis()
+            for (button in buttons) button.draw(this, window.guiScale.toFloat(), now)
+        }
+        buffer.blitToScreen(graphics)
     }
 
-    private fun drawClassicMenu(mouseX: Int, mouseY: Int) {
-        val now = Util.getMillis()
-        val introProgress = Easing.EASE_OUT_CUBIC.function.apply(((now - introStartMs) / 650.0f).coerceIn(0.0f, 1.0f))
-        val width = LuminRenderSystem.getScaledWidthInt()
-        val height = LuminRenderSystem.getScaledHeightInt()
-        val scale = resolutionScale(width, height)
-        val layoutWidth = (MENU_REFERENCE_WIDTH * scale).roundToInt()
-        val layoutHeight = (MENU_REFERENCE_HEIGHT * scale).roundToInt()
-        val layoutX = (width - layoutWidth) * 0.5f
-        val layoutY = (height - layoutHeight) * 0.5f
-        val layoutMouseX = mouseX - layoutX
-        val layoutMouseY = mouseY - layoutY
-
-        // LOGO 仍以左上角为锚点，整体等比放大，标题、副标题、强调线与间距一起缩放。
-        val logoScale = 1.5f
-        val titleX = maxOf(18.6f * scale, layoutWidth / 15.0f)
-        val titleY = maxOf(12.4f * scale, titleX * 0.5f)
-        val titleFontSize = 43.3f * logoScale * scale
-        val subtitleFontSize = 10.2f * logoScale * scale
-        val titleSubtitleGap = 18.6f * logoScale * scale
-        val titleAccentGap = 9.3f * logoScale * scale
-        val titleAccentWidth = 105.4f * logoScale * scale
-        val titleAccentHeight = maxOf(1.6f, 2.79f * logoScale * scale)
-
-        val titleColor = applyAlpha(Color(230, 224, 233), 0.96f)
-        val subtitleColor = applyAlpha(Color(202, 196, 208), 0.90f)
-        val accentColor = applyAlpha(Color(208, 188, 255), 0.95f)
-
-        val title = Constants.NAME.uppercase()
-        val subtitle = Constants.VERSION
-
-        val metrics = scene.scheduler().textMetrics()
-        val titleHeight = metrics.getHeight(titleFontSize, StaticFontLoader.DEFAULT_BOLD)
-        val subtitleY = titleY + titleHeight + titleSubtitleGap
-
-        // Classic 菜单入口在左下角纵向排列：文字在上、横条在下，与标题左对齐。
-        val buttonColumnX = titleX
-        val buttonWidth = 230.0f * scale
-        val buttonLineHeight = maxOf(2.0f, 3.875f * scale)
-        val buttonStride = 70.0f * scale
-        val buttonHitPaddingX = 12.4f * scale
-        val buttonHitPaddingTop = 12.4f * scale
-        val buttonRevealDistance = 34.1f * scale
-        val buttonHoverShiftX = 6.2f * scale
-        val preferredButtonFontSize = 27.0f * scale
-        val buttonTextHeight = metrics.getHeight(preferredButtonFontSize)
-        val buttonTextToLineGap = 5.0f * scale
-        val buttonListHeight = maxOf(0, entries.size - 1) * buttonStride +
-                buttonTextHeight + buttonTextToLineGap + buttonLineHeight
-        val buttonsY = layoutHeight - 74.4f * scale - buttonListHeight
-
-        val tree =
-            scene.LuminUITree(UiRect(0f, 0f, width.toFloat(), height.toFloat()), "menu", immediate = true) { scope ->
-                scope.pushAbsolute(layoutX, layoutY) { content ->
-                    content.layer(MenuZ.Surface) { layer ->
-                        layer.rect(
-                            titleX,
-                            titleY + titleHeight + titleAccentGap,
-                            titleAccentWidth,
-                            titleAccentHeight,
-                            accentColor
-                        )
-                    }
-                    content.layer(MenuZ.Content) { layer ->
-                        layer.text(title, titleX, titleY, titleFontSize, titleColor, StaticFontLoader.DEFAULT_BOLD)
-                        layer.text(subtitle, titleX, subtitleY, subtitleFontSize, subtitleColor)
-                    }
-                    for (index in entries.indices) {
-                        val entry = entries[index]
-                        val staged = ((introProgress - index * 0.08f) / 0.52f).coerceIn(0.0f, 1.0f)
-                        val appear = Easing.EASE_OUT_CUBIC.function.apply(staged)
-                        if (appear <= 0.001f) {
-                            entry.setBounds(0.0f, 0.0f, 0.0f, 0.0f)
-                            continue
-                        }
-
-                        val drawX = buttonColumnX - (1.0f - appear) * buttonRevealDistance
-                        val buttonY = buttonsY + index * buttonStride
-                        val hovered = entry.isHovered(layoutMouseX.toDouble(), layoutMouseY.toDouble())
-                        entry.hoverProgress =
-                            Mth.lerp(if (hovered) 0.24f else 0.16f, entry.hoverProgress, if (hovered) 1.0f else 0.0f)
-
-                        val hover = entry.hoverProgress
-                        val hoveredX = drawX + hover * buttonHoverShiftX
-                        entry.setBounds(
-                            drawX - buttonHitPaddingX,
-                            buttonY - buttonHitPaddingTop,
-                            buttonWidth + buttonHitPaddingX * 2.0f,
-                            buttonStride
-                        )
-
-                        content.asUiScope(metrics).Interaction(entry, entry.bounds()) {
-                            onClick { entry.action.run(); true }
-                        }
-                        val lineBase = applyAlpha(Color(147, 143, 153), 0.70f * appear)
-                        val lineHover = applyAlpha(Color(208, 188, 255), 0.98f * appear)
-                        val labelColor = MD3Theme.lerp(
-                            applyAlpha(Color(230, 224, 233), 0.94f * appear),
-                            applyAlpha(Color(234, 221, 255), 0.98f * appear),
-                            hover * 0.68f
-                        )
-
-                        val lineY = buttonY + buttonTextHeight + buttonTextToLineGap
-                        content.layer(MenuZ.Surface) { layer ->
-                            layer.rect(
-                                hoveredX + 1.55f * scale, lineY + 1.55f * scale, buttonWidth + scale * 0.775f,
-                                buttonLineHeight + 1.55f * scale, applyAlpha(MD3Theme.SURFACE, 0.70f * appear)
-                            )
-                            layer.rect(
-                                hoveredX,
-                                lineY,
-                                buttonWidth,
-                                buttonLineHeight,
-                                MD3Theme.lerp(lineBase, lineHover, hover)
-                            )
-                        }
-
-                        val label = localizedTitle(entry.title)
-                        val labelWidth = metrics.getWidth(label, preferredButtonFontSize)
-                        val buttonFontSize = if (labelWidth > buttonWidth && labelWidth > 0.0f) {
-                            preferredButtonFontSize * buttonWidth / labelWidth
-                        } else {
-                            preferredButtonFontSize
-                        }
-                        content.layer(MenuZ.Content) { layer ->
-                            layer.text(
-                                label,
-                                hoveredX,
-                                buttonY,
-                                buttonFontSize,
-                                labelColor
-                            )
-                        }
-                    }
-                }
-            }
-
-        scene.submit(UiLayer.CONTENT, tree)
+    private fun Canvas2D.drawTitle(w: Float, h: Float) {
+        val text = ClientSetting.mainMenuTitle.translatedValue.uppercase()
+        val face = StaticFontLoader.JURA_LIGHT
+        val left = w / 15f
+        val top = minOf(left / 2f, h / 10f)
+        val width = metrics.getWidth(text, 128f, face) + 16f * (text.length - 1)
+        val scale = minOf(
+            ((w * 2f + h) / 6000f + 0.1f).coerceIn(0.5f, 1f),
+            (w - 2f * left) / width.coerceAtLeast(1f),
+            h * 0.45f / metrics.getHeight(128f, face)
+        )
+        var x = left
+        for (letter in text) {
+            val glyph = letter.toString()
+            addText(glyph, x + 4f * scale, top + 4f * scale, 128f * scale, textShadow, face)
+            addText(glyph, x, top, 128f * scale, Color.WHITE, face)
+            x += metrics.getWidth(glyph, 128f * scale, face) + 16f * scale
+        }
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-        return scene.input.mouseClicked(
-            LuminRenderSystem.toEpsilonMouseEvent(event),
-            doubleClick
-        )
+        if ((!event.isLeftMouse && !event.isRightMouse) || held != null) return false
+        val button = buttons.firstOrNull { it.isMouseOver(event.x(), event.y()) } ?: return false
+        held = button
+        heldMouseButton = event.button()
+        setFocused(button)
+        return true
     }
 
-    override fun mouseReleased(event: MouseButtonEvent): Boolean =
-        scene.input.mouseReleased(LuminRenderSystem.toEpsilonMouseEvent(event))
+    override fun mouseMoved(x: Double, y: Double) {
+        if (held?.isMouseOver(x, y) == false) held = null
+    }
+
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val button = held ?: return false
+        if (event.button() != heldMouseButton) return false
+        held = null
+        if (button.isMouseOver(event.x(), event.y())) button.activate(event)
+        return true
+    }
+
+    override fun keyPressed(event: KeyEvent): Boolean {
+        if (!event.repeat() && !event.hasControlDown() && !event.hasAltDown() &&
+            event.modifiers() and InputConstants.MOD_SUPER == 0
+        ) {
+            val button = buttons.firstOrNull { it.shortcut == event.key() && it.isActive }
+            if (button != null) {
+                button.activate(event)
+                return true
+            }
+        }
+        return super.keyPressed(event)
+    }
 
     override fun removed() {
-        scene.resetComposition()
-
+        held = null
+        renderer?.close()
+        renderer = null
+        target?.close()
+        target = null
         super.removed()
-        initialized = false
-        if (backgroundRenderTarget != null) {
-            backgroundRenderTarget!!.close()
-            backgroundRenderTarget = null
-        }
-        if (uiRenderTarget != null) {
-            uiRenderTarget!!.close()
-            uiRenderTarget = null
-        }
-        scene.close()
     }
 
-    override fun shouldCloseOnEsc(): Boolean {
-        return false
-    }
+    private class MenuButton(val shortcut: Int, val label: TranslateComponent, action: () -> Unit) :
+        Button(0, 0, 0, 0, Component.literal(label.getTranslatedName()), { action() }, DEFAULT_NARRATION) {
+        private var from = idle
+        private var to = idle
+        private var changedAt = 0L
 
-    override fun isPauseScreen(): Boolean {
-        return false
-    }
+        override fun extractContents(graphics: GuiGraphicsExtractor) = Unit
 
-    private fun resolutionScale(width: Int, height: Int): Float {
-        return minOf(width / MENU_REFERENCE_WIDTH, height / MENU_REFERENCE_HEIGHT)
-    }
-
-    private fun localizedTitle(title: String): String {
-        return when (title) {
-            "Singleplayer" -> EpsilonTranslations.Gui.MAINMENU_SINGLEPLAYER.getTranslatedName()
-            "Multiplayer" -> EpsilonTranslations.Gui.MAINMENU_MULTIPLAYER.getTranslatedName()
-            "Accounts" -> EpsilonTranslations.Gui.MAINMENU_ACCOUNTS.getTranslatedName()
-            "Options" -> EpsilonTranslations.Gui.MAINMENU_OPTIONS.getTranslatedName()
-            "Quit" -> EpsilonTranslations.Gui.MAINMENU_QUIT.getTranslatedName()
-            else -> title
-        }
-    }
-
-    private fun applyAlpha(color: Color, alphaFactor: Float): Color {
-        val factor = alphaFactor.coerceIn(0.0f, 1.0f)
-        return Color(color.red, color.green, color.blue, (color.alpha * factor).roundToInt())
-    }
-
-    private class MenuEntry(val title: String, val action: Runnable) {
-
-        private var x: Float = 0f
-        private var y: Float = 0f
-        private var width: Float = 0f
-        private var height: Float = 0f
-
-        var hoverProgress: Float = 0f
-
-        fun bounds() = UiRect(x, y, width, height)
-
-        fun setBounds(x: Float, y: Float, width: Float, height: Float) {
-            this.x = x
-            this.y = y
-            this.width = width
-            this.height = height
+        fun activate(input: InputWithModifiers) {
+            playDownSound(minecraft.soundManager)
+            onPress(input)
         }
 
-        fun isHovered(mouseX: Double, mouseY: Double): Boolean {
-            return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height
+        private fun lineColor(now: Long): Color {
+            val next = when {
+                !active -> Color.GRAY
+                held === this -> pressed
+                isHighlighted -> hover
+                else -> idle
+            }
+            val progress = ((now - changedAt) / 300f).coerceIn(0f, 1f)
+            val current = if (progress == 1f) to
+            else ColorUtils.interpolateColor(from, to, Easing.EASE_OUT_EXPO.function.apply(progress))
+            if (next != to) {
+                from = current
+                to = next
+                changedAt = now
+            }
+            return current
         }
 
+        fun draw(canvas: Canvas2D, scale: Float, now: Long) {
+            val left = x * scale
+            val top = y * scale
+            val length = width * scale
+            val thickness = 2f * buttonScale
+            canvas.addRect(left + 1f, top + 1f, length + 1f, thickness + 1f, lineShadow)
+            canvas.addRect(left, top, length, thickness, lineColor(now))
+
+            val text = label.getTranslatedName()
+            if (text.isEmpty()) return
+            val size = minOf(9f * buttonScale, length / metrics.getWidth(text, 1f).coerceAtLeast(1f))
+            val first = text.substring(0, text.offsetByCodePoints(0, 1))
+            val y = top + maxOf(5f, thickness)
+            canvas.addText(text, left + 1f, y + 1f, size, textShadow)
+            canvas.addText(first, left, y, size, if (active) initial else Color.GRAY)
+            canvas.addText(
+                text.substring(first.length), left + metrics.getWidth(first, size), y, size,
+                if (active) Color.WHITE else idle
+            )
+        }
     }
-
-}
-
-/**
- * 主菜单的层叠语义。
- *
- * 数值本身来自历史 z 序；这里给出名字后，遮挡关系的意图不再依赖读者猜测。
- */
-private object MenuZ {
-
-    /** 菜单表面装饰：标题强调条、按钮外壳。 */
-    val Surface = LayerOffset(0)
-
-    /** 压在装饰之上的正文文字。 */
-    val Content = LayerOffset(10)
 
 }

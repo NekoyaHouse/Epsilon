@@ -38,11 +38,12 @@ object EpsilonTranslations {
         Gui.ABOUT_MINECRAFT,
         Gui.ABOUT_AUTHORS,
         Gui.ABOUT_LICENSE,
-        Gui.MAINMENU_SINGLEPLAYER,
-        Gui.MAINMENU_MULTIPLAYER,
-        Gui.MAINMENU_OPTIONS,
-        Gui.MAINMENU_QUIT,
-        Gui.MAINMENU_ACCOUNTS,
+        Gui.MENU_SINGLEPLAYER,
+        Gui.MENU_MULTIPLAYER,
+        Gui.MENU_ALT_MANAGER,
+        Gui.MENU_GUI,
+        Gui.MENU_OPTIONS,
+        Gui.MENU_EXIT,
         Gui.ACCOUNTS_TITLE,
         Gui.ACCOUNTS_EMPTY,
         Gui.ACCOUNTS_CURRENT,
@@ -299,11 +300,12 @@ object EpsilonTranslations {
         val ABOUT_MINECRAFT: TranslateComponent = create("gui", "about.minecraft")
         val ABOUT_AUTHORS: TranslateComponent = create("gui", "about.authors")
         val ABOUT_LICENSE: TranslateComponent = create("gui", "about.license")
-        val MAINMENU_SINGLEPLAYER: TranslateComponent = create("gui", "mainmenu.singleplayer")
-        val MAINMENU_MULTIPLAYER: TranslateComponent = create("gui", "mainmenu.multiplayer")
-        val MAINMENU_OPTIONS: TranslateComponent = create("gui", "mainmenu.options")
-        val MAINMENU_QUIT: TranslateComponent = create("gui", "mainmenu.quit")
-        val MAINMENU_ACCOUNTS: TranslateComponent = create("gui", "mainmenu.accounts")
+        val MENU_SINGLEPLAYER = create("gui", "mainmenu.singleplayer")
+        val MENU_MULTIPLAYER = create("gui", "mainmenu.multiplayer")
+        val MENU_ALT_MANAGER = create("gui", "mainmenu.altmanager")
+        val MENU_GUI = create("gui", "mainmenu.gui")
+        val MENU_OPTIONS = create("gui", "mainmenu.options")
+        val MENU_EXIT = create("gui", "mainmenu.exit")
         val ACCOUNTS_TITLE: TranslateComponent = create("gui", "accounts.title")
         val ACCOUNTS_EMPTY: TranslateComponent = create("gui", "accounts.empty")
         val ACCOUNTS_CURRENT: TranslateComponent = create("gui", "accounts.current")
