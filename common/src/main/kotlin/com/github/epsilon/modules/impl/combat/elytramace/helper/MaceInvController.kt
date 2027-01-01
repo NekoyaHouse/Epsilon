@@ -45,6 +45,19 @@ internal class MaceInvController(
     }
 
     context(nn: NonNullContext)
+    fun selectHotbarSlot(slot: Int): Boolean {
+        if (!canSwap() || nn.player.isUsingItem || !Inventory.isHotbarSlot(slot)) return false
+        val inventory = nn.player.inventory
+        val selected = inventory.selectedSlot
+        if (slot != selected) {
+            if (pendingHotbarSlot == null) pendingHotbarSlot = selected
+            inventory.selectedSlot = slot
+            nn.gameMode.ensureHasSentCarriedItem()
+        }
+        return true
+    }
+
+    context(nn: NonNullContext)
     fun restoreHotbarSlot() {
         val slot = pendingHotbarSlot ?: return
         pendingHotbarSlot = null

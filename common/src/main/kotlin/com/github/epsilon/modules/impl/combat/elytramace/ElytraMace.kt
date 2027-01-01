@@ -27,6 +27,7 @@ import net.minecraft.world.InteractionResult
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Pose
+import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.FireworkRocketEntity
 import net.minecraft.world.item.Items
@@ -69,6 +70,8 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private var retryUntil = 0L
     private var lastBoost = -1000L
     private var lastFlight = -1000L
+    private var attackedThisTick = false
+    private var postBoostSlot: Int? = null
     private var multiActionRequestedThisTick = false
 
     init {
@@ -109,6 +112,8 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGH, alwaysListening = true) {
             jumpOverride = null
+            attackedThisTick = false
+            postBoostSlot = null
             multiActionRequestedThisTick = false
             try {
                 if (it.isCancelled) return@safeEventHandler
@@ -136,7 +141,14 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         }
 
         safeEventHandler<PlayerTickEvent.Post> {
-            if (player.isFallFlying) lastFlight = Util.getMillis()
+            val slot = postBoostSlot
+            postBoostSlot = null
+            if (!player.isFallFlying) return@safeEventHandler
+            val now = Util.getMillis()
+            lastFlight = now
+            if (slot != null && (slot == Inventory.SLOT_OFFHAND || slot == player.inventory.selectedSlot) && useRocket(slot)) {
+                lastBoost = now
+            }
         }
 
         safeEventHandler<ClientTickEvent.Post>(alwaysListening = true) {
@@ -146,7 +158,10 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         handler<PacketEvent.Send>(Int.MIN_VALUE) { event ->
             val attack = event.packet as? ServerboundAttackPacket ?: return@handler
             if (event.isCancelled || !mc.isSameThread || !striking || target?.id != attack.entityId) return@handler
-            if (MaceInvController.isMace(mc.player?.mainHandItem ?: return@handler)) finishStrike()
+            if (MaceInvController.isMace(mc.player?.mainHandItem ?: return@handler)) {
+                attackedThisTick = true
+                finishStrike()
+            }
         }
 
         handler<Render3DEvent> {
@@ -188,14 +203,19 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             return true
         }
 
+        holdMultiActions()
+        return false
+    }
+
+    private fun holdMultiActions() {
+        if (!stopSprinting && !cancelInput) return
         multiActionRequestedThisTick = true
         if (stopSprinting) {
-            MultiActionsManager.requestStopSprinting(this@ElytraMace)
+            MultiActionsManager.requestStopSprinting(this)
         }
         if (cancelInput) {
-            MultiActionsManager.requestCancelInput(this@ElytraMace)
+            MultiActionsManager.requestCancelInput(this)
         }
-        return false
     }
 
     private fun releaseMultiActions() {
@@ -212,6 +232,8 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         retryUntil = 0L
         lastBoost = -1000L
         lastFlight = -1000L
+        attackedThisTick = false
+        postBoostSlot = null
         renderer.reset()
         planner.reset()
     }
@@ -219,6 +241,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private fun finishStrike() {
         striking = false
         retryUntil = Util.getMillis() + 500L
+        lastBoost = -1000L
         planner.reset()
     }
 
@@ -229,11 +252,11 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         if (!gliding && equipment.wearingElytra()) pendingGlideTicks = 3
     }
 
-    private fun NonNullContext.requestGlide(): Boolean {
+    private fun NonNullContext.requestGlide(allowNearGround: Boolean = false): Boolean {
         if (player.onGround() || player.isFallFlying || player.abilities.flying ||
             player.isPassenger || player.isInLiquid || player.onClimbable() ||
             player.hasEffect(MobEffects.LEVITATION) || !equipment.wearingElytra() ||
-            !level.noBlockCollision(player, player.boundingBox.expandTowards(0.0, -0.1, 0.0))
+            (!allowNearGround && !level.noBlockCollision(player, player.boundingBox.expandTowards(0.0, -0.1, 0.0)))
         ) return false
 
         val jumpHeld = player.input.keyPresses.jump() || player.lastSentInput.jump()
@@ -267,26 +290,29 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         val now = Util.getMillis()
         if (render) renderer.mark(entity, now) else renderer.reset()
         if (striking && (player.onGround() || player.y < entity.y - entity.bbHeight)) finishStrike()
+        var startingGlide = false
         if (!striking) {
             equipment.restoreElytra()
             if (!equipment.equipElytra()) return
             if (player.onGround()) {
                 pendingGlideTicks = 0
                 if (now < retryUntil || control || equipment.rocketSlot() != null) {
-                    jumpOverride = true
+                    jumpOverride = !player.input.keyPresses.jump()
                 }
                 return
             }
             pendingGlideTicks = 0
-            requestGlide()
+            startingGlide = requestGlide(allowNearGround = now < retryUntil) && jumpOverride == true
         }
 
         if (player.isFallFlying) lastFlight = now
         if (equipment.chestSwapped) {
+            jumpOverride = false
+            holdMultiActions()
             steer(aimAt(entity.position().add(0.0, entity.bbHeight / 2.0, 0.0)))
             return
         }
-        if (now - lastFlight >= 100L || !equipment.wearingElytra()) {
+        if (!startingGlide && (now - lastFlight >= 100L || !equipment.wearingElytra())) {
             planner.reset()
             striking = false
             return
@@ -297,9 +323,14 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         val attached = level.entitiesForRendering().any {
             it is FireworkRocketEntity && it.isAlive && it.attachedToEntity === player
         }
-        val rocket = if (player.isFallFlying && !attached && now - lastBoost >= 400L) {
-            equipment.rocketSlot()
-        } else null
+        val canBoost = !attached && now - lastBoost >= 400L
+        val rocket = if (canBoost && player.isFallFlying) equipment.rocketSlot() else null
+        if (canBoost && startingGlide && !striking && !attackedThisTick) {
+            val slot = equipment.rocketSlot()
+            if (slot == Inventory.SLOT_OFFHAND || (slot != null && equipment.selectHotbarSlot(slot))) {
+                postBoostSlot = slot
+            }
+        }
         val weapon = player.inventory.getItem(mace)
         val range = player.getAttackRangeWith(weapon)
         val reach = range.effectiveMaxRange(player).toDouble() + range.hitboxMargin()
@@ -320,7 +351,11 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             val dy = abs(player.deltaMovement.y)
             val threshold = reach + dy * swapLeadTicks + (if (control) verticalSpeed else 0.0)
             val imminent = if (plan != null) plan.hitTicks <= swapLeadTicks else above <= threshold
-            if ((imminent || range.isInRange(player, entity.boundingBox, 0.0)) && equipment.prepareStrike()) return
+            if ((imminent || range.isInRange(player, entity.boundingBox, 0.0)) && equipment.prepareStrike()) {
+                jumpOverride = false
+                holdMultiActions()
+                return
+            }
         }
         if (control) movement = plan?.controlVelocity ?: controlMovement(aim, delta.horizontalDistance())
         if (rocket != null && useRocket(rocket)) lastBoost = now
@@ -389,16 +424,15 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         equipment.withItem(slot, mainHandOnly = false) { hand ->
             val stack = player.getItemInHand(hand)
             if (!stack.`is`(Items.FIREWORK_ROCKET)) return@withItem false
-            val animation = stack.interactAnimation
             val result = gameMode.useItem(player, hand) as? InteractionResult.Success ?: return@withItem false
-            if (result.swingSource() == InteractionResult.SwingSource.PREDICTED) player.swing(hand, animation, false)
+            if (result.swingSource() == InteractionResult.SwingSource.PREDICTED) SwingMode.Both.interactSwing(hand)
             player.itemUsed(hand)
             true
         }
 
     private fun NonNullContext.strike() {
         val entity = target ?: return
-        if (!player.isAlive || player.onGround() || !MaceItem.canSmashAttack(player)) return
+        if (!player.isAlive || player.onGround() || player.fallDistance <= MaceItem.SMASH_ATTACK_FALL_THRESHOLD) return
         if (!entity.isAlive || level.getEntity(entity.id) !== entity) return
         val slot = equipment.maceSlot() ?: return
         val stack = player.inventory.getItem(slot)
