@@ -2,11 +2,6 @@ package com.github.epsilon.updater;
 
 import java.util.Locale;
 
-/**
- * 更新弹窗的中英文文案。
- *
- * <p>MixinPlugin 运行于 Minecraft 语言系统初始化之前，因此直接按系统 Locale 选择语言。
- */
 class UpdaterStrings {
 
     private final boolean zh;
@@ -161,4 +156,5 @@ class UpdaterStrings {
         }
         return String.format(Locale.ROOT, "%.2f MB/s", kb / 1024.0);
     }
+
 }

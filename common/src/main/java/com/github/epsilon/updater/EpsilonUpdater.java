@@ -8,7 +8,6 @@ import java.awt.*;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 
 public class EpsilonUpdater {
 
@@ -109,24 +108,38 @@ public class EpsilonUpdater {
     ) {
         UpdaterStrings strings = new UpdaterStrings();
         UpdateInstaller installer = new UpdateInstaller();
-        AtomicReference<UpdateDialog.Outcome> outcomeRef = new AtomicReference<>(UpdateDialog.Outcome.CONTINUE_LAUNCH);
-        AtomicReference<UpdateInstaller.InstallResult> installResultRef = new AtomicReference<>();
 
+        Class<?>[] roots = {
+                UpdateDialog.class,
+                UpdateInstaller.class,
+                UpdaterStrings.class,
+                UpdaterConfig.class,
+                UpdateInfo.class,
+                UpdaterEnvironment.class
+        };
+        for (Class<?> root : roots) {
+            preloadRecursively(root);
+        }
+
+        UpdateDialog dialog;
         try {
-            SwingUtilities.invokeAndWait(() -> {
-                UpdateDialog dialog = new UpdateDialog(updateInfo, env, config, installer, strings);
+            dialog = new UpdateDialog(updateInfo, env, config, installer, strings);
+            SwingUtilities.invokeLater(() -> {
                 dialog.setVisible(true);
-                outcomeRef.set(dialog.getOutcome());
-                installResultRef.set(dialog.getInstallResult());
+                dialog.toFront();
+                dialog.requestFocus();
             });
+            LOGGER.info("Showing Epsilon update window.");
+            dialog.awaitClose();
         } catch (Exception e) {
             LOGGER.warn("Failed to display Epsilon update dialog: {}", e.getMessage());
             return;
         }
 
-        UpdateInstaller.InstallResult result = installResultRef.get();
+        UpdateDialog.Outcome outcome = dialog.getOutcome();
+        UpdateInstaller.InstallResult result = dialog.getInstallResult();
         if (result != null && result.hasDeferredFileOps()) {
-            if (outcomeRef.get() == UpdateDialog.Outcome.EXIT_FOR_RESTART) {
+            if (outcome == UpdateDialog.Outcome.EXIT_FOR_RESTART) {
                 UpdateInstaller.schedulePostExitFileOps(result);
             } else {
                 Runtime.getRuntime().addShutdownHook(new Thread(
@@ -136,9 +149,20 @@ public class EpsilonUpdater {
             }
         }
 
-        if (outcomeRef.get() == UpdateDialog.Outcome.EXIT_FOR_RESTART) {
+        if (outcome == UpdateDialog.Outcome.EXIT_FOR_RESTART) {
             LOGGER.info("Epsilon update installed. Exiting JVM so the user can restart Minecraft.");
             System.exit(0);
         }
     }
+
+    private static void preloadRecursively(Class<?> type) {
+        try {
+            Class.forName(type.getName(), true, type.getClassLoader());
+            for (Class<?> nested : type.getDeclaredClasses()) {
+                preloadRecursively(nested);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
 }

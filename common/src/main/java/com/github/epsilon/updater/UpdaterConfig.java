@@ -149,4 +149,5 @@ public class UpdaterConfig {
         String skippedVersion = null;
         List<String> pendingDeletePaths = new ArrayList<>();
     }
+
 }

@@ -12,15 +12,10 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * 基于 Java Swing 的现代深色主题更新窗口。
- *
- * <p>单窗口通过 {@link CardLayout} 在四个状态间平滑切换：
- * 发现更新 → 下载与校验 → 更新完成（提示重启游戏） / 错误重试。
- */
-class UpdateDialog extends JDialog {
+class UpdateDialog extends JFrame {
 
     enum Outcome {
         CONTINUE_LAUNCH,
@@ -59,7 +54,7 @@ class UpdateDialog extends JDialog {
     private final UpdateInstaller installer;
     private final UpdaterStrings strings;
     private final Font baseFont;
-    private final boolean translucentSupported;
+    private final CountDownLatch closeLatch = new CountDownLatch(1);
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cardContainer = new JPanel(cardLayout);
@@ -86,17 +81,15 @@ class UpdateDialog extends JDialog {
             UpdateInstaller installer,
             UpdaterStrings strings
     ) {
-        super((java.awt.Frame) null, strings.windowTitle(), true);
+        super(strings.windowTitle());
         this.updateInfo = updateInfo;
         this.env = env;
         this.config = config;
         this.installer = installer;
         this.strings = strings;
         this.baseFont = resolveUiFont();
-        this.translucentSupported = checkTranslucencySupport();
 
         setTitle(strings.windowTitle());
-        setModal(true);
         setResizable(false);
         setAlwaysOnTop(true);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
@@ -107,13 +100,10 @@ class UpdateDialog extends JDialog {
         }
 
         setUndecorated(true);
-        if (translucentSupported) {
-            setBackground(new Color(0, 0, 0, 0));
-        } else {
-            setBackground(BG_WINDOW);
-        }
+        setBackground(BG_WINDOW);
 
-        RoundedRootPanel root = new RoundedRootPanel(translucentSupported ? CORNER_RADIUS : 0);
+        boolean shapeSupported = checkShapeSupport();
+        RoundedRootPanel root = new RoundedRootPanel(shapeSupported ? CORNER_RADIUS : 0);
         root.setLayout(new BorderLayout());
         root.setPreferredSize(new Dimension(WINDOW_WIDTH, WINDOW_HEIGHT));
 
@@ -128,12 +118,23 @@ class UpdateDialog extends JDialog {
 
         setContentPane(root);
         pack();
+        if (shapeSupported) {
+            try {
+                setShape(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), CORNER_RADIUS, CORNER_RADIUS));
+            } catch (Throwable ignored) {
+            }
+        }
         setLocationRelativeTo(null);
 
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
                 handleWindowClose();
+            }
+
+            @Override
+            public void windowClosed(WindowEvent e) {
+                closeLatch.countDown();
             }
         });
 
@@ -145,6 +146,19 @@ class UpdateDialog extends JDialog {
                 handleWindowClose();
             }
         });
+    }
+
+    void awaitClose() throws InterruptedException {
+        closeLatch.await();
+    }
+
+    @Override
+    public void dispose() {
+        try {
+            super.dispose();
+        } finally {
+            closeLatch.countDown();
+        }
     }
 
     Outcome getOutcome() {
@@ -694,10 +708,10 @@ class UpdateDialog extends JDialog {
         return new Font(Font.SANS_SERIF, Font.PLAIN, 13);
     }
 
-    private static boolean checkTranslucencySupport() {
+    private static boolean checkShapeSupport() {
         try {
             GraphicsDevice gd = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
-            return gd.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT);
+            return gd.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT);
         } catch (Throwable ignored) {
             return false;
         }
@@ -749,7 +763,8 @@ class UpdateDialog extends JDialog {
 
         RoundedRootPanel(int radius) {
             this.radius = radius;
-            setOpaque(radius == 0);
+            setOpaque(true);
+            setBackground(BG_WINDOW);
         }
 
         @Override
@@ -1177,4 +1192,5 @@ class UpdateDialog extends JDialog {
             }
         }
     }
+
 }

@@ -210,4 +210,5 @@ public class GitHubReleaseClient {
 
     private record SelectedAsset(String name, String downloadUrl, long size, String sha256) {
     }
+
 }

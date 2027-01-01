@@ -118,4 +118,5 @@ public class VersionComparator {
             return qualifier != null && !qualifier.isBlank();
         }
     }
+
 }
