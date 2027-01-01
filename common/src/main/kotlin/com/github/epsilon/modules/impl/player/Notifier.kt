@@ -6,7 +6,10 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.client.ChatUtils
+import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.FriendManager
+import com.github.epsilon.managers.sound.SoundKey
+import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.settings.group
@@ -40,6 +43,11 @@ object Notifier : Module("Notifier", Category.PLAYER) {
         Joins,
         Leaves,
         Both,
+    }
+
+    enum class SoundMode {
+        Vanilla,
+        AddEntity,
     }
 
     private val sgTotemPops = settingGroup("Totem Pops")
@@ -80,6 +88,11 @@ object Notifier : Module("Notifier", Category.PLAYER) {
         { visualRange },
     ).group(sgVisualRange)
     private val visualMakeSound by boolSetting("Sound", true, { visualRange }).group(sgVisualRange)
+    private val visualSoundMode by enumSetting(
+        "Sound Mode",
+        SoundMode.Vanilla,
+        { visualRange && visualMakeSound },
+    ).group(sgVisualRange)
 
     // Pearl
     private val pearl by boolSetting("Pearl", true).group(sgPearl)
@@ -161,14 +174,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                         )
 
                         if (visualMakeSound) {
-                            level.playSound(
-                                player,
-                                player,
-                                SoundEvents.EXPERIENCE_ORB_PICKUP,
-                                SoundSource.AMBIENT,
-                                3.0f,
-                                1.0f,
-                            )
+                            playVisualRangeSound()
                         }
                     }
                 } else {
@@ -205,14 +211,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                         )
 
                         if (visualMakeSound) {
-                            level.playSound(
-                                player,
-                                player,
-                                SoundEvents.EXPERIENCE_ORB_PICKUP,
-                                SoundSource.AMBIENT,
-                                3.0f,
-                                1.0f,
-                            )
+                            playVisualRangeSound()
                         }
                     }
                 } else {
@@ -396,6 +395,25 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                     val queued = messageQueue.pollFirst() ?: break
                     ChatUtils.sendMessage(!queued.simple, queued.component)
                 }
+            }
+        }
+    }
+
+    private fun NonNullContext.playVisualRangeSound() {
+        when (visualSoundMode) {
+            SoundMode.Vanilla -> {
+                level.playSound(
+                    player,
+                    player,
+                    SoundEvents.EXPERIENCE_ORB_PICKUP,
+                    SoundSource.AMBIENT,
+                    3.0f,
+                    1.0f,
+                )
+            }
+
+            SoundMode.AddEntity -> {
+                SoundManager.playSound(SoundKey.ADD_ENTITY, 1.0f)
             }
         }
     }

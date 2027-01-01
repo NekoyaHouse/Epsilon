@@ -16,7 +16,8 @@ enum class SoundKey(private val path: String) {
     MOAN2("moan2"),
     MOAN3("moan3"),
     MOAN4("moan4"),
-    NORMAL_MODE("normal_mode");
+    NORMAL_MODE("normal_mode"),
+    ADD_ENTITY("add_entity");
 
     fun id(): Identifier {
         return ResourceLocationUtils.getIdentifier(path)

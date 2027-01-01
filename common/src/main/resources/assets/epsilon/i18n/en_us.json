@@ -418,6 +418,11 @@
         "visual range ignore friends": "Ignore Friends",
         "ignore fake players": "Ignore Fake Players",
         "sound": "Sound",
+        "sound mode": {
+          "_value": "Sound Mode",
+          "vanilla": "Vanilla",
+          "addentity": "Add Entity"
+        },
         "pearl ignore own": "Ignore Own",
         "pearl ignore friends": "Ignore Friends",
         "player joins/leaves": {

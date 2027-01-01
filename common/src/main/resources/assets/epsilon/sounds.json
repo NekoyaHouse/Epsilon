@@ -58,5 +58,10 @@
     "sounds": [
       "epsilon:normal_mode"
     ]
+  },
+  "add_entity": {
+    "sounds": [
+      "epsilon:add-entity"
+    ]
   }
 }
