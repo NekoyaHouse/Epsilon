@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.KineticWeapon
 
-internal class SpearCharge {
+internal class SpearCharge(private val equipment: ElytraEquipment) {
     class Spear(
         val slot: Int,
         val stack: ItemStack,
@@ -19,14 +19,10 @@ internal class SpearCharge {
     }
 
     private var active: Spear? = null
-    private var previous = -1
-    private var pendingRestore = -1
     private var releasedAt = Int.MIN_VALUE
 
     fun clear() {
         active = null
-        previous = -1
-        pendingRestore = -1
         releasedAt = Int.MIN_VALUE
     }
 
@@ -56,7 +52,7 @@ internal class SpearCharge {
             return Spear(slot, stack, weapon, damage)
         }
 
-        val selected = inventory.selectedSlot
+        val selected = equipment.originalHotbarSlot()
         candidate(selected)?.let { return it }
         candidate(Inventory.SLOT_OFFHAND)?.let { return it }
         var best: Spear? = null
@@ -72,11 +68,7 @@ internal class SpearCharge {
     fun start(spear: Spear) {
         val player = nn.player
         if (active != null || releasedThisTick(player) || player.isUsingItem || player.cooldowns.isOnCooldown(spear.stack)) return
-        val inventory = player.inventory
-        if (spear.hand == InteractionHand.MAIN_HAND && spear.slot != inventory.selectedSlot) {
-            previous = inventory.selectedSlot
-            inventory.selectedSlot = spear.slot
-        }
+        if (spear.hand == InteractionHand.MAIN_HAND && !equipment.selectHotbarSlot(spear.slot)) return
         nn.gameMode.useItem(player, spear.hand)
         active = spear
         if (!holding(player)) release()
@@ -84,26 +76,10 @@ internal class SpearCharge {
 
     context(nn: NonNullContext)
     fun release() {
-        val spear = active ?: return
+        if (active == null) return
         val player = nn.player
-        if (holding(player)) {
-            nn.gameMode.releaseUsingItem(player)
-            releasedAt = player.tickCount
-        }
-        if (previous >= 0 && player.inventory.selectedSlot == spear.slot) {
-            pendingRestore = previous
-        }
+        if (holding(player)) nn.gameMode.releaseUsingItem(player)
+        releasedAt = player.tickCount
         active = null
-        previous = -1
-    }
-
-    context(nn: NonNullContext)
-    fun restoreHotbarSlot() {
-        val slot = pendingRestore
-        if (slot < 0) return
-        pendingRestore = -1
-        if (active == null && !nn.player.isUsingItem && Inventory.isHotbarSlot(slot)) {
-            nn.player.inventory.selectedSlot = slot
-        }
     }
 }

@@ -40,17 +40,25 @@ internal class ElytraEquipment(
         fun intact() = matches(nn.player.inventory.getItem(slot), nn.player.getItemBySlot(EquipmentSlot.CHEST))
     }
 
+    private class HotbarSwap(val original: Int, val selected: Int)
+
     private var original: Exchange? = null
     private var temporary: Exchange? = null
     private var swappedAt = 0
-    private var pendingHotbarSlot: Int? = null
+    private var hotbar: HotbarSwap? = null
     val hasSwap get() = original != null || temporary != null
     val chestSwapped get() = temporary != null
 
     fun clear() {
         original = null
         temporary = null
-        pendingHotbarSlot = null
+        hotbar = null
+    }
+
+    context(nn: NonNullContext)
+    fun originalHotbarSlot(): Int {
+        val selected = nn.player.inventory.selectedSlot
+        return hotbar?.takeIf { it.selected == selected }?.original ?: selected
     }
 
     context(nn: NonNullContext)
@@ -65,16 +73,19 @@ internal class ElytraEquipment(
 
     context(nn: NonNullContext)
     private fun switchHotbar(slot: Int) {
-        val inventory = nn.player.inventory
-        if (pendingHotbarSlot == null) pendingHotbarSlot = inventory.selectedSlot
-        inventory.selectedSlot = slot
+        val original = originalHotbarSlot()
+        hotbar = if (slot == original) null else HotbarSwap(original, slot)
+        nn.player.inventory.selectedSlot = slot
     }
 
     context(nn: NonNullContext)
-    fun restoreHotbarSlot() {
-        val slot = pendingHotbarSlot ?: return
-        pendingHotbarSlot = null
-        nn.player.inventory.selectedSlot = slot
+    fun restoreHotbarSlot(): Boolean {
+        val swap = hotbar ?: return false
+        hotbar = null
+        val inventory = nn.player.inventory
+        if (inventory.selectedSlot != swap.selected) return false
+        inventory.selectedSlot = swap.original
+        return true
     }
 
     context(nn: NonNullContext)
@@ -139,7 +150,8 @@ internal class ElytraEquipment(
             val orig = original
             if (orig != null && orig.intact() && exchangeChest(orig.slot) == null) return
         }
-        clear()
+        original = null
+        temporary = null
     }
 
     context(nn: NonNullContext)

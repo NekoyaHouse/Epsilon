@@ -14,6 +14,7 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.*
 import net.minecraft.client.player.LocalPlayer
+import net.minecraft.world.InteractionHand
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Pose
@@ -30,7 +31,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
 
     private val equipment = ElytraEquipment()
     private val boost = SpearBoost(equipment)
-    private val charge = SpearCharge()
+    private val charge = SpearCharge(equipment)
     private val unreachable = HashMap<Int, Int>()
     private var target: LivingEntity? = null
     private var approach: SpearApproach? = null
@@ -75,7 +76,8 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
                 return@safeEventHandler
             }
             tickFlight()
-            if (ignite && !charge.releasedThisTick(player)) {
+            val canGlide = player.isFallFlying || (jump == true && !player.onClimbable())
+            if (ignite && canGlide && !charge.releasedThisTick(player)) {
                 postBoostSlot = boost.prepare()
             }
         }
@@ -91,14 +93,14 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         }
 
         safeEventHandler<PlayerTickEvent.Post> {
-            val slot = postBoostSlot
-            postBoostSlot = null
-            if (slot != null) boost.fire(slot)
+            postBoostSlot?.let { boost.fire(it) }
         }
 
         safeEventHandler<ClientTickEvent.Post>(alwaysListening = true) {
-            equipment.restoreHotbarSlot()
-            charge.restoreHotbarSlot()
+            // 下一刻可能直接从烟花切到矛或反过来。只在空闲刻还槽并同步，避免原版先发一次原槽。
+            if (postBoostSlot != null || charge.releasedThisTick(player)) return@safeEventHandler
+            if (player.isUsingItem && player.usedItemHand == InteractionHand.MAIN_HAND) return@safeEventHandler
+            if (equipment.restoreHotbarSlot()) gameMode.ensureHasSentCarriedItem()
         }
     }
 
