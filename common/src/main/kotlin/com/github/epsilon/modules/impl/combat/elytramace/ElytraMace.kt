@@ -155,11 +155,12 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             equipment.restoreHotbarSlot()
         }
 
-        handler<PacketEvent.Send>(Int.MIN_VALUE) { event ->
-            val attack = event.packet as? ServerboundAttackPacket ?: return@handler
-            if (event.isCancelled || !mc.isSameThread || !striking || target?.id != attack.entityId) return@handler
-            if (MaceInvController.isMace(mc.player?.mainHandItem ?: return@handler)) {
-                attackedThisTick = true
+        safeEventHandler<PacketEvent.Send>(Int.MIN_VALUE) { event ->
+            val attack = event.packet as? ServerboundAttackPacket ?: return@safeEventHandler
+            attackedThisTick = true
+            if (striking && target?.id == attack.entityId &&
+                MaceInvController.isMace(player.mainHandItem)
+            ) {
                 finishStrike()
             }
         }
@@ -323,9 +324,9 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         val attached = level.entitiesForRendering().any {
             it is FireworkRocketEntity && it.isAlive && it.attachedToEntity === player
         }
-        val canBoost = !attached && now - lastBoost >= 400L
+        val canBoost = !attackedThisTick && !attached && now - lastBoost >= 400L
         val rocket = if (canBoost && player.isFallFlying) equipment.rocketSlot() else null
-        if (canBoost && startingGlide && !striking && !attackedThisTick) {
+        if (canBoost && startingGlide && !striking) {
             val slot = equipment.rocketSlot()
             if (slot == Inventory.SLOT_OFFHAND || (slot != null && equipment.selectHotbarSlot(slot))) {
                 postBoostSlot = slot
