@@ -324,8 +324,6 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         return velocity.dot(toPlayer) <= 0.0
     }
 
-    // 转向与命中判定
-
     private fun NonNullContext.aimAt(primary: Entity) {
         val range = maxOf(searchRange, attackRange)
         val rotation = if (primary is Projectile) {
@@ -396,7 +394,18 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
                 hitAllowed && tryConsumeClick()
             }
 
-            Mode.OnePointNinePlus -> prepareChargedAttack(hitAllowed)
+            Mode.OnePointNinePlus -> {
+                val charged = player.getAttackStrengthScale(0.5f) >= 1.0f
+                when {
+                    !charged && player.getAttackStrengthScale(1.5f) < 1.0f -> false
+                    !waitForCrit || !hitAllowed -> {
+                        Criticals.prepareSprintForCrit(player)
+                        hitAllowed && charged
+                    }
+
+                    else -> !Criticals.shouldWaitForCrit(player, charged) && charged
+                }
+            }
         }
     }
 
@@ -412,19 +421,6 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
         val high = maxOf(minCPS, maxCPS).coerceIn(1, 20)
         clickDelayMs = 1000 / Random.nextInt(low, high + 1)
         return true
-    }
-
-    private fun NonNullContext.prepareChargedAttack(hitAllowed: Boolean): Boolean {
-        val charged = player.getAttackStrengthScale(0.5f) >= 1.0f
-        if (!charged && player.getAttackStrengthScale(1.5f) < 1.0f) return false
-
-        if (!waitForCrit || !hitAllowed) {
-            Criticals.prepareSprintForCrit(player)
-            return hitAllowed && charged
-        }
-
-        if (Criticals.shouldWaitForCrit(player, charged)) return false
-        return charged
     }
 
     private fun NonNullContext.attack(entity: Entity) {
