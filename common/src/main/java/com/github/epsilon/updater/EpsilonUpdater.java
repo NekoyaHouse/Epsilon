@@ -65,16 +65,15 @@ public class EpsilonUpdater {
         if (!env.clientSide()) {
             return false;
         }
+        if (env.developmentEnvironment()) {
+            LOGGER.debug("Skipping Epsilon update check in development environment.");
+            return false;
+        }
         if (Boolean.getBoolean("epsilon.updater.disabled")) {
             LOGGER.info("Epsilon update check disabled via system property.");
             return false;
         }
         boolean force = Boolean.getBoolean("epsilon.updater.force");
-        boolean allowDev = Boolean.getBoolean("epsilon.updater.allowDev");
-        if (env.developmentEnvironment() && !force && !allowDev) {
-            LOGGER.debug("Skipping Epsilon update check in development environment.");
-            return false;
-        }
         if (!force && !config.isAutoCheckEnabled()) {
             LOGGER.info("Epsilon automatic update check disabled in updater.json.");
             return false;
