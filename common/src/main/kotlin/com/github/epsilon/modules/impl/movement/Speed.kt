@@ -5,7 +5,7 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.MoveEvent
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.events.impl.PlayerTickEvent
-import com.github.epsilon.kernel.gameplay.movement.MovementUtils.forward
+import com.github.epsilon.kernel.gameplay.entity.movement.MovementUtils.forward
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.TimerManager
 import com.github.epsilon.modules.Category

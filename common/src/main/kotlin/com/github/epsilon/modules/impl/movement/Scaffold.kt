@@ -10,7 +10,7 @@ import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.kernel.gameplay.inventory.FindItemResult
 import com.github.epsilon.kernel.gameplay.inventory.InvUtils
-import com.github.epsilon.kernel.gameplay.movement.FallingPlayer
+import com.github.epsilon.kernel.gameplay.entity.movement.FallingPlayer
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
 import com.github.epsilon.kernel.gameplay.rotation.Rotation

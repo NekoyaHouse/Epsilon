@@ -1,6 +1,6 @@
 package com.github.epsilon.modules.impl.combat.elytracombat.helper
 
-import com.github.epsilon.kernel.gameplay.movement.FlightPhysics
+import com.github.epsilon.kernel.gameplay.entity.movement.FlightPhysics
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import net.minecraft.core.BlockPos

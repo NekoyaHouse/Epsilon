@@ -1,6 +1,6 @@
 package com.github.epsilon.modules.impl.combat.elytracombat.helper
 
-import com.github.epsilon.kernel.gameplay.movement.FlightPhysics
+import com.github.epsilon.kernel.gameplay.entity.movement.FlightPhysics
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3

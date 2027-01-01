@@ -1,5 +1,6 @@
 package com.github.epsilon.kernel.gameplay.movement
 
+import com.github.epsilon.kernel.gameplay.entity.movement.FlightPhysics
 import net.minecraft.world.phys.Vec3
 import kotlin.test.Test
 import kotlin.test.assertEquals

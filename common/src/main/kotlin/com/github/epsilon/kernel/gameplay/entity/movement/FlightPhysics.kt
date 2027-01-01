@@ -1,4 +1,4 @@
-package com.github.epsilon.kernel.gameplay.movement
+package com.github.epsilon.kernel.gameplay.entity.movement
 
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.LivingEntity
