@@ -20,11 +20,17 @@ internal class SpearCharge {
 
     private var active: Spear? = null
     private var previous = -1
+    private var pendingRestore = -1
+    private var releasedAt = Int.MIN_VALUE
 
     fun clear() {
         active = null
         previous = -1
+        pendingRestore = -1
+        releasedAt = Int.MIN_VALUE
     }
+
+    fun releasedThisTick(player: LocalPlayer) = releasedAt == player.tickCount
 
     fun holding(player: LocalPlayer): Boolean {
         val spear = active ?: return false
@@ -64,7 +70,7 @@ internal class SpearCharge {
     context(nn: NonNullContext)
     fun start(spear: Spear) {
         val player = nn.player
-        if (active != null || player.isUsingItem || player.cooldowns.isOnCooldown(spear.stack)) return
+        if (active != null || releasedThisTick(player) || player.isUsingItem || player.cooldowns.isOnCooldown(spear.stack)) return
         val inventory = player.inventory
         if (spear.hand == InteractionHand.MAIN_HAND && spear.slot != inventory.selectedSlot) {
             previous = inventory.selectedSlot
@@ -79,11 +85,24 @@ internal class SpearCharge {
     fun release() {
         val spear = active ?: return
         val player = nn.player
-        if (holding(player)) nn.gameMode.releaseUsingItem(player)
-        if (previous >= 0 && player.inventory.selectedSlot == spear.slot && !player.isUsingItem) {
-            player.inventory.selectedSlot = previous
-            nn.gameMode.ensureHasSentCarriedItem()
+        if (holding(player)) {
+            nn.gameMode.releaseUsingItem(player)
+            releasedAt = player.tickCount
         }
-        clear()
+        if (previous >= 0 && player.inventory.selectedSlot == spear.slot) {
+            pendingRestore = previous
+        }
+        active = null
+        previous = -1
+    }
+
+    context(nn: NonNullContext)
+    fun restoreHotbarSlot() {
+        val slot = pendingRestore
+        if (slot < 0) return
+        pendingRestore = -1
+        if (active == null && !nn.player.isUsingItem && Inventory.isHotbarSlot(slot)) {
+            nn.player.inventory.selectedSlot = slot
+        }
     }
 }

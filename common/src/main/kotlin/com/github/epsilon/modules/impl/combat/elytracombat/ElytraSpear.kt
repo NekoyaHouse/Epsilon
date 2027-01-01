@@ -38,6 +38,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private var crouch = false
     private var crouchTicks = 0
     private var ignite = false
+    private var postBoostSlot: Int? = null
     private var recovery = 0
     private var exitDirection: Vec3? = null
     private var guardTicks = 0
@@ -67,12 +68,16 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             jump = null
             crouch = false
             ignite = false
+            postBoostSlot = null
             if (it.isCancelled) return@safeEventHandler
             if (!isEnabled) {
                 if (equipment.hasSwap) restoreOnLanding()
                 return@safeEventHandler
             }
             tickFlight()
+            if (ignite && !charge.releasedThisTick(player)) {
+                postBoostSlot = boost.prepare()
+            }
         }
 
         safeEventHandler<KeyboardInputEvent>(EventPriority.LOW) { event ->
@@ -86,7 +91,14 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         }
 
         safeEventHandler<PlayerTickEvent.Post> {
-            if (ignite) boost.fire()
+            val slot = postBoostSlot
+            postBoostSlot = null
+            if (slot != null) boost.fire(slot)
+        }
+
+        safeEventHandler<ClientTickEvent.Post>(alwaysListening = true) {
+            equipment.restoreHotbarSlot()
+            charge.restoreHotbarSlot()
         }
     }
 
@@ -107,6 +119,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         unreachable.clear()
         jump = null
         ignite = false
+        postBoostSlot = null
         recovery = 0
         guardTicks = 0
         exitDirection = null

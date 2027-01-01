@@ -23,21 +23,23 @@ internal class SpearBoost(private val equipment: ElytraEquipment) {
     private fun slot() = equipment.findItem(offhandFirst = true) { usable(it) }
 
     context(nn: NonNullContext)
-    fun fire() {
+    fun prepare(): Int? {
+        val player = nn.player
+        if (player.onGround() || player.isInLiquid || player.isUsingItem || active()) return null
+        val slot = slot() ?: return null
+        if (Inventory.isHotbarSlot(slot) && !equipment.selectHotbarSlot(slot)) return null
+        return slot
+    }
+
+    context(nn: NonNullContext)
+    fun fire(slot: Int) {
         val player = nn.player
         if (!player.isFallFlying || player.onGround() || player.isInLiquid || player.isUsingItem || active()) return
-        val slot = slot() ?: return
-        try {
-            if (!equipment.useRocket(slot) { usable(it) }) return
-            // 发射到收到服务端实体之间有延迟，不重复消耗烟花。
-            val ping = nn.connection.getPlayerInfo(player.uuid)?.latency ?: 0
-            retryAt = player.tickCount + 5 + (ping / 50).coerceIn(0, 8)
-        } finally {
-            if (Inventory.isHotbarSlot(slot)) {
-                equipment.restoreHotbarSlot()
-                nn.gameMode.ensureHasSentCarriedItem()
-            }
-        }
+        if (Inventory.isHotbarSlot(slot) && slot != player.inventory.selectedSlot) return
+        if (!equipment.useRocket(slot) { usable(it) }) return
+        // 发射到收到服务端实体之间有延迟，不重复消耗烟花。
+        val ping = nn.connection.getPlayerInfo(player.uuid)?.latency ?: 0
+        retryAt = player.tickCount + 5 + (ping / 50).coerceIn(0, 8)
     }
 
     // 带烟火之星的火箭爆炸时会伤害佩戴鞘翅的玩家。
