@@ -20,6 +20,7 @@ import com.github.epsilon.modules.impl.combat.pearlcombat.PearlIntercept
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlStrike
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine
 import com.github.epsilon.modules.impl.movement.*
+import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
 import com.github.epsilon.modules.impl.player.*
 import com.github.epsilon.modules.impl.render.*
 import com.github.epsilon.modules.impl.render.deltaforce.DeltaForceMelee
@@ -123,6 +124,7 @@ object ModuleManager : AlwaysListening {
         addModule(Dolphin)
         addModule(AutoSprint)
         addModule(Eagle)
+        addModule(ElytraFly)
         addModule(Flight)
         addModule(GUIMove)
         addModule(HoleSnap)

@@ -318,9 +318,41 @@
     },
     "modules": {
       "elytra fly": {
+        "_value": "Elytra Fly",
         "pitch40_takeoff_complete": "Pitch40 takeoff complete",
         "pitch40_too_close_to_lower_bounds": "Player must be at least 40 blocks above the lower bounds!",
-        "pitch40_no_usable_elytra": "No usable elytra found for takeoff!"
+        "pitch40_no_usable_elytra": "No usable elytra found for takeoff!",
+        "remove_elytra": "Unequip your elytra before using Fake Fly.",
+        "need_elytra": "Fake Fly needs a usable elytra in your hotbar or inventory and a chest slot you can swap.",
+        "_description": "Adjust elytra speed and rocket boosts. Grim Control steers with movement keys and uses rockets automatically.",
+        "grim control": "Grim Control",
+        "fly mode": {
+          "_value": "Fly Mode",
+          "general": "General",
+          "grimcontrol": "Grim Control"
+        },
+        "boost": "Extra Speed",
+        "rocket boost mode": {
+          "_value": "Rocket Boost Mode",
+          "standard": "Standard",
+          "grim": "Grim"
+        },
+        "rocket speed": "Rocket Speed Multiplier",
+        "max grim boost": "Max Grim Boost",
+        "safety margin": "Rocket Timing Margin (s)",
+        "mute elytra": "Mute Elytra",
+        "fake fly": "Fake Fly",
+        "fake fly interval": "Fake Fly Interval (ticks)",
+        "inventory": "Use Rockets from Inventory",
+        "up angle": "Climb Angle (°)",
+        "down angle": "Dive Angle (°)",
+        "flip flop mode": {
+          "_value": "Flip Flop Mode",
+          "full": "Always",
+          "withfirework": "While Boosting",
+          "none": "Off"
+        },
+        "packet gap": "Idle Packet Interval (ticks)"
       },
       "player alarms": {
         "_value": "Player Alarms",

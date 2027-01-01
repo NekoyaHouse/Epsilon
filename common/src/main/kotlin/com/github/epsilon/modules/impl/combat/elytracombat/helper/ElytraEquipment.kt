@@ -21,6 +21,8 @@ import net.minecraft.world.entity.projectile.FireworkRocketEntity
 import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents
+import net.minecraft.world.item.enchantment.EnchantmentHelper
 
 // 烟花随玩家移动，局部查询即可，避免扫描所有已加载实体。
 internal fun NonNullContext.hasAttachedRocket() = level.getEntitiesOfClass(
@@ -101,13 +103,15 @@ internal class ElytraEquipment(
         return stack.`is`(Items.ELYTRA) && LivingEntity.canGlideUsing(stack, EquipmentSlot.CHEST)
     }
 
+    /** 临时换装时优先用快捷栏，且不能穿上无法脱下的鞘翅。战斗模块仍按原顺序查找。 */
     context(nn: NonNullContext)
-    fun equipElytra(): Boolean {
+    fun equipElytra(temporaryWear: Boolean = false): Boolean {
         if (wearingElytra()) return true
         if (hasSwap) return false
-        val slot = findStorage { stack ->
+        val slot = findStorage(hotbarFirst = temporaryWear) { stack ->
             stack.`is`(Items.ELYTRA) && LivingEntity.canGlideUsing(stack, EquipmentSlot.CHEST) &&
-                    (stack.maxDamage - stack.damageValue) * 100L >= 2L * stack.maxDamage
+                    (stack.maxDamage - stack.damageValue) * 100L >= 2L * stack.maxDamage &&
+                    (!temporaryWear || nn.player.isCreative || !EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE))
         } ?: return false
         original = exchangeChest(slot)
         return original != null
@@ -183,8 +187,9 @@ internal class ElytraEquipment(
     }
 
     context(nn: NonNullContext)
-    private inline fun findStorage(matches: (ItemStack) -> Boolean): Int? {
-        for (slot in Inventory.INVENTORY_SIZE - 1 downTo 0) {
+    private inline fun findStorage(hotbarFirst: Boolean = false, matches: (ItemStack) -> Boolean): Int? {
+        val slots = 0 until Inventory.INVENTORY_SIZE
+        for (slot in if (hotbarFirst) slots else slots.reversed()) {
             if (matches(nn.player.inventory.getItem(slot))) return slot
         }
         return null

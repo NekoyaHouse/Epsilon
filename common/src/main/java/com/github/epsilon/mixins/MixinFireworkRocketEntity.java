@@ -1,6 +1,8 @@
 package com.github.epsilon.mixins;
 
 import com.github.epsilon.events.impl.FireworkRotationEvent;
+import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.world.entity.Entity;
@@ -20,9 +22,16 @@ public class MixinFireworkRocketEntity {
         if (instance == mc.player) {
             FireworkRotationEvent event = new FireworkRotationEvent(instance.getYRot(), instance.getXRot());
             event.post();
-            return Entity.calculateViewVector(event.getPitch(), event.getYaw());
+            Vec3 look = Entity.calculateViewVector(event.getPitch(), event.getYaw());
+            double scale = ElytraFly.INSTANCE.rocketScale();
+            return scale == 1.0 ? look : look.scale(scale);
         }
         return original.call(instance);
+    }
+
+    @WrapWithCondition(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;addDeltaMovement(DDD)V"))
+    private boolean epsilon$applyRocketBoost(LivingEntity rider, double x, double y, double z) {
+        return rider != mc.player || !ElytraFly.INSTANCE.usesGrimBoost();
     }
 
 }

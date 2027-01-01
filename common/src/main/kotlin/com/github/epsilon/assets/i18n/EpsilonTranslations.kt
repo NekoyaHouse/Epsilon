@@ -170,9 +170,8 @@ object EpsilonTranslations {
         PlatformOnly.CURRENT,
         PlatformOnly.HINT,
         PlatformOnly.CONFIRM,
-        ElytraFly.PITCH40_TAKEOFF_COMPLETE,
-        ElytraFly.PITCH40_TOO_CLOSE_TO_LOWER_BOUNDS,
-        ElytraFly.PITCH40_NO_USABLE_ELYTRA,
+        ElytraFly.REMOVE_ELYTRA,
+        ElytraFly.NEED_ELYTRA,
         PlayerAlarms.JOIN_ALERT_TEXT,
         PlayerAlarms.LEAVE_ALERT_TEXT,
         PlayerAlarms.ENTER_RD_ALERT_TEXT,
@@ -442,10 +441,9 @@ object EpsilonTranslations {
     }
 
     object ElytraFly {
-        val PITCH40_TAKEOFF_COMPLETE: TranslateComponent = create("modules.elytra fly", "pitch40_takeoff_complete")
-        val PITCH40_TOO_CLOSE_TO_LOWER_BOUNDS: TranslateComponent =
-            create("modules.elytra fly", "pitch40_too_close_to_lower_bounds")
-        val PITCH40_NO_USABLE_ELYTRA: TranslateComponent = create("modules.elytra fly", "pitch40_no_usable_elytra")
+        val REMOVE_ELYTRA: TranslateComponent = create("modules.elytra fly", "remove_elytra")
+        val NEED_ELYTRA: TranslateComponent = create("modules.elytra fly", "need_elytra")
+    }
     }
 
     object PlayerAlarms {

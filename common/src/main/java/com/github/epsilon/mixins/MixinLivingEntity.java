@@ -5,6 +5,7 @@ import com.github.epsilon.events.impl.JumpEvent;
 import com.github.epsilon.events.impl.RotationAnimationEvent;
 import com.github.epsilon.events.impl.SwingHandEvent;
 import com.github.epsilon.managers.MultiActionsManager;
+import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly;
 import com.github.epsilon.modules.impl.player.JumpCooldown;
 import com.github.epsilon.modules.impl.render.HandView;
 import com.github.epsilon.modules.impl.render.NoRender;
@@ -56,6 +57,11 @@ public class MixinLivingEntity {
             return event.getYaw();
         }
         return original;
+    }
+
+    @ModifyReturnValue(method = "isFallFlying", at = @At("RETURN"))
+    private boolean epsilon$keepGliding(boolean original) {
+        return original || (Object) this == mc.player && ElytraFly.INSTANCE.keepsGliding();
     }
 
     @ModifyExpressionValue(method = "updateFallFlyingMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getLookAngle()Lnet/minecraft/world/phys/Vec3;"))

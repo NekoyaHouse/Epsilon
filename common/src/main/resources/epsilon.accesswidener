@@ -121,3 +121,4 @@ accessible method net/minecraft/world/entity/projectile/arrow/AbstractArrow isIn
 accessible method net/minecraft/world/entity/projectile/Projectile shouldBounceOnWorldBorder ()Z
 accessible method net/minecraft/world/entity/projectile/arrow/AbstractArrow shouldBounceOnWorldBorder ()Z
 accessible method net/minecraft/world/entity/projectile/FishingHook shouldBounceOnWorldBorder ()Z
+accessible method net/minecraft/world/entity/player/Player canGlide ()Z

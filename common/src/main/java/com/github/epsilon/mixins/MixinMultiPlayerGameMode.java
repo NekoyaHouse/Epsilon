@@ -2,6 +2,7 @@ package com.github.epsilon.mixins;
 
 import com.github.epsilon.events.impl.*;
 import com.github.epsilon.modules.impl.combat.speedmine.SpeedMine;
+import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly;
 import com.github.epsilon.modules.impl.player.BreakCooldown;
 import com.github.epsilon.modules.impl.player.Disabler;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -79,8 +80,12 @@ public class MixinMultiPlayerGameMode {
         }
     }
 
-    @Inject(method = "useItem", at = @At("HEAD"))
+    @Inject(method = "useItem", at = @At("HEAD"), cancellable = true)
     private void preUseItem(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+        if (player == Minecraft.getInstance().player && ElytraFly.INSTANCE.deferRocket(hand)) {
+            cir.setReturnValue(InteractionResult.FAIL);
+            return;
+        }
         UseItemEvent event = new UseItemEvent(player.getYRot(), player.getXRot());
         event.post();
         if (event.isModified()) {

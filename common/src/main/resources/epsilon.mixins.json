@@ -33,6 +33,7 @@
     "MixinDataComponentInitializerEntry",
     "MixinDeltaTrackerTimer",
     "MixinDynamicUniforms",
+    "MixinElytraOnPlayerSoundInstance",
     "MixinEnchantTableRenderer",
     "MixinEndCrystalItem",
     "MixinEntity",

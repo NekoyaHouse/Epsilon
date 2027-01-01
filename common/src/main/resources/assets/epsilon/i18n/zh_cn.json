@@ -318,9 +318,41 @@
     },
     "modules": {
       "elytra fly": {
+        "_value": "鞘翅飞行",
         "pitch40_takeoff_complete": "Pitch40 起飞完成",
         "pitch40_too_close_to_lower_bounds": "玩家必须至少高于下界高度 40 格！",
-        "pitch40_no_usable_elytra": "未找到可用于起飞的鞘翅！"
+        "pitch40_no_usable_elytra": "未找到可用于起飞的鞘翅！",
+        "remove_elytra": "使用伪装飞行前，请先脱下鞘翅。",
+        "need_elytra": "伪装飞行需要快捷栏或背包中有可用的鞘翅，且胸甲栏允许换装。",
+        "_description": "调整鞘翅滑翔速度和烟花助推。Grim 控制模式可用移动键转向并自动使用烟花。",
+        "grim control": "Grim 控制",
+        "fly mode": {
+          "_value": "飞行模式",
+          "general": "常规",
+          "grimcontrol": "Grim 控制"
+        },
+        "boost": "额外加速",
+        "rocket boost mode": {
+          "_value": "烟花助推模式",
+          "standard": "标准",
+          "grim": "Grim"
+        },
+        "rocket speed": "烟花速度倍率",
+        "max grim boost": "Grim 额外助推上限",
+        "safety margin": "烟花提前量（秒）",
+        "mute elytra": "鞘翅静音",
+        "fake fly": "伪装飞行",
+        "fake fly interval": "鞘翅换装间隔（刻）",
+        "inventory": "使用背包中的烟花",
+        "up angle": "爬升角度（°）",
+        "down angle": "俯冲角度（°）",
+        "flip flop mode": {
+          "_value": "悬停时交替转向",
+          "full": "始终",
+          "withfirework": "仅在烟花助推时",
+          "none": "关闭"
+        },
+        "packet gap": "悬停发包间隔（刻）"
       },
       "player alarms": {
         "_value": "玩家警报",
