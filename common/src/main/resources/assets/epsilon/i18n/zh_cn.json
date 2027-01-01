@@ -41,13 +41,6 @@
         "authors": "作者",
         "license": "许可证"
       },
-      "mainmenu": {
-        "singleplayer": "单人游戏",
-        "multiplayer": "多人游戏",
-        "options": "选项",
-        "quit": "退出游戏",
-        "accounts": "账号"
-      },
       "accounts": {
         "title": "账号管理",
         "empty": {
