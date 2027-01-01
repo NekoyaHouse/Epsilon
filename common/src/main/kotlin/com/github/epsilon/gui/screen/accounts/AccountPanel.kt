@@ -10,6 +10,7 @@ import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.mojang.blaze3d.platform.InputConstants
 
 @Composable
@@ -66,6 +67,13 @@ private fun AccountView.DrawHeader(
                 size = 14,
                 color = MD3Theme.TEXT_SECONDARY,
                 centered = true
+            )
+            Spacer(modifier = Modifier.width(22.dp))
+            Label(
+                modifier = Modifier.size(220.dp, 32.dp),
+                value = Gui.ACCOUNTS_CURRENT_ACCOUNT.getTranslatedName() + mc.user.name,
+                size = 15,
+                color = MD3Theme.TEXT_SECONDARY
             )
             Spacer(modifier = Modifier.weight(1f))
             ActionButton(

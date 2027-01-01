@@ -47,6 +47,7 @@ object EpsilonTranslations {
         Gui.ACCOUNTS_TITLE,
         Gui.ACCOUNTS_EMPTY,
         Gui.ACCOUNTS_CURRENT,
+        Gui.ACCOUNTS_CURRENT_ACCOUNT,
         Gui.ACCOUNTS_LOGIN,
         Gui.ACCOUNTS_DELETE_CONFIRM,
         Gui.ACCOUNTS_DELETE_TITLE,
@@ -336,6 +337,7 @@ object EpsilonTranslations {
         val ACCOUNTS_TITLE: TranslateComponent = create("gui", "accounts.title")
         val ACCOUNTS_EMPTY: TranslateComponent = create("gui", "accounts.empty")
         val ACCOUNTS_CURRENT: TranslateComponent = create("gui", "accounts.current")
+        val ACCOUNTS_CURRENT_ACCOUNT: TranslateComponent = create("gui", "accounts.current_account")
         val ACCOUNTS_LOGIN: TranslateComponent = create("gui", "accounts.login")
         val ACCOUNTS_DELETE_CONFIRM: TranslateComponent = create("gui", "accounts.delete.confirm")
         val ACCOUNTS_DELETE_TITLE: TranslateComponent = create("gui", "accounts.delete.title")

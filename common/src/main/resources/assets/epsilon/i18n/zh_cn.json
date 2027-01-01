@@ -56,6 +56,7 @@
           "hint": "添加账号后即可切换"
         },
         "current": "当前使用",
+        "current_account": "当前账号：",
         "login": "切换账号",
         "delete": {
           "confirm": "确认移除",

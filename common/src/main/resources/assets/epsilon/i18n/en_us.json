@@ -56,6 +56,7 @@
           "hint": "Add an account to get started"
         },
         "current": "In use",
+        "current_account": "Current account: ",
         "login": "Switch account",
         "delete": {
           "confirm": "Remove",
