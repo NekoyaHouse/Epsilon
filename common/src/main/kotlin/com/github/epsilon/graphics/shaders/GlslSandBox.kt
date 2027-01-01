@@ -66,10 +66,8 @@ object GlslSandBox : AutoCloseable {
         val colorView: GpuTextureView = LuminRenderSystem.resolveColorView() ?: return
 
         val activeTarget = LuminRenderSystem.getActiveTarget()
-        val targetWidth =
-            if (activeTarget != null) activeTarget.width() else mc.gameRenderer.mainRenderTarget().width
-        val targetHeight =
-            if (activeTarget != null) activeTarget.height() else mc.gameRenderer.mainRenderTarget().height
+        val targetWidth = activeTarget?.width() ?: mc.gameRenderer.mainRenderTarget().width
+        val targetHeight = activeTarget?.height() ?: mc.gameRenderer.mainRenderTarget().height
 
         if (targetWidth <= 0 || targetHeight <= 0) return
 
@@ -137,4 +135,5 @@ object GlslSandBox : AutoCloseable {
                 .putVec4(mouseUvX, mouseUvY, mousePxX, mousePxY)
         }
     }
+
 }
