@@ -1860,6 +1860,7 @@
           "onepointeight": "1.8",
           "onepointnineplus": "1.9+"
         },
+        "wait for crit": "等待暴击",
         "target mode": {
           "_value": "目标模式",
           "single": "单个",

@@ -2,17 +2,17 @@ package com.github.epsilon.modules.impl.combat
 
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.safeEventHandler
-import com.github.epsilon.events.impl.ClientTickEvent
-import com.github.epsilon.events.impl.KeyboardInputEvent
 import com.github.epsilon.events.impl.PacketEvent
+import com.github.epsilon.events.impl.PlayerTickEvent
 import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.managers.MultiActionsManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.movement.Velocity
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.protocol.game.ServerboundAttackPacket
 import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
+import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.LivingEntity
 
 object Criticals : Module("Criticals", Category.COMBAT) {
@@ -25,9 +25,12 @@ object Criticals : Module("Criticals", Category.COMBAT) {
     private val modeSetting = enumSetting("Mode", Mode.Legit, onChanged = { resetState() })
     private val mode by modeSetting
 
-    var fallTicks = 0
+    internal val isHitSelectTick: Boolean
+        get() = fallTicks == 2
 
-    private var stopSprinting = false
+    private var fallTicks = 0
+    private var lastWaitTick = -1
+    private var waitTicks = 0
     private var positionSent = true
 
     override fun getInfo(): String = modeSetting.translatedValue
@@ -47,45 +50,41 @@ object Criticals : Module("Criticals", Category.COMBAT) {
             }
         }
 
-        safeEventHandler<ClientTickEvent.Pre>(EventPriority.HIGHEST) {
-            if (mode != Mode.Legit) return@safeEventHandler
-            if (!canCrit(player) || player.fallDistance >= 1.0) {
-                fallTicks = 0
-            } else {
-                fallTicks++
-            }
-        }
-
-        safeEventHandler<ClientTickEvent.Pre>(EventPriority.LOWEST) {
-            if (mode != Mode.Legit) return@safeEventHandler
-            stopSprinting = fallTicks in 1..<3 &&
-                    player.isSprinting &&
-                    KillAura.target != null &&
-                    Velocity.attackQueue == 0
-        }
-
-        safeEventHandler<KeyboardInputEvent>(EventPriority.LOWEST) { event ->
-            if (mode != Mode.Legit || !stopSprinting) return@safeEventHandler
-            stopSprinting = false
-
-            if (fallTicks in 1..<3 &&
-                canCrit(player) &&
-                player.isSprinting &&
-                KillAura.target != null &&
-                Velocity.attackQueue == 0 &&
-                event.forward > 0.0f
-            ) {
-                event.apply { sprint = false }
-                player.isSprinting = false
-                mc.options.keySprint.isDown = false
-            }
+        safeEventHandler<PlayerTickEvent.Pre>(EventPriority.HIGHEST) {
+            val falling = player.fallDistance > 0.0 && player.fallDistance < 1.0 && !player.onGround()
+            fallTicks = if (falling && canPrepareCrit(player)) fallTicks + 1 else 0
         }
     }
 
     private fun resetState() {
         fallTicks = 0
-        stopSprinting = false
+        lastWaitTick = -1
+        waitTicks = 0
         positionSent = true
+    }
+
+    internal fun prepareSprintForCrit(player: LocalPlayer) {
+        if (player.onGround() || player.fallDistance >= 1.0 || fallTicks > 2) return
+        if (isDescending(player) && canPrepareCrit(player)) {
+            MultiActionsManager.holdSprintUntilTickEnd(this)
+        }
+    }
+
+    internal fun shouldWaitForCrit(player: LocalPlayer, charged: Boolean): Boolean {
+        if (!canPrepareCrit(player)) return false
+        if (player.onGround()) {
+            if (!mc.options.keyJump.isDown) return false
+        } else {
+            if (charged && player.fallDistance > 0.0 && MultiActionsManager.isSprintStopped(player)) return false
+            if (isDescending(player)) MultiActionsManager.holdSprintUntilTickEnd(this)
+        }
+
+        if (!charged) return true
+        if (player.tickCount != lastWaitTick + 1) waitTicks = 0
+        if (waitTicks >= 10) return false
+        lastWaitTick = player.tickCount
+        waitTicks++
+        return true
     }
 
     private fun NonNullContext.sendCriticalPackets(attack: ServerboundAttackPacket) {
@@ -100,8 +99,13 @@ object Criticals : Module("Criticals", Category.COMBAT) {
         connection.send(ServerboundClientTickEndPacket.INSTANCE) // for 26.3
     }
 
-    private fun canCrit(player: LocalPlayer): Boolean {
-        return player.fallDistance > 0.0 && !player.onGround() && !player.onClimbable() && !player.isInWater && !player.isMobilityRestricted && !player.isPassenger
-    }
+    private fun isDescending(player: LocalPlayer): Boolean = player.fallDistance > 0.0 || player.deltaMovement.y < 0.0
+
+    private fun canPrepareCrit(player: LocalPlayer): Boolean =
+        isEnabled && mode == Mode.Legit &&
+                !player.onClimbable() && !player.isInWater && !player.isInLava &&
+                !player.isMobilityRestricted && !player.isPassenger &&
+                !player.abilities.flying && !player.isFallFlying &&
+                !player.hasEffect(MobEffects.LEVITATION) && !player.hasEffect(MobEffects.SLOW_FALLING)
 
 }
