@@ -753,13 +753,13 @@ private fun <T : Number> Rows.DropdownNumberSlider(
                         .weight(1f)
                         .events(
                             Events(
-                            acceptsPress = { it == InputConstants.MOUSE_BUTTON_RIGHT },
-                            press = { _, _ ->
-                                draft = formatPlain(current)
-                                pendingInput = null
-                                editing = true
-                            }
-                        )),
+                                acceptsPress = { it == InputConstants.MOUSE_BUTTON_RIGHT },
+                                press = { _, _ ->
+                                    draft = formatPlain(current)
+                                    pendingInput = null
+                                    editing = true
+                                }
+                            )),
                     progress = clamped,
                     deferred = deferred,
                     trackInset = inset,
