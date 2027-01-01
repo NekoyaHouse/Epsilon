@@ -41,6 +41,12 @@
         "authors": "作者",
         "license": "许可证"
       },
+      "mainmenu": {
+        "singleplayer": "单人游戏",
+        "multiplayer": "多人游戏",
+        "options": "选项",
+        "exit": "退出游戏"
+      },
       "accounts": {
         "title": "账号管理",
         "empty": {
@@ -1386,12 +1392,32 @@
           "endfield": "终末地"
         },
         "use mainmenu": "自定义主菜单",
+        "mainmenu title": {
+          "_value": "主菜单标题",
+          "epsilon": "Epsilon",
+          "minecraft": "Minecraft"
+        },
+        "random mainmenu background": "随机主菜单背景",
         "mainmenu background": {
           "_value": "主菜单背景",
           "planet": "行星",
           "black_hole": "黑洞",
-          "minecraft": "Minecraft"
+          "minecraft": "Minecraft",
+          "galaxy": "银河",
+          "blue_grid": "蓝色网格",
+          "blue_landscape": "蓝色山景",
+          "circuits": "电路",
+          "cube_cave": "方块洞穴",
+          "green_nebula": "绿色星云",
+          "grid_cave": "网格洞穴",
+          "matrix": "矩阵",
+          "purple_grid": "紫色网格",
+          "rect_waves": "矩形波浪",
+          "red_landscape": "红色山景",
+          "space": "星空",
+          "tube": "隧道"
         },
+        "mainmenu fps limit": "主菜单帧率上限",
         "sound notify": "声音通知",
         "chat notify": "聊天通知",
         "animated chat prefix": "聊天前缀动画",

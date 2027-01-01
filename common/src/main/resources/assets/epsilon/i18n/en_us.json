@@ -41,6 +41,12 @@
         "authors": "Authors",
         "license": "License"
       },
+      "mainmenu": {
+        "singleplayer": "Singleplayer",
+        "multiplayer": "Multiplayer",
+        "options": "Options",
+        "exit": "Exit"
+      },
       "accounts": {
         "title": "Accounts",
         "empty": {
@@ -1386,12 +1392,32 @@
           "endfield": "Endfield"
         },
         "use mainmenu": "Use Main Menu",
+        "mainmenu title": {
+          "_value": "Main Menu Title",
+          "epsilon": "Epsilon",
+          "minecraft": "Minecraft"
+        },
+        "random mainmenu background": "Random Main Menu Background",
         "mainmenu background": {
           "_value": "Main Menu Background",
           "planet": "Planet",
           "black_hole": "Black Hole",
-          "minecraft": "Minecraft"
+          "minecraft": "Minecraft",
+          "galaxy": "Galaxy",
+          "blue_grid": "Blue Grid",
+          "blue_landscape": "Blue Landscape",
+          "circuits": "Circuits",
+          "cube_cave": "Cube Cave",
+          "green_nebula": "Green Nebula",
+          "grid_cave": "Grid Cave",
+          "matrix": "Matrix",
+          "purple_grid": "Purple Grid",
+          "rect_waves": "Rectangular Waves",
+          "red_landscape": "Red Landscape",
+          "space": "Space",
+          "tube": "Tube"
         },
+        "mainmenu fps limit": "Main Menu FPS Limit",
         "sound notify": "Sound Notify",
         "chat notify": "Chat Notify",
         "animated chat prefix": "Animated Chat Prefix",

@@ -38,6 +38,10 @@ object EpsilonTranslations {
         Gui.ABOUT_MINECRAFT,
         Gui.ABOUT_AUTHORS,
         Gui.ABOUT_LICENSE,
+        Gui.MENU_SINGLEPLAYER,
+        Gui.MENU_MULTIPLAYER,
+        Gui.MENU_OPTIONS,
+        Gui.MENU_EXIT,
         Gui.ACCOUNTS_TITLE,
         Gui.ACCOUNTS_EMPTY,
         Gui.ACCOUNTS_CURRENT,
@@ -294,6 +298,10 @@ object EpsilonTranslations {
         val ABOUT_MINECRAFT: TranslateComponent = create("gui", "about.minecraft")
         val ABOUT_AUTHORS: TranslateComponent = create("gui", "about.authors")
         val ABOUT_LICENSE: TranslateComponent = create("gui", "about.license")
+        val MENU_SINGLEPLAYER = create("gui", "mainmenu.singleplayer")
+        val MENU_MULTIPLAYER = create("gui", "mainmenu.multiplayer")
+        val MENU_OPTIONS = create("gui", "mainmenu.options")
+        val MENU_EXIT = create("gui", "mainmenu.exit")
         val ACCOUNTS_TITLE: TranslateComponent = create("gui", "accounts.title")
         val ACCOUNTS_EMPTY: TranslateComponent = create("gui", "accounts.empty")
         val ACCOUNTS_CURRENT: TranslateComponent = create("gui", "accounts.current")

@@ -15,7 +15,7 @@ public class MixinTitleScreen {
 
     @Inject(method = "init", at = @At("HEAD"), cancellable = true)
     private void onInit(CallbackInfo ci) {
-        if (ClientSetting.INSTANCE.getUseMainMenu()) {
+        if (ClientSetting.INSTANCE.getUseMainMenu() && !mc.isDemo()) {
             ci.cancel();
             mc.gui.setScreen(MainMenuScreen.INSTANCE);
         }

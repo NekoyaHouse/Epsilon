@@ -44,8 +44,11 @@ class TtfFontLoader : IFontLoader {
     private var glyphRevision = 0L
     private var atlasRevision = 0L
 
-    constructor(ttfFile: Identifier) {
-        this.fontFile = TtfFontFile(ttfFile, ATLAS_EM_SIZE, MSDF_PADDING)
+    constructor(ttfFile: Identifier) : this(ttfFile, ATLAS_EM_SIZE)
+
+    /** 只改变图集采样精度，排版仍按 em 计算。细笔画的大字号标题需要更高的采样精度。 */
+    internal constructor(ttfFile: Identifier, atlasEmSize: Float) {
+        this.fontFile = TtfFontFile(ttfFile, atlasEmSize, MSDF_PADDING)
         this.fallbackGlyph = fontFile.generateFallbackGlyph()
         ALL_LOADERS.add(this)
     }

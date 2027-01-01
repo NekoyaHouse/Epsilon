@@ -16,12 +16,18 @@ object StaticFontLoader {
 
     val OSAKA_CHIPS: TtfFontLoader = TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/osakachips.ttf"))
 
+    private val juraLight = lazy {
+        TtfFontLoader(ResourceLocationUtils.getIdentifier("fonts/jura_light.ttf"), atlasEmSize = 128f)
+    }
+    val JURA_LIGHT: TtfFontLoader by juraLight
+
     fun destroyAll() {
         DEFAULT_REGULAR.destroy()
         DEFAULT_BOLD.destroy()
         ICONS.destroy()
         CINZEL_DECORATIVE.destroy()
         OSAKA_CHIPS.destroy()
+        if (juraLight.isInitialized()) JURA_LIGHT.destroy()
     }
 
 }
