@@ -34,25 +34,25 @@ import java.util.concurrent.ConcurrentLinkedDeque
 
 object Notifier : Module("Notifier", Category.PLAYER) {
 
-    enum class Event {
+    private enum class Event {
         Spawn,
         Despawn,
         Both,
     }
 
-    enum class JoinLeaveModes {
+    private enum class JoinLeaveModes {
         None,
         Joins,
         Leaves,
         Both,
     }
 
-    enum class SoundMode {
+    private enum class SoundMode {
         Vanilla,
         AddEntity,
     }
 
-    enum class NotifyMode {
+    private enum class NotifyMode {
         Chat,
         Notification,
         Both,
@@ -63,7 +63,6 @@ object Notifier : Module("Notifier", Category.PLAYER) {
     private val sgPearl = settingGroup("Pearl")
     private val sgJoinsLeaves = settingGroup("Joins / Leaves")
 
-    // General
     private val notifyMode by enumSetting("Notify Mode", NotifyMode.Both)
 
     // Totem Pops
@@ -281,16 +280,15 @@ object Notifier : Module("Notifier", Category.PLAYER) {
             }
         }
 
-        // Totem Pops
-        safeEventHandler<TotemPopEvent.Pop> { e ->
+        safeEventHandler<TotemPopEvent.Pop> { event ->
             if (!totemPops) return@safeEventHandler
-            val target = e.player
+            val target = event.player
             if (shouldIgnoreTotemPlayer(target, player)) return@safeEventHandler
 
             val distance = player.distanceTo(target).toDouble()
             if (totemsDistanceCheck && distance > totemsDistance) return@safeEventHandler
 
-            val pops = e.count
+            val pops = event.count
             val translation = if (pops == 1) {
                 EpsilonTranslations.Notifier.TOTEM_POP_ONE
             } else {
@@ -312,9 +310,9 @@ object Notifier : Module("Notifier", Category.PLAYER) {
             )
         }
 
-        safeEventHandler<TotemPopEvent.Death> { e ->
+        safeEventHandler<TotemPopEvent.Death> { event ->
             if (!totemPops) return@safeEventHandler
-            val target = e.player
+            val target = event.player
             if (shouldIgnoreTotemPlayer(target, player)) return@safeEventHandler
 
             val distance = player.distanceTo(target).toDouble()
@@ -325,7 +323,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                 return@safeEventHandler
             }
 
-            val pops = e.count
+            val pops = event.count
             val translation = if (pops == 1) {
                 EpsilonTranslations.Notifier.TOTEM_DEATH_ONE
             } else {
@@ -351,8 +349,8 @@ object Notifier : Module("Notifier", Category.PLAYER) {
             )
         }
 
-        handler<PacketEvent.Receive> { e ->
-            when (val packet = e.packet) {
+        handler<PacketEvent.Receive> { event ->
+            when (val packet = event.packet) {
                 is ClientboundPlayerInfoUpdatePacket -> {
                     if (!packet.actions().contains(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER)) {
                         return@handler
