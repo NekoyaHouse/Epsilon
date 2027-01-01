@@ -2,12 +2,14 @@ package com.github.epsilon.modules.impl.player
 
 import com.github.epsilon.assets.i18n.EpsilonTranslations
 import com.github.epsilon.assets.i18n.TranslateComponent
+import com.github.epsilon.elements.impl.notification.NotificationMode
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
 import com.github.epsilon.kernel.client.ChatUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.managers.FriendManager
+import com.github.epsilon.managers.NotificationManager
 import com.github.epsilon.managers.sound.SoundKey
 import com.github.epsilon.managers.sound.SoundManager
 import com.github.epsilon.modules.Category
@@ -50,10 +52,19 @@ object Notifier : Module("Notifier", Category.PLAYER) {
         AddEntity,
     }
 
+    enum class NotifyMode {
+        Chat,
+        Notification,
+        Both,
+    }
+
     private val sgTotemPops = settingGroup("Totem Pops")
     private val sgVisualRange = settingGroup("Visual Range")
     private val sgPearl = settingGroup("Pearl")
     private val sgJoinsLeaves = settingGroup("Joins / Leaves")
+
+    // General
+    private val notifyMode by enumSetting("Notify Mode", NotifyMode.Both)
 
     // Totem Pops
     private val totemPops by boolSetting("Totem Pops", true).group(sgTotemPops)
@@ -165,12 +176,13 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                     if ((!visualRangeIgnoreFriends || !FriendManager.isFriend(entity)) &&
                         (!visualRangeIgnoreFakes || !isFakePlayer(entity))
                     ) {
-                        ChatUtils.sendMessage(
+                        sendNotification(
                             renderTemplate(
                                 EpsilonTranslations.Notifier.VISUAL_RANGE_ENTER,
                                 mapOf("name" to highlight(entity.name.string)),
                             ),
-                            visualRangeChatId(entity),
+                            NotificationMode.Warning,
+                            chatId = visualRangeChatId(entity),
                         )
 
                         if (visualMakeSound) {
@@ -178,7 +190,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                         }
                     }
                 } else {
-                    ChatUtils.sendMessage(
+                    sendNotification(
                         renderTemplate(
                             EpsilonTranslations.Notifier.ENTITY_SPAWNED,
                             mapOf(
@@ -186,6 +198,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                                 "coords" to formatCoords(entity.position()),
                             ),
                         ),
+                        NotificationMode.Info,
                     )
                 }
             }
@@ -202,12 +215,13 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                     if ((!visualRangeIgnoreFriends || !FriendManager.isFriend(entity)) &&
                         (!visualRangeIgnoreFakes || !isFakePlayer(entity))
                     ) {
-                        ChatUtils.sendMessage(
+                        sendNotification(
                             renderTemplate(
                                 EpsilonTranslations.Notifier.VISUAL_RANGE_LEAVE,
                                 mapOf("name" to highlight(entity.name.string)),
                             ),
-                            visualRangeChatId(entity),
+                            NotificationMode.Info,
+                            chatId = visualRangeChatId(entity),
                         )
 
                         if (visualMakeSound) {
@@ -215,7 +229,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                         }
                     }
                 } else {
-                    ChatUtils.sendMessage(
+                    sendNotification(
                         renderTemplate(
                             EpsilonTranslations.Notifier.ENTITY_DESPAWNED,
                             mapOf(
@@ -223,6 +237,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                                 "coords" to formatCoords(entity.position()),
                             ),
                         ),
+                        NotificationMode.Info,
                     )
                 }
             }
@@ -247,7 +262,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                                 ),
                                 defaultColor = ChatFormatting.WHITE,
                             )
-                            ChatUtils.sendMessage(
+                            sendNotification(
                                 renderTemplate(
                                     EpsilonTranslations.Notifier.PEARL_LANDED,
                                     mapOf(
@@ -258,6 +273,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                                         "details" to details,
                                     ),
                                 ),
+                                NotificationMode.Info,
                             )
                         }
                     }
@@ -283,7 +299,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
             val chatId = synchronized(chatIdMap) {
                 chatIdMap.computeIfAbsent(target.uuid) { random.nextInt() }
             }
-            ChatUtils.sendMessage(
+            sendNotification(
                 renderTemplate(
                     translation,
                     mapOf(
@@ -291,7 +307,8 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                         "count" to highlight(pops.toString()),
                     ),
                 ),
-                chatId,
+                NotificationMode.Warning,
+                chatId = chatId,
             )
         }
 
@@ -321,7 +338,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                     random.nextInt()
                 }
             }
-            ChatUtils.sendMessage(
+            sendNotification(
                 renderTemplate(
                     translation,
                     mapOf(
@@ -329,7 +346,8 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                         "count" to highlight(pops.toString()),
                     ),
                 ),
-                chatId,
+                NotificationMode.Error,
+                chatId = chatId,
             )
         }
 
@@ -358,7 +376,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                                     mapOf("name" to highlight(name)),
                                 )
                             }
-                            messageQueue.addLast(QueuedMessage(component, simple))
+                            messageQueue.addLast(QueuedMessage(component, simple, NotificationMode.Success))
                         }
                     }
                 }
@@ -380,7 +398,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                                     mapOf("name" to highlight(name)),
                                 )
                             }
-                            messageQueue.addLast(QueuedMessage(component, simple))
+                            messageQueue.addLast(QueuedMessage(component, simple, NotificationMode.Error))
                         }
                     }
                 }
@@ -393,9 +411,37 @@ object Notifier : Module("Notifier", Category.PLAYER) {
                 while (timer >= notificationDelay && messageQueue.isNotEmpty()) {
                     timer = 0
                     val queued = messageQueue.pollFirst() ?: break
-                    ChatUtils.sendMessage(!queued.simple, queued.component)
+                    sendNotification(queued.component, queued.mode, prefix = !queued.simple)
                 }
             }
+        }
+    }
+
+    private fun sendNotification(
+        component: Component,
+        mode: NotificationMode,
+        chatId: Int? = null,
+        prefix: Boolean = true,
+    ) {
+        val displayMode = notifyMode
+        if (displayMode == NotifyMode.Chat || displayMode == NotifyMode.Both) {
+            if (chatId != null) {
+                ChatUtils.sendMessage(component, chatId)
+            } else {
+                ChatUtils.sendMessage(prefix, component)
+            }
+        }
+        if (displayMode == NotifyMode.Notification || displayMode == NotifyMode.Both) {
+            val title = translatedName
+            val subTitle = component.string
+            val dispatch = {
+                if (chatId != null) {
+                    NotificationManager.notifyHud(title, subTitle, mode, chatId)
+                } else {
+                    NotificationManager.notifyHud(title, subTitle, mode)
+                }
+            }
+            if (mc.isSameThread) dispatch() else mc.execute(dispatch)
         }
     }
 
@@ -481,6 +527,7 @@ object Notifier : Module("Notifier", Category.PLAYER) {
     private data class QueuedMessage(
         val component: MutableComponent,
         val simple: Boolean,
+        val mode: NotificationMode,
     )
 
 }

@@ -399,10 +399,17 @@
           "player_left": "{name} 离开了服务器。"
         },
         "_description": "在发生各类事件时向你发送通知。",
+        "general": "常规",
         "totem pops": "图腾爆破",
         "visual range": "视野范围",
         "pearl": "末影珍珠",
         "joins / leaves": "进出服务器",
+        "notify mode": {
+          "_value": "通知模式",
+          "chat": "聊天",
+          "notification": "HUD通知",
+          "both": "聊天和HUD通知"
+        },
         "distance check": "距离检测",
         "player radius": "玩家半径",
         "totem ignore own": "忽略自己",
