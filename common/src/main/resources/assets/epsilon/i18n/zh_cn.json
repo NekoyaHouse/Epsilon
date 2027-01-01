@@ -614,7 +614,6 @@
         "anti cheat": "反作弊",
         "appearance": "外观",
         "notification": "通知",
-        "resources": "资源",
         "utility": {
           "_value": "实用工具",
           "kits": "套装"
@@ -736,11 +735,6 @@
           "black_hole": "黑洞",
           "minecraft": "Minecraft"
         },
-        "resource base url": "资源下载地址",
-        "ffmpeg download url": "FFmpeg 下载地址",
-        "download assets": "下载资源",
-        "clear asset cache": "清除资源缓存",
-        "open asset folder": "打开资源目录",
         "sound notify": "声音通知",
         "chat notify": "聊天通知",
         "animated chat prefix": "聊天前缀动画",

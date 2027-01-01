@@ -614,7 +614,6 @@
         "anti cheat": "Anti Cheat",
         "appearance": "Appearance",
         "notification": "Notification",
-        "resources": "Resources",
         "utility": {
           "_value": "Utility",
           "kits": "Kits"
@@ -736,11 +735,6 @@
           "black_hole": "Black Hole",
           "minecraft": "Minecraft"
         },
-        "resource base url": "Resource Base URL",
-        "ffmpeg download url": "FFmpeg Download URL",
-        "download assets": "Download Assets",
-        "clear asset cache": "Clear Asset Cache",
-        "open asset folder": "Open Asset Folder",
         "sound notify": "Sound Notify",
         "chat notify": "Chat Notify",
         "animated chat prefix": "Animated Chat Prefix",
