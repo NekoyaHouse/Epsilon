@@ -6,7 +6,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
-public final class MediaArtwork {
+public class MediaArtwork {
     public static final int SIZE = 128;
     private final byte[] rgba;
 

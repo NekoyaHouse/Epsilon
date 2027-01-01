@@ -1,6 +1,7 @@
 {
   "required": true,
   "package": "com.github.epsilon.fabric.mixins",
+  "plugin": "com.github.epsilon.fabric.mixins.MixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "client": [
     "MixinMinecraftFabric",

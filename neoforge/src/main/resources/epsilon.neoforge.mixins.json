@@ -1,11 +1,12 @@
 {
   "required": true,
   "package": "com.github.epsilon.neoforge.mixins",
+  "plugin": "com.github.epsilon.neoforge.mixins.MixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "client": [
     "MixinMinecraft",
     "MixinSoundEngine",
-    "iris.MixinIrisHandRenderer",
+    "iris.MixinIrisHandRenderer"
   ],
   "injectors": {
     "defaultRequire": 1
