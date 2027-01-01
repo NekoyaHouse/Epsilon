@@ -1,5 +1,6 @@
 package com.github.epsilon.mixins;
 
+import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly;
 import com.github.epsilon.modules.impl.render.HandView;
 import com.github.epsilon.modules.impl.render.Shaders;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -13,14 +14,36 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Pose;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import static com.github.epsilon.kernel.MinecraftWrapper.mc;
+
 @Mixin(AvatarRenderer.class)
 public class MixinAvatarRenderer {
+
+    @Inject(method = "extractFlightData(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("RETURN"))
+    private void epsilon$hideFakeFlyRenderState(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
+        if (entity == mc.player && ElytraFly.INSTANCE.hidesFallFlying()) {
+            state.isFallFlying = false;
+            state.speedValue = 1.0F;
+            state.fallFlyingTimeInTicks = 0.0F;
+            state.shouldApplyFlyingYRot = false;
+            state.flyingYRot = 0.0F;
+            if (state.pose == Pose.FALL_FLYING) {
+                state.pose = Pose.STANDING;
+                EntityDimensions dimensions = entity.getDimensions(Pose.STANDING);
+                state.boundingBoxWidth = dimensions.width();
+                state.boundingBoxHeight = dimensions.height();
+                state.eyeHeight = dimensions.eyeHeight();
+            }
+        }
+    }
 
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("RETURN"))
     private void applyThirdPersonBlockingPose(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {

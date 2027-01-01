@@ -172,6 +172,7 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
 
     fun mutesElytra() = isEnabled && mute
     fun keepsGliding() = isEnabled && fakeFly && fake.gliding
+    fun hidesFallFlying() = keepsGliding()
     fun usesGrimBoost() = isEnabled && rocketMode == RocketBoost.Grim
     fun rocketScale() = if (isEnabled && rocketMode == RocketBoost.Standard) rocketSpeed else 1.0
     fun deferRocket(hand: InteractionHand) = isEnabled && fakeFly && runSafeOrFalse { fake.defer(hand) }
