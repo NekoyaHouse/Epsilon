@@ -678,17 +678,66 @@ internal fun FixedLazyColumn(
             }
         }
         if (limit > 0) {
-            Canvas(
+            val track = remember { LayoutCoordinates() }
+            val trackHover = rememberHoverState()
+            var draggingScrollbar by remember { mutableStateOf(false) }
+            var scrollbarGrab by remember { mutableFloatStateOf(0f) }
+            var appliedOffset by remember { mutableFloatStateOf(offset) }
+            val highlight = motion(if (draggingScrollbar || trackHover.hovered) 1f else 0f, 120L)
+            fun thumbMetrics(trackHeight: Float): Pair<Float, Float>? {
+                if (trackHeight <= 0f) return null
+                val length = maxOf(22f, trackHeight * visibleCount / count).coerceAtMost(trackHeight)
+                val travel = trackHeight - length
+                return if (travel > 0f) length to travel else null
+            }
+            fun dragTo(localY: Float, travel: Float) {
+                val target = ((localY - scrollbarGrab) / travel * limit).coerceIn(0f, limit.toFloat())
+                val delta = target - appliedOffset
+                if (delta != 0f) {
+                    scrollBy(delta)
+                    appliedOffset = target
+                }
+            }
+            val events = Events(
+                acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
+                press = { point, _ ->
+                    val metrics = thumbMetrics(track.bounds.height) ?: return@Events
+                    val (length, travel) = metrics
+                    val local = point.y - track.bounds.y
+                    val thumbY = travel * (offset / limit)
+                    scrollbarGrab = if (local in thumbY..(thumbY + length)) local - thumbY else length * 0.5f
+                    appliedOffset = offset
+                    draggingScrollbar = true
+                    dragTo(local, travel)
+                },
+                drag = { point, _ ->
+                    if (!draggingScrollbar) return@Events
+                    val (_, travel) = thumbMetrics(track.bounds.height) ?: return@Events
+                    dragTo(point.y - track.bounds.y, travel)
+                },
+                release = { draggingScrollbar = false }
+            )
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .width(4.dp)
+                    .width(12.dp)
                     .fillMaxHeight()
-                    .offset(x = 11.dp)
-            ) { track ->
-                val length = maxOf(22f, track.height * visibleCount / count)
-                val top = track.y + (track.height - length) * offset / limit
-                fill(track.copy(y = top, height = length), MD3Theme.OUTLINE, 2f)
-            }
+                    .offset(x = 15.dp)
+                    .track(track)
+                    .hoverable(trackHover)
+                    .events(events)
+                    .drawBehind { area ->
+                        val length = maxOf(22f, area.height * visibleCount / count).coerceAtMost(area.height)
+                        val top = area.y + (area.height - length) * offset / limit
+                        val barWidth = 4f + highlight
+                        val color = MD3Theme.lerp(MD3Theme.OUTLINE, MD3Theme.PRIMARY, highlight)
+                        fill(
+                            Bounds(area.x + (area.width - barWidth) * 0.5f, top, barWidth, length),
+                            color,
+                            barWidth * 0.5f
+                        )
+                    }
+            )
         }
     }
 }

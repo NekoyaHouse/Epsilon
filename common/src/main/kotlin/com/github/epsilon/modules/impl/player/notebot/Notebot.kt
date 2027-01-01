@@ -9,6 +9,7 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.*
 import com.github.epsilon.gui.screen.notebot.NotebotSongsScreen
 import com.github.epsilon.kernel.gameplay.player.SwingMode
+import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -122,6 +123,7 @@ object Notebot : Module("Notebot", Category.PLAYER) {
         var waitTicks = 0
         var retries = 0
         var aimTicks = 0
+        var heldRotation: Rotation? = null
         var highlighted = emptyList<BlockPos>()
     }
 
@@ -150,6 +152,7 @@ object Notebot : Module("Notebot", Category.PLAYER) {
 
         safeEventHandler<PlayerTickEvent.Pre>(EventPriority.LOWEST) {
             val current = session ?: return@safeEventHandler
+            if (current.paused || !rotate) current.heldRotation = null
             if (!current.paused && !mc.isPaused) tick(current)
         }
 
@@ -270,15 +273,15 @@ object Notebot : Module("Notebot", Category.PLAYER) {
             return
         }
 
-        val notes = song.notes[current.tick++] ?: return
+        val notes = song.notes[current.tick++]
         if (current.preview) {
-            for (note in notes) {
+            for (note in notes.orEmpty()) {
                 val instrument =
                     note.instrument?.let { NoteBlockInstrument.valueOf(it.name) } ?: NoteBlock.DEFAULT_INSTRUMENT
                 player.playSound(instrument.soundEvent.value(), 2f, NoteBlock.getPitchFromNote(note.pitch))
             }
         } else if (plan != null) {
-            playNotes(current, plan, notes.mapNotNull { plan.blocks[it] })
+            playNotes(current, plan, notes?.mapNotNull { plan.blocks[it] }.orEmpty())
         }
     }
 
@@ -334,11 +337,16 @@ object Notebot : Module("Notebot", Category.PLAYER) {
         return Note(mapped, state.getValue(NoteBlock.NOTE))
     }
 
+    private fun NonNullContext.updateRotation(current: Session, point: Vec3? = null) {
+        if (point != null) current.heldRotation = RotationUtils.calculate(point)
+        RotationManager.setRotations(current.heldRotation, 180.0, RotationPriority.Low)
+    }
+
     private fun NonNullContext.tune(current: Session, plan: NoteBlockPlan) {
         if (current.waitTicks > 0) {
-            if (--current.waitTicks > 0) return
+            if (--current.waitTicks > 0) return updateRotation(current)
             if (!plan.recheck { readNote(current, it) }) return fail(Text.INVALID_BLOCK)
-            if (plan.remaining.isEmpty()) return
+            if (plan.remaining.isEmpty()) return updateRotation(current)
             if (++current.retries > 5) return fail(Text.TUNE_FAILED)
         }
         if (player.isSecondaryUseActive) return fail(Text.SNEAKING)
@@ -347,7 +355,7 @@ object Notebot : Module("Notebot", Category.PLAYER) {
         val target = if (rotate) plan.nextTarget(batchSize) else null
         if (target != null) {
             val aim = noteTarget(target) ?: return fail(Text.INVALID_BLOCK)
-            RotationManager.setRotations(RotationUtils.calculate(aim.location), 180.0, RotationPriority.Low)
+            updateRotation(current, aim.location)
         }
         if (current.delay > 0) {
             current.delay--
@@ -376,7 +384,7 @@ object Notebot : Module("Notebot", Category.PLAYER) {
     }
 
     private fun NonNullContext.playNotes(current: Session, plan: NoteBlockPlan, targets: List<BlockPos>) {
-        if (targets.isEmpty()) return
+        if (targets.isEmpty()) return updateRotation(current)
         for (pos in targets) {
             val actual = readNote(current, pos) ?: return fail(Text.INVALID_BLOCK)
             if (plan.blocks[actual] != pos) return fail(Text.INVALID_BLOCK)
@@ -384,9 +392,7 @@ object Notebot : Module("Notebot", Category.PLAYER) {
                 return fail(Text.INSTANT_BREAK)
             }
             val hit = noteTarget(pos) ?: return fail(Text.INVALID_BLOCK)
-            if (rotate && pos == targets.first()) {
-                RotationManager.setRotations(RotationUtils.calculate(hit.location), 180.0, RotationPriority.Low)
-            }
+            if (rotate && pos == targets.first()) updateRotation(current, hit.location)
             level.blockStatePredictionHandler.startPredicting().use {
                 connection.send(
                     ServerboundPlayerActionPacket(

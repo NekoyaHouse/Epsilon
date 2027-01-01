@@ -30,6 +30,7 @@ internal class FakeFly(private val host: ElytraFly, private val equipment: Elytr
 
     @Volatile
     private var deployment: Deployment? = null
+
     @Volatile
     private var lastPing: Int? = null
     private var lastPong: Int? = null
