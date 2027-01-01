@@ -32,6 +32,23 @@ object Http {
 
     private val GSON = Gson()
 
+    private const val REQUEST_TIMEOUT_SECONDS = 15L
+
+    class RawResponse internal constructor(
+        val status: Int,
+        val body: String,
+        private val headers: Map<String, List<String>>,
+    ) {
+        val successful: Boolean get() = status in 200..299
+
+        val rateLimited: Boolean get() = status == 429
+
+        val retryAfterSeconds: Long? get() = header("Retry-After")?.trim()?.toLongOrNull()
+
+        fun header(name: String): String? =
+            headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
+    }
+
     /**
      * 流式下载进度回调。
      */
@@ -224,6 +241,24 @@ object Http {
             } catch (e: InterruptedException) {
                 exceptionHandler.accept(e)
                 return -1
+            }
+        }
+
+        fun sendRaw(accept: String = "application/json"): RawResponse? {
+            try {
+                builder.header("Accept", accept)
+                if (!hasBody) {
+                    builder.method("GET", HttpRequest.BodyPublishers.noBody())
+                }
+                builder.timeout(Duration.ofSeconds(REQUEST_TIMEOUT_SECONDS))
+                val res = CLIENT.send(builder.build(), HttpResponse.BodyHandlers.ofString())
+                return RawResponse(res.statusCode(), res.body() ?: "", res.headers().map())
+            } catch (e: IOException) {
+                exceptionHandler.accept(e)
+                return null
+            } catch (e: InterruptedException) {
+                exceptionHandler.accept(e)
+                return null
             }
         }
 

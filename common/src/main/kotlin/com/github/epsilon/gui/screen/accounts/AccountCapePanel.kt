@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.accounts.MicrosoftProfileApi
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
+import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.graphics.ImageTexture
 import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.IconMapping
@@ -95,6 +96,13 @@ internal fun AccountView.DrawCapePanel(controller: AccountController) {
         ) {
             val loading = controller.capeLoading
             val loaded = controller.capeLoaded
+            val notice: TranslateComponent? = when (controller.capeNotice) {
+                CapeNotice.LOAD_ERROR -> Gui.ACCOUNTS_CAPE_ERROR
+                CapeNotice.SELECT_ERROR -> Gui.ACCOUNTS_CAPE_SELECT_ERROR
+                CapeNotice.RATE_LIMITED -> Gui.ACCOUNTS_NETWORK_RATE_LIMIT
+                CapeNotice.UNAUTHORIZED -> Gui.ACCOUNTS_NETWORK_UNAUTHORIZED
+                null -> null
+            }
             when {
                 loading && !loaded -> Label(
                     modifier = Modifier.fillMaxSize(),
@@ -104,9 +112,9 @@ internal fun AccountView.DrawCapePanel(controller: AccountController) {
                     centered = true
                 )
 
-                controller.capeError && !loaded -> Label(
+                !loaded && notice != null -> Label(
                     modifier = Modifier.fillMaxSize(),
-                    value = Gui.ACCOUNTS_CAPE_ERROR.getTranslatedName(),
+                    value = notice.getTranslatedName(),
                     size = 14,
                     color = MD3Theme.ERROR,
                     centered = true
@@ -114,6 +122,17 @@ internal fun AccountView.DrawCapePanel(controller: AccountController) {
 
                 else -> Column(modifier = Modifier.fillMaxSize()) {
                     val listed = controller.capeListed()
+                    if (notice != null) {
+                        Label(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(22.dp),
+                            value = notice.getTranslatedName(),
+                            size = 13,
+                            color = MD3Theme.ERROR
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
                     if (controller.capes.isEmpty()) {
                         Label(
                             modifier = Modifier
@@ -132,17 +151,6 @@ internal fun AccountView.DrawCapePanel(controller: AccountController) {
                             value = Gui.ACCOUNTS_CAPE_SEARCH_EMPTY.getTranslatedName(),
                             size = 13,
                             color = MD3Theme.TEXT_SECONDARY
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-                    if (controller.capeError) {
-                        Label(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(22.dp),
-                            value = Gui.ACCOUNTS_CAPE_ERROR.getTranslatedName(),
-                            size = 13,
-                            color = MD3Theme.ERROR
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                     }
@@ -177,7 +185,8 @@ private fun AccountView.DrawCapeRow(controller: AccountController, cape: Microso
         controller.capeLoaded && cape.active
     }
     val busy = controller.capeBusyId == id
-    val ready = controller.capeLoaded && !controller.capeLoading && controller.capeBusyId == null
+    val ready = controller.capeLoaded && !controller.capeLoading && controller.capeBusyId == null &&
+        controller.capeNotice != CapeNotice.RATE_LIMITED
     Box(modifier = Modifier.fillMaxSize()) {
         OutlinedCard(
             modifier = Modifier.fillMaxSize(),

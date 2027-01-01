@@ -2,9 +2,12 @@ package com.github.epsilon.gui.screen.accounts
 
 import com.github.epsilon.Constants
 import com.github.epsilon.accounts.Account
+import com.github.epsilon.accounts.types.MicrosoftAccount
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.gui.lib.UiRect
 import com.github.epsilon.kernel.MinecraftWrapper.mc
+import com.github.epsilon.kernel.network.Http
+import com.github.epsilon.managers.AsyncManager
 import com.google.common.cache.Cache
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.util.UndashedUuid
@@ -48,6 +51,12 @@ internal class AccountPreview {
     private var uploadedOwner: String? = null
     private var uploadedRevision = -1
     private var uploadCount = 0
+    private val capeTextures = HashMap<String, ClientAsset.Texture>()
+    private val capePending = HashSet<String>()
+    private val capeFailed = HashSet<String>()
+    private var capeSerial = 0
+    private var localCapeOwner: String? = null
+    private var localCapeUrl: String? = null
 
     private fun elytra(): ItemStack? {
         elytraStack?.let { return it }
@@ -106,11 +115,73 @@ internal class AccountPreview {
         }
     }
 
-    private fun skinFor(account: Account<*>): PlayerSkin {
-        val id = account.cache.uuid
+    private fun skinFor(account: Account<*>): PlayerSkin = applyCape(account, baseSkinFor(account))
+
+    private fun applyCape(account: Account<*>, base: PlayerSkin): PlayerSkin {
+        val microsoft = account as? MicrosoftAccount ?: return base
+        if (!microsoft.hasCapesCache) return base
+        val owner = account.cache.uuid.ifBlank { "offline:" + account.username }
+        if (localCapeOwner != owner) {
+            localCapeOwner = owner
+            localCapeUrl = null
+        }
+        val url = microsoft.capes.firstOrNull { it.active }?.url
+        val shown = if (url == null) {
+            localCapeUrl = null
+            null
+        } else {
+            val texture = capeTexture(url)
+            if (texture != null) {
+                localCapeUrl = url
+                texture
+            } else {
+                localCapeUrl?.let { capeTextures[it] }
+            }
+        }
+        return PlayerSkin.insecure(base.body(), shown, null, base.model())
+    }
+
+    private fun capeTexture(url: String): ClientAsset.Texture? {
+        capeTextures[url]?.let { return it }
+        if (capeFailed.contains(url)) return null
+        if (capePending.add(url)) {
+            AsyncManager.execute {
+                val target = if (url.startsWith("http://")) "https://" + url.substring(7) else url
+                val bytes = runCatching { Http.get(target).sendInputStream()?.use { it.readBytes() } }.getOrNull()
+                mc.execute {
+                    capePending.remove(url)
+                    val texture = bytes?.let { registerCapeTexture(url, it) }
+                    if (texture != null) capeTextures[url] = texture else capeFailed.add(url)
+                }
+            }
+        }
+        return null
+    }
+
+    private fun registerCapeTexture(url: String, png: ByteArray): ClientAsset.Texture? = runCatching {
+        val image = NativeImage.read(png)
+        try {
+            if (image.width <= 0 || image.height <= 0) return@runCatching null
+            val id = Identifier.fromNamespaceAndPath(
+                "epsilon",
+                "cape/" + (++capeSerial) + "_" + Integer.toHexString(url.hashCode())
+            )
+            val resources = TextureResources.from2dImage({ "epsilon-cape" }, image)
+            mc.textureManager.registerProvider(id, ExternalTextureProvider(resources))
+            ClientAsset.DownloadedTexture(id, "epsilon-cape")
+        } finally {
+            image.close()
+        }
+    }.onFailure {
+        Constants.LOGGER.warn("Failed to build cape preview texture", it)
+    }.getOrNull()
+
+    private fun baseSkinFor(account: Account<*>): PlayerSkin {
+        val rawUuid = account.cache.uuid
+        val id = rawUuid.ifBlank { "offline:" + account.username }
         if (profileId != id) {
             profileId = id
-            val uuid = if (id.isBlank()) null else runCatching { UndashedUuid.fromStringLenient(id) }.getOrNull()
+            val uuid = if (rawUuid.isBlank()) null else runCatching { UndashedUuid.fromStringLenient(rawUuid) }.getOrNull()
             lastSkin = if (uuid != null) DefaultPlayerSkin.get(uuid)
             else DefaultPlayerSkin.get(UUIDUtil.createOfflinePlayerUUID(account.username))
             lookup = uuid?.let {

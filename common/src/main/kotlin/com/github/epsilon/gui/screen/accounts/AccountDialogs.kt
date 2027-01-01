@@ -222,13 +222,19 @@ private fun AccountView.DialogBody(
                     color = if (controller.skinFile != null) MD3Theme.TEXT_PRIMARY else MD3Theme.TEXT_MUTED
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                if (controller.skinError) {
+                val notice = when (controller.skinNotice) {
+                    SkinNotice.UPLOAD_ERROR -> Gui.ACCOUNTS_SKIN_ERROR
+                    SkinNotice.RATE_LIMITED -> Gui.ACCOUNTS_NETWORK_RATE_LIMIT
+                    SkinNotice.UNAUTHORIZED -> Gui.ACCOUNTS_NETWORK_UNAUTHORIZED
+                    null -> null
+                }
+                if (notice != null) {
                     Label(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(24.dp)
                             .padding(horizontal = 4.dp),
-                        value = Gui.ACCOUNTS_SKIN_ERROR.getTranslatedName(),
+                        value = notice.getTranslatedName(),
                         size = 13,
                         color = MD3Theme.ERROR
                     )

@@ -104,6 +104,7 @@
           "error": "Upload failed. Check the file and try again."
         },
         "cape": {
+          "select_error": "Failed to update cape. Try again.",
           "search": "Search capes...",
           "search_empty": "No matching capes",
           "button": "Cape",
@@ -114,6 +115,10 @@
           "loading": "Loading capes…",
           "error": "Failed to load capes. Try again.",
           "empty": "This account has no capes"
+        },
+        "network": {
+          "rate_limit": "Too many requests. Please try again later.",
+          "unauthorized": "Session expired. Please sign in to this account again."
         },
         "uuid": {
           "format": "UUID format:",

@@ -86,7 +86,10 @@ object EpsilonTranslations {
         Gui.ACCOUNTS_CAPE_ERROR,
         Gui.ACCOUNTS_CAPE_EMPTY,
         Gui.ACCOUNTS_CAPE_SEARCH,
+        Gui.ACCOUNTS_CAPE_SELECT_ERROR,
         Gui.ACCOUNTS_CAPE_SEARCH_EMPTY,
+        Gui.ACCOUNTS_NETWORK_RATE_LIMIT,
+        Gui.ACCOUNTS_NETWORK_UNAUTHORIZED,
         Gui.ACCOUNTS_UUID_FORMAT,
         Gui.ACCOUNTS_UUID_HYPHENATED,
         Gui.ACCOUNTS_UUID_HEXADECIMAL,
@@ -372,7 +375,10 @@ object EpsilonTranslations {
         val ACCOUNTS_CAPE_ERROR: TranslateComponent = create("gui", "accounts.cape.error")
         val ACCOUNTS_CAPE_EMPTY: TranslateComponent = create("gui", "accounts.cape.empty")
         val ACCOUNTS_CAPE_SEARCH: TranslateComponent = create("gui", "accounts.cape.search")
+        val ACCOUNTS_CAPE_SELECT_ERROR: TranslateComponent = create("gui", "accounts.cape.select_error")
         val ACCOUNTS_CAPE_SEARCH_EMPTY: TranslateComponent = create("gui", "accounts.cape.search_empty")
+        val ACCOUNTS_NETWORK_RATE_LIMIT: TranslateComponent = create("gui", "accounts.network.rate_limit")
+        val ACCOUNTS_NETWORK_UNAUTHORIZED: TranslateComponent = create("gui", "accounts.network.unauthorized")
         val ACCOUNTS_UUID_FORMAT: TranslateComponent = create("gui", "accounts.uuid.format")
         val ACCOUNTS_UUID_HYPHENATED: TranslateComponent = create("gui", "accounts.uuid.hyphenated")
         val ACCOUNTS_UUID_HEXADECIMAL: TranslateComponent = create("gui", "accounts.uuid.hexadecimal")

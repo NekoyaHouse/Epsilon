@@ -6,6 +6,8 @@ import com.github.epsilon.managers.AsyncManager
 import com.github.epsilon.managers.SkinManager
 import com.google.gson.JsonObject
 import com.mojang.util.UndashedUuid
+import net.minecraft.client.resources.DefaultPlayerSkin
+import java.util.UUID
 
 class AccountCache {
 
@@ -25,6 +27,24 @@ class AccountCache {
 
     fun loadHead() {
         loadHead(null)
+    }
+
+    private var defaultSkinId: UUID? = null
+
+    fun loadDefaultHead(uuid: UUID) {
+        if (defaultSkinId == uuid && headTexture != null) return
+        val head = runCatching {
+            val location = DefaultPlayerSkin.get(uuid).body().texturePath()
+            val bytes = mc.resourceManager.getResourceOrThrow(location).open().use { it.readBytes() }
+            PlayerHeadTexture.decodeHead(bytes)
+        }.getOrNull() ?: return
+        mc.execute {
+            if (defaultSkinId == uuid && headTexture != null) return@execute
+            defaultSkinId = uuid
+            headRevision++
+            headTexture = PlayerHeadTexture(head)
+            loadingHead = false
+        }
     }
 
     var uploadedSkinPng: ByteArray? = null

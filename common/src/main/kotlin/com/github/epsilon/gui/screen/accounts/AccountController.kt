@@ -8,8 +8,10 @@ import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import com.github.epsilon.accounts.Account
 import com.github.epsilon.accounts.AccountType
+import com.github.epsilon.accounts.LocalProfileTextures
 import com.github.epsilon.accounts.MicrosoftLogin
 import com.github.epsilon.accounts.MicrosoftProfileApi
+import com.github.epsilon.accounts.ProfileApiResult
 import com.github.epsilon.accounts.types.CrackedAccount
 import com.github.epsilon.accounts.types.MicrosoftAccount
 import com.github.epsilon.accounts.types.SessionAccount
@@ -20,6 +22,7 @@ import com.github.epsilon.gui.lib.control.UiTextField
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.managers.AccountManager
 import com.github.epsilon.managers.AsyncManager
+import net.minecraft.core.UUIDUtil
 import java.io.File
 import java.util.concurrent.atomic.AtomicReference
 
@@ -30,6 +33,19 @@ internal sealed interface AccountDialog {
     class Skin(val account: MicrosoftAccount) : AccountDialog
     class Waiting : AccountDialog
     data object Failed : AccountDialog
+}
+
+internal enum class CapeNotice {
+    LOAD_ERROR,
+    SELECT_ERROR,
+    RATE_LIMITED,
+    UNAUTHORIZED,
+}
+
+internal enum class SkinNotice {
+    UPLOAD_ERROR,
+    RATE_LIMITED,
+    UNAUTHORIZED,
 }
 
 internal class AccountController {
@@ -48,7 +64,7 @@ internal class AccountController {
         private set
     var capeLoaded by mutableStateOf(false)
         private set
-    var capeError by mutableStateOf(false)
+    var capeNotice by mutableStateOf<CapeNotice?>(null)
         private set
     var capes by mutableStateOf<List<MicrosoftProfileApi.Cape>>(emptyList())
         private set
@@ -56,6 +72,8 @@ internal class AccountController {
         private set
 
     private var capeOwner: MicrosoftAccount? = null
+    private var capeRateLimitedUntil = 0L
+    private var autoRetryToken: Any? = null
     val capeSearch = UiTextField(32)
     var capeRevision by mutableIntStateOf(0)
         private set
@@ -66,7 +84,7 @@ internal class AccountController {
         private set
     var skinBusy by mutableStateOf(false)
         private set
-    var skinError by mutableStateOf(false)
+    var skinNotice by mutableStateOf<SkinNotice?>(null)
         private set
 
     var uuidFormat by mutableStateOf(UuidFormat.HYPHENATED)
@@ -121,7 +139,7 @@ internal class AccountController {
         closeSortMenu()
         if (next !is AccountDialog.Skin) {
             skinFile = null
-            skinError = false
+            skinNotice = null
             skinBusy = false
         }
         dialog = next
@@ -184,8 +202,12 @@ internal class AccountController {
 
         AsyncManager.execute {
             try {
-                if (account.fetchInfo() && account.login() && account.type != AccountType.Cracked) {
-                    account.cache.loadHead()
+                if (account.fetchInfo() && account.login()) {
+                    if (account.type == AccountType.Cracked) {
+                        account.cache.loadDefaultHead(UUIDUtil.createOfflinePlayerUUID(account.username))
+                    } else {
+                        account.cache.loadHead()
+                    }
                 }
             } finally {
                 authenticating.set(null)
@@ -201,7 +223,11 @@ internal class AccountController {
             try {
                 if (!account.fetchInfo()) return@execute
                 AccountManager.add(account)
-                if (account.type != AccountType.Cracked) account.cache.loadHead()
+                if (account.type == AccountType.Cracked) {
+                    account.cache.loadDefaultHead(UUIDUtil.createOfflinePlayerUUID(account.username))
+                } else {
+                    account.cache.loadHead()
+                }
             } finally {
                 authenticating.set(null)
                 mc.execute { appearanceRevision++ }
@@ -276,22 +302,35 @@ internal class AccountController {
         capePanelOpen = true
         capeOwner = account
         capes = account.capes
-        capeLoaded = false
-        capeError = false
-        capeLoading = true
+        capeLoaded = account.hasCapesCache
+        capeNotice = null
         capeBusyId = null
+        autoRetryToken = null
+        refreshCapeFilter()
+        if (capeLoaded) {
+            capeLoading = false
+            return
+        }
+        capeLoading = true
         AsyncManager.execute {
-            val ok = runCatching { account.refreshCapes() }.getOrDefault(false)
+            val result = runCatching { account.refreshCapes() }.getOrDefault(ProfileApiResult.NetworkError)
             mc.execute {
                 if (capeOwner !== account || !capePanelOpen) return@execute
                 capeLoading = false
-                if (ok) {
-                    capeLoaded = true
-                    capeError = false
-                    capes = account.capes
-                    refreshCapeFilter()
-                } else {
-                    capeError = true
+                when (result) {
+                    is ProfileApiResult.Success -> {
+                        capeLoaded = true
+                        capes = account.capes
+                        refreshCapeFilter()
+                    }
+
+                    is ProfileApiResult.RateLimited -> {
+                        capeNotice = CapeNotice.RATE_LIMITED
+                        capeRateLimitedUntil = System.currentTimeMillis() + account.capeCooldownRemainingMs()
+                    }
+
+                    is ProfileApiResult.Unauthorized -> capeNotice = CapeNotice.UNAUTHORIZED
+                    else -> capeNotice = CapeNotice.LOAD_ERROR
                 }
                 appearanceRevision++
             }
@@ -303,13 +342,20 @@ internal class AccountController {
         capeOwner = null
         capeLoading = false
         capeLoaded = false
-        capeError = false
+        capeNotice = null
         capeBusyId = null
+        autoRetryToken = null
         capes = emptyList()
         capeVisible = emptyList()
         capeScroll = 0f
         capeSearch.clear()
         capeSearch.blur()
+    }
+
+    fun syncCapeNotice() {
+        if (capeNotice == CapeNotice.RATE_LIMITED && capeLoaded && System.currentTimeMillis() >= capeRateLimitedUntil) {
+            capeNotice = null
+        }
     }
 
     fun refreshCapeFilter() {
@@ -342,26 +388,52 @@ internal class AccountController {
 
     fun activeCapeId(): String? = capes.firstOrNull { it.active }?.id
 
-    fun selectCape(capeId: String?) {
+    fun selectCape(capeId: String?, auto: Boolean = false) {
         val account = capeOwner ?: return
         if (!capePanelOpen || capeBusyId != null || capeLoading || !capeLoaded) return
         if (capeId == activeCapeId()) return
+        if (!auto) autoRetryToken = null
         val busyKey = capeId ?: NONE_CAPE
         capeBusyId = busyKey
-        capeError = false
+        capeNotice = null
         AsyncManager.execute {
-            val ok = runCatching { account.selectCape(capeId) }.getOrDefault(false)
+            val result = runCatching { account.selectCape(capeId) }.getOrDefault(ProfileApiResult.NetworkError)
             mc.execute {
                 if (capeOwner !== account) return@execute
                 capeBusyId = null
-                if (ok) {
-                    capes = account.capes
-                    refreshCapeFilter()
-                    skinRevision++
-                } else {
-                    capeError = true
+                when (result) {
+                    is ProfileApiResult.Success -> {
+                        capes = account.capes
+                        LocalProfileTextures.refresh(account)
+                        refreshCapeFilter()
+                    }
+
+                    is ProfileApiResult.RateLimited -> {
+                        capeNotice = CapeNotice.RATE_LIMITED
+                        capeRateLimitedUntil = System.currentTimeMillis() + account.capeCooldownRemainingMs()
+                        if (!auto) scheduleCapeRetry(account, capeId)
+                    }
+
+                    is ProfileApiResult.Unauthorized -> capeNotice = CapeNotice.UNAUTHORIZED
+                    else -> capeNotice = CapeNotice.SELECT_ERROR
                 }
                 appearanceRevision++
+            }
+        }
+    }
+
+    private fun scheduleCapeRetry(account: MicrosoftAccount, capeId: String?) {
+        val token = Any()
+        autoRetryToken = token
+        val delay = account.capeCooldownRemainingMs() + 250L
+        AsyncManager.execute {
+            runCatching { Thread.sleep(delay) }
+            mc.execute {
+                if (autoRetryToken !== token) return@execute
+                autoRetryToken = null
+                if (!capePanelOpen || capeOwner !== account || capeBusyId != null) return@execute
+                if (capeId == activeCapeId()) return@execute
+                selectCape(capeId, auto = true)
             }
         }
     }
@@ -370,7 +442,7 @@ internal class AccountController {
         val microsoft = account as? MicrosoftAccount ?: return
         if (!canManageAppearance(microsoft)) return
         skinFile = null
-        skinError = false
+        skinNotice = null
         skinBusy = false
         show(AccountDialog.Skin(microsoft))
     }
@@ -383,7 +455,7 @@ internal class AccountController {
             mc.execute {
                 if (dialog is AccountDialog.Skin) {
                     skinFile = file
-                    skinError = false
+                    skinNotice = null
                 }
             }
         }, "epsilon-skin-file-dialog").apply {
@@ -397,19 +469,33 @@ internal class AccountController {
         val file = skinFile ?: return
         if (skinBusy) return
         skinBusy = true
-        skinError = false
+        skinNotice = null
         AsyncManager.execute {
             val bytes = runCatching { file.readBytes() }.getOrNull()
-            val ok = bytes != null && runCatching { active.account.uploadSkin(bytes) }.getOrDefault(false)
+            if (bytes == null) {
+                mc.execute {
+                    if (dialog !== active) return@execute
+                    skinBusy = false
+                    skinNotice = SkinNotice.UPLOAD_ERROR
+                    appearanceRevision++
+                }
+                return@execute
+            }
+            val result = runCatching { active.account.uploadSkin(bytes) }.getOrDefault(ProfileApiResult.NetworkError)
             mc.execute {
                 if (dialog !== active) return@execute
                 skinBusy = false
-                if (ok && bytes != null) {
+                if (result is ProfileApiResult.Success) {
                     active.account.cache.applyUploadedSkin(bytes)
+                    LocalProfileTextures.refresh(active.account)
                     dismiss()
                     skinRevision++
                 } else {
-                    skinError = true
+                    skinNotice = when (result) {
+                        is ProfileApiResult.RateLimited -> SkinNotice.RATE_LIMITED
+                        is ProfileApiResult.Unauthorized -> SkinNotice.UNAUTHORIZED
+                        else -> SkinNotice.UPLOAD_ERROR
+                    }
                 }
                 appearanceRevision++
             }
