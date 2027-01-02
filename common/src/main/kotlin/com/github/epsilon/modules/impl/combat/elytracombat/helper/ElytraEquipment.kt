@@ -134,9 +134,9 @@ internal class ElytraEquipment(
         return true
     }
 
-    // 服务端在 LivingEntity.updateFallFlying 中检查装备。换装当刻仍可能处于滑翔状态。
+    // 仅表示本地换装后经过的刻数，是否已经退出滑翔由攻击方单独检查。
     context(nn: NonNullContext)
-    fun canStrike() = nn.player.tickCount != swappedAt && temporary?.intact() == true
+    fun ticksSinceSwap() = if (temporary?.intact() == true) nn.player.tickCount - swappedAt else 0
 
     context(nn: NonNullContext)
     fun restoreElytra(): Boolean {

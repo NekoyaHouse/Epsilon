@@ -4,6 +4,7 @@ import com.github.epsilon.events.api.safeEventHandler
 import com.github.epsilon.events.impl.SendPositionEvent
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.combat.elytracombat.ElytraMace
 
 object NoFall : Module("No Fall", Category.MOVEMENT) {
 
@@ -16,6 +17,7 @@ object NoFall : Module("No Fall", Category.MOVEMENT) {
 
     init {
         safeEventHandler<SendPositionEvent> { event ->
+            if (ElytraMace.striking) return@safeEventHandler
             when (mode) {
                 Mode.GroundSpoof -> {
                     if (player.fallDistance > fallDistance) event.isOnGround = true
