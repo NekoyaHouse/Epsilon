@@ -29,7 +29,12 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
     @Composable
     internal abstract fun Content(bounds: Bounds)
 
+    protected open val menuFpsLimit: Int get() = ClientSetting.guiFpsLimit
+
     protected open fun beforeUi(graphics: GuiGraphicsExtractor) {}
+
+    /** 在 Compose 节点绘制前向界面纹理写入自定义背景（如 GLSL Shader 或背景模糊）。 */
+    internal open fun renderBackground(target: LuminRenderSystem.LuminRenderTarget, graphics: GuiGraphicsExtractor) {}
 
     /** Lumin 合成完成后、提交给游戏前处理界面纹理。 */
     internal open fun finishFrame(target: LuminRenderSystem.LuminRenderTarget) {}
@@ -40,7 +45,7 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor) {
         if (minecraft.gui.screen() === this && minecraft.framerateLimitTracker.throttleReason == FramerateThrottleReason.OUT_OF_LEVEL_MENU) {
-            minecraft.gameRenderer.gameRenderState().framerateLimit = ClientSetting.guiFpsLimit
+            minecraft.gameRenderer.gameRenderState().framerateLimit = menuFpsLimit
         }
         MD3Theme.syncFromSettings()
         beforeUi(graphics)
@@ -62,6 +67,7 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
             .also { target = it }
         buffer.resize(window.width, window.height)
         buffer.clear()
+        renderBackground(buffer, graphics)
         val backend = renderer ?: Renderer2D().also { renderer = it }
         val popup = overlay(host.root)
         backend.render(buffer) {
