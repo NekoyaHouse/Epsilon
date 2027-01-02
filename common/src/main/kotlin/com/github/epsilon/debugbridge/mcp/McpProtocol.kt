@@ -1,10 +1,6 @@
 package com.github.epsilon.debugbridge.mcp
 
-import com.google.gson.JsonArray
-import com.google.gson.JsonElement
-import com.google.gson.JsonNull
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import com.google.gson.*
 
 /**
  * MCP (Model Context Protocol) JSON-RPC 2.0 协议处理器。
@@ -54,7 +50,13 @@ class McpProtocol(
             val responses = JsonArray()
             for (item in batch) {
                 if (!item.isJsonObject) {
-                    responses.add(errorResponse(JsonNull.INSTANCE, ERROR_INVALID_REQUEST, "Batch item must be a JSON object"))
+                    responses.add(
+                        errorResponse(
+                            JsonNull.INSTANCE,
+                            ERROR_INVALID_REQUEST,
+                            "Batch item must be a JSON object"
+                        )
+                    )
                     continue
                 }
                 val resp = handleRequestObject(item.asJsonObject)
@@ -81,7 +83,11 @@ class McpProtocol(
 
         val jsonrpc = request.optString("jsonrpc")
         if (jsonrpc != "2.0") {
-            return if (hasId) errorResponse(id, ERROR_INVALID_REQUEST, "Unsupported jsonrpc version: $jsonrpc") else null
+            return if (hasId) errorResponse(
+                id,
+                ERROR_INVALID_REQUEST,
+                "Unsupported jsonrpc version: $jsonrpc"
+            ) else null
         }
 
         val method = request.optString("method")
@@ -90,7 +96,8 @@ class McpProtocol(
         }
 
         val paramsElement = request.get("params")
-        val params = if (paramsElement != null && paramsElement.isJsonObject) paramsElement.asJsonObject else JsonObject()
+        val params =
+            if (paramsElement != null && paramsElement.isJsonObject) paramsElement.asJsonObject else JsonObject()
 
         // Notification (no id) -> execute silently and return null
         if (!hasId) {

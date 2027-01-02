@@ -9,9 +9,6 @@ import com.google.gson.JsonObject
 import net.minecraft.commands.arguments.blocks.BlockStateParser
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.world.entity.EquipmentSlot
-import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.EntityHitResult
 import kotlin.math.floor
 
 /**
@@ -111,34 +108,35 @@ object GameStateInspector {
         }
     }
 
-    fun getEntities(radius: Double = 64.0, limit: Int = 100, typeFilter: String? = null): JsonObject = MainThreadBridge.call {
-        val level = mc.level ?: throw IllegalStateException("Not in a world.")
-        val self = mc.player
-        val filterLower = typeFilter?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
-        val clampedLimit = limit.coerceIn(1, 500)
+    fun getEntities(radius: Double = 64.0, limit: Int = 100, typeFilter: String? = null): JsonObject =
+        MainThreadBridge.call {
+            val level = mc.level ?: throw IllegalStateException("Not in a world.")
+            val self = mc.player
+            val filterLower = typeFilter?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            val clampedLimit = limit.coerceIn(1, 500)
 
-        val candidates = ArrayList<Pair<Double, JsonObject>>()
-        for (entity in level.entitiesForRendering()) {
-            if (self != null && entity.id == self.id) continue
-            val dist = if (self != null) entity.distanceTo(self).toDouble() else 0.0
-            if (radius > 0.0 && self != null && dist > radius) continue
-            val typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.type).toString()
-            if (filterLower != null && !typeId.lowercase().contains(filterLower)) continue
-            candidates.add(dist to GameDataSerializer.serializeEntity(entity, self))
-        }
-        candidates.sortBy { it.first }
+            val candidates = ArrayList<Pair<Double, JsonObject>>()
+            for (entity in level.entitiesForRendering()) {
+                if (self != null && entity.id == self.id) continue
+                val dist = if (self != null) entity.distanceTo(self).toDouble() else 0.0
+                if (radius > 0.0 && self != null && dist > radius) continue
+                val typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.type).toString()
+                if (filterLower != null && !typeId.lowercase().contains(filterLower)) continue
+                candidates.add(dist to GameDataSerializer.serializeEntity(entity, self))
+            }
+            candidates.sortBy { it.first }
 
-        val arr = JsonArray()
-        for ((_, obj) in candidates.take(clampedLimit)) {
-            arr.add(obj)
+            val arr = JsonArray()
+            for ((_, obj) in candidates.take(clampedLimit)) {
+                arr.add(obj)
+            }
+            JsonObject().apply {
+                addProperty("timestampMs", System.currentTimeMillis())
+                addProperty("totalMatched", candidates.size)
+                addProperty("returned", arr.size())
+                add("entities", arr)
+            }
         }
-        JsonObject().apply {
-            addProperty("timestampMs", System.currentTimeMillis())
-            addProperty("totalMatched", candidates.size)
-            addProperty("returned", arr.size())
-            add("entities", arr)
-        }
-    }
 
     fun queryBlocks(
         centerX: Int? = null,

@@ -1,10 +1,6 @@
 package com.github.epsilon.debugbridge.recorder
 
-import com.google.gson.JsonArray
-import com.google.gson.JsonElement
-import com.google.gson.JsonNull
-import com.google.gson.JsonObject
-import com.google.gson.JsonPrimitive
+import com.google.gson.*
 import io.netty.buffer.ByteBuf
 import net.minecraft.commands.arguments.blocks.BlockStateParser
 import net.minecraft.core.Holder
@@ -19,10 +15,7 @@ import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.Vec3
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
-import java.util.Collections
-import java.util.IdentityHashMap
-import java.util.Optional
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -67,20 +60,20 @@ object PacketSerializer {
             fun matches(meta: PacketMeta): Boolean {
                 if (regex != null) {
                     return regex.matches(meta.packetName) ||
-                        regex.matches(meta.simpleName) ||
-                        regex.matches(meta.packetClass) ||
-                        regex.matches(meta.packetType) ||
-                        regex.matches(meta.packetTypePath) ||
-                        regex.matches(meta.flowType) ||
-                        meta.hierarchyNames.any { regex.matches(it) }
+                            regex.matches(meta.simpleName) ||
+                            regex.matches(meta.packetClass) ||
+                            regex.matches(meta.packetType) ||
+                            regex.matches(meta.packetTypePath) ||
+                            regex.matches(meta.flowType) ||
+                            meta.hierarchyNames.any { regex.matches(it) }
                 }
                 return meta.packetName.equals(rawLower, ignoreCase = true) ||
-                    meta.simpleName.equals(rawLower, ignoreCase = true) ||
-                    meta.packetClass.equals(rawLower, ignoreCase = true) ||
-                    meta.packetType.equals(rawLower, ignoreCase = true) ||
-                    meta.packetTypePath.equals(rawLower, ignoreCase = true) ||
-                    meta.flowType.equals(rawLower, ignoreCase = true) ||
-                    meta.hierarchyNames.any { it.equals(rawLower, ignoreCase = true) }
+                        meta.simpleName.equals(rawLower, ignoreCase = true) ||
+                        meta.packetClass.equals(rawLower, ignoreCase = true) ||
+                        meta.packetType.equals(rawLower, ignoreCase = true) ||
+                        meta.packetTypePath.equals(rawLower, ignoreCase = true) ||
+                        meta.flowType.equals(rawLower, ignoreCase = true) ||
+                        meta.hierarchyNames.any { it.equals(rawLower, ignoreCase = true) }
             }
         }
 
@@ -177,7 +170,13 @@ object PacketSerializer {
     ): JsonObject {
         val visited = Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
         visited.add(target)
-        return extractObjectFields(target, depth = 0, maxDepth = maxDepth, maxItems = maxCollectionItems, visited = visited)
+        return extractObjectFields(
+            target,
+            depth = 0,
+            maxDepth = maxDepth,
+            maxItems = maxCollectionItems,
+            visited = visited
+        )
     }
 
     private fun extractObjectFields(
@@ -227,21 +226,25 @@ object PacketSerializer {
                 addProperty("y", value.y)
                 addProperty("z", value.z)
             }
+
             is Vec3i -> JsonObject().apply {
                 addProperty("x", value.x)
                 addProperty("y", value.y)
                 addProperty("z", value.z)
             }
+
             is ChunkPos -> JsonObject().apply {
                 addProperty("x", value.x())
                 addProperty("z", value.z())
             }
+
             is BlockState -> JsonPrimitive(BlockStateParser.serialize(value))
             is ItemStack -> try {
                 GameDataSerializer.serializeItemStack(value)
             } catch (_: Throwable) {
                 JsonPrimitive(truncateString(value.toString()))
             }
+
             is Holder<*> -> JsonPrimitive(
                 try {
                     value.registeredName
@@ -249,19 +252,23 @@ object PacketSerializer {
                     value.toString()
                 }
             )
+
             is Optional<*> -> if (value.isPresent) {
                 serializeValue(value.get(), depth, maxDepth, maxItems, visited)
             } else {
                 JsonNull.INSTANCE
             }
+
             is ByteBuf -> JsonObject().apply {
                 addProperty("_type", "ByteBuf")
                 addProperty("readableBytes", value.readableBytes())
             }
+
             is ByteArray -> JsonObject().apply {
                 addProperty("_type", "byte[]")
                 addProperty("length", value.size)
             }
+
             is IntArray -> serializePrimitiveArray(value.size, maxItems) { JsonPrimitive(value[it]) }
             is LongArray -> serializePrimitiveArray(value.size, maxItems) { JsonPrimitive(value[it]) }
             is ShortArray -> serializePrimitiveArray(value.size, maxItems) { JsonPrimitive(value[it]) }
@@ -269,10 +276,12 @@ object PacketSerializer {
                 val f = value[it]
                 if (f.isFinite()) JsonPrimitive(f) else JsonPrimitive(f.toString())
             }
+
             is DoubleArray -> serializePrimitiveArray(value.size, maxItems) {
                 val d = value[it]
                 if (d.isFinite()) JsonPrimitive(d) else JsonPrimitive(d.toString())
             }
+
             is BooleanArray -> serializePrimitiveArray(value.size, maxItems) { JsonPrimitive(value[it]) }
             is Array<*> -> serializeIterable(value.asIterable(), value.size, depth, maxDepth, maxItems, visited)
             is Collection<*> -> serializeIterable(value, value.size, depth, maxDepth, maxItems, visited)
@@ -284,7 +293,10 @@ object PacketSerializer {
                 try {
                     val cls = value.javaClass
                     // JDK 内部类不深层反射，直接输出摘要
-                    if (cls.name.startsWith("java.") || cls.name.startsWith("javax.") || cls.name.startsWith("sun.") || cls.name.startsWith("io.netty.")) {
+                    if (cls.name.startsWith("java.") || cls.name.startsWith("javax.") || cls.name.startsWith("sun.") || cls.name.startsWith(
+                            "io.netty."
+                        )
+                    ) {
                         JsonPrimitive(safeToString(value))
                     } else {
                         val nested = extractObjectFields(value, depth, maxDepth, maxItems, visited)

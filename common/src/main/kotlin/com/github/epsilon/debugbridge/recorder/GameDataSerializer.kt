@@ -379,6 +379,7 @@ object GameDataSerializer {
                 addProperty("direction", hit.direction.name)
                 addProperty("inside", hit.isInside)
             }
+
             is EntityHitResult -> {
                 val e = hit.entity
                 addProperty("entityId", e.id)

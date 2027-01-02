@@ -5,11 +5,7 @@ import com.github.epsilon.command.Command
 import com.github.epsilon.command.brigadier.CommandBuilder
 import com.github.epsilon.command.brigadier.CommandResult.Companion.failure
 import com.github.epsilon.command.brigadier.CommandResult.Companion.success
-import com.github.epsilon.command.brigadier.argument.boolean
-import com.github.epsilon.command.brigadier.argument.double
-import com.github.epsilon.command.brigadier.argument.integer
-import com.github.epsilon.command.brigadier.argument.literal
-import com.github.epsilon.command.brigadier.argument.value
+import com.github.epsilon.command.brigadier.argument.*
 import com.github.epsilon.command.brigadier.executeWithResult
 import com.github.epsilon.command.brigadier.optional
 import com.github.epsilon.command.brigadier.required
@@ -90,7 +86,8 @@ object RecordCommand : Command(
             optional(integer("radius", min = 0, max = 12)) { radiusArg ->
                 executeWithResult {
                     try {
-                        val result = GameRecorder.snapshotChunks(radius = if (radiusArg != null) radiusArg().value() else null)
+                        val result =
+                            GameRecorder.snapshotChunks(radius = if (radiusArg != null) radiusArg().value() else null)
                         info(
                             EpsilonTranslations.component(
                                 EpsilonTranslations.Command.RECORD_CHUNKS_CAPTURED,

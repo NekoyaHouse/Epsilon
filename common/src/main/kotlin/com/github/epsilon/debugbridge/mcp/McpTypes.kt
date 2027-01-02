@@ -4,7 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
-import java.util.Base64
+import java.util.*
 
 /**
  * MCP 工具调用返回的内容块，支持文本与 Base64 图像（如游戏截图）。

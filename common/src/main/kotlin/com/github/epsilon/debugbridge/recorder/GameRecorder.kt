@@ -20,11 +20,7 @@ import net.minecraft.network.protocol.game.*
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.chunk.status.ChunkStatus
-import java.io.BufferedOutputStream
-import java.io.BufferedReader
-import java.io.BufferedWriter
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
+import java.io.*
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -109,8 +105,10 @@ object GameRecorder : AlwaysListening {
         val remoteStates = HashMap<Int, TrackedRemoteState>()
         val endEpochMs = AtomicLong(0)
         val endGameTime = AtomicLong(startGameTime)
+
         @Volatile
         var stopReason: String = ""
+
         @Volatile
         var writerThread: Thread? = null
 
@@ -692,6 +690,7 @@ object GameRecorder : AlwaysListening {
                     addProperty("targetEntityId", pkt.entityId())
                 }
             }
+
             is ServerboundInteractPacket -> {
                 recordEvent(session, "self_interact_entity", "self", nowMs, gameTime) {
                     addProperty("targetEntityId", pkt.entityId())
@@ -702,6 +701,7 @@ object GameRecorder : AlwaysListening {
                     addProperty("locZ", pkt.location().z)
                 }
             }
+
             is ServerboundUseItemPacket -> {
                 recordEvent(session, "self_use_item", "self", nowMs, gameTime) {
                     addProperty("hand", pkt.hand().name)
@@ -709,6 +709,7 @@ object GameRecorder : AlwaysListening {
                     addProperty("pitch", pkt.xRot())
                 }
             }
+
             is ServerboundUseItemOnPacket -> {
                 val hit = pkt.hitResult()
                 recordEvent(session, "self_use_item_on", "self", nowMs, gameTime) {
@@ -722,6 +723,7 @@ object GameRecorder : AlwaysListening {
                     addProperty("hitZ", hit.location.z)
                 }
             }
+
             is ServerboundPlayerActionPacket -> {
                 recordEvent(session, "self_player_action", "self", nowMs, gameTime) {
                     addProperty("action", pkt.action.name)
@@ -731,11 +733,13 @@ object GameRecorder : AlwaysListening {
                     addProperty("direction", pkt.direction.name)
                 }
             }
+
             is ServerboundSetCarriedItemPacket -> {
                 recordEvent(session, "self_hotbar_change", "self", nowMs, gameTime) {
                     addProperty("slot", pkt.slot)
                 }
             }
+
             is ServerboundPlayerInputPacket -> {
                 val inp = pkt.input()
                 recordEvent(session, "self_input_packet", "self", nowMs, gameTime) {
@@ -765,12 +769,14 @@ object GameRecorder : AlwaysListening {
                     addProperty("action", pkt.action)
                 }
             }
+
             is ClientboundSwingAnimationPacket -> if (opts.recordOperations) {
                 recordEvent(session, "entity_swing", "remote", nowMs, gameTime) {
                     addProperty("entityId", pkt.entityId())
                     addProperty("hand", pkt.hand().name)
                 }
             }
+
             is ClientboundSetEquipmentPacket -> if (opts.recordOperations) {
                 recordEvent(session, "entity_equipment_change", "remote", nowMs, gameTime) {
                     addProperty("entityId", pkt.entity)
@@ -784,6 +790,7 @@ object GameRecorder : AlwaysListening {
                     add("slots", slots)
                 }
             }
+
             is ClientboundDamageEventPacket -> if (opts.recordOperations) {
                 recordEvent(session, "entity_damage", "world", nowMs, gameTime) {
                     addProperty("victimEntityId", pkt.entityId())
@@ -792,6 +799,7 @@ object GameRecorder : AlwaysListening {
                     addProperty("damageType", pkt.sourceType().registeredName)
                 }
             }
+
             is ClientboundEntityEventPacket -> if (opts.recordOperations) {
                 val eventId = pkt.eventId.toInt() and 0xFF
                 // 记录关键战斗/动作事件（35=图腾、2/33/36/37=受击、9=食用完成、29/30=盾牌格挡/破盾、3=死亡）
@@ -802,6 +810,7 @@ object GameRecorder : AlwaysListening {
                     }
                 }
             }
+
             is ClientboundBlockUpdatePacket -> if (opts.recordBlockChanges || opts.recordChunks) {
                 session.blockChangeCount.incrementAndGet()
                 val pos = pkt.pos
@@ -817,6 +826,7 @@ object GameRecorder : AlwaysListening {
                     addProperty("state", stateStr)
                 }
             }
+
             is ClientboundSectionBlocksUpdatePacket -> if (opts.recordBlockChanges || opts.recordChunks) {
                 val changes = JsonArray()
                 pkt.runUpdates { pos: BlockPos, state ->
@@ -839,6 +849,7 @@ object GameRecorder : AlwaysListening {
                     }
                 }
             }
+
             is ClientboundLevelChunkWithLightPacket -> if (opts.recordChunks) {
                 session.dirtyChunks.add(ChunkPos.pack(pkt.x(), pkt.z()))
             }
@@ -1080,7 +1091,8 @@ object GameRecorder : AlwaysListening {
     }
 
     private fun buildManifestJson(session: ActiveSession, completed: Boolean): JsonObject {
-        val nowMs = if (completed && session.endEpochMs.get() > 0L) session.endEpochMs.get() else System.currentTimeMillis()
+        val nowMs =
+            if (completed && session.endEpochMs.get() > 0L) session.endEpochMs.get() else System.currentTimeMillis()
         val durationMs = (nowMs - session.startEpochMs).coerceAtLeast(0L)
         return JsonObject().apply {
             addProperty("schemaVersion", SCHEMA_VERSION)
@@ -1137,7 +1149,8 @@ object GameRecorder : AlwaysListening {
     private fun buildStatusJson(session: ActiveSession): JsonObject {
         val nowMs = System.currentTimeMillis()
         val elapsedMs = session.relMs(nowMs)
-        val targetMs = if (session.options.durationSeconds > 0.0) (session.options.durationSeconds * 1000.0).toLong() else 0L
+        val targetMs =
+            if (session.options.durationSeconds > 0.0) (session.options.durationSeconds * 1000.0).toLong() else 0L
         return buildManifestJson(session, completed = !session.active.get()).apply {
             addProperty("recording", session.active.get())
             addProperty("elapsedMs", elapsedMs)
@@ -1154,7 +1167,8 @@ object GameRecorder : AlwaysListening {
             return DebugBridgeConfig.defaultRecordingsDir
         }
         val path = Paths.get(trimmed)
-        return if (path.isAbsolute) path.normalize() else DebugBridgeConfig.defaultRecordingsDir.resolve(path).normalize()
+        return if (path.isAbsolute) path.normalize() else DebugBridgeConfig.defaultRecordingsDir.resolve(path)
+            .normalize()
     }
 
     private fun allocateUniqueDir(root: Path, baseName: String): Path {

@@ -11,7 +11,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import net.minecraft.world.phys.Vec3
-import java.util.ArrayDeque
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -143,7 +143,8 @@ object ModuleDebugRegistry : AlwaysListening {
     private val pushedStates = ConcurrentHashMap<String, JsonObject>()
     private val externalProviders = ConcurrentHashMap<String, (ModuleDebugBuilder) -> Unit>()
     private val activeSources = CopyOnWriteArrayList<() -> Boolean>()
-    private val eventListeners = CopyOnWriteArrayList<(moduleName: String, eventType: String, data: JsonObject) -> Unit>()
+    private val eventListeners =
+        CopyOnWriteArrayList<(moduleName: String, eventType: String, data: JsonObject) -> Unit>()
 
     private val recentEventsLock = Any()
     private val recentEvents = ArrayDeque<DebugEventRecord>(MAX_RECENT_EVENTS)

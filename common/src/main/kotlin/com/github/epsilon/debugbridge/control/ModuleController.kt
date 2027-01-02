@@ -163,26 +163,32 @@ object ModuleController {
                 ConfigManager.listConfigs().forEach { arr.add(it) }
                 result.add("configs", arr)
             }
+
             "save" -> {
                 ConfigManager.saveNow()
                 result.addProperty("activeConfig", ConfigManager.activeConfigName)
             }
+
             "save_as" -> {
                 val saved = ConfigManager.saveAsConfig(name)
                 result.addProperty("activeConfig", saved)
             }
+
             "switch", "load" -> {
                 ConfigManager.switchConfig(name)
                 result.addProperty("activeConfig", ConfigManager.activeConfigName)
             }
+
             "reload" -> {
                 ConfigManager.reloadOrThrow()
                 result.addProperty("activeConfig", ConfigManager.activeConfigName)
             }
+
             "new" -> {
                 val created = ConfigManager.newDefaultConfig(name)
                 result.addProperty("activeConfig", created)
             }
+
             else -> throw IllegalArgumentException(
                 "Unsupported config action '$action'. Use list, save, save_as, switch, reload, or new."
             )
@@ -244,6 +250,7 @@ object ModuleController {
                 addProperty("type", "boolean")
                 addProperty("value", setting.value)
             }
+
             is IntSetting -> {
                 addProperty("type", "integer")
                 addProperty("value", setting.value)
@@ -251,6 +258,7 @@ object ModuleController {
                 addProperty("max", setting.range.last)
                 addProperty("step", setting.step)
             }
+
             is DoubleSetting -> {
                 addProperty("type", "number")
                 addProperty("value", setting.value)
@@ -258,10 +266,12 @@ object ModuleController {
                 addProperty("max", setting.range.endInclusive)
                 addProperty("step", setting.step)
             }
+
             is StringSetting -> {
                 addProperty("type", "string")
                 addProperty("value", setting.value)
             }
+
             is EnumSetting<*> -> {
                 addProperty("type", "enum")
                 addProperty("value", setting.value.name)
@@ -270,11 +280,13 @@ object ModuleController {
                 setting.modes.forEach { modes.add(it.name) }
                 add("options", modes)
             }
+
             is KeybindSetting -> {
                 addProperty("type", "keybind")
                 addProperty("value", setting.value)
                 addProperty("label", KeybindUtils.format(setting.value))
             }
+
             is ColorSetting -> {
                 addProperty("type", "color")
                 val c = setting.baseColor
@@ -284,21 +296,25 @@ object ModuleController {
                 addProperty("rainbowSpeed", setting.rainbowSpeed)
                 addProperty("allowAlpha", setting.isAllowAlpha())
             }
+
             is StringListSetting -> {
                 addProperty("type", "string_list")
                 val arr = JsonArray()
                 setting.value.forEach { arr.add(it) }
                 add("value", arr)
             }
+
             is RegistryListSetting<*> -> {
                 addProperty("type", "registry_list")
                 val arr = JsonArray()
                 setting.getIds().forEach { arr.add(it) }
                 add("value", arr)
             }
+
             is ButtonSetting -> {
                 addProperty("type", "button")
             }
+
             else -> {
                 addProperty("type", setting.javaClass.simpleName)
                 addProperty("value", setting.value.toString())
@@ -331,6 +347,7 @@ object ModuleController {
                     }
                 }
             }
+
             is EnumSetting<*> -> {
                 val requested = value.asString
                 val before = setting.value
@@ -343,6 +360,7 @@ object ModuleController {
                     )
                 }
             }
+
             is ColorSetting -> {
                 if (value.isJsonObject) {
                     val obj = value.asJsonObject
@@ -356,14 +374,17 @@ object ModuleController {
                     setting.value = parseColor(value, setting.isAllowAlpha())
                 }
             }
+
             is StringListSetting -> {
                 if (!value.isJsonArray) throw IllegalArgumentException("Setting '${setting.name}' expects a string array.")
                 setting.value = value.asJsonArray.map { it.asString }
             }
+
             is RegistryListSetting<*> -> {
                 if (!value.isJsonArray) throw IllegalArgumentException("Setting '${setting.name}' expects a registry ID array.")
                 setting.setIds(value.asJsonArray.map { it.asString })
             }
+
             else -> throw IllegalArgumentException("Unsupported setting type: ${setting.javaClass.simpleName}")
         }
     }
@@ -378,10 +399,12 @@ object ModuleController {
                 val rgb = hex.toInt(16)
                 Color((0xFF shl 24) or rgb, allowAlpha)
             }
+
             8 -> {
                 val argb = hex.toLong(16).toInt()
                 Color(argb, allowAlpha)
             }
+
             else -> throw IllegalArgumentException("Invalid color '$hex'. Use #RRGGBB, #AARRGGBB, or ARGB int.")
         }
     }

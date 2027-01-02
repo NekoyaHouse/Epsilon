@@ -47,11 +47,30 @@ object DebugBridgeTools {
             name = "take_screenshot",
             description = "Capture a PNG screenshot of the live Minecraft game framebuffer and return it directly as an MCP image block (plus metadata JSON). Optionally resize or save to disk.",
             inputSchema = mcpSchema {
-                number("scale", "Uniform scale factor in (0.1, 1.0]. Default 1.0.", minimum = 0.1, maximum = 1.0, default = 1.0)
-                integer("maxWidth", "Optional maximum output width in pixels (0 = unlimited).", minimum = 0, default = 0)
-                integer("maxHeight", "Optional maximum output height in pixels (0 = unlimited).", minimum = 0, default = 0)
+                number(
+                    "scale",
+                    "Uniform scale factor in (0.1, 1.0]. Default 1.0.",
+                    minimum = 0.1,
+                    maximum = 1.0,
+                    default = 1.0
+                )
+                integer(
+                    "maxWidth",
+                    "Optional maximum output width in pixels (0 = unlimited).",
+                    minimum = 0,
+                    default = 0
+                )
+                integer(
+                    "maxHeight",
+                    "Optional maximum output height in pixels (0 = unlimited).",
+                    minimum = 0,
+                    default = 0
+                )
                 boolean("save", "Whether to save the PNG file to disk. Default false.", default = false)
-                string("savePath", "Optional output PNG path (absolute, or relative to ~/.epsilon/debugbridge/screenshots).")
+                string(
+                    "savePath",
+                    "Optional output PNG path (absolute, or relative to ~/.epsilon/debugbridge/screenshots)."
+                )
             },
         ) { args ->
             val shot = ScreenshotCapture.capture(
@@ -84,7 +103,11 @@ object DebugBridgeTools {
             name = "get_inventory",
             description = "Read the local player's full inventory, armor, offhand, selected hotbar slot, and open container slots, including item IDs, counts, durability, enchantments, and potion contents.",
             inputSchema = mcpSchema {
-                boolean("includeOpenContainer", "Include slots of any currently open container menu. Default true.", default = true)
+                boolean(
+                    "includeOpenContainer",
+                    "Include slots of any currently open container menu. Default true.",
+                    default = true
+                )
             },
         ) { args ->
             McpToolResult.json(
@@ -98,7 +121,12 @@ object DebugBridgeTools {
             name = "get_players",
             description = "List visible players in the current world with position, velocity, rotations, pose, action flags, health/effects, ping, gamemode, and equipment durability & enchantments.",
             inputSchema = mcpSchema {
-                number("radius", "Search radius in blocks (0 = all loaded players). Default 256.", minimum = 0.0, default = 256.0)
+                number(
+                    "radius",
+                    "Search radius in blocks (0 = all loaded players). Default 256.",
+                    minimum = 0.0,
+                    default = 256.0
+                )
                 boolean("includeSelf", "Include local player in the list. Default false.", default = false)
             },
         ) { args ->
@@ -115,7 +143,13 @@ object DebugBridgeTools {
             description = "List nearby non-self entities (mobs, projectiles, end crystals, dropped items, etc.) with kinematics, health, owner, and item details.",
             inputSchema = mcpSchema {
                 number("radius", "Search radius in blocks. Default 64.", minimum = 0.0, default = 64.0)
-                integer("limit", "Maximum entities returned (1..500). Default 100.", minimum = 1, maximum = 500, default = 100)
+                integer(
+                    "limit",
+                    "Maximum entities returned (1..500). Default 100.",
+                    minimum = 1,
+                    maximum = 500,
+                    default = 100
+                )
                 string("typeFilter", "Optional substring filter on entity type ID (e.g. 'arrow', 'crystal', 'zombie').")
             },
         ) { args ->
@@ -135,7 +169,13 @@ object DebugBridgeTools {
                 integer("x", "Center block X (defaults to player X).")
                 integer("y", "Center block Y (defaults to player Y).")
                 integer("z", "Center block Z (defaults to player Z).")
-                integer("radius", "Cube half-extent in blocks (0..8). Default 2.", minimum = 0, maximum = 8, default = 2)
+                integer(
+                    "radius",
+                    "Cube half-extent in blocks (0..8). Default 2.",
+                    minimum = 0,
+                    maximum = 8,
+                    default = 2
+                )
                 boolean("includeAir", "Whether to include air blocks. Default false.", default = false)
             },
         ) { args ->
@@ -156,7 +196,11 @@ object DebugBridgeTools {
             name = "mouse_click",
             description = "Click, press, release, or double-click any mouse button in an open GUI screen or in-world. Supports gui, pixel (screenshot coordinates), screen, and normalized (0..1) coordinate spaces.",
             inputSchema = mcpSchema {
-                string("button", "Mouse button: left, right, middle, mouse4..mouse8 (or SDL 1..8). Default 'left'.", default = "left")
+                string(
+                    "button",
+                    "Mouse button: left, right, middle, mouse4..mouse8 (or SDL 1..8). Default 'left'.",
+                    default = "left"
+                )
                 string(
                     "action",
                     "Mouse action: click, press, release, or double_click. Default 'click'.",
@@ -172,7 +216,12 @@ object DebugBridgeTools {
                     default = "gui",
                 )
                 integer("modifiers", "Optional SDL key modifier bitmask. Default 0.", default = 0)
-                integer("holdTicks", "Number of ticks to hold button for click/press (0 = hold indefinitely on press). Default 1.", minimum = 0, default = 1)
+                integer(
+                    "holdTicks",
+                    "Number of ticks to hold button for click/press (0 = hold indefinitely on press). Default 1.",
+                    minimum = 0,
+                    default = 1
+                )
                 boolean("doubleClick", "Flag click as double-click on GUI screens. Default false.", default = false)
             },
         ) { args ->
@@ -290,7 +339,12 @@ object DebugBridgeTools {
                     default = "tap",
                 )
                 integer("modifiers", "Optional SDL modifier mask. Default 0.", default = 0)
-                integer("holdTicks", "Duration in client ticks for tap/hold (0 = indefinite for press). Default 1.", minimum = 0, default = 1)
+                integer(
+                    "holdTicks",
+                    "Duration in client ticks for tap/hold (0 = indefinite for press). Default 1.",
+                    minimum = 0,
+                    default = 1
+                )
             },
         ) { args ->
             McpToolResult.json(
@@ -333,7 +387,11 @@ object DebugBridgeTools {
             inputSchema = mcpSchema {
                 number("yaw", "Target yaw angle (or delta if relative=true).")
                 number("pitch", "Target pitch angle in [-90, 90] (or delta if relative=true).")
-                boolean("relative", "Add yaw/pitch to current rotation instead of setting absolute values. Default false.", default = false)
+                boolean(
+                    "relative",
+                    "Add yaw/pitch to current rotation instead of setting absolute values. Default false.",
+                    default = false
+                )
             },
         ) { args ->
             McpToolResult.json(
@@ -430,7 +488,10 @@ object DebugBridgeTools {
             inputSchema = mcpSchema {
                 string("name", "Single module or HUD element name (alternative to 'modules').")
                 stringArray("modules", "Batch list of module names to update with the same enabled/toggle action.")
-                boolean("enabled", "Target enabled state (true = enable, false = disable). Omit or set toggle=true to toggle.")
+                boolean(
+                    "enabled",
+                    "Target enabled state (true = enable, false = disable). Omit or set toggle=true to toggle."
+                )
                 boolean("toggle", "Toggle current enabled state. Default false.", default = false)
             },
         ) { args ->
@@ -474,10 +535,23 @@ object DebugBridgeTools {
             name = "get_module_debug_data",
             description = "Read custom live debug telemetry and recent debug events published by modules via Module.collectDebugData / updateDebugData / emitDebugEvent.",
             inputSchema = mcpSchema {
-                string("module", "Optional module or debug provider name (omit to return all modules exposing debug data).")
-                boolean("includeDisabled", "Include disabled modules when querying all modules. Default false.", default = false)
+                string(
+                    "module",
+                    "Optional module or debug provider name (omit to return all modules exposing debug data)."
+                )
+                boolean(
+                    "includeDisabled",
+                    "Include disabled modules when querying all modules. Default false.",
+                    default = false
+                )
                 boolean("includeEvents", "Include recent discrete module debug events. Default true.", default = true)
-                integer("eventLimit", "Maximum recent events to return (0..256). Default 50.", minimum = 0, maximum = 256, default = 50)
+                integer(
+                    "eventLimit",
+                    "Maximum recent events to return (0..256). Default 50.",
+                    minimum = 0,
+                    maximum = 256,
+                    default = 50
+                )
             },
         ) { args ->
             McpToolResult.json(
@@ -518,24 +592,100 @@ object DebugBridgeTools {
             description = "Start a local GameRecorder session to capture timestamped tick frames (local/remote player movement, actions, inventory durability & enchantments, entities), high-frequency operation events, and optional Palette+RLE chunk voxel snapshots for AI dataset modeling.",
             inputSchema = mcpSchema {
                 string("sessionName", "Optional label appended to the session folder name.")
-                number("durationSeconds", "Auto-stop after this many seconds (0 = manual stop). Default 0.", minimum = 0.0, default = 0.0)
-                integer("maxTicks", "Optional auto-stop after N sampled ticks (0 = unlimited). Default 0.", minimum = 0, default = 0)
-                integer("sampleIntervalTicks", "Record 1 tick frame every N ticks (1 = full 20Hz). Default 1.", minimum = 1, maximum = 200, default = 1)
-                boolean("recordLocalPlayer", "Record local player kinematics, input, vitals, and crosshair. Default true.", default = true)
-                boolean("recordInventory", "Record full local inventory with item durability & enchantments. Default true.", default = true)
-                boolean("recordRemotePlayers", "Record opponent/remote players movement, actions, equipment durability & enchantments. Default true.", default = true)
-                number("playerRadius", "Max distance in blocks for remote players (0 = all loaded). Default 128.", minimum = 0.0, default = 128.0)
+                number(
+                    "durationSeconds",
+                    "Auto-stop after this many seconds (0 = manual stop). Default 0.",
+                    minimum = 0.0,
+                    default = 0.0
+                )
+                integer(
+                    "maxTicks",
+                    "Optional auto-stop after N sampled ticks (0 = unlimited). Default 0.",
+                    minimum = 0,
+                    default = 0
+                )
+                integer(
+                    "sampleIntervalTicks",
+                    "Record 1 tick frame every N ticks (1 = full 20Hz). Default 1.",
+                    minimum = 1,
+                    maximum = 200,
+                    default = 1
+                )
+                boolean(
+                    "recordLocalPlayer",
+                    "Record local player kinematics, input, vitals, and crosshair. Default true.",
+                    default = true
+                )
+                boolean(
+                    "recordInventory",
+                    "Record full local inventory with item durability & enchantments. Default true.",
+                    default = true
+                )
+                boolean(
+                    "recordRemotePlayers",
+                    "Record opponent/remote players movement, actions, equipment durability & enchantments. Default true.",
+                    default = true
+                )
+                number(
+                    "playerRadius",
+                    "Max distance in blocks for remote players (0 = all loaded). Default 128.",
+                    minimum = 0.0,
+                    default = 128.0
+                )
                 stringArray("targetPlayers", "Optional whitelist of remote player names to record (empty = all).")
-                boolean("recordEntities", "Record nearby non-player entities (projectiles, crystals, items, mobs). Default true.", default = true)
-                number("entityRadius", "Max distance in blocks for entities. Default 48.", minimum = 0.0, default = 48.0)
-                boolean("recordOperations", "Record timestamped operation/packet events (attacks, swings, item use, equipment changes, damage, totem pops, remote state transitions). Default true.", default = true)
-                boolean("recordRawInputs", "Also record raw keyboard & mouse press events. Default false.", default = false)
-                boolean("recordChunks", "Enable saving surrounding chunk voxel data (Palette+RLE sections + live block updates). Default false.", default = false)
-                integer("chunkRadius", "Chunk snapshot radius around local player (0..12). Default 3.", minimum = 0, maximum = 12, default = 3)
-                boolean("chunkIncludeBlockProperties", "Include full blockstate properties in chunk/block data (false = block IDs only). Default true.", default = true)
-                boolean("recordBlockChanges", "Record real-time block change packets into events.jsonl. Default true.", default = true)
-                boolean("recordActiveModules", "Record active Epsilon modules list per tick. Default true.", default = true)
-                boolean("recordModuleDebugData", "Record custom per-module debug snapshots (ticks.jsonl moduleDebug) and debug events (events.jsonl module_debug). Default true.", default = true)
+                boolean(
+                    "recordEntities",
+                    "Record nearby non-player entities (projectiles, crystals, items, mobs). Default true.",
+                    default = true
+                )
+                number(
+                    "entityRadius",
+                    "Max distance in blocks for entities. Default 48.",
+                    minimum = 0.0,
+                    default = 48.0
+                )
+                boolean(
+                    "recordOperations",
+                    "Record timestamped operation/packet events (attacks, swings, item use, equipment changes, damage, totem pops, remote state transitions). Default true.",
+                    default = true
+                )
+                boolean(
+                    "recordRawInputs",
+                    "Also record raw keyboard & mouse press events. Default false.",
+                    default = false
+                )
+                boolean(
+                    "recordChunks",
+                    "Enable saving surrounding chunk voxel data (Palette+RLE sections + live block updates). Default false.",
+                    default = false
+                )
+                integer(
+                    "chunkRadius",
+                    "Chunk snapshot radius around local player (0..12). Default 3.",
+                    minimum = 0,
+                    maximum = 12,
+                    default = 3
+                )
+                boolean(
+                    "chunkIncludeBlockProperties",
+                    "Include full blockstate properties in chunk/block data (false = block IDs only). Default true.",
+                    default = true
+                )
+                boolean(
+                    "recordBlockChanges",
+                    "Record real-time block change packets into events.jsonl. Default true.",
+                    default = true
+                )
+                boolean(
+                    "recordActiveModules",
+                    "Record active Epsilon modules list per tick. Default true.",
+                    default = true
+                )
+                boolean(
+                    "recordModuleDebugData",
+                    "Record custom per-module debug snapshots (ticks.jsonl moduleDebug) and debug events (events.jsonl module_debug). Default true.",
+                    default = true
+                )
                 boolean("compress", "Write gzip-compressed .jsonl.gz files. Default false.", default = false)
                 string("outputDir", "Optional custom output directory (defaults to ~/.epsilon/recordings).")
             },
@@ -603,7 +753,13 @@ object DebugBridgeTools {
             description = "List local GameRecorder sessions stored on disk with their manifest metadata and statistics.",
             inputSchema = mcpSchema {
                 string("outputDir", "Optional custom recordings root directory.")
-                integer("limit", "Maximum sessions returned (1..200). Default 50.", minimum = 1, maximum = 200, default = 50)
+                integer(
+                    "limit",
+                    "Maximum sessions returned (1..200). Default 50.",
+                    minimum = 1,
+                    maximum = 200,
+                    default = 50
+                )
             },
         ) { args ->
             McpToolResult.json(
@@ -618,9 +774,25 @@ object DebugBridgeTools {
             name = "recorder_inspect_session",
             description = "Read the manifest and sample ticks/events from a saved local GameRecorder session to verify schema and inspect captured data.",
             inputSchema = mcpSchema {
-                string("sessionId", "Session directory name returned by recorder_list_sessions or recorder_start.", required = true)
-                integer("sampleTicks", "Number of initial tick frames to preview (0..50). Default 3.", minimum = 0, maximum = 50, default = 3)
-                integer("sampleEvents", "Number of initial operation events to preview (0..100). Default 10.", minimum = 0, maximum = 100, default = 10)
+                string(
+                    "sessionId",
+                    "Session directory name returned by recorder_list_sessions or recorder_start.",
+                    required = true
+                )
+                integer(
+                    "sampleTicks",
+                    "Number of initial tick frames to preview (0..50). Default 3.",
+                    minimum = 0,
+                    maximum = 50,
+                    default = 3
+                )
+                integer(
+                    "sampleEvents",
+                    "Number of initial operation events to preview (0..100). Default 10.",
+                    minimum = 0,
+                    maximum = 100,
+                    default = 10
+                )
                 string("outputDir", "Optional custom recordings root directory.")
             },
         ) { args ->
@@ -641,16 +813,56 @@ object DebugBridgeTools {
             description = "Start a selective PacketRecorder session capturing clientbound and/or serverbound Minecraft packets (filtered by direction, include/exclude packet names, PacketType IDs, or wildcards) with full field serialization to JSONL.",
             inputSchema = mcpSchema {
                 string("sessionName", "Optional label appended to the packet recording folder name.")
-                number("durationSeconds", "Auto-stop after this many seconds (0 = manual stop). Default 0.", minimum = 0.0, default = 0.0)
-                integer("maxPackets", "Auto-stop after N matched packets (0 = unlimited). Default 0.", minimum = 0, default = 0)
-                boolean("recordSend", "Record outgoing serverbound packets (PacketEvent.Send). Default true.", default = true)
-                boolean("recordReceive", "Record incoming clientbound packets (PacketEvent.Receive). Default true.", default = true)
-                stringArray("includePackets", "Optional whitelist of packet filters (class/superclass name e.g. 'ServerboundMovePlayerPacket', PacketType e.g. 'move_player_pos_rot', or glob e.g. '*Attack*'). Empty = all.")
-                stringArray("excludePackets", "Optional blacklist of packet filters applied after includePackets (e.g. '*KeepAlive*', '*Chunk*').")
-                boolean("includeCancelled", "Whether to record packets whose PacketEvent was cancelled by a module. Default true.", default = true)
+                number(
+                    "durationSeconds",
+                    "Auto-stop after this many seconds (0 = manual stop). Default 0.",
+                    minimum = 0.0,
+                    default = 0.0
+                )
+                integer(
+                    "maxPackets",
+                    "Auto-stop after N matched packets (0 = unlimited). Default 0.",
+                    minimum = 0,
+                    default = 0
+                )
+                boolean(
+                    "recordSend",
+                    "Record outgoing serverbound packets (PacketEvent.Send). Default true.",
+                    default = true
+                )
+                boolean(
+                    "recordReceive",
+                    "Record incoming clientbound packets (PacketEvent.Receive). Default true.",
+                    default = true
+                )
+                stringArray(
+                    "includePackets",
+                    "Optional whitelist of packet filters (class/superclass name e.g. 'ServerboundMovePlayerPacket', PacketType e.g. 'move_player_pos_rot', or glob e.g. '*Attack*'). Empty = all."
+                )
+                stringArray(
+                    "excludePackets",
+                    "Optional blacklist of packet filters applied after includePackets (e.g. '*KeepAlive*', '*Chunk*')."
+                )
+                boolean(
+                    "includeCancelled",
+                    "Whether to record packets whose PacketEvent was cancelled by a module. Default true.",
+                    default = true
+                )
                 boolean("includeFields", "Serialize packet field payloads into JSON. Default true.", default = true)
-                integer("maxFieldDepth", "Maximum recursive field serialization depth (1..6). Default 3.", minimum = 1, maximum = 6, default = 3)
-                integer("maxCollectionItems", "Maximum elements serialized per collection/map/array (1..256). Default 32.", minimum = 1, maximum = 256, default = 32)
+                integer(
+                    "maxFieldDepth",
+                    "Maximum recursive field serialization depth (1..6). Default 3.",
+                    minimum = 1,
+                    maximum = 6,
+                    default = 3
+                )
+                integer(
+                    "maxCollectionItems",
+                    "Maximum elements serialized per collection/map/array (1..256). Default 32.",
+                    minimum = 1,
+                    maximum = 256,
+                    default = 32
+                )
                 boolean("compress", "Write gzip-compressed packets.jsonl.gz. Default false.", default = false)
                 string("outputDir", "Optional custom output directory (defaults to ~/.epsilon/packet_recordings).")
             },
@@ -694,7 +906,13 @@ object DebugBridgeTools {
             description = "List saved local PacketRecorder sessions stored on disk.",
             inputSchema = mcpSchema {
                 string("outputDir", "Optional custom packet recordings root directory.")
-                integer("limit", "Maximum sessions returned (1..200). Default 50.", minimum = 1, maximum = 200, default = 50)
+                integer(
+                    "limit",
+                    "Maximum sessions returned (1..200). Default 50.",
+                    minimum = 1,
+                    maximum = 200,
+                    default = 50
+                )
             },
         ) { args ->
             McpToolResult.json(
@@ -709,8 +927,18 @@ object DebugBridgeTools {
             name = "packet_recorder_inspect_session",
             description = "Read manifest and sample packets from a saved PacketRecorder session, optionally filtering by direction or packet name/type.",
             inputSchema = mcpSchema {
-                string("sessionId", "Session directory name returned by packet_recorder_start or packet_recorder_list_sessions.", required = true)
-                integer("limit", "Maximum sample packets to return (1..200). Default 20.", minimum = 1, maximum = 200, default = 20)
+                string(
+                    "sessionId",
+                    "Session directory name returned by packet_recorder_start or packet_recorder_list_sessions.",
+                    required = true
+                )
+                integer(
+                    "limit",
+                    "Maximum sample packets to return (1..200). Default 20.",
+                    minimum = 1,
+                    maximum = 200,
+                    default = 20
+                )
                 string("direction", "Optional direction filter: send, receive, or both.")
                 string("packetFilter", "Optional case-insensitive substring filter on packetName or packetType.")
                 string("outputDir", "Optional custom packet recordings root directory.")
@@ -733,7 +961,13 @@ object DebugBridgeTools {
             inputSchema = mcpSchema {
                 string("direction", "Optional filter: send, receive, or both.")
                 string("search", "Optional case-insensitive substring filter on packet name or type.")
-                integer("limit", "Maximum packet types returned (1..500). Default 100.", minimum = 1, maximum = 500, default = 100)
+                integer(
+                    "limit",
+                    "Maximum packet types returned (1..500). Default 100.",
+                    minimum = 1,
+                    maximum = 500,
+                    default = 100
+                )
                 boolean("reset", "Clear seen packet counters after reading. Default false.", default = false)
             },
         ) { args ->

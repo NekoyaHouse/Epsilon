@@ -712,4 +712,5 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
                     blocks(axe.getDamageSource(player))
         }
     }
+
 }

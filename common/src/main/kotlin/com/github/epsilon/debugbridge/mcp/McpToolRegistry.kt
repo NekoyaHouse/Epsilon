@@ -3,12 +3,12 @@ package com.github.epsilon.debugbridge.mcp
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
-import java.util.Collections
-import java.util.LinkedHashMap
+import java.util.*
 
 object McpJson {
     val compact: Gson = GsonBuilder().disableHtmlEscaping().serializeSpecialFloatingPointValues().create()
-    val pretty: Gson = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().serializeSpecialFloatingPointValues().create()
+    val pretty: Gson =
+        GsonBuilder().setPrettyPrinting().disableHtmlEscaping().serializeSpecialFloatingPointValues().create()
 }
 
 /**

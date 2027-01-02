@@ -16,11 +16,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import net.minecraft.client.Minecraft
 import net.minecraft.network.protocol.Packet
-import java.io.BufferedOutputStream
-import java.io.BufferedReader
-import java.io.BufferedWriter
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
+import java.io.*
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -266,7 +262,10 @@ object PacketRecorder : AlwaysListening {
         return if (session == null || !session.active.get()) {
             JsonObject().apply {
                 addProperty("recording", false)
-                addProperty("defaultPacketRecordingsDir", DebugBridgeConfig.defaultPacketRecordingsDir.toAbsolutePath().toString())
+                addProperty(
+                    "defaultPacketRecordingsDir",
+                    DebugBridgeConfig.defaultPacketRecordingsDir.toAbsolutePath().toString()
+                )
                 addProperty("seenPacketTypeCount", seenTypes.size)
             }
         } else {
@@ -287,10 +286,10 @@ object PacketRecorder : AlwaysListening {
         val snapshot = seenTypes.values.toList()
             .filter { counter ->
                 (dirFilter == null || counter.direction == dirFilter) &&
-                    (searchFilter == null ||
-                        counter.packetName.lowercase().contains(searchFilter) ||
-                        counter.packetType.lowercase().contains(searchFilter) ||
-                        counter.packetClass.lowercase().contains(searchFilter))
+                        (searchFilter == null ||
+                                counter.packetName.lowercase().contains(searchFilter) ||
+                                counter.packetType.lowercase().contains(searchFilter) ||
+                                counter.packetClass.lowercase().contains(searchFilter))
             }
             .sortedByDescending { it.count.get() }
 
@@ -595,7 +594,8 @@ object PacketRecorder : AlwaysListening {
     }
 
     private fun buildManifestJson(session: ActiveSession, completed: Boolean): JsonObject {
-        val nowMs = if (completed && session.endEpochMs.get() > 0L) session.endEpochMs.get() else System.currentTimeMillis()
+        val nowMs =
+            if (completed && session.endEpochMs.get() > 0L) session.endEpochMs.get() else System.currentTimeMillis()
         val durationMs = (nowMs - session.startEpochMs).coerceAtLeast(0L)
         return JsonObject().apply {
             addProperty("schemaVersion", SCHEMA_VERSION)
@@ -647,7 +647,8 @@ object PacketRecorder : AlwaysListening {
     private fun buildStatusJson(session: ActiveSession): JsonObject {
         val nowMs = System.currentTimeMillis()
         val elapsedMs = session.relMs(nowMs)
-        val targetMs = if (session.options.durationSeconds > 0.0) (session.options.durationSeconds * 1000.0).toLong() else 0L
+        val targetMs =
+            if (session.options.durationSeconds > 0.0) (session.options.durationSeconds * 1000.0).toLong() else 0L
         return buildManifestJson(session, completed = !session.active.get()).apply {
             addProperty("recording", session.active.get())
             addProperty("elapsedMs", elapsedMs)
@@ -664,7 +665,8 @@ object PacketRecorder : AlwaysListening {
             return DebugBridgeConfig.defaultPacketRecordingsDir
         }
         val path = Paths.get(trimmed)
-        return if (path.isAbsolute) path.normalize() else DebugBridgeConfig.defaultPacketRecordingsDir.resolve(path).normalize()
+        return if (path.isAbsolute) path.normalize() else DebugBridgeConfig.defaultPacketRecordingsDir.resolve(path)
+            .normalize()
     }
 
     private fun allocateUniqueDir(root: Path, baseName: String): Path {

@@ -220,10 +220,12 @@ object InputController : AlwaysListening {
                 "press", "down" -> {
                     mc.mouseHandler.onButton(window.handle(), info, InputConstants.PRESS)
                 }
+
                 "release", "up" -> {
                     pendingScreenReleases.remove(button)
                     mc.mouseHandler.onButton(window.handle(), info, InputConstants.RELEASE)
                 }
+
                 "double_click", "doubleclick" -> {
                     val event = MouseButtonEvent(targetGuiX, targetGuiY, info)
                     screen.afterMouseAction()
@@ -232,6 +234,7 @@ object InputController : AlwaysListening {
                     screen.mouseClicked(event, true)
                     screen.mouseReleased(event)
                 }
+
                 "click" -> {
                     if (doubleClick) {
                         val event = MouseButtonEvent(targetGuiX, targetGuiY, info)
@@ -246,6 +249,7 @@ object InputController : AlwaysListening {
                         pendingScreenReleases[button] = holdTicks
                     }
                 }
+
                 else -> throw IllegalArgumentException("Unsupported mouse action: '$action'. Use click, press, release, or double_click.")
             }
         } else {
@@ -257,16 +261,19 @@ object InputController : AlwaysListening {
                     KeyMapping.click(mouseKey)
                     heldInputs[mouseKey] = if (holdTicks > 0) holdTicks else -1
                 }
+
                 "release", "up" -> {
                     heldInputs.remove(mouseKey)
                     KeyMapping.set(mouseKey, false)
                 }
+
                 "click", "double_click", "doubleclick" -> {
                     val clicks = if (doubleClick || normalizedAction != "click") 2 else 1
                     KeyMapping.set(mouseKey, true)
                     repeat(clicks) { KeyMapping.click(mouseKey) }
                     heldInputs[mouseKey] = maxOf(1, holdTicks)
                 }
+
                 else -> throw IllegalArgumentException("Unsupported mouse action: '$action'. Use click, press, release, or double_click.")
             }
         }
@@ -395,11 +402,13 @@ object InputController : AlwaysListening {
                     heldInputs[inputKey] = if (normalizedAction == "hold" && holdTicks > 0) holdTicks else -1
                 }
             }
+
             "release", "up" -> {
                 heldInputs.remove(inputKey)
                 mc.keyboardHandler.keyPress(window.handle(), InputConstants.RELEASE, keyEvent)
                 KeyMapping.set(inputKey, false)
             }
+
             "tap", "click" -> {
                 mc.keyboardHandler.keyPress(window.handle(), InputConstants.PRESS, keyEvent)
                 if (mc.gui.screen() == null && holdTicks > 0) {
@@ -408,6 +417,7 @@ object InputController : AlwaysListening {
                     mc.keyboardHandler.keyPress(window.handle(), InputConstants.RELEASE, keyEvent)
                 }
             }
+
             else -> throw IllegalArgumentException("Unsupported key action: '$action'. Use tap, press, hold, or release.")
         }
 
@@ -518,6 +528,7 @@ object InputController : AlwaysListening {
                 ok = CommandHandler.executeCommand(cmd, addToHistory = false)
                 executedAs = "epsilon_command"
             }
+
             normalizedMode == "server_command" || (normalizedMode == "auto" && trimmed.startsWith("/")) -> {
                 val conn = mc.connection ?: throw IllegalStateException("Not connected to a world.")
                 val cmd = trimmed.removePrefix("/")
@@ -525,12 +536,14 @@ object InputController : AlwaysListening {
                 ok = true
                 executedAs = "server_command"
             }
+
             normalizedMode == "chat" || normalizedMode == "auto" -> {
                 val conn = mc.connection ?: throw IllegalStateException("Not connected to a world.")
                 conn.sendChat(trimmed)
                 ok = true
                 executedAs = "chat"
             }
+
             else -> throw IllegalArgumentException("Unsupported mode '$mode'. Use auto, client, server_command, or chat.")
         }
 
@@ -551,6 +564,7 @@ object InputController : AlwaysListening {
                 val player = mc.player ?: throw IllegalStateException("Player is not in a world.")
                 mc.gui.setScreen(InventoryScreen(player))
             }
+
             "pause", "menu" -> mc.gui.setScreen(PauseScreen(true))
             "chat" -> mc.gui.setScreen(ChatScreen("", false))
             else -> throw IllegalArgumentException(
@@ -632,24 +646,28 @@ object InputController : AlwaysListening {
                 screenX = x * screenW / guiW,
                 screenY = y * screenH / guiH,
             )
+
             "pixel", "framebuffer", "screenshot" -> ConvertedCoords(
                 guiX = x * guiW / fbW,
                 guiY = y * guiH / fbH,
                 screenX = x * screenW / fbW,
                 screenY = y * screenH / fbH,
             )
+
             "screen", "window" -> ConvertedCoords(
                 guiX = x * guiW / screenW,
                 guiY = y * guiH / screenH,
                 screenX = x,
                 screenY = y,
             )
+
             "normalized", "norm" -> ConvertedCoords(
                 guiX = x * guiW,
                 guiY = y * guiH,
                 screenX = x * screenW,
                 screenY = y * screenH,
             )
+
             else -> throw IllegalArgumentException("Unsupported coordSpace '$coordSpace'. Use gui, pixel, screen, or normalized.")
         }
     }

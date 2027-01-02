@@ -3,24 +3,11 @@ package com.github.epsilon.debugbridge.mcp
 import com.github.epsilon.Constants
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import java.io.BufferedInputStream
-import java.io.ByteArrayOutputStream
-import java.io.EOFException
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.net.Socket
-import java.net.SocketException
-import java.net.URLDecoder
+import java.io.*
+import java.net.*
 import java.nio.charset.StandardCharsets
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
+import java.util.*
+import java.util.concurrent.*
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -245,7 +232,13 @@ class McpHttpServer(
 
         val rawBody = String(request.body, StandardCharsets.UTF_8).trim()
         if (rawBody.isEmpty()) {
-            writeResponse(output, 400, "Bad Request", mapOf("Mcp-Session-Id" to sessionId), "Empty request body".toByteArray(StandardCharsets.UTF_8))
+            writeResponse(
+                output,
+                400,
+                "Bad Request",
+                mapOf("Mcp-Session-Id" to sessionId),
+                "Empty request body".toByteArray(StandardCharsets.UTF_8)
+            )
             return
         }
 
@@ -262,7 +255,13 @@ class McpHttpServer(
         val sessionId = request.query["sessionId"] ?: request.headers["mcp-session-id"]
         val rawBody = String(request.body, StandardCharsets.UTF_8).trim()
         if (rawBody.isEmpty()) {
-            writeResponse(output, 400, "Bad Request", emptyMap(), "Empty request body".toByteArray(StandardCharsets.UTF_8))
+            writeResponse(
+                output,
+                400,
+                "Bad Request",
+                emptyMap(),
+                "Empty request body".toByteArray(StandardCharsets.UTF_8)
+            )
             return
         }
 
@@ -298,7 +297,12 @@ class McpHttpServer(
             }
             output.write(header.toByteArray(StandardCharsets.UTF_8))
             if (emitLegacyEndpoint) {
-                output.write(formatSseEvent("endpoint", "/messages?sessionId=$sessionId").toByteArray(StandardCharsets.UTF_8))
+                output.write(
+                    formatSseEvent(
+                        "endpoint",
+                        "/messages?sessionId=$sessionId"
+                    ).toByteArray(StandardCharsets.UTF_8)
+                )
             } else {
                 output.write(": connected $sessionId\n\n".toByteArray(StandardCharsets.UTF_8))
             }
@@ -369,6 +373,7 @@ class McpHttpServer(
                 }
                 readExactBytes(input, length)
             }
+
             else -> ByteArray(0)
         }
 
