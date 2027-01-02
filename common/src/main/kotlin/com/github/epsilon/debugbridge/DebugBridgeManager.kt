@@ -6,6 +6,7 @@ import com.github.epsilon.debugbridge.mcp.McpHttpServer
 import com.github.epsilon.debugbridge.mcp.McpProtocol
 import com.github.epsilon.debugbridge.mcp.McpToolRegistry
 import com.github.epsilon.debugbridge.recorder.GameRecorder
+import com.github.epsilon.debugbridge.recorder.PacketRecorder
 import com.github.epsilon.modules.impl.ClientSetting
 import com.google.gson.JsonObject
 
@@ -46,6 +47,7 @@ object DebugBridgeManager {
         ModuleDebugRegistry.init()
         ModuleDebugRegistry.registerActiveSource { isRunning }
         GameRecorder.init()
+        PacketRecorder.init()
         registry.clear()
         DebugBridgeTools.registerAll(registry)
 
@@ -95,6 +97,7 @@ object DebugBridgeManager {
             ModuleDebugRegistry.init()
             ModuleDebugRegistry.registerActiveSource { isRunning }
             GameRecorder.init()
+            PacketRecorder.init()
             registry.clear()
             DebugBridgeTools.registerAll(registry)
         }
@@ -128,6 +131,13 @@ object DebugBridgeManager {
             Constants.LOGGER.warn("Failed to flush GameRecorder on shutdown", e)
         }
         try {
+            if (PacketRecorder.isRecording) {
+                PacketRecorder.stop("client_shutdown")
+            }
+        } catch (e: Throwable) {
+            Constants.LOGGER.warn("Failed to flush PacketRecorder on shutdown", e)
+        }
+        try {
             server.stop()
         } catch (e: Throwable) {
             Constants.LOGGER.warn("Failed to stop DebugBridge MCP server on shutdown", e)
@@ -139,6 +149,7 @@ object DebugBridgeManager {
         addProperty("epsilonVersion", Constants.VERSION)
         addProperty("toolCount", registry.toolCount())
         addProperty("recording", GameRecorder.isRecording)
+        addProperty("packetRecording", PacketRecorder.isRecording)
     }
 
     private fun startSafe(port: Int, host: String) {

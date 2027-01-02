@@ -16,8 +16,8 @@ from typing import Any, Callable, Iterator, Sequence
 
 from .client import DebugBridge, connect
 from .exceptions import GameTestAssertionError
-from .models import GameState, ModuleDetail, RecordingOptions, ScreenInfo
-from .recording import ActiveRecording, RecordingSession
+from .models import GameState, ModuleDetail, PacketRecordingOptions, RecordingOptions, ScreenInfo
+from .recording import ActivePacketRecording, ActiveRecording, PacketRecordingSession, RecordingSession
 
 _SAFE_FILE_RE = re.compile(r"[^a-zA-Z0-9._-]+")
 
@@ -165,6 +165,7 @@ class GameTestContext:
         self._saved_module_states: dict[str, bool] = {}
         self._saved_setting_values: dict[tuple[str, str], Any] = {}
         self._active_recordings: list[ActiveRecording] = []
+        self._active_packet_recordings: list[ActivePacketRecording] = []
 
     @property
     def current_recording(self) -> ActiveRecording | None:
@@ -207,6 +208,16 @@ class GameTestContext:
                         self.recordings.append(rec.session_dir)
             except Exception as exc:  # noqa: BLE001
                 self.cleanup_errors.append(f"recording stop failed: {exc}")
+
+        while self._active_packet_recordings:
+            prec = self._active_packet_recordings.pop()
+            try:
+                if prec.stop_result is None:
+                    prec.stop()
+                    if prec.session_dir is not None and prec.session_dir not in self.recordings:
+                        self.recordings.append(prec.session_dir)
+            except Exception as exc:  # noqa: BLE001
+                self.cleanup_errors.append(f"packet recording stop failed: {exc}")
 
         # 3. Restore module states mutated through ctx helpers
         for mod_name, original_enabled in reversed(list(self._saved_module_states.items())):
@@ -340,6 +351,33 @@ class GameTestContext:
         finally:
             if active in self._active_recordings:
                 self._active_recordings.remove(active)
+            if active.session_dir is not None and active.session_dir not in self.recordings:
+                self.recordings.append(active.session_dir)
+
+    @contextlib.contextmanager
+    def record_packets(
+        self,
+        label: str | None = None,
+        options: PacketRecordingOptions | None = None,
+        **kwargs: Any,
+    ) -> Iterator[ActivePacketRecording]:
+        """Record a selective PacketRecorder session inside this test and track its output directory."""
+        session_label = _safe_name(f"{self.test_name}_{label}" if label else self.test_name)
+        if "session_name" not in kwargs and (options is None or not options.session_name):
+            kwargs["session_name"] = session_label
+        if "output_dir" not in kwargs and (options is None or options.output_dir is None) and self.test_dir is not None:
+            rec_dir = self._ensure_test_dir() / "packet_recordings"
+            rec_dir.mkdir(parents=True, exist_ok=True)
+            kwargs["output_dir"] = str(rec_dir.resolve())
+
+        active = self.bridge.packet_recorder.record(options, **kwargs)
+        self._active_packet_recordings.append(active)
+        try:
+            with active as handle:
+                yield handle
+        finally:
+            if active in self._active_packet_recordings:
+                self._active_packet_recordings.remove(active)
             if active.session_dir is not None and active.session_dir not in self.recordings:
                 self.recordings.append(active.session_dir)
 
@@ -533,6 +571,32 @@ class GameTestContext:
             ev_label = f"{module_name}:{event_name}" if event_name else module_name
             raise GameTestAssertionError(
                 f"{prefix}expected at least {min_count} module debug event(s) '{ev_label}' "
+                f"in {session.session_id}, found {len(matches)}"
+            )
+        return matches
+
+    def assert_packet_recorded(
+        self,
+        session: PacketRecordingSession,
+        packet: str | None = None,
+        *,
+        direction: str | None = None,
+        cancelled: bool | None = None,
+        min_count: int = 1,
+        predicate: Callable[[dict[str, Any]], bool] | None = None,
+        message: str = "",
+    ) -> list[dict[str, Any]]:
+        matches = [
+            pkt
+            for pkt in session.iter_packets(direction=direction, packet=packet, cancelled=cancelled)
+            if predicate is None or predicate(pkt)
+        ]
+        if len(matches) < min_count:
+            prefix = f"{message}: " if message else ""
+            desc = packet or "*"
+            dir_desc = f" ({direction})" if direction else ""
+            raise GameTestAssertionError(
+                f"{prefix}expected at least {min_count} recorded packet(s) matching '{desc}'{dir_desc} "
                 f"in {session.session_id}, found {len(matches)}"
             )
         return matches

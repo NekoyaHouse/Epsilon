@@ -6,6 +6,8 @@ import com.github.epsilon.debugbridge.control.ModuleController
 import com.github.epsilon.debugbridge.control.ScreenshotCapture
 import com.github.epsilon.debugbridge.mcp.*
 import com.github.epsilon.debugbridge.recorder.GameRecorder
+import com.github.epsilon.debugbridge.recorder.PacketRecorder
+import com.github.epsilon.debugbridge.recorder.PacketRecordingOptions
 import com.github.epsilon.debugbridge.recorder.RecordingOptions
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
@@ -20,6 +22,7 @@ object DebugBridgeTools {
         registerInputAndControlTools(registry)
         registerModuleTools(registry)
         registerRecorderTools(registry)
+        registerPacketRecorderTools(registry)
         registerResources(registry)
     }
 
@@ -632,6 +635,119 @@ object DebugBridgeTools {
         }
     }
 
+    private fun registerPacketRecorderTools(registry: McpToolRegistry) {
+        registry.registerTool(
+            name = "packet_recorder_start",
+            description = "Start a selective PacketRecorder session capturing clientbound and/or serverbound Minecraft packets (filtered by direction, include/exclude packet names, PacketType IDs, or wildcards) with full field serialization to JSONL.",
+            inputSchema = mcpSchema {
+                string("sessionName", "Optional label appended to the packet recording folder name.")
+                number("durationSeconds", "Auto-stop after this many seconds (0 = manual stop). Default 0.", minimum = 0.0, default = 0.0)
+                integer("maxPackets", "Auto-stop after N matched packets (0 = unlimited). Default 0.", minimum = 0, default = 0)
+                boolean("recordSend", "Record outgoing serverbound packets (PacketEvent.Send). Default true.", default = true)
+                boolean("recordReceive", "Record incoming clientbound packets (PacketEvent.Receive). Default true.", default = true)
+                stringArray("includePackets", "Optional whitelist of packet filters (class/superclass name e.g. 'ServerboundMovePlayerPacket', PacketType e.g. 'move_player_pos_rot', or glob e.g. '*Attack*'). Empty = all.")
+                stringArray("excludePackets", "Optional blacklist of packet filters applied after includePackets (e.g. '*KeepAlive*', '*Chunk*').")
+                boolean("includeCancelled", "Whether to record packets whose PacketEvent was cancelled by a module. Default true.", default = true)
+                boolean("includeFields", "Serialize packet field payloads into JSON. Default true.", default = true)
+                integer("maxFieldDepth", "Maximum recursive field serialization depth (1..6). Default 3.", minimum = 1, maximum = 6, default = 3)
+                integer("maxCollectionItems", "Maximum elements serialized per collection/map/array (1..256). Default 32.", minimum = 1, maximum = 256, default = 32)
+                boolean("compress", "Write gzip-compressed packets.jsonl.gz. Default false.", default = false)
+                string("outputDir", "Optional custom output directory (defaults to ~/.epsilon/packet_recordings).")
+            },
+        ) { args ->
+            val options = PacketRecordingOptions(
+                sessionName = args.optString("sessionName"),
+                durationSeconds = args.optDouble("durationSeconds", 0.0),
+                maxPackets = args.optInt("maxPackets", 0),
+                recordSend = args.optBoolean("recordSend", true),
+                recordReceive = args.optBoolean("recordReceive", true),
+                includePackets = args.optStringList("includePackets")?.toSet() ?: emptySet(),
+                excludePackets = args.optStringList("excludePackets")?.toSet() ?: emptySet(),
+                includeCancelled = args.optBoolean("includeCancelled", true),
+                includeFields = args.optBoolean("includeFields", true),
+                maxFieldDepth = args.optInt("maxFieldDepth", 3),
+                maxCollectionItems = args.optInt("maxCollectionItems", 32),
+                compress = args.optBoolean("compress", false),
+                outputDir = args.optString("outputDir"),
+            )
+            McpToolResult.json(PacketRecorder.start(options))
+        }
+
+        registry.registerTool(
+            name = "packet_recorder_stop",
+            description = "Stop the active PacketRecorder session, flush buffered packets.jsonl, finalize manifest.json, and return stats and per-packet counts.",
+            inputSchema = mcpSchema(),
+        ) {
+            McpToolResult.json(PacketRecorder.stop("mcp_stop"))
+        }
+
+        registry.registerTool(
+            name = "packet_recorder_status",
+            description = "Get live PacketRecorder status, active session ID, elapsed/remaining duration, packet counters, and countsByPacket.",
+            inputSchema = mcpSchema(),
+        ) {
+            McpToolResult.json(PacketRecorder.status())
+        }
+
+        registry.registerTool(
+            name = "packet_recorder_list_sessions",
+            description = "List saved local PacketRecorder sessions stored on disk.",
+            inputSchema = mcpSchema {
+                string("outputDir", "Optional custom packet recordings root directory.")
+                integer("limit", "Maximum sessions returned (1..200). Default 50.", minimum = 1, maximum = 200, default = 50)
+            },
+        ) { args ->
+            McpToolResult.json(
+                PacketRecorder.listSessions(
+                    outputDir = args.optString("outputDir"),
+                    limit = args.optInt("limit", 50),
+                )
+            )
+        }
+
+        registry.registerTool(
+            name = "packet_recorder_inspect_session",
+            description = "Read manifest and sample packets from a saved PacketRecorder session, optionally filtering by direction or packet name/type.",
+            inputSchema = mcpSchema {
+                string("sessionId", "Session directory name returned by packet_recorder_start or packet_recorder_list_sessions.", required = true)
+                integer("limit", "Maximum sample packets to return (1..200). Default 20.", minimum = 1, maximum = 200, default = 20)
+                string("direction", "Optional direction filter: send, receive, or both.")
+                string("packetFilter", "Optional case-insensitive substring filter on packetName or packetType.")
+                string("outputDir", "Optional custom packet recordings root directory.")
+            },
+        ) { args ->
+            McpToolResult.json(
+                PacketRecorder.inspectSession(
+                    sessionId = args.reqString("sessionId"),
+                    limit = args.optInt("limit", 20),
+                    direction = args.optString("direction"),
+                    packetFilter = args.optString("packetFilter"),
+                    outputDir = args.optString("outputDir"),
+                )
+            )
+        }
+
+        registry.registerTool(
+            name = "packet_recorder_list_seen_types",
+            description = "List packet types observed in recent client traffic (with direction, packetName, packetType, and counts) to help construct includePackets/excludePackets filters.",
+            inputSchema = mcpSchema {
+                string("direction", "Optional filter: send, receive, or both.")
+                string("search", "Optional case-insensitive substring filter on packet name or type.")
+                integer("limit", "Maximum packet types returned (1..500). Default 100.", minimum = 1, maximum = 500, default = 100)
+                boolean("reset", "Clear seen packet counters after reading. Default false.", default = false)
+            },
+        ) { args ->
+            McpToolResult.json(
+                PacketRecorder.listSeenTypes(
+                    direction = args.optString("direction"),
+                    search = args.optString("search"),
+                    limit = args.optInt("limit", 100),
+                    reset = args.optBoolean("reset", false),
+                )
+            )
+        }
+    }
+
     private fun registerResources(registry: McpToolRegistry) {
         registry.registerResource(
             uri = "epsilon://status",
@@ -671,6 +787,22 @@ object DebugBridgeTools {
             description = "Live custom debug snapshots and recent events published by active Epsilon modules.",
         ) {
             McpJson.pretty.toJson(ModuleController.getModuleDebugData(includeDisabled = false, includeEvents = true))
+        }
+
+        registry.registerResource(
+            uri = "epsilon://packet_recorder/status",
+            name = "PacketRecorder Status",
+            description = "Live status of the selective PacketRecorder.",
+        ) {
+            McpJson.pretty.toJson(PacketRecorder.status())
+        }
+
+        registry.registerResource(
+            uri = "epsilon://packet_recorder/sessions",
+            name = "PacketRecorder Local Sessions",
+            description = "Manifest summaries of saved local packet recordings.",
+        ) {
+            McpJson.pretty.toJson(PacketRecorder.listSessions())
         }
     }
 

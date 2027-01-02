@@ -123,8 +123,9 @@ with connect(wait_ready=True) as bridge:
 | **输入与视角** | `mouse_click(...)`、`mouse_move(...)`、`mouse_drag(...)`、`mouse_scroll(...)`、`click_widget(text)`、`key_input(...)`、`tap_key` / `hold_key` / `press_key` / `release_key`、`holding_keys(*keys)`、`type_text(...)`、`release_all_inputs()`、`set_look(yaw, pitch)`、`look_at(x, y, z)`、`select_hotbar_slot(slot)`、`open_screen(target)`、`close_screen()`、`send_chat` / `run_server_command` / `run_client_command` |
 | **模块与配置** | `list_modules(...)`、`get_module(name)`、`get_module_debug_data(module=...)`、`enable_module` / `disable_module` / `toggle_module` / `set_module_state`、`set_setting(mod, setting, val)`、`get_setting(mod, setting)`、`temporary_module(name, enabled=..., settings=...)`、`manage_config(...)` |
 | **录制与分析** | `bridge.recorder.record(...)`、`start` / `stop` / `status` / `snapshot_chunks` / `list_sessions` / `inspect_session` / `open_session`、`RecordingSession`（`load_ticks`、`load_events`、`load_chunks`、`load_module_debug`、`load_module_debug_events`、`extract_player_trajectory`、`get_block_at`、`decode_section`、`decode_section_3d`、`decode_section_numpy`） |
+| **选择性抓包** | `bridge.packet_recorder.record(include_packets=[...], exclude_packets=[...])`、`start` / `stop` / `status` / `list_seen_types` / `list_sessions` / `inspect_session` / `open_session`、`PacketRecordingSession`（`load_packets`、`iter_packets`、`count_by_packet`） |
 | **同步等待** | `wait_until(pred, timeout=10)`、`wait_ticks(n)`、`wait_for_world()`、`wait_for_screen(...)`、`wait_for_player_moved(...)` |
-| **GameTest 断言** | `ctx.assert_in_world()`、`assert_screen(...)`、`assert_module_enabled(...)`、`assert_player_moved(...)`、`assert_block(...)`、`assert_has_item(...)`、`assert_event_recorded(...)`、`assert_module_debug_event(...)`、`assert_true` / `assert_false` / `assert_equal` |
+| **GameTest 断言** | `ctx.assert_in_world()`、`assert_screen(...)`、`assert_module_enabled(...)`、`assert_player_moved(...)`、`assert_block(...)`、`assert_has_item(...)`、`assert_event_recorded(...)`、`assert_module_debug_event(...)`、`assert_packet_recorded(...)`、`ctx.record_packets(...)`、`assert_true` / `assert_false` / `assert_equal` |
 
 ---
 

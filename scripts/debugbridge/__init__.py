@@ -19,7 +19,7 @@ Quick start::
 
 from __future__ import annotations
 
-from .client import DebugBridge, RecorderNamespace, connect
+from .client import DebugBridge, PacketRecorderNamespace, RecorderNamespace, connect
 from .exceptions import (
     BridgeConnectionError,
     DebugBridgeError,
@@ -42,6 +42,7 @@ from .models import (
     ItemInfo,
     ModuleDetail,
     ModuleSummary,
+    PacketRecordingOptions,
     PlayerState,
     RecordingOptions,
     ScreenInfo,
@@ -51,11 +52,14 @@ from .models import (
 )
 from .recording import (
     SECTION_VOLUME,
+    ActivePacketRecording,
     ActiveRecording,
+    PacketRecordingSession,
     RecordingSession,
     decode_section,
     decode_section_3d,
     decode_section_numpy,
+    default_packet_recordings_dir,
     default_recordings_dir,
     open_jsonl,
 )
@@ -67,6 +71,7 @@ __all__ = [
     "DEFAULT_PORT",
     "DebugBridge",
     "McpTransport",
+    "PacketRecorderNamespace",
     "RecorderNamespace",
     "connect",
     "resolve_endpoint",
@@ -79,12 +84,16 @@ __all__ = [
     "main_exit",
     # Recording & chunk decoding
     "SECTION_VOLUME",
+    "ActivePacketRecording",
     "ActiveRecording",
+    "PacketRecordingOptions",
+    "PacketRecordingSession",
     "RecordingOptions",
     "RecordingSession",
     "decode_section",
     "decode_section_3d",
     "decode_section_numpy",
+    "default_packet_recordings_dir",
     "default_recordings_dir",
     "open_jsonl",
     # Data models

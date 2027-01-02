@@ -1,6 +1,6 @@
 # MCP 工具与资源参考手册
 
-DebugBridge 通过标准 MCP 协议暴露 **30 个工具（Tools）** 和 **5 个只读资源（Resources）**，涵盖画面截图、状态查询、自由键鼠控制、Epsilon 模块/设置与自定义 Debug 数据操作、以及本地 GameRecorder 控制。
+DebugBridge 通过标准 MCP 协议暴露 **36 个工具（Tools）** 和 **7 个只读资源（Resources）**，涵盖画面截图、状态查询、自由键鼠控制、Epsilon 模块/设置与自定义 Debug 数据操作、本地 GameRecorder 以及选择性 PacketRecorder 控制。
 
 ---
 
@@ -295,7 +295,24 @@ DebugBridge 通过标准 MCP 协议暴露 **30 个工具（Tools）** 和 **5 �
 
 ---
 
-## 五、只读 MCP Resources（5 个）
+## 五、选择性网络包录制工具 `PacketRecorder`（6 个）
+
+`PacketRecorder` 独立于 `GameRecorder` 运行（也可并行使用），可按方向与包过滤器选择性地将客户端收发的 Minecraft 网络包及其字段异步落盘为 `~/.epsilon/packet_recordings/<session>/packets.jsonl(.gz)`。
+
+| 工具名 | 说明 |
+| --- | --- |
+| `packet_recorder_start` | 启动选择性抓包录制（支持 `recordSend` / `recordReceive`、`includePackets` / `excludePackets` 白黑名单、`includeCancelled`、`includeFields`、`maxFieldDepth`、`maxCollectionItems`、`durationSeconds`、`maxPackets`、`compress`） |
+| `packet_recorder_stop` | 停止抓包、刷盘并生成含 `countsByPacket` 的 `manifest.json` |
+| `packet_recorder_status` | 查询当前抓包状态、计数与各包类型统计 |
+| `packet_recorder_list_sessions` | 列出本地保存的历史抓包会话 |
+| `packet_recorder_inspect_session` | 预览指定抓包会话的 `manifest.json` 及前若干条包记录（支持按 `direction` / `packetFilter` 过滤） |
+| `packet_recorder_list_seen_types` | 列出近期客户端实际收发过的包类型及计数，便于快速构造 `includePackets` / `excludePackets` |
+
+> `includePackets` / `excludePackets` 同时支持简化类名或外部类前缀（如 `ServerboundMovePlayerPacket` 自动匹配 `Pos`/`Rot`/`PosRot`/`StatusOnly`）、`PacketType` ID 或路径（如 `minecraft:move_player_pos_rot`、`move_player_pos_rot`），以及大小写不敏感通配符（如 `*Attack*`、`Clientbound*Entity*`）。
+
+---
+
+## 六、只读 MCP Resources（7 个）
 
 支持 `resources/list` 与 `resources/read`：
 
@@ -306,10 +323,12 @@ DebugBridge 通过标准 MCP 协议暴露 **30 个工具（Tools）** 和 **5 �
 | `epsilon://debug/modules` | 已启用模块的实时自定义调试数据与近期事件 JSON |
 | `epsilon://recorder/status` | GameRecorder 实时状态 JSON |
 | `epsilon://recorder/sessions` | 本地录制会话列表 JSON |
+| `epsilon://packet_recorder/status` | PacketRecorder 实时状态 JSON |
+| `epsilon://packet_recorder/sessions` | 本地网络包录制会话列表 JSON |
 
 ---
 
-## 六、典型 Agent 工作流示例
+## 七、典型 Agent 工作流示例
 
 ### 示例 A：截图 → 识别界面 → 点击操作
 

@@ -29,6 +29,9 @@ object DebugBridgeConfig {
     val defaultRecordingsDir: Path
         get() = ConfigManager.configDir.resolve("recordings")
 
+    val defaultPacketRecordingsDir: Path
+        get() = ConfigManager.configDir.resolve("packet_recordings")
+
     val defaultScreenshotsDir: Path
         get() = ConfigManager.configDir.resolve("debugbridge").resolve("screenshots")
 

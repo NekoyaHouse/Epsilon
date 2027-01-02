@@ -17,13 +17,14 @@ from .models import (
     ItemInfo,
     ModuleDetail,
     ModuleSummary,
+    PacketRecordingOptions,
     PlayerState,
     RecordingOptions,
     ScreenInfo,
     Screenshot,
     SettingInfo,
 )
-from .recording import ActiveRecording, RecordingSession
+from .recording import ActivePacketRecording, ActiveRecording, PacketRecordingSession, RecordingSession
 from .transport import McpTransport
 
 T = TypeVar("T")
@@ -176,6 +177,142 @@ class RecorderNamespace:
         return base
 
 
+class PacketRecorderNamespace:
+    """Namespace ``bridge.packet_recorder`` wrapping all 6 selective PacketRecorder MCP tools."""
+
+    def __init__(self, transport: McpTransport) -> None:
+        self._transport = transport
+
+    def start(
+        self,
+        options: PacketRecordingOptions | None = None,
+        *,
+        session_name: str | None = None,
+        duration_seconds: float | None = None,
+        max_packets: int | None = None,
+        record_send: bool | None = None,
+        record_receive: bool | None = None,
+        include_packets: Sequence[str] | None = None,
+        exclude_packets: Sequence[str] | None = None,
+        include_cancelled: bool | None = None,
+        include_fields: bool | None = None,
+        max_field_depth: int | None = None,
+        max_collection_items: int | None = None,
+        compress: bool | None = None,
+        output_dir: str | Path | None = None,
+    ) -> dict[str, Any]:
+        """Start a selective PacketRecorder session."""
+        opts = self._build_options(
+            options,
+            session_name=session_name,
+            duration_seconds=duration_seconds,
+            max_packets=max_packets,
+            record_send=record_send,
+            record_receive=record_receive,
+            include_packets=include_packets,
+            exclude_packets=exclude_packets,
+            include_cancelled=include_cancelled,
+            include_fields=include_fields,
+            max_field_depth=max_field_depth,
+            max_collection_items=max_collection_items,
+            compress=compress,
+            output_dir=output_dir,
+        )
+        return self._transport.call_tool_json("packet_recorder_start", opts.to_mcp_args())
+
+    def stop(self) -> dict[str, Any]:
+        """Stop the active PacketRecorder session and finalize ``manifest.json``."""
+        return self._transport.call_tool_json("packet_recorder_stop")
+
+    def status(self) -> dict[str, Any]:
+        """Return live PacketRecorder status."""
+        return self._transport.call_tool_json("packet_recorder_status")
+
+    def is_recording(self) -> bool:
+        """Return True if a packet recording session is currently active."""
+        return bool(self.status().get("recording", False))
+
+    def list_sessions(
+        self,
+        *,
+        output_dir: str | Path | None = None,
+        limit: int = 50,
+    ) -> list[dict[str, Any]]:
+        """List saved PacketRecorder session manifests."""
+        args: dict[str, Any] = {"limit": int(limit)}
+        if output_dir is not None:
+            args["outputDir"] = str(output_dir)
+        data = self._transport.call_tool_json("packet_recorder_list_sessions", args)
+        sessions = data.get("sessions", [])
+        return list(sessions) if isinstance(sessions, list) else []
+
+    def inspect_session(
+        self,
+        session_id: str,
+        *,
+        limit: int = 20,
+        direction: str | None = None,
+        packet_filter: str | None = None,
+        output_dir: str | Path | None = None,
+    ) -> dict[str, Any]:
+        """Inspect a saved PacketRecorder session's manifest and sample packets via MCP."""
+        args: dict[str, Any] = {"sessionId": session_id, "limit": int(limit)}
+        if direction is not None:
+            args["direction"] = direction
+        if packet_filter is not None:
+            args["packetFilter"] = packet_filter
+        if output_dir is not None:
+            args["outputDir"] = str(output_dir)
+        return self._transport.call_tool_json("packet_recorder_inspect_session", args)
+
+    def list_seen_types(
+        self,
+        *,
+        direction: str | None = None,
+        search: str | None = None,
+        limit: int = 100,
+        reset: bool = False,
+    ) -> list[dict[str, Any]]:
+        """List packet types observed in live client traffic."""
+        args: dict[str, Any] = {"limit": int(limit), "reset": bool(reset)}
+        if direction is not None:
+            args["direction"] = direction
+        if search is not None:
+            args["search"] = search
+        data = self._transport.call_tool_json("packet_recorder_list_seen_types", args)
+        items = data.get("packetTypes", [])
+        return list(items) if isinstance(items, list) else []
+
+    def open_session(
+        self,
+        session_id: str,
+        *,
+        output_dir: str | Path | None = None,
+    ) -> PacketRecordingSession:
+        """Open a saved PacketRecorder session directly from disk."""
+        return PacketRecordingSession.from_id(session_id, output_dir=output_dir)
+
+    def record(
+        self,
+        options: PacketRecordingOptions | None = None,
+        **kwargs: Any,
+    ) -> ActivePacketRecording:
+        """Context manager that starts selective packet recording and stops/opens it on exit."""
+        opts = self._build_options(options, **kwargs)
+        return ActivePacketRecording(self, opts)
+
+    @staticmethod
+    def _build_options(options: PacketRecordingOptions | None, **overrides: Any) -> PacketRecordingOptions:
+        base = PacketRecordingOptions(**vars(options)) if options is not None else PacketRecordingOptions()
+        for key, value in overrides.items():
+            if value is None:
+                continue
+            if not hasattr(base, key):
+                raise TypeError(f"Unknown PacketRecordingOptions parameter: '{key}'")
+            setattr(base, key, value)
+        return base
+
+
 class DebugBridge:
     """High-level client for controlling Minecraft & Epsilon via DebugBridge MCP."""
 
@@ -191,6 +328,7 @@ class DebugBridge:
     ) -> None:
         self.transport = transport or McpTransport(host=host, port=port, timeout=timeout)
         self.recorder = RecorderNamespace(self.transport)
+        self.packet_recorder = PacketRecorderNamespace(self.transport)
         self._release_inputs_on_exit = release_inputs_on_exit
         if auto_init:
             self.transport.ensure_initialized()

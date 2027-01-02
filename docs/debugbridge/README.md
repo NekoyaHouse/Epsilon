@@ -181,6 +181,7 @@ curl -X POST http://127.0.0.1:9650/mcp \
 | 用途 | 默认路径 |
 | --- | --- |
 | GameRecorder 录制输出目录 | `~/.epsilon/recordings/` |
+| PacketRecorder 抓包输出目录 | `~/.epsilon/packet_recordings/` |
 | `take_screenshot` 落盘目录 | `~/.epsilon/debugbridge/screenshots/` |
 | Epsilon 配置根目录 | `~/.epsilon/` |
 

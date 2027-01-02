@@ -2,10 +2,15 @@ package com.github.epsilon.debugbridge
 
 import com.github.epsilon.debugbridge.mcp.*
 import com.github.epsilon.debugbridge.recorder.ChunkSerializer
+import com.github.epsilon.debugbridge.recorder.PacketRecorder
+import com.github.epsilon.debugbridge.recorder.PacketRecordingOptions
+import com.github.epsilon.debugbridge.recorder.PacketSerializer
 import com.github.epsilon.debugbridge.recorder.RecordingOptions
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import net.minecraft.network.protocol.game.ServerboundAttackPacket
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 import net.minecraft.world.phys.Vec3
 import org.junit.Test
 import java.io.BufferedReader
@@ -13,6 +18,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.charset.StandardCharsets
+import java.nio.file.Files
 import java.util.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -300,6 +306,103 @@ class DebugBridgeTest {
             ModuleDebugRegistry.unregisterProvider("TestModule")
             ModuleDebugRegistry.clearAll()
             ModuleDebugRegistry.forceActive = prevForce
+        }
+    }
+
+    @Test
+    fun `packet serializer filters by hierarchy type glob direction and serializes fields`() {
+        val posRot = ServerboundMovePlayerPacket.PosRot(1.5, 64.0, -2.5, 90f, 15f, true, false)
+        val statusOnly = ServerboundMovePlayerPacket.StatusOnly(true, false)
+        val attack = ServerboundAttackPacket(42)
+
+        val posRotMeta = PacketSerializer.describe(posRot)
+        val statusMeta = PacketSerializer.describe(statusOnly)
+        val attackMeta = PacketSerializer.describe(attack)
+
+        assertEquals("ServerboundMovePlayerPacket.PosRot", posRotMeta.packetName)
+        assertTrue(posRotMeta.hierarchyNames.contains("ServerboundMovePlayerPacket"))
+        assertEquals("minecraft:move_player_pos_rot", posRotMeta.packetType)
+        assertEquals("serverbound", posRotMeta.packetFlow)
+
+        // Include superclass + PacketType path, exclude *StatusOnly*
+        val filter = PacketSerializer.PacketFilter(
+            recordSend = true,
+            recordReceive = false,
+            includePatterns = listOf("ServerboundMovePlayerPacket", "attack"),
+            excludePatterns = listOf("*StatusOnly*"),
+            includeCancelled = false,
+        )
+        assertTrue(filter.matches("send", posRotMeta, cancelled = false))
+        assertFalse(filter.matches("send", posRotMeta, cancelled = true))
+        assertFalse(filter.matches("receive", posRotMeta, cancelled = false))
+        assertFalse(filter.matches("send", statusMeta, cancelled = false))
+        assertTrue(filter.matches("send", attackMeta, cancelled = false))
+
+        // Verify field serialization on real MC packets
+        val fields = PacketSerializer.serializeFields(posRot)
+        assertEquals(1.5, fields.get("x").asDouble)
+        assertEquals(64.0, fields.get("y").asDouble)
+        assertEquals(-2.5, fields.get("z").asDouble)
+        assertEquals(90f, fields.get("yRot").asFloat)
+        assertEquals(15f, fields.get("xRot").asFloat)
+        assertTrue(fields.get("onGround").asBoolean)
+
+        val attackFields = PacketSerializer.serializeFields(attack)
+        assertEquals(42, attackFields.get("entityId").asInt)
+    }
+
+    @Test
+    fun `packet recorder selectively records compressed packets and supports inspect and seen types`() {
+        val tempRoot = Files.createTempDirectory("epsilon-packet-recorder-test-")
+        try {
+            val started = PacketRecorder.start(
+                PacketRecordingOptions(
+                    sessionName = "move_and_attack",
+                    recordSend = true,
+                    recordReceive = true,
+                    includePackets = setOf("ServerboundMovePlayerPacket", "*Attack*"),
+                    excludePackets = setOf("*StatusOnly*"),
+                    includeCancelled = true,
+                    includeFields = true,
+                    compress = true,
+                    outputDir = tempRoot.toAbsolutePath().toString(),
+                )
+            )
+            assertTrue(started.get("recording").asBoolean)
+            val sessionId = started.get("sessionId").asString
+
+            PacketRecorder.handlePacket("send", ServerboundMovePlayerPacket.PosRot(10.0, 70.0, 5.0, 45f, 0f, false, false), cancelled = false)
+            PacketRecorder.handlePacket("send", ServerboundMovePlayerPacket.StatusOnly(true, false), cancelled = false) // excluded
+            PacketRecorder.handlePacket("send", ServerboundAttackPacket(77), cancelled = true)
+
+            val stopped = PacketRecorder.stop("unit_test")
+            assertTrue(stopped.get("ok").asBoolean)
+            assertFalse(stopped.get("recording").asBoolean)
+            val stats = stopped.getAsJsonObject("stats")
+            assertEquals(2L, stats.get("recordedCount").asLong)
+            assertEquals(2L, stats.get("sendCount").asLong)
+            assertEquals(0L, stats.get("receiveCount").asLong)
+            assertEquals(1L, stats.get("cancelledCount").asLong)
+            assertEquals(1L, stats.get("filteredOutCount").asLong)
+
+            val inspected = PacketRecorder.inspectSession(
+                sessionId = sessionId,
+                limit = 10,
+                outputDir = tempRoot.toAbsolutePath().toString(),
+            )
+            val samples = inspected.getAsJsonArray("samplePackets")
+            assertEquals(2, samples.size())
+            assertEquals("ServerboundMovePlayerPacket.PosRot", samples[0].asJsonObject.get("packetName").asString)
+            assertEquals(10.0, samples[0].asJsonObject.getAsJsonObject("fields").get("x").asDouble)
+            assertEquals("ServerboundAttackPacket", samples[1].asJsonObject.get("packetName").asString)
+            assertTrue(samples[1].asJsonObject.get("cancelled").asBoolean)
+            assertEquals(77, samples[1].asJsonObject.getAsJsonObject("fields").get("entityId").asInt)
+
+            val seen = PacketRecorder.listSeenTypes(direction = "send", search = "Attack", reset = true)
+            assertTrue(seen.get("returned").asInt >= 1)
+        } finally {
+            if (PacketRecorder.isRecording) PacketRecorder.stop("cleanup")
+            tempRoot.toFile().deleteRecursively()
         }
     }
 

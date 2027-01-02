@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import gzip
 import json
 import math
@@ -11,8 +12,8 @@ from typing import TYPE_CHECKING, Any, Callable, Iterator
 from .exceptions import DebugBridgeError
 
 if TYPE_CHECKING:
-    from .client import RecorderNamespace
-    from .models import RecordingOptions
+    from .client import PacketRecorderNamespace, RecorderNamespace
+    from .models import PacketRecordingOptions, RecordingOptions
 
 SECTION_VOLUME = 16 * 16 * 16
 
@@ -20,6 +21,11 @@ SECTION_VOLUME = 16 * 16 * 16
 def default_recordings_dir() -> Path:
     """Return the default Epsilon recordings directory (``~/.epsilon/recordings``)."""
     return Path.home() / ".epsilon" / "recordings"
+
+
+def default_packet_recordings_dir() -> Path:
+    """Return the default Epsilon packet recordings directory (``~/.epsilon/packet_recordings``)."""
+    return Path.home() / ".epsilon" / "packet_recordings"
 
 
 def open_jsonl(path: str | Path) -> Iterator[dict[str, Any]]:
@@ -433,6 +439,202 @@ class ActiveRecording:
         return self.stop_result
 
     def __enter__(self) -> ActiveRecording:
+        self.start_result = self._recorder.start(self._options)
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        try:
+            self.stop()
+        except Exception:
+            if exc_type is None:
+                raise
+
+
+def _packet_matches_pattern(record: dict[str, Any], pattern: str) -> bool:
+    query = pattern.strip().lower()
+    if not query:
+        return True
+    candidates = (
+        str(record.get("packetName", "")).lower(),
+        str(record.get("packetType", "")).lower(),
+        str(record.get("packetClass", "")).lower(),
+    )
+    if "*" in query or "?" in query:
+        return any(fnmatch.fnmatchcase(c, query) for c in candidates if c)
+    return any(query == c or query in c for c in candidates if c)
+
+
+class PacketRecordingSession:
+    """Reader and filter helper for a saved local PacketRecorder session on disk."""
+
+    def __init__(self, session_dir: str | Path) -> None:
+        self.session_dir = Path(session_dir).expanduser().resolve()
+        if not self.session_dir.is_dir():
+            raise FileNotFoundError(f"Packet recording session directory does not exist: {self.session_dir}")
+        self._manifest_cache: dict[str, Any] | None = None
+
+    @classmethod
+    def from_id(cls, session_id: str, output_dir: str | Path | None = None) -> PacketRecordingSession:
+        root = Path(output_dir).expanduser() if output_dir else default_packet_recordings_dir()
+        return cls(root / session_id)
+
+    @property
+    def session_id(self) -> str:
+        return str(self.manifest.get("sessionId") or self.session_dir.name)
+
+    @property
+    def manifest(self) -> dict[str, Any]:
+        if self._manifest_cache is None:
+            manifest_path = self.session_dir / "manifest.json"
+            if manifest_path.is_file():
+                self._manifest_cache = json.loads(manifest_path.read_text(encoding="utf-8"))
+            else:
+                self._manifest_cache = {"sessionId": self.session_dir.name, "files": {}}
+        return self._manifest_cache
+
+    def reload_manifest(self) -> dict[str, Any]:
+        self._manifest_cache = None
+        return self.manifest
+
+    @property
+    def options(self) -> dict[str, Any]:
+        opts = self.manifest.get("options")
+        return dict(opts) if isinstance(opts, dict) else {}
+
+    @property
+    def stats(self) -> dict[str, Any]:
+        stats = self.manifest.get("stats")
+        return dict(stats) if isinstance(stats, dict) else {}
+
+    @property
+    def counts_by_packet(self) -> dict[str, int]:
+        raw = self.manifest.get("countsByPacket")
+        if isinstance(raw, dict):
+            return {str(k): int(v) for k, v in raw.items()}
+        return self.count_by_packet()
+
+    @property
+    def completed(self) -> bool:
+        return bool(self.manifest.get("completed", False))
+
+    @property
+    def duration_ms(self) -> int:
+        return int(self.manifest.get("durationMs", 0))
+
+    @property
+    def files(self) -> dict[str, str]:
+        raw = self.manifest.get("files")
+        return dict(raw) if isinstance(raw, dict) else {}
+
+    def resolve_packets_path(self) -> Path | None:
+        rel = self.files.get("packets")
+        if rel:
+            candidate = self.session_dir / rel
+            if candidate.is_file():
+                return candidate
+        for ext in ("jsonl", "jsonl.gz"):
+            candidate = self.session_dir / f"packets.{ext}"
+            if candidate.is_file():
+                return candidate
+        return None
+
+    def iter_packets(
+        self,
+        *,
+        direction: str | None = None,
+        packet: str | None = None,
+        cancelled: bool | None = None,
+    ) -> Iterator[dict[str, Any]]:
+        path = self.resolve_packets_path()
+        if path is None:
+            return
+        dir_filter = direction.strip().lower() if direction else None
+        for pkt in open_jsonl(path):
+            if dir_filter and dir_filter not in ("both", "all") and str(pkt.get("direction", "")).lower() != dir_filter:
+                continue
+            if cancelled is not None and bool(pkt.get("cancelled", False)) != cancelled:
+                continue
+            if packet is not None and not _packet_matches_pattern(pkt, packet):
+                continue
+            yield pkt
+
+    def load_packets(
+        self,
+        *,
+        direction: str | None = None,
+        packet: str | None = None,
+        cancelled: bool | None = None,
+    ) -> list[dict[str, Any]]:
+        return list(self.iter_packets(direction=direction, packet=packet, cancelled=cancelled))
+
+    def count_packets(
+        self,
+        *,
+        direction: str | None = None,
+        packet: str | None = None,
+        cancelled: bool | None = None,
+    ) -> int:
+        return sum(1 for _ in self.iter_packets(direction=direction, packet=packet, cancelled=cancelled))
+
+    def count_by_packet(self) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for pkt in self.iter_packets():
+            key = f"{pkt.get('direction', '')}:{pkt.get('packetName', '')}"
+            counts[key] = counts.get(key, 0) + 1
+        return dict(sorted(counts.items(), key=lambda kv: kv[1], reverse=True))
+
+    def find_packets(self, predicate: Callable[[dict[str, Any]], bool]) -> list[dict[str, Any]]:
+        return [pkt for pkt in self.iter_packets() if predicate(pkt)]
+
+    def summary(self) -> str:
+        stats = self.stats
+        return (
+            f"PacketRecordingSession(id={self.session_id!r}, completed={self.completed}, "
+            f"duration_ms={self.duration_ms}, recorded={stats.get('recordedCount', 0)}, "
+            f"send={stats.get('sendCount', 0)}, receive={stats.get('receiveCount', 0)})"
+        )
+
+    def __repr__(self) -> str:
+        return self.summary()
+
+
+class ActivePacketRecording:
+    """Context manager returned by ``bridge.packet_recorder.record(...)``."""
+
+    def __init__(self, recorder: PacketRecorderNamespace, options: PacketRecordingOptions) -> None:
+        self._recorder = recorder
+        self._options = options
+        self.start_result: dict[str, Any] | None = None
+        self.stop_result: dict[str, Any] | None = None
+        self.session: PacketRecordingSession | None = None
+
+    @property
+    def session_id(self) -> str | None:
+        if self.start_result and self.start_result.get("sessionId"):
+            return str(self.start_result["sessionId"])
+        return None
+
+    @property
+    def session_dir(self) -> Path | None:
+        raw = None
+        if self.stop_result and self.stop_result.get("sessionDir"):
+            raw = self.stop_result["sessionDir"]
+        elif self.start_result and self.start_result.get("sessionDir"):
+            raw = self.start_result["sessionDir"]
+        return Path(str(raw)) if raw else None
+
+    def status(self) -> dict[str, Any]:
+        return self._recorder.status()
+
+    def stop(self) -> dict[str, Any]:
+        if self.stop_result is None:
+            self.stop_result = self._recorder.stop()
+            sdir = self.session_dir
+            if sdir is not None and sdir.is_dir():
+                self.session = PacketRecordingSession(sdir)
+        return self.stop_result
+
+    def __enter__(self) -> ActivePacketRecording:
         self.start_result = self._recorder.start(self._options)
         return self
 

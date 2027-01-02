@@ -23,7 +23,8 @@ class HealthInfo:
     mcp_endpoint: str
     sse_endpoint: str
     protocol_versions: tuple[str, ...]
-    raw: dict[str, Any] = field(repr=False)
+    packet_recording: bool = False
+    raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> HealthInfo:
@@ -38,6 +39,7 @@ class HealthInfo:
             mcp_endpoint=str(data.get("mcpEndpoint", "")),
             sse_endpoint=str(data.get("sseEndpoint", "")),
             protocol_versions=tuple(str(v) for v in data.get("protocolVersions", ())),
+            packet_recording=bool(data.get("packetRecording", False)),
             raw=data,
         )
 
@@ -622,6 +624,48 @@ class RecordingOptions:
             args["sessionName"] = str(self.session_name)
         if self.target_players:
             args["targetPlayers"] = [str(p) for p in self.target_players]
+        if self.output_dir is not None:
+            args["outputDir"] = str(self.output_dir)
+        return args
+
+
+@dataclass
+class PacketRecordingOptions:
+    """Configuration for ``packet_recorder_start`` mirroring Kotlin ``PacketRecordingOptions``."""
+
+    session_name: str | None = None
+    duration_seconds: float = 0.0
+    max_packets: int = 0
+    record_send: bool = True
+    record_receive: bool = True
+    include_packets: Sequence[str] = ()
+    exclude_packets: Sequence[str] = ()
+    include_cancelled: bool = True
+    include_fields: bool = True
+    max_field_depth: int = 3
+    max_collection_items: int = 32
+    compress: bool = False
+    output_dir: str | Path | None = None
+
+    def to_mcp_args(self) -> dict[str, Any]:
+        """Serialize into camelCase arguments expected by ``packet_recorder_start``."""
+        args: dict[str, Any] = {
+            "durationSeconds": float(self.duration_seconds),
+            "maxPackets": int(self.max_packets),
+            "recordSend": bool(self.record_send),
+            "recordReceive": bool(self.record_receive),
+            "includeCancelled": bool(self.include_cancelled),
+            "includeFields": bool(self.include_fields),
+            "maxFieldDepth": int(self.max_field_depth),
+            "maxCollectionItems": int(self.max_collection_items),
+            "compress": bool(self.compress),
+        }
+        if self.session_name:
+            args["sessionName"] = str(self.session_name)
+        if self.include_packets:
+            args["includePackets"] = [str(p) for p in self.include_packets]
+        if self.exclude_packets:
+            args["excludePackets"] = [str(p) for p in self.exclude_packets]
         if self.output_dir is not None:
             args["outputDir"] = str(self.output_dir)
         return args

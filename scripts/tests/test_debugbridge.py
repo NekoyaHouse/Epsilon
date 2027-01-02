@@ -23,6 +23,8 @@ from scripts.debugbridge import (
     GameTestSuite,
     GameTestTimeoutError,
     McpProtocolError,
+    PacketRecordingOptions,
+    PacketRecordingSession,
     RecordingOptions,
     RecordingSession,
     ToolExecutionError,
@@ -95,6 +97,7 @@ class _FakeBridgeState:
             },
         }
         self.active_recording: dict[str, Any] | None = None
+        self.active_packet_recording: dict[str, Any] | None = None
         self.session_counter = 0
 
     def handle_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -455,6 +458,85 @@ class _FakeBridgeState:
 
         if name == "recorder_inspect_session":
             return _ok_json({"sessionId": args["sessionId"], "manifest": {"sessionId": args["sessionId"]}})
+
+        if name == "packet_recorder_start":
+            self.session_counter += 1
+            sid = f"pkt_test_{self.session_counter}_{args.get('sessionName', 'packets')}"
+            out_root = Path(args["outputDir"]) if args.get("outputDir") else (self.recordings_root.parent / "packet_recordings")
+            sdir = out_root / sid
+            sdir.mkdir(parents=True, exist_ok=True)
+            compress = bool(args.get("compress", False))
+            ext = "jsonl.gz" if compress else "jsonl"
+            self.active_packet_recording = {
+                "sessionId": sid,
+                "sessionDir": str(sdir),
+                "compress": compress,
+                "ext": ext,
+                "options": args,
+            }
+            return _ok_json({"recording": True, "sessionId": sid, "sessionDir": str(sdir), "options": args})
+
+        if name == "packet_recorder_stop":
+            if self.active_packet_recording is None:
+                return _ok_json({"ok": False, "recording": False, "message": "No active packet recording session."})
+            rec = self.active_packet_recording
+            self.active_packet_recording = None
+            sdir = Path(rec["sessionDir"])
+            ext = rec["ext"]
+            opener = gzip.open if rec["compress"] else open
+            packets = [
+                {
+                    "seq": 1, "epochMs": 1700000000000, "relMs": 10, "relNano": 10_000_000, "gameTime": self.game_time,
+                    "direction": "send", "cancelled": False,
+                    "packetName": "ServerboundMovePlayerPacket.PosRot", "packetType": "minecraft:move_player_pos_rot",
+                    "packetFlow": "serverbound", "packetClass": "net.minecraft.network.protocol.game.ServerboundMovePlayerPacket$PosRot",
+                    "fields": {"x": 1.0, "y": 64.0, "z": 2.0, "onGround": True},
+                },
+                {
+                    "seq": 2, "epochMs": 1700000000020, "relMs": 30, "relNano": 30_000_000, "gameTime": self.game_time,
+                    "direction": "send", "cancelled": True,
+                    "packetName": "ServerboundAttackPacket", "packetType": "minecraft:attack",
+                    "packetFlow": "serverbound", "packetClass": "net.minecraft.network.protocol.game.ServerboundAttackPacket",
+                    "fields": {"entityId": 42},
+                },
+            ]
+            with opener(sdir / f"packets.{ext}", "wt", encoding="utf-8") as f:
+                for p in packets:
+                    f.write(json.dumps(p) + "\n")
+            manifest = {
+                "schemaVersion": 1, "recorder": "packet_recorder", "sessionId": rec["sessionId"],
+                "completed": True, "stopReason": "mcp_stop", "sessionDir": str(sdir), "durationMs": 50,
+                "options": rec["options"],
+                "stats": {"recordedCount": 2, "sendCount": 2, "receiveCount": 0, "cancelledCount": 1, "filteredOutCount": 5},
+                "countsByPacket": {"send:ServerboundMovePlayerPacket.PosRot": 1, "send:ServerboundAttackPacket": 1},
+                "files": {"manifest": "manifest.json", "packets": f"packets.{ext}"},
+            }
+            (sdir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            return _ok_json({**manifest, "ok": True, "recording": False})
+
+        if name == "packet_recorder_status":
+            if self.active_packet_recording:
+                return _ok_json({"recording": True, "sessionId": self.active_packet_recording["sessionId"]})
+            return _ok_json({"recording": False, "seenPacketTypeCount": 2})
+
+        if name == "packet_recorder_list_sessions":
+            return _ok_json({"packetRecordingsDir": str(self.recordings_root.parent / "packet_recordings"), "count": 0, "sessions": []})
+
+        if name == "packet_recorder_inspect_session":
+            return _ok_json({"sessionId": args["sessionId"], "samplePackets": []})
+
+        if name == "packet_recorder_list_seen_types":
+            return _ok_json(
+                {
+                    "totalMatched": 2,
+                    "returned": 2,
+                    "resetApplied": bool(args.get("reset", False)),
+                    "packetTypes": [
+                        {"direction": "send", "packetName": "ServerboundMovePlayerPacket.PosRot", "packetType": "minecraft:move_player_pos_rot", "count": 20},
+                        {"direction": "send", "packetName": "ServerboundAttackPacket", "packetType": "minecraft:attack", "count": 3},
+                    ],
+                }
+            )
 
         return _err(f"Unknown tool: {name}")
 
@@ -932,6 +1014,45 @@ class DebugBridgeSdkTests(unittest.TestCase):
         # Expect actionable findings for syncing abort, slow descent, and high steer lag
         self.assertGreaterEqual(len(report.findings), 3)
         self.assertIn("Elytra Mace Motion Analysis", report.format_text())
+
+    def test_packet_recorder_sdk_context_manager_and_gametest_assertion(self) -> None:
+        with connect("127.0.0.1", self.port) as bridge:
+            seen = bridge.packet_recorder.list_seen_types(direction="send")
+            self.assertEqual(len(seen), 2)
+            self.assertEqual(seen[0]["packetName"], "ServerboundMovePlayerPacket.PosRot")
+
+            opts = PacketRecordingOptions(
+                session_name="selective_move",
+                include_packets=["ServerboundMovePlayerPacket", "*Attack*"],
+                exclude_packets=["*KeepAlive*"],
+                compress=True,
+            )
+            with bridge.packet_recorder.record(opts) as prec:
+                self.assertTrue(bridge.packet_recorder.is_recording())
+                bridge.hold_key("w", ticks=5)
+
+            self.assertFalse(bridge.packet_recorder.is_recording())
+            self.assertIsNotNone(prec.session)
+            assert prec.session is not None
+            self.assertIsInstance(prec.session, PacketRecordingSession)
+            self.assertEqual(len(prec.session.load_packets()), 2)
+            self.assertEqual(len(prec.session.load_packets(packet="*MovePlayer*")), 1)
+            self.assertEqual(len(prec.session.load_packets(cancelled=True)), 1)
+            self.assertEqual(prec.session.count_by_packet()["send:ServerboundAttackPacket"], 1)
+
+            with GameTestContext(bridge, "packet_test", artifacts_dir=self.tmp / "pkt_art") as ctx:
+                with ctx.record_packets("combat", include_packets=["*Attack*"]) as ctx_rec:
+                    bridge.hold_key("w", ticks=2)
+                assert ctx_rec.session is not None
+                matched = ctx.assert_packet_recorded(
+                    ctx_rec.session,
+                    "ServerboundAttackPacket",
+                    direction="send",
+                    cancelled=True,
+                    predicate=lambda p: p["fields"]["entityId"] == 42,
+                )
+                self.assertEqual(len(matched), 1)
+                self.assertEqual(len(ctx.recordings), 1)
 
 
 if __name__ == "__main__":
