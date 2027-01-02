@@ -1,5 +1,6 @@
 package com.github.epsilon.managers
 
+import androidx.compose.runtime.mutableLongStateOf
 import com.github.epsilon.assets.i18n.TranslateComponent
 import com.github.epsilon.kernel.state.mutableStateOf
 import java.util.concurrent.CopyOnWriteArrayList
@@ -10,12 +11,15 @@ object TranslationManager {
     private val components = CopyOnWriteArrayList<TranslateComponent>()
     private val revision = AtomicLong()
     private val resourceState = mutableStateOf(0L)
+    private val composeState = mutableLongStateOf(0L)
 
     fun refresh() {
         for (component in components) {
             component.refresh()
         }
-        resourceState.value = revision.incrementAndGet()
+        val next = revision.incrementAndGet()
+        resourceState.value = next
+        composeState.longValue = next
     }
 
     fun registerTranslateComponent(component: TranslateComponent) {
@@ -23,6 +27,7 @@ object TranslationManager {
     }
 
     fun getRevision(): Long {
+        composeState.longValue
         return resourceState.value
     }
 

@@ -1,6 +1,7 @@
 package com.github.epsilon.kernel.client
 
 import com.github.epsilon.assets.i18n.EpsilonTranslations
+import com.github.epsilon.managers.TranslationManager
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.KeyMapping
 import org.lwjgl.sdl.SDLMouse
@@ -103,6 +104,7 @@ object KeybindUtils {
         if (isMouseButton(keyBind)) {
             return "${EpsilonTranslations.Keybind.MOUSE.getTranslatedName()} ${decodeMouseButton(keyBind)}"
         }
+        TranslationManager.getRevision()
         return InputConstants.Type.KEYBOARD.getOrCreate(keyBind).displayName.string
     }
 
