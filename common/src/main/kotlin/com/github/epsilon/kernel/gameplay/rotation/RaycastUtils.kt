@@ -9,16 +9,20 @@ import net.minecraft.world.phys.*
 
 object RaycastUtils {
 
-    /**
-     * 只检测射线与指定包围盒的交点，距离上限与原版准星一致，不扩张包围盒。
-     */
-    internal fun hitsBox(eye: Vec3, direction: Vec3, box: AABB, range: Double): Boolean {
-        if (range <= 0.0 || box.distanceToSqr(eye) >= range * range) return false
-        if (box.contains(eye)) return true
+    /** 按配置的距离截取射线，包含终点，不扩张实体包围盒。 */
+    internal fun clipBox(eye: Vec3, direction: Vec3, box: AABB, range: Double): Vec3? {
+        if (range <= 0.0 || box.distanceToSqr(eye) > range * range) return null
+        if (box.contains(eye)) return eye
         val end = eye.add(direction.normalize().scale(range))
-        val hit = box.clip(eye, end).orElse(null) ?: return false
-        return hit.closerThan(eye, range)
+        // AABB.clip 只接受 0 < t < 1。两侧边界都要包含，不能用半开区间的 contains。
+        return box.clip(eye, end).orElse(null) ?: end.takeIf { box.distanceToSqr(it) == 0.0 }
     }
+
+    internal fun nearestPoint(eye: Vec3, box: AABB) = Vec3(
+        eye.x.coerceIn(box.minX, box.maxX),
+        eye.y.coerceIn(box.minY, box.maxY),
+        eye.z.coerceIn(box.minZ, box.maxZ),
+    )
 
     /**
      * 判断两点之间是否没有方块遮挡。
