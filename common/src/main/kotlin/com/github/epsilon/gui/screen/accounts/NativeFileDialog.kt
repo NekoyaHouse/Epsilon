@@ -4,6 +4,7 @@ import com.github.epsilon.Constants
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 internal object NativeFileDialog {
     private const val TIMEOUT_MINUTES = 5L
@@ -26,7 +27,7 @@ internal object NativeFileDialog {
         val script = Files.createTempFile("epsilon-file-dialog", ".ps1")
         try {
             val target = output.toAbsolutePath().toString().replace("'", "''")
-            val prompt = title.replace("'", "''")
+            val prompt = title.replace("\r", " ").replace("\n", " ").replace("'", "''")
             val content = """
                 Add-Type -AssemblyName System.Windows.Forms
                 Add-Type -AssemblyName System.Drawing
@@ -50,32 +51,39 @@ internal object NativeFileDialog {
             """.trimIndent()
             script.toFile().writeText("\uFEFF" + content, Charsets.UTF_8)
             val process = ProcessBuilder(
-                "powershell.exe", "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-File", script.toAbsolutePath().toString()
+                "powershell.exe",
+                "-NoProfile",
+                "-STA",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                script.toAbsolutePath().toString()
             ).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
             if (!process.waitFor(TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
                 process.destroyForcibly()
                 return null
             }
             val text = output.toFile().takeIf { it.isFile }?.readText(Charsets.UTF_8)?.trim().orEmpty()
-            return if (text.isEmpty()) null else File(text)
+            return text.takeIf { it.isNotEmpty() }?.let(::File)
         } finally {
-            runCatching { script.toFile().delete() }
-            runCatching { output.toFile().delete() }
+            try {
+                Files.deleteIfExists(script)
+            } catch (_: Throwable) {
+            }
+            try {
+                Files.deleteIfExists(output)
+            } catch (_: Throwable) {
+            }
         }
     }
 
     private fun chooseMac(title: String): File? {
-        val prompt = title.replace("\\", "\\\\").replace("\"", "\\\"")
-        val process = ProcessBuilder(
+        val prompt = title.replace("\r", " ").replace("\n", " ").replace("\\", "\\\\").replace("\"", "\\\"")
+        val text = runCommand(
             "osascript", "-e",
             "POSIX path of (choose file with prompt \"$prompt\" of type {\"public.png\"})"
-        ).redirectErrorStream(false).start()
-        val text = process.inputStream.bufferedReader().readText().trim()
-        if (!process.waitFor(TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
-            process.destroyForcibly()
-            return null
-        }
-        return if (process.exitValue() == 0 && text.isNotEmpty()) File(text) else null
+        ) ?: return null
+        return text.takeIf { it.isNotEmpty() }?.let(::File)
     }
 
     private fun chooseLinux(title: String): File? {
@@ -84,16 +92,28 @@ internal object NativeFileDialog {
         ) ?: runCommand(
             "kdialog", "--getopenfilename", ".", "*.png", "--title", title
         ) ?: return null
-        return text.takeIf { it.isNotEmpty() }?.let { File(it) }
+        return text.takeIf { it.isNotEmpty() }?.let(::File)
     }
 
     private fun runCommand(vararg command: String): String? = runCatching {
-        val process = ProcessBuilder(*command).redirectErrorStream(false).start()
-        val text = process.inputStream.bufferedReader().readText().trim()
+        val process = ProcessBuilder(*command)
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .start()
+        val output = AtomicReference("")
+        val reader = Thread({
+            output.set(runCatching {
+                process.inputStream.bufferedReader().use { it.readText().trim() }
+            }.getOrDefault(""))
+        }, "epsilon-file-dialog-reader").apply {
+            isDaemon = true
+            start()
+        }
         if (!process.waitFor(TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
             process.destroyForcibly()
-            return null
+            reader.join(1000L)
+            return@runCatching null
         }
-        if (process.exitValue() == 0) text else null
+        reader.join(1000L)
+        if (process.exitValue() == 0) output.get() else null
     }.getOrNull()
 }

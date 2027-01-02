@@ -263,18 +263,20 @@ internal class AccountController {
 
     fun chooseSkinFile() {
         if (dialog !is AccountDialog.Skin || skinBusy) return
+        if (!skinDialogOpen.compareAndSet(false, true)) return
         val title = Gui.ACCOUNTS_SKIN_TITLE.getTranslatedName()
-        Thread({
-            val file = NativeFileDialog.choosePng(title) ?: return@Thread
+        AsyncManager.execute {
+            val file = try {
+                NativeFileDialog.choosePng(title)
+            } finally {
+                skinDialogOpen.set(false)
+            } ?: return@execute
             mc.execute {
                 if (dialog is AccountDialog.Skin) {
                     skinFile = file
                     skinNotice = null
                 }
             }
-        }, "epsilon-skin-file-dialog").apply {
-            isDaemon = true
-            start()
         }
     }
 
