@@ -7,6 +7,7 @@ import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.graphics.render2d.Renderer2D
 import com.github.epsilon.gui.panel.utils.IMEFocusHelper
 import com.github.epsilon.gui.theme.MD3Theme
+import com.mojang.blaze3d.platform.FramerateLimitTracker.FramerateThrottleReason
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.IMEPreeditOverlay
 import net.minecraft.client.gui.screens.Screen
@@ -36,7 +37,10 @@ abstract class ComposeScreen(title: String) : Screen(Component.literal(title)) {
     internal open fun overlay(root: Node): Node? = null
     internal open fun drawNativeContent(graphics: GuiGraphicsExtractor) {}
 
-    final override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        if (minecraft.gui.screen() === this && minecraft.framerateLimitTracker.throttleReason == FramerateThrottleReason.OUT_OF_LEVEL_MENU) {
+            minecraft.gameRenderer.gameRenderState().framerateLimit = minecraft.options.framerateLimit().get()
+        }
         MD3Theme.syncFromSettings()
         beforeUi(graphics)
         val window = minecraft.window
