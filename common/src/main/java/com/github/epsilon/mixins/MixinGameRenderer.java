@@ -114,11 +114,9 @@ public class MixinGameRenderer {
         }
     }
 
-    @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
-    private void renderItemInHand(CameraRenderState cameraState, PlayerRenderState playerState, GpuTextureView depthTextureView, CallbackInfo ci) {
-        if (!FreeCamera.INSTANCE.renderHands() || !Zoom.INSTANCE.renderHands()) {
-            ci.cancel();
-        }
+    @ModifyExpressionValue(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
+    private boolean epsilon$shouldRenderHands(boolean firstPerson) {
+        return FreeCamera.INSTANCE.shouldRenderHands(firstPerson);
     }
 
     @WrapOperation(method = "bobView", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V"))

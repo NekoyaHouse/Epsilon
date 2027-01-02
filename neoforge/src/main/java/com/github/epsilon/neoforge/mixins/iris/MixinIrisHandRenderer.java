@@ -2,7 +2,9 @@ package com.github.epsilon.neoforge.mixins.iris;
 
 import com.github.epsilon.graphics.shaders.HandOpacityShader;
 import com.github.epsilon.managers.ShaderManager;
+import com.github.epsilon.modules.impl.render.FreeCamera;
 import com.github.epsilon.modules.impl.render.Shaders;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.irisshaders.iris.api.v0.IrisApi;
@@ -23,6 +25,11 @@ public abstract class MixinIrisHandRenderer {
 
     @Shadow
     private boolean renderingSolid;
+
+    @ModifyExpressionValue(method = "canRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;isDetached()Z"))
+    private boolean epsilon$isDetachedForHands(boolean detached) {
+        return !FreeCamera.INSTANCE.shouldRenderHands(!detached);
+    }
 
     @Inject(method = "canRender", at = @At("RETURN"), cancellable = true)
     private void epsilon$deferHandToOpacityPass(Camera camera, GameRenderer gameRenderer, CallbackInfoReturnable<Boolean> cir) {

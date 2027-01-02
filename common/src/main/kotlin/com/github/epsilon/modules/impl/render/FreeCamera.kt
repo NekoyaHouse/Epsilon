@@ -35,7 +35,7 @@ object FreeCamera : Module("Free Camera", Category.RENDER) {
     private val toggleOnDeath by boolSetting("Toggle On Death", false)
     private val toggleOnLog by boolSetting("Toggle On Log", true)
     private val reloadChunks by boolSetting("Reload Chunks", true)
-    private val renderHands by boolSetting("Show Hands", true)
+    private val showHands by boolSetting("Show Hands", true)
     private val rotate by boolSetting("Rotate", false)
     private val staticView by boolSetting("Static", true)
 
@@ -310,7 +310,10 @@ object FreeCamera : Module("Free Camera", Category.RENDER) {
         ChatUtils.sendMessage("[Free Camera] $text")
     }
 
-    fun renderHands(): Boolean = !isEnabled || renderHands
+    fun shouldRenderHands(firstPerson: Boolean): Boolean {
+        val visible = if (isEnabled) showHands else firstPerson
+        return visible && Zoom.renderHands()
+    }
 
     fun getX(tickDelta: Float): Double = Mth.lerp(tickDelta.toDouble(), prevPos.x, pos.x)
 
