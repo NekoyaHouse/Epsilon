@@ -1,15 +1,11 @@
 package com.github.epsilon.accounts.types
 
-import com.github.epsilon.accounts.Account
-import com.github.epsilon.accounts.AccountType
-import com.github.epsilon.accounts.MicrosoftLogin
-import com.github.epsilon.accounts.MicrosoftProfileApi
-import com.github.epsilon.accounts.ProfileApiResult
+import com.github.epsilon.accounts.*
 import com.mojang.util.UndashedUuid
 import net.minecraft.client.User
 import java.util.*
 
-class MicrosoftAccount(refreshToken: String) : Account<MicrosoftAccount>(AccountType.Microsoft, refreshToken) {
+class MicrosoftAccount(refreshToken: String) : Account(AccountType.Microsoft, refreshToken) {
 
     @Volatile
     private var token: String? = null
@@ -32,9 +28,6 @@ class MicrosoftAccount(refreshToken: String) : Account<MicrosoftAccount>(Account
     @Volatile
     private var capeThrottleCount: Int = 0
 
-    val isAuthenticated: Boolean
-        get() = token != null
-
     val hasRefreshToken: Boolean
         get() = name.isNotBlank()
 
@@ -50,53 +43,57 @@ class MicrosoftAccount(refreshToken: String) : Account<MicrosoftAccount>(Account
 
     override fun login(): Boolean {
         val currentToken = token ?: return false
-
-        super.login()
-
-        setSession(
+        val profileUuid = runCatching { UndashedUuid.fromStringLenient(cache.uuid) }.getOrNull() ?: return false
+        applySession(
             User(
                 cache.username,
-                UndashedUuid.fromStringLenient(cache.uuid),
+                profileUuid,
                 currentToken,
                 Optional.empty(),
-                Optional.empty()
+                Optional.empty(),
             )
         )
         return true
     }
 
-    fun refreshCapes(): ProfileApiResult<MicrosoftProfileApi.ProfileData> {
-        val remaining = capeCooldownRemainingMs()
-        if (remaining > 0) return ProfileApiResult.RateLimited((remaining + 999) / 1000)
-        val currentToken = ensureToken() ?: return ProfileApiResult.Unauthorized
-        val result = MicrosoftProfileApi.fetchProfile(currentToken)
-        when (result) {
-            is ProfileApiResult.Success -> {
-                val data = result.value
-                profile = data
-                capes = data.capes.orEmpty()
-                capesFetchedAt = System.currentTimeMillis()
-                resetCapeThrottle()
-            }
-
-            is ProfileApiResult.RateLimited -> throttleCape(result)
-            else -> Unit
+    fun refreshCapes(): ProfileApiResult<MicrosoftProfileApi.ProfileData> =
+        executeProfileApi(checkCooldown = true, call = MicrosoftProfileApi::fetchProfile) { data ->
+            profile = data
+            capes = data.capes.orEmpty()
+            capesFetchedAt = System.currentTimeMillis()
         }
-        return result
-    }
 
-    fun selectCape(capeId: String?): ProfileApiResult<MicrosoftProfileApi.ProfileData?> {
-        val remaining = capeCooldownRemainingMs()
-        if (remaining > 0) return ProfileApiResult.RateLimited((remaining + 999) / 1000)
+    fun selectCape(capeId: String?): ProfileApiResult<MicrosoftProfileApi.ProfileData?> =
+        executeProfileApi(checkCooldown = true, call = { currentToken ->
+            MicrosoftProfileApi.setActiveCape(currentToken, capeId)
+        }) { data ->
+            if (data != null) profile = mergeProfile(profile, data)
+            capes = mergeCapes(capes, data?.capes, capeId)
+            capesFetchedAt = System.currentTimeMillis()
+        }
+
+    fun uploadSkin(png: ByteArray, variant: String = "classic"): ProfileApiResult<MicrosoftProfileApi.ProfileData?> =
+        executeProfileApi(checkCooldown = false, call = { currentToken ->
+            MicrosoftProfileApi.uploadSkin(currentToken, png, variant)
+        }) { data ->
+            if (data != null) profile = mergeProfile(profile, data)
+        }
+
+    private inline fun <T> executeProfileApi(
+        checkCooldown: Boolean,
+        call: (String) -> ProfileApiResult<T>,
+        onSuccess: (T) -> Unit,
+    ): ProfileApiResult<T> {
+        if (checkCooldown) {
+            val remaining = capeCooldownRemainingMs()
+            if (remaining > 0) return ProfileApiResult.RateLimited((remaining + 999) / 1000)
+        }
         val currentToken = ensureToken() ?: return ProfileApiResult.Unauthorized
-        val result = MicrosoftProfileApi.setActiveCape(currentToken, capeId)
+        val result = call(currentToken)
         when (result) {
             is ProfileApiResult.Success -> {
-                val data = result.value
-                if (data != null) profile = mergeProfile(profile, data)
-                capes = mergeCapes(capes, data?.capes, capeId)
-                capesFetchedAt = System.currentTimeMillis()
-                resetCapeThrottle()
+                onSuccess(result.value)
+                if (checkCooldown) resetCapeThrottle()
             }
 
             is ProfileApiResult.RateLimited -> throttleCape(result)
@@ -127,16 +124,6 @@ class MicrosoftAccount(refreshToken: String) : Account<MicrosoftAccount>(Account
         capes = update.capes ?: current?.capes,
     )
 
-    fun uploadSkin(png: ByteArray, variant: String = "classic"): ProfileApiResult<MicrosoftProfileApi.ProfileData?> {
-        val currentToken = ensureToken() ?: return ProfileApiResult.Unauthorized
-        val result = MicrosoftProfileApi.uploadSkin(currentToken, png, variant)
-        if (result is ProfileApiResult.Success) {
-            val data = result.value
-            if (data != null) profile = mergeProfile(profile, data)
-        }
-        return result
-    }
-
     private fun resetCapeThrottle() {
         capeThrottleCount = 0
         capeCooldownUntil = 0L
@@ -162,8 +149,20 @@ class MicrosoftAccount(refreshToken: String) : Account<MicrosoftAccount>(Account
         return data.mcToken
     }
 
-    override fun equals(o: Any?): Boolean {
-        return o is MicrosoftAccount && o.name == this.name
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is MicrosoftAccount) return false
+        val uuid = cache.uuid
+        val otherUuid = other.cache.uuid
+        if (uuid.isNotBlank() && otherUuid.isNotBlank()) {
+            return normalizeUuid(uuid) == normalizeUuid(otherUuid)
+        }
+        return name == other.name
+    }
+
+    override fun hashCode(): Int {
+        val uuid = cache.uuid
+        return if (uuid.isNotBlank()) normalizeUuid(uuid).hashCode() else name.hashCode()
     }
 
     private companion object {

@@ -124,7 +124,7 @@ internal class AccountController {
 
     fun chooseProvider() = show(AccountDialog.Choose)
 
-    fun requestRemoval(account: Account<*>) {
+    fun requestRemoval(account: Account) {
         if (busyAccount == null) show(AccountDialog.Remove(account))
     }
 
@@ -158,7 +158,7 @@ internal class AccountController {
         MicrosoftLogin.getRefreshToken { token ->
             mc.execute {
                 if (dialog !== request) return@execute
-                if (token.isBlank()) {
+                if (token.isNullOrBlank()) {
                     show(AccountDialog.Failed)
                 } else {
                     dismiss()
@@ -171,9 +171,7 @@ internal class AccountController {
     fun confirm() {
         when (val active = dialog) {
             is AccountDialog.Remove -> {
-                if (busyAccount == null && AccountManager.getAccounts().any { it === active.account }) {
-                    AccountManager.remove(active.account)
-                }
+                if (busyAccount == null) AccountManager.remove(active.account)
                 dismiss()
                 refresh()
             }
@@ -197,17 +195,13 @@ internal class AccountController {
         }
     }
 
-    fun login(account: Account<*>) {
+    fun login(account: Account) {
         if (isCurrent(account) || !authenticating.compareAndSet(null, account)) return
 
         AsyncManager.execute {
             try {
                 if (account.fetchInfo() && account.login()) {
-                    if (account.type == AccountType.Cracked) {
-                        account.cache.loadDefaultHead(UUIDUtil.createOfflinePlayerUUID(account.username))
-                    } else {
-                        account.cache.loadHead()
-                    }
+                    account.loadHead()
                 }
             } finally {
                 authenticating.set(null)
@@ -216,17 +210,14 @@ internal class AccountController {
         }
     }
 
-    private fun addAccount(account: Account<*>) {
+    private fun addAccount(account: Account) {
         if (AccountManager.exists(account) || !authenticating.compareAndSet(null, account)) return
 
         AsyncManager.execute {
             try {
                 if (!account.fetchInfo()) return@execute
-                AccountManager.add(account)
-                if (account.type == AccountType.Cracked) {
-                    account.cache.loadDefaultHead(UUIDUtil.createOfflinePlayerUUID(account.username))
-                } else {
-                    account.cache.loadHead()
+                if (AccountManager.add(account)) {
+                    account.loadHead()
                 }
             } finally {
                 authenticating.set(null)
@@ -235,16 +226,15 @@ internal class AccountController {
         }
     }
 
-    fun isCurrent(account: Account<*>): Boolean {
+    fun isCurrent(account: Account): Boolean {
         val cachedUuid = account.cache.uuid
         if (cachedUuid.isNotBlank()) {
-            val currentUuid = mc.user.profileId.toString().replace("-", "")
-            return currentUuid.equals(cachedUuid.replace("-", ""), ignoreCase = true)
+            return Account.normalizeUuid(mc.user.profileId.toString()) == Account.normalizeUuid(cachedUuid)
         }
         return mc.user.name.equals(account.username, ignoreCase = true)
     }
 
-    fun canManageAppearance(account: Account<*>?): Boolean {
+    fun canManageAppearance(account: Account?): Boolean {
         appearanceRevision
         return account is MicrosoftAccount && account.hasRefreshToken
     }

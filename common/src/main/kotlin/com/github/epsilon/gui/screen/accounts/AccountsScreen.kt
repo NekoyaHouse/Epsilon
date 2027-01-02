@@ -4,7 +4,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.epsilon.accounts.Account
-import com.github.epsilon.accounts.AccountType
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.graphics.LuminRenderSystem
 import com.github.epsilon.gui.lib.compose.*
@@ -15,7 +14,6 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.User
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.KeyEvent
-import net.minecraft.core.UUIDUtil
 import net.minecraft.network.chat.Component
 
 object AccountsScreen : ComposeScreen("") {
@@ -23,7 +21,7 @@ object AccountsScreen : ComposeScreen("") {
     private var preview = AccountPreview()
     private var layout = AccountLayout(Bounds(0f, 0f, 0f, 0f))
     private var window by mutableStateOf<Bounds?>(null)
-    private var busy by mutableStateOf<Account<*>?>(null, referentialEqualityPolicy())
+    private var busy by mutableStateOf<Account?>(null, referentialEqualityPolicy())
     private var user by mutableStateOf<User?>(null, referentialEqualityPolicy())
     private var lastCapeOpen = false
     private var previewRevision = -1
@@ -32,20 +30,11 @@ object AccountsScreen : ComposeScreen("") {
 
     override fun init() {
         super.init()
-        AccountManager.getAccounts().forEach { account ->
-            if (account.type == AccountType.Cracked) {
-                account.cache.loadDefaultHead(UUIDUtil.createOfflinePlayerUUID(account.username))
-            } else {
-                account.cache.loadHead()
-            }
-        }
+        AccountManager.getAccounts().forEach(Account::loadHead)
     }
 
     override fun beforeUi(graphics: GuiGraphicsExtractor) {
-        controller.refresh()
-        controller.syncSelection()
-        controller.syncCapeNotice()
-        controller.refreshCapeFilter()
+        controller.tick()
         busy = controller.busyAccount
         user = minecraft.user
         if (previewRevision != controller.skinRevision) {

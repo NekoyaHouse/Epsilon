@@ -4,7 +4,7 @@ import com.github.epsilon.Constants
 import com.github.epsilon.kernel.network.Http
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
-import java.util.UUID
+import java.util.*
 
 object MicrosoftProfileApi {
 
@@ -56,13 +56,13 @@ object MicrosoftProfileApi {
     fun uploadSkin(token: String, png: ByteArray, variant: String = "classic"): ProfileApiResult<ProfileData?> {
         val boundary = "----EpsilonSkin" + UUID.randomUUID().toString().replace("-", "")
         val head = (
-            "--$boundary\r\n" +
-                "Content-Disposition: form-data; name=\"variant\"\r\n\r\n" +
-                "$variant\r\n" +
                 "--$boundary\r\n" +
-                "Content-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\n" +
-                "Content-Type: image/png\r\n\r\n"
-            ).toByteArray(Charsets.UTF_8)
+                        "Content-Disposition: form-data; name=\"variant\"\r\n\r\n" +
+                        "$variant\r\n" +
+                        "--$boundary\r\n" +
+                        "Content-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\n" +
+                        "Content-Type: image/png\r\n\r\n"
+                ).toByteArray(Charsets.UTF_8)
         val tail = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
         val body = head + png + tail
         val res = Http.post(SKINS_URL)
@@ -113,7 +113,8 @@ object MicrosoftProfileApi {
 
     private fun describe(data: ProfileData): String =
         "id=${data.id}, name=${data.name}, skin=${data.skin?.url?.substringAfterLast('/')}:${data.skin?.variant}, capes=" +
-            (data.capes?.joinToString(prefix = "[", postfix = "]") { "${it.id}=${it.name}:${it.active}" } ?: "<absent>")
+                (data.capes?.joinToString(prefix = "[", postfix = "]") { "${it.id}=${it.name}:${it.active}" }
+                    ?: "<absent>")
 
     private fun parseProfile(body: String): ProfileResponse? {
         if (body.isBlank()) return null

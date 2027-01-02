@@ -1,78 +1,57 @@
 package com.github.epsilon.accounts.types
 
 import com.github.epsilon.Constants
-import com.github.epsilon.accounts.Account
-import com.github.epsilon.accounts.AccountType
-import com.github.epsilon.accounts.TokenAccount
-import com.github.epsilon.kernel.network.Http
+import com.github.epsilon.accounts.*
 import com.google.gson.JsonObject
-import com.google.gson.annotations.SerializedName
 import com.mojang.util.UndashedUuid
 import net.minecraft.client.User
 import java.util.*
 
-class SessionAccount(label: String) : Account<SessionAccount>(AccountType.Session, label), TokenAccount {
-
-    private var accessToken: String? = label
+class SessionAccount(token: String) : Account(AccountType.Session, token), TokenAccount {
 
     override fun read(obj: JsonObject?): SessionAccount {
         super.read(obj)
-        accessToken = obj!!.get("token").asString
+        val savedToken = obj?.get("token")?.takeIf { !it.isJsonNull }?.asString
+        if (!savedToken.isNullOrEmpty()) name = savedToken
         return this
     }
 
     override fun write(obj: JsonObject) {
         super.write(obj)
-        obj.addProperty("token", accessToken)
+        obj.addProperty("token", name)
     }
 
     override fun fetchInfo(): Boolean {
-        val token = accessToken
-        if (token.isNullOrBlank()) return false
+        if (name.isBlank()) return false
 
-        val profile: ProfileResponse? = try {
-            Http.get("https://api.minecraftservices.com/minecraft/profile")
-                .bearer(token)
-                .sendJson(ProfileResponse::class.java)
+        val result = try {
+            MicrosoftProfileApi.fetchProfile(name)
         } catch (e: IllegalArgumentException) {
             Constants.LOGGER.error("Invalid session account token", e)
             return false
         }
 
-        if (profile?.id == null || profile.name == null) return false
+        if (result !is ProfileApiResult.Success) return false
+        val id = result.value.id?.takeIf { it.isNotBlank() } ?: return false
+        val profileName = result.value.name?.takeIf { it.isNotBlank() } ?: return false
 
-        cache.username = profile.name!!
-        cache.uuid = profile.id!!
-
+        cache.username = profileName
+        cache.uuid = id
         return true
     }
 
     override fun login(): Boolean {
-        val token = accessToken
-        if (token.isNullOrBlank()) return false
-
-        super.login()
-
-        setSession(
-            User(cache.username, UndashedUuid.fromStringLenient(cache.uuid), token, Optional.empty(), Optional.empty())
-        )
+        if (name.isBlank()) return false
+        val profileUuid = runCatching { UndashedUuid.fromStringLenient(cache.uuid) }.getOrNull() ?: return false
+        applySession(User(cache.username, profileUuid, name, Optional.empty(), Optional.empty()))
         return true
     }
 
-    override fun getToken(): String {
-        return accessToken ?: ""
-    }
+    override fun getToken(): String = name
 
-    override fun equals(o: Any?): Boolean {
-        return o is SessionAccount && o.name == this.name
-    }
+    override fun equals(other: Any?): Boolean =
+        other is SessionAccount && other.name == name
 
-    private class ProfileResponse {
-        @field:SerializedName("id")
-        var id: String? = null
-
-        @field:SerializedName("name")
-        var name: String? = null
-    }
+    override fun hashCode(): Int = name.hashCode()
 
 }

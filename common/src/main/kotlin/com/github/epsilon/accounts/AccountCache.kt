@@ -7,7 +7,7 @@ import com.github.epsilon.managers.SkinManager
 import com.google.gson.JsonObject
 import com.mojang.util.UndashedUuid
 import net.minecraft.client.resources.DefaultPlayerSkin
-import java.util.UUID
+import java.util.*
 
 class AccountCache {
 
@@ -16,73 +16,101 @@ class AccountCache {
 
     private var headTexture: PlayerHeadTexture? = null
     private var headRevision: Int = 0
+    private var defaultSkinId: UUID? = null
 
     @Volatile
     private var loadingHead: Boolean = false
-
-    fun getHeadTexture(): PlayerHeadTexture {
-        val texture = headTexture
-        return texture ?: SkinManager.STEVE_HEAD
-    }
-
-    fun loadHead() {
-        loadHead(null)
-    }
-
-    private var defaultSkinId: UUID? = null
-
-    fun loadDefaultHead(uuid: UUID) {
-        if (defaultSkinId == uuid && headTexture != null) return
-        val head = runCatching {
-            val location = DefaultPlayerSkin.get(uuid).body().texturePath()
-            val bytes = mc.resourceManager.getResourceOrThrow(location).open().use { it.readBytes() }
-            PlayerHeadTexture.decodeHead(bytes)
-        }.getOrNull() ?: return
-        mc.execute {
-            if (defaultSkinId == uuid && headTexture != null) return@execute
-            defaultSkinId = uuid
-            headRevision++
-            headTexture = PlayerHeadTexture(head)
-            loadingHead = false
-        }
-    }
 
     var uploadedSkinPng: ByteArray? = null
         private set
     var uploadedSkinRevision: Int = 0
         private set
 
+    fun getHeadTexture(): PlayerHeadTexture = headTexture ?: SkinManager.STEVE_HEAD
+
+    fun loadDefaultHead(uuid: UUID) {
+        if (defaultSkinId == uuid && headTexture != null) return
+        if (loadingHead) return
+        loadingHead = true
+
+        val revision = headRevision
+        AsyncManager.execute {
+            val head = runCatching {
+                val location = DefaultPlayerSkin.get(uuid).body().texturePath()
+                val bytes = mc.resourceManager.getResourceOrThrow(location).open().use { it.readBytes() }
+                PlayerHeadTexture.decodeHead(bytes)
+            }.getOrNull()
+            mc.execute {
+                loadingHead = false
+                if (head != null && revision == headRevision && (defaultSkinId != uuid || headTexture == null)) {
+                    defaultSkinId = uuid
+                    replaceHeadTexture(PlayerHeadTexture(head))
+                }
+            }
+        }
+    }
+
     fun applyUploadedSkin(skinPng: ByteArray) {
-        updateHead(skinPng)
+        val head = runCatching { PlayerHeadTexture.decodeHead(skinPng) }.getOrNull()
+        if (head != null) {
+            defaultSkinId = null
+            replaceHeadTexture(PlayerHeadTexture(head))
+            loadingHead = false
+        }
         uploadedSkinPng = skinPng
         uploadedSkinRevision++
     }
 
-    private fun updateHead(skinPng: ByteArray) {
-        val head = runCatching { PlayerHeadTexture.decodeHead(skinPng) }.getOrNull() ?: return
-        headRevision++
-        headTexture = PlayerHeadTexture(head)
-        loadingHead = false
-    }
-
-    fun loadHead(callback: Runnable?) {
+    fun loadHead(callback: Runnable? = null) {
         if (headTexture != null || uuid.isBlank()) {
             if (callback != null) mc.execute(callback)
             return
         }
 
         if (loadingHead) return
-
         loadingHead = true
 
         val revision = headRevision
+        val rawUuid = uuid
         AsyncManager.execute {
-            val head = SkinManager.fetchHead(UndashedUuid.fromStringLenient(uuid))
+            val head = runCatching {
+                SkinManager.fetchHead(UndashedUuid.fromStringLenient(rawUuid))
+            }.getOrNull()
             mc.execute {
-                if (head != null && revision == headRevision) headTexture = PlayerHeadTexture(head)
                 loadingHead = false
+                if (head != null && revision == headRevision) {
+                    defaultSkinId = null
+                    replaceHeadTexture(PlayerHeadTexture(head))
+                }
                 callback?.run()
             }
+        }
+    }
+
+    fun release() {
+        val existing = headTexture ?: return
+        mc.execute {
+            headRevision++
+            defaultSkinId = null
+            loadingHead = false
+            val current = headTexture
+            headTexture = null
+            closeHeadTexture(current ?: existing)
+        }
+    }
+
+    private fun replaceHeadTexture(next: PlayerHeadTexture) {
+        val previous = headTexture
+        headRevision++
+        headTexture = next
+        closeHeadTexture(previous)
+    }
+
+    private fun closeHeadTexture(texture: PlayerHeadTexture?) {
+        if (texture == null || texture === SkinManager.STEVE_HEAD) return
+        try {
+            texture.close()
+        } catch (_: Throwable) {
         }
     }
 
@@ -92,9 +120,8 @@ class AccountCache {
     }
 
     fun read(obj: JsonObject) {
-        username = obj.get("username").asString
-        uuid = obj.get("uuid").asString
-        loadHead()
+        username = obj.get("username")?.takeIf { !it.isJsonNull }?.asString ?: ""
+        uuid = obj.get("uuid")?.takeIf { !it.isJsonNull }?.asString ?: ""
     }
 
 }

@@ -14,7 +14,7 @@ import java.awt.Color
 @Composable
 internal fun AccountView.DrawAccountRow(
     modifier: Modifier = Modifier,
-    account: Account<*>,
+    account: Account,
     current: Boolean,
     selected: Boolean,
     busy: Boolean,
@@ -111,7 +111,7 @@ internal fun AccountView.DrawAccountRow(
 }
 
 @Composable
-private fun AccountView.DrawUuidLine(account: Account<*>, selected: Boolean, controller: AccountController) {
+private fun AccountView.DrawUuidLine(account: Account, selected: Boolean, controller: AccountController) {
     val uuid = account.uuidDisplay(controller.uuidFormat)
     val copied = controller.copiedUuid === account
     val tint = if (selected) MD3Theme.ON_PRIMARY_CONTAINER else MD3Theme.TEXT_SECONDARY

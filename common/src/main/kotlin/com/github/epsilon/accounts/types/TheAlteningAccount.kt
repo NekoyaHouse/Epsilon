@@ -15,24 +15,27 @@ import net.minecraft.SharedConstants
 import net.minecraft.client.User
 import java.util.*
 
-class TheAlteningAccount(token: String) : Account<TheAlteningAccount>(AccountType.TheAltening, token), TokenAccount {
+class TheAlteningAccount(token: String) : Account(AccountType.TheAltening, token), TokenAccount {
 
-    private var token: String? = token
+    @Volatile
     private var accessToken: String? = null
 
     override fun fetchInfo(): Boolean {
         try {
             val res = authenticate()
-            if (res?.accessToken == null || res.selectedProfile == null) {
+            val selectedProfile = res?.selectedProfile
+            val profileId = selectedProfile?.id?.takeIf { it.isNotBlank() }
+            val profileName = selectedProfile?.name?.takeIf { it.isNotBlank() }
+            val currentAccessToken = res?.accessToken?.takeIf { it.isNotBlank() }
+            if (currentAccessToken == null || profileId == null || profileName == null) {
                 Constants.LOGGER.error("Invalid TheAltening credentials.")
                 return false
             }
 
-            accessToken = res.accessToken
-            cache.username = res.selectedProfile!!.name!!
-            cache.uuid = res.selectedProfile!!.id!!
+            accessToken = currentAccessToken
+            cache.username = profileName
+            cache.uuid = profileId
             cache.loadHead()
-
             return true
         } catch (e: Exception) {
             Constants.LOGGER.error("Failed to fetch info for TheAltening account!", e)
@@ -41,47 +44,46 @@ class TheAlteningAccount(token: String) : Account<TheAlteningAccount>(AccountTyp
     }
 
     override fun login(): Boolean {
-        val currentAccessToken = accessToken
-        if (currentAccessToken == null || cache.username.isEmpty() || cache.uuid.isEmpty()) return false
-        applyLoginEnvironment(SERVICE)
+        val currentAccessToken = accessToken ?: return false
+        if (cache.username.isEmpty() || cache.uuid.isEmpty()) return false
 
-        try {
-            setSession(
-                User(
-                    cache.username,
-                    UndashedUuid.fromStringLenient(cache.uuid),
-                    currentAccessToken,
-                    Optional.empty(),
-                    Optional.empty()
-                )
+        return try {
+            val profileUuid = UndashedUuid.fromStringLenient(cache.uuid)
+            applySession(
+                User(cache.username, profileUuid, currentAccessToken, Optional.empty(), Optional.empty()),
+                SERVICE,
             )
-            return true
+            true
         } catch (e: Exception) {
             Constants.LOGGER.error("Failed to login with TheAltening.", e)
-            return false
+            false
         }
     }
 
     private fun authenticate(): AuthResponse? {
         return Http.post("$API_HOST/authenticate")
-            .bodyJson(AuthRequest("MINECRAFT", token ?: "", "Meteor on Crack!", UUID.randomUUID().toString(), true))
+            .bodyJson(AuthRequest("MINECRAFT", name, "epsilon", UUID.randomUUID().toString(), true))
             .sendJson(AuthResponse::class.java)
     }
 
-    override fun getToken(): String {
-        return token ?: ""
-    }
+    override fun getToken(): String = name
 
     override fun write(obj: JsonObject) {
         super.write(obj)
-        obj.addProperty("token", token)
+        obj.addProperty("token", name)
     }
 
     override fun read(obj: JsonObject?): TheAlteningAccount {
         super.read(obj)
-        token = obj!!.get("token").asString
+        val savedToken = obj?.get("token")?.takeIf { !it.isJsonNull }?.asString
+        if (!savedToken.isNullOrEmpty()) name = savedToken
         return this
     }
+
+    override fun equals(other: Any?): Boolean =
+        other is TheAlteningAccount && other.name == name
+
+    override fun hashCode(): Int = name.hashCode()
 
     private data class AuthRequest(
         @field:SerializedName("agent") val agent: String,
@@ -120,13 +122,14 @@ class TheAlteningAccount(token: String) : Account<TheAlteningAccount>(AccountTyp
          */
         private val ENVIRONMENT = Environment("$API_HOST/discovery", "The Altening")
 
-        private val SERVICE: MinecraftServicesDiscoveryService =
+        private val SERVICE: MinecraftServicesDiscoveryService by lazy {
             MinecraftServicesDiscoveryService.create(
                 mc.proxy,
                 true,
                 ENVIRONMENT,
                 SharedConstants.getCurrentVersion().id(),
             )
+        }
 
     }
 

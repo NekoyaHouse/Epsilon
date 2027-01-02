@@ -1,48 +1,76 @@
 package com.github.epsilon.managers
 
 import com.github.epsilon.Constants
-import com.github.epsilon.accounts.TexturesJson
-import com.github.epsilon.accounts.UuidToProfileResponse
 import com.github.epsilon.graphics.PlayerHeadTexture
 import com.github.epsilon.kernel.network.Http
 import com.google.gson.Gson
+import com.google.gson.annotations.SerializedName
 import java.io.IOException
+import java.nio.charset.StandardCharsets
 import java.util.*
 
 object SkinManager {
 
-    var STEVE_HEAD: PlayerHeadTexture = PlayerHeadTexture()
+    private val GSON = Gson()
+
+    val STEVE_HEAD: PlayerHeadTexture = PlayerHeadTexture()
 
     fun fetchHead(id: UUID?): ByteArray? {
         if (id == null) return null
 
-        val url = getSkinUrl(id)
-        if (url == null) return null
-
-        try {
-            return PlayerHeadTexture.downloadHead(url)
+        val url = getSkinUrl(id) ?: return null
+        return try {
+            PlayerHeadTexture.downloadHead(url)
         } catch (e: IOException) {
             Constants.LOGGER.error("Could not fetch player head for {}.", id, e)
-            return null
+            null
         }
     }
 
     fun getSkinUrl(id: UUID): String? {
-        val res2 = Http.get("https://sessionserver.mojang.com/session/minecraft/profile/$id")
+        val profile = Http.get("https://sessionserver.mojang.com/session/minecraft/profile/$id")
             .exceptionHandler { e -> Constants.LOGGER.error("无法连接到 Mojang 会话服务器.", e) }
             .sendJson<UuidToProfileResponse>(UuidToProfileResponse::class.java)
-        if (res2 == null) return null
+            ?: return null
 
-        val base64Textures = res2.getPropertyValue("textures")
-        if (base64Textures == null) return null
+        val base64Textures = profile.getPropertyValue("textures") ?: return null
+        return runCatching {
+            val decoded = String(Base64.getDecoder().decode(base64Textures), StandardCharsets.UTF_8)
+            GSON.fromJson(decoded, TexturesJson::class.java)?.textures?.skin?.url
+        }.onFailure {
+            Constants.LOGGER.warn("Failed to parse skin textures for {}", id, it)
+        }.getOrNull()
+    }
 
-        val texturesJson = Gson().fromJson(
-            String(Base64.getDecoder().decode(base64Textures)), TexturesJson::class.java
-        )
-        val textures = texturesJson.textures ?: return null
-        val skin = textures.SKIN ?: return null
+    private class UuidToProfileResponse {
+        @field:SerializedName("properties")
+        var properties: Array<Property>? = null
 
-        return skin.url
+        fun getPropertyValue(name: String): String? =
+            properties?.firstOrNull { it.name == name }?.value
+
+        class Property {
+            @field:SerializedName("name")
+            var name: String? = null
+
+            @field:SerializedName("value")
+            var value: String? = null
+        }
+    }
+
+    private class TexturesJson {
+        @field:SerializedName("textures")
+        var textures: Textures? = null
+
+        class Textures {
+            @field:SerializedName("SKIN")
+            var skin: Texture? = null
+        }
+
+        class Texture {
+            @field:SerializedName("url")
+            var url: String? = null
+        }
     }
 
 }

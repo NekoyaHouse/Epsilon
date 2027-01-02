@@ -7,11 +7,11 @@ import com.github.epsilon.managers.TranslationManager
 
 /** Selection follows account identity across filters, sorting and asynchronous account updates. */
 internal class AccountListState {
-    private class Entry(val account: Account<*>) {
+    private class Entry(val account: Account) {
         val name = account.username
         val type = account.type
 
-        fun matches(other: Account<*>) = account === other && name == other.username && type == other.type
+        fun matches(other: Account) = account === other && name == other.username && type == other.type
     }
 
     private var entries = emptyList<Entry>()
@@ -21,9 +21,9 @@ internal class AccountListState {
     private var revision = -1L
     var sortMode by mutableStateOf(AccountSortMode.ADDED)
         private set
-    var visible by mutableStateOf<List<Account<*>>>(emptyList(), referentialEqualityPolicy())
+    var visible by mutableStateOf<List<Account>>(emptyList(), referentialEqualityPolicy())
         private set
-    var selected by mutableStateOf<Account<*>?>(null, referentialEqualityPolicy())
+    var selected by mutableStateOf<Account?>(null, referentialEqualityPolicy())
         private set
     var scroll by mutableFloatStateOf(0f)
         private set
@@ -31,7 +31,7 @@ internal class AccountListState {
     val total get() = entries.size
     val maxScroll get() = (visible.size - VISIBLE_ROWS).coerceAtLeast(0).toFloat()
 
-    fun refresh(accounts: List<Account<*>>, search: String) {
+    fun refresh(accounts: List<Account>, search: String) {
         val filter = search.trim()
         val language = TranslationManager.getRevision()
         if (filter == query && revision == language && accounts.size == entries.size &&
@@ -51,7 +51,7 @@ internal class AccountListState {
     }
 
     private fun rebuild() {
-        val rows = ArrayList<Account<*>>()
+        val rows = ArrayList<Account>()
         for (entry in entries) {
             if (query.isEmpty() || entry.name.contains(query, true) ||
                 entry.type.name.contains(query, true) || entry.type.label().contains(query, true)
@@ -62,7 +62,7 @@ internal class AccountListState {
         select(rows.firstOrNull { it === selected } ?: rows.firstOrNull())
     }
 
-    fun select(account: Account<*>?) {
+    fun select(account: Account?) {
         val index = visible.indexOfFirst { it === account }
         selected = visible.getOrNull(index)
         scroll = if (index < 0) 0f else scroll.coerceIn(index - VISIBLE_ROWS + 1f, index.toFloat())

@@ -12,7 +12,7 @@ import com.mojang.authlib.GameProfile
 import com.mojang.authlib.properties.Property
 import com.mojang.authlib.properties.PropertyMap
 import com.mojang.authlib.services.ProfileResult
-import java.util.Base64
+import java.util.*
 import java.util.concurrent.CompletableFuture
 
 object LocalProfileTextures {
@@ -22,8 +22,10 @@ object LocalProfileTextures {
     fun refresh(account: MicrosoftAccount) {
         val data = account.profile ?: return
         val current = runCatching { mc.gameProfile }.getOrNull() ?: return
-        val accountUuid = account.cache.uuid.replace("-", "")
-        if (!accountUuid.equals(current.id.toString().replace("-", ""), ignoreCase = true)) return
+        val accountUuid = Account.normalizeUuid(account.cache.uuid)
+        val currentUuid = Account.normalizeUuid(current.id.toString())
+        if (accountUuid != currentUuid) return
+
         val textures = readTextures(current)
         data.skin?.let { skin ->
             val node = JsonObject()
@@ -45,14 +47,27 @@ object LocalProfileTextures {
             textures.remove("CAPE")
         }
         if (textures.size() == 0) return
+
         val payload = JsonObject()
         payload.addProperty("timestamp", System.currentTimeMillis())
-        payload.addProperty("profileId", current.id.toString().replace("-", ""))
+        payload.addProperty("profileId", currentUuid)
         payload.addProperty("profileName", data.name?.takeIf { it.isNotBlank() } ?: current.name)
         payload.add("textures", textures)
         val encoded = Base64.getEncoder().encodeToString(GSON.toJson(payload).toByteArray(Charsets.UTF_8))
         val updated = withTextures(current, Property("textures", encoded))
         apply(updated)
+    }
+
+    internal fun invalidateCaches(target: Any, vararg names: String) {
+        val type = target.javaClass
+        for (name in names) {
+            try {
+                val field = type.getDeclaredField(name)
+                field.isAccessible = true
+                (field.get(target) as? Cache<*, *>)?.invalidateAll()
+            } catch (_: Throwable) {
+            }
+        }
     }
 
     private fun readTextures(profile: GameProfile): JsonObject {
@@ -87,8 +102,8 @@ object LocalProfileTextures {
                 replaceField(info, "skinLookup", null)
             }
         }
-        invalidate(mc.playerSkinRenderCache(), "renderInfoCache", "defaultSkinCache")
-        invalidate(mc.getSkinManager(), "skinCache")
+        invalidateCaches(mc.playerSkinRenderCache(), "renderInfoCache", "defaultSkinCache")
+        invalidateCaches(mc.getSkinManager(), "skinCache")
     }
 
     private fun replaceField(target: Any, name: String, value: Any?) {
@@ -98,18 +113,6 @@ object LocalProfileTextures {
             field.set(target, value)
         }.onFailure {
             Constants.LOGGER.warn("Failed to update local profile field {}", name, it)
-        }
-    }
-
-    private fun invalidate(target: Any, vararg names: String) {
-        runCatching {
-            val type = target.javaClass
-            for (name in names) {
-                val field = runCatching { type.getDeclaredField(name) }.getOrNull() ?: continue
-                field.isAccessible = true
-                val cache = field.get(target) as? Cache<*, *> ?: continue
-                cache.invalidateAll()
-            }
         }
     }
 

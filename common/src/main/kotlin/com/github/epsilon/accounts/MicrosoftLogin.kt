@@ -9,274 +9,273 @@ import com.sun.net.httpserver.HttpServer
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.URI
-import java.nio.ByteBuffer
-import java.nio.CharBuffer
+import java.net.URLDecoder
+import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executors
-import java.util.function.Consumer
-import com.mojang.datafixers.util.Pair as DataFixerPair
 
 object MicrosoftLogin {
 
-    class LoginData {
-
-        var mcToken: String? = null
-        var newRefreshToken: String? = null
-        var uuid: String? = null
-        var username: String? = null
-
-        constructor()
-
-        constructor(mcToken: String, newRefreshToken: String, uuid: String, username: String) {
-            this.mcToken = mcToken
-            this.newRefreshToken = newRefreshToken
-            this.uuid = uuid
-            this.username = username
-        }
-
-        fun isGood(): Boolean {
-            return mcToken != null
-        }
+    data class LoginData(
+        val mcToken: String? = null,
+        val newRefreshToken: String? = null,
+        val uuid: String? = null,
+        val username: String? = null,
+    ) {
+        fun isGood(): Boolean =
+            !mcToken.isNullOrBlank() && !uuid.isNullOrBlank() && !username.isNullOrBlank()
     }
 
     private const val CLIENT_ID = "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"
     private const val PORT = 9675
+    private const val REDIRECT_URI = "http://127.0.0.1:$PORT"
+
+    private val serverLock = Any()
 
     @Volatile
     private var server: HttpServer? = null
 
     @Volatile
-    private var callback: Consumer<String>? = null
+    private var callback: ((String?) -> Unit)? = null
 
-    fun getRefreshToken(callback: Consumer<String>): String {
-        MicrosoftLogin.callback = callback
-
-        startServer()
-        val url = "https://login.live.com/oauth20_authorize.srf?client_id=" + CLIENT_ID +
-                "&response_type=code&redirect_uri=http://127.0.0.1:" + PORT +
+    fun getRefreshToken(onToken: (String?) -> Unit): String {
+        synchronized(serverLock) {
+            callback = onToken
+            startServerLocked()
+        }
+        val url = "https://login.live.com/oauth20_authorize.srf?client_id=$CLIENT_ID" +
+                "&response_type=code&redirect_uri=$REDIRECT_URI" +
                 "&scope=XboxLive.signin%20offline_access&prompt=select_account"
         Blaze3D.openUri(URI.create(url))
-
         return url
     }
 
     fun login(refreshToken: String): LoginData {
-        var currentRefreshToken = refreshToken
+        // 1. Refresh Microsoft OAuth access token
+        val tokenRes = Http.post("https://login.live.com/oauth20_token.srf")
+            .bodyForm(
+                formParams(
+                    "client_id" to CLIENT_ID,
+                    "refresh_token" to refreshToken,
+                    "grant_type" to "refresh_token",
+                    "redirect_uri" to REDIRECT_URI,
+                )
+            )
+            .sendJson<AuthTokenResponse>(AuthTokenResponse::class.java)
+            ?: return LoginData()
 
-        // Refresh access token
-        val res: AuthTokenResponse? = Http.post("https://login.live.com/oauth20_token.srf")
-            .bodyForm("client_id=$CLIENT_ID&refresh_token=$currentRefreshToken&grant_type=refresh_token&redirect_uri=http://127.0.0.1:$PORT")
-            .sendJson(AuthTokenResponse::class.java)
+        val accessToken = tokenRes.accessToken?.takeIf { it.isNotBlank() } ?: return LoginData()
+        val currentRefreshToken = tokenRes.refreshToken?.takeIf { it.isNotBlank() } ?: refreshToken
 
-        if (res == null) return LoginData()
+        // 2. Xbox Live authentication
+        val xblRes = Http.post("https://user.auth.xboxlive.com/user/authenticate")
+            .bodyJson(
+                XblAuthRequest(
+                    properties = XblAuthProperties(
+                        authMethod = "RPS",
+                        siteName = "user.auth.xboxlive.com",
+                        rpsTicket = "d=$accessToken",
+                    ),
+                    relyingParty = "http://auth.xboxlive.com",
+                    tokenType = "JWT",
+                )
+            )
+            .sendJson<XblXstsResponse>(XblXstsResponse::class.java)
+            ?: return LoginData()
 
-        val accessToken = res.access_token
-        currentRefreshToken = res.refresh_token ?: currentRefreshToken
+        val xblToken = xblRes.token?.takeIf { it.isNotBlank() } ?: return LoginData()
+        val userHash = xblRes.displayClaims?.xui?.firstOrNull()?.uhs?.takeIf { it.isNotBlank() }
+            ?: return LoginData()
 
-        // XBL
-        val xblRes: XblXstsResponse? = Http.post("https://user.auth.xboxlive.com/user/authenticate")
-            .bodyJson("{\"Properties\":{\"AuthMethod\":\"RPS\",\"SiteName\":\"user.auth.xboxlive.com\",\"RpsTicket\":\"d=${accessToken}\"},\"RelyingParty\":\"http://auth.xboxlive.com\",\"TokenType\":\"JWT\"}")
-            .sendJson(XblXstsResponse::class.java)
+        // 3. XSTS authorization
+        val xstsRes = Http.post("https://xsts.auth.xboxlive.com/xsts/authorize")
+            .bodyJson(
+                XstsAuthRequest(
+                    properties = XstsAuthProperties(
+                        sandboxId = "RETAIL",
+                        userTokens = listOf(xblToken),
+                    ),
+                    relyingParty = "rp://api.minecraftservices.com/",
+                    tokenType = "JWT",
+                )
+            )
+            .sendJson<XblXstsResponse>(XblXstsResponse::class.java)
+            ?: return LoginData()
 
-        if (xblRes == null) return LoginData()
+        val xstsToken = xstsRes.token?.takeIf { it.isNotBlank() } ?: return LoginData()
 
-        // XSTS
-        val xstsRes: XblXstsResponse? = Http.post("https://xsts.auth.xboxlive.com/xsts/authorize")
-            .bodyJson("{\"Properties\":{\"SandboxId\":\"RETAIL\",\"UserTokens\":[\"" + xblRes.Token + "\"]},\"RelyingParty\":\"rp://api.minecraftservices.com/\",\"TokenType\":\"JWT\"}")
-            .sendJson(XblXstsResponse::class.java)
+        // 4. Minecraft services login
+        val mcRes = Http.post("https://api.minecraftservices.com/authentication/login_with_xbox")
+            .bodyJson(McLoginRequest("XBL3.0 x=$userHash;$xstsToken"))
+            .sendJson<McResponse>(McResponse::class.java)
+            ?: return LoginData()
 
-        if (xstsRes == null) return LoginData()
+        val mcToken = mcRes.accessToken?.takeIf { it.isNotBlank() } ?: return LoginData()
 
-        // Minecraft
-        val mcRes: McResponse? = Http.post("https://api.minecraftservices.com/authentication/login_with_xbox")
-            .bodyJson("{\"identityToken\":\"XBL3.0 x=" + xblRes.displayClaims!!.xui!![0]!!.uhs + ";" + xstsRes.Token + "\"}")
-            .sendJson(McResponse::class.java)
+        // 5. Verify game ownership
+        val ownership = Http.get("https://api.minecraftservices.com/entitlements/mcstore")
+            .bearer(mcToken)
+            .sendJson<GameOwnershipResponse>(GameOwnershipResponse::class.java)
+        if (ownership == null || !ownership.hasGameOwnership()) return LoginData()
 
-        if (mcRes == null) return LoginData()
+        // 6. Fetch Minecraft profile
+        val profile = MicrosoftProfileApi.fetchProfile(mcToken)
+        if (profile !is ProfileApiResult.Success) return LoginData()
+        val id = profile.value.id?.takeIf { it.isNotBlank() } ?: return LoginData()
+        val name = profile.value.name?.takeIf { it.isNotBlank() } ?: return LoginData()
 
-        // Check game ownership
-        val gameOwnershipRes: GameOwnershipResponse? =
-            Http.get("https://api.minecraftservices.com/entitlements/mcstore")
-                .bearer(mcRes.access_token ?: "")
-                .sendJson(GameOwnershipResponse::class.java)
-
-        if (gameOwnershipRes == null || !gameOwnershipRes.hasGameOwnership()) return LoginData()
-
-        // Profile
-        val profileRes: ProfileResponse? = Http.get("https://api.minecraftservices.com/minecraft/profile")
-            .bearer(mcRes.access_token ?: "")
-            .sendJson(ProfileResponse::class.java)
-
-        if (profileRes == null) return LoginData()
-
-        return LoginData(mcRes.access_token ?: "", currentRefreshToken, profileRes.id ?: "", profileRes.name ?: "")
+        return LoginData(mcToken, currentRefreshToken, id, name)
     }
 
-    private fun startServer() {
+    private fun startServerLocked() {
         if (server != null) return
 
         try {
             val newServer = HttpServer.create(InetSocketAddress("127.0.0.1", PORT), 0)
-
             newServer.createContext("/") { exchange -> handleRequest(exchange) }
             newServer.executor = Executors.newVirtualThreadPerTaskExecutor()
             newServer.start()
             server = newServer
         } catch (e: IOException) {
             Constants.LOGGER.error("Error starting Microsoft login server", e)
-            stopServer()
+            stopServerLocked()
         }
     }
 
     fun stopServer() {
-        val currentServer = server ?: return
-
-        currentServer.stop(0)
-        server = null
-
-        callback = null
+        synchronized(serverLock) {
+            stopServerLocked()
+        }
     }
 
-    /**
-     * 触发登录回调；`null` 表示认证失败。
-     *
-     * Java 的 `Consumer<String>` 允许传入 null，Kotlin 侧需要显式放宽为可空，保持原语义。
-     */
-    @Suppress("UNCHECKED_CAST")
-    private fun fireCallback(token: String?) {
-        val current = callback ?: return
-        (current as Consumer<String?>).accept(token)
+    private fun stopServerLocked() {
+        val currentServer = server
+        server = null
+        callback = null
+        currentServer?.stop(0)
+    }
+
+    private fun consumeCallback(token: String?) {
+        val current = synchronized(serverLock) {
+            val handler = callback
+            callback = null
+            handler
+        }
+        current?.invoke(token)
     }
 
     private fun handleRequest(req: HttpExchange) {
-        if (req.requestMethod == "GET") {
-            // Login
-            val query = parseURL(req.requestURI.rawQuery)
-
-            var ok = false
-            for (pair in query) {
-                if (pair.first == "code") {
-                    handleCode(pair.second)
-
-                    ok = true
-                    break
-                }
-            }
-
-            if (!ok) {
-                writeText(req, "Cannot authenticate.")
-                fireCallback(null)
-            } else {
-                writeText(req, "You may now close this page.")
-            }
+        val path = req.requestURI.path
+        if (req.requestMethod != "GET" || (path != "/" && path.isNotEmpty())) {
+            writeText(req, 404, "Not found.")
+            return
         }
 
+        val params = parseQuery(req.requestURI.rawQuery)
+        val code = params["code"]
+        if (!code.isNullOrBlank()) {
+            writeText(req, 200, "You may now close this page.")
+            stopServerKeepingCallback()
+            handleCode(code)
+            return
+        }
+
+        writeText(req, 400, "Cannot authenticate.")
+        consumeCallback(null)
         stopServer()
     }
 
+    private fun stopServerKeepingCallback() {
+        synchronized(serverLock) {
+            val currentServer = server
+            server = null
+            currentServer?.stop(0)
+        }
+    }
+
     private fun handleCode(code: String) {
-        val res: AuthTokenResponse? = Http.post("https://login.live.com/oauth20_token.srf")
-            .bodyForm("client_id=$CLIENT_ID&code=$code&grant_type=authorization_code&redirect_uri=http://127.0.0.1:$PORT")
-            .sendJson(AuthTokenResponse::class.java)
-
-        if (res == null) fireCallback(null) else fireCallback(res.refresh_token)
-    }
-
-    private fun writeText(req: HttpExchange, text: String) {
-        val responseBody = text.toByteArray(StandardCharsets.UTF_8)
-        req.sendResponseHeaders(200, responseBody.size.toLong())
-        req.responseBody.use { out ->
-            out.write(responseBody)
-        }
-    }
-
-    // reimplementation of apache https URLEncodedUtils#parse
-    private fun parseURL(string: String?): List<DataFixerPair<String, String>> {
-        val query = ArrayList<DataFixerPair<String, String>>()
-        val buf = (string ?: "").toCharArray()
-        var i = 0
-        while (i < buf.size) {
-            val name = StringBuilder()
-            val value = StringBuilder()
-
-            while (i < buf.size) {
-                if (buf[i] == '&' || buf[i] == ';' || buf[i] == '=') break
-                else name.append(buf[i])
-                i++
-            }
-
-            if (i < buf.size) {
-                val ch = buf[i]
-                i += 1
-
-                if (ch == '=') {
-                    while (i < buf.size) {
-                        if (buf[i] == '&' || buf[i] == ';') {
-                            i += 1
-                            break
-                        } else {
-                            value.append(buf[i])
-                        }
-                        i++
-                    }
-                }
-            }
-
-            if (name.isNotEmpty()) {
-                query.add(
-                    DataFixerPair.of(
-                        urlDecode(name.toString()) ?: "",
-                        urlDecode(value.toString()) ?: ""
-                    )
+        val res = Http.post("https://login.live.com/oauth20_token.srf")
+            .bodyForm(
+                formParams(
+                    "client_id" to CLIENT_ID,
+                    "code" to code,
+                    "grant_type" to "authorization_code",
+                    "redirect_uri" to REDIRECT_URI,
                 )
-            }
-        }
-
-        return query
+            )
+            .sendJson<AuthTokenResponse>(AuthTokenResponse::class.java)
+        consumeCallback(res?.refreshToken)
     }
 
-    // near 1:1 copy of apache https URLEncodedUtils#urlDecode
-    // not really necessary for this particular use case but doesn't hurt to be thorough
-    private fun urlDecode(s: String?): String? {
-        if (s == null) return null
-
-        val bb = ByteBuffer.allocate(s.length)
-        val cb = CharBuffer.wrap(s)
-        while (cb.hasRemaining()) {
-            val c = cb.get()
-            if (c == '%' && cb.remaining() >= 2) {
-                val uc = cb.get()
-                val lc = cb.get()
-                val u = Character.digit(uc, 16)
-                val l = Character.digit(lc, 16)
-                if (u != -1 && l != -1) {
-                    bb.put(((u shl 4) + l).toByte())
-                } else {
-                    bb.put('%'.code.toByte())
-                    bb.put(uc.code.toByte())
-                    bb.put(lc.code.toByte())
-                }
-            } else if (c == '+') {
-                bb.put(' '.code.toByte())
-            } else {
-                bb.put(c.code.toByte())
-            }
+    private fun writeText(req: HttpExchange, status: Int, text: String) {
+        val responseBody = text.toByteArray(StandardCharsets.UTF_8)
+        try {
+            req.responseHeaders.set("Content-Type", "text/plain; charset=UTF-8")
+            req.sendResponseHeaders(status, responseBody.size.toLong())
+            req.responseBody.use { out -> out.write(responseBody) }
+        } catch (_: IOException) {
         }
-        bb.flip()
-        return StandardCharsets.UTF_8.decode(bb).toString()
     }
+
+    internal fun formParams(vararg entries: Pair<String, String>): String =
+        entries.joinToString("&") { (key, value) ->
+            "${URLEncoder.encode(key, StandardCharsets.UTF_8)}=${URLEncoder.encode(value, StandardCharsets.UTF_8)}"
+        }
+
+    internal fun parseQuery(rawQuery: String?): Map<String, String> {
+        if (rawQuery.isNullOrEmpty()) return emptyMap()
+        val result = LinkedHashMap<String, String>()
+        for (part in rawQuery.split('&', ';')) {
+            if (part.isEmpty()) continue
+            val eq = part.indexOf('=')
+            val rawName = if (eq >= 0) part.substring(0, eq) else part
+            if (rawName.isEmpty()) continue
+            val rawValue = if (eq >= 0) part.substring(eq + 1) else ""
+            val name = runCatching { URLDecoder.decode(rawName, StandardCharsets.UTF_8) }.getOrDefault(rawName)
+            val value = runCatching { URLDecoder.decode(rawValue, StandardCharsets.UTF_8) }.getOrDefault(rawValue)
+            result.putIfAbsent(name, value)
+        }
+        return result
+    }
+
+    private data class XblAuthProperties(
+        @field:SerializedName("AuthMethod") val authMethod: String,
+        @field:SerializedName("SiteName") val siteName: String,
+        @field:SerializedName("RpsTicket") val rpsTicket: String,
+    )
+
+    private data class XblAuthRequest(
+        @field:SerializedName("Properties") val properties: XblAuthProperties,
+        @field:SerializedName("RelyingParty") val relyingParty: String,
+        @field:SerializedName("TokenType") val tokenType: String,
+    )
+
+    private data class XstsAuthProperties(
+        @field:SerializedName("SandboxId") val sandboxId: String,
+        @field:SerializedName("UserTokens") val userTokens: List<String>,
+    )
+
+    private data class XstsAuthRequest(
+        @field:SerializedName("Properties") val properties: XstsAuthProperties,
+        @field:SerializedName("RelyingParty") val relyingParty: String,
+        @field:SerializedName("TokenType") val tokenType: String,
+    )
+
+    private data class McLoginRequest(
+        @field:SerializedName("identityToken") val identityToken: String,
+    )
 
     private class AuthTokenResponse {
         @field:SerializedName("access_token")
-        var access_token: String? = null
+        var accessToken: String? = null
 
         @field:SerializedName("refresh_token")
-        var refresh_token: String? = null
+        var refreshToken: String? = null
     }
 
     private class XblXstsResponse {
         @field:SerializedName("Token")
-        var Token: String? = null
+        var token: String? = null
 
         @field:SerializedName("DisplayClaims")
         var displayClaims: DisplayClaims? = null
@@ -294,7 +293,7 @@ object MicrosoftLogin {
 
     private class McResponse {
         @field:SerializedName("access_token")
-        var access_token: String? = null
+        var accessToken: String? = null
     }
 
     private class GameOwnershipResponse {
@@ -309,22 +308,14 @@ object MicrosoftLogin {
         fun hasGameOwnership(): Boolean {
             var hasProduct = false
             var hasGame = false
-
             for (item in items ?: return false) {
-                if ("product_minecraft" == item?.name) hasProduct = true
-                else if ("game_minecraft" == item?.name) hasGame = true
+                when (item?.name) {
+                    "product_minecraft" -> hasProduct = true
+                    "game_minecraft" -> hasGame = true
+                }
             }
-
             return hasProduct && hasGame
         }
-    }
-
-    private class ProfileResponse {
-        @field:SerializedName("id")
-        var id: String? = null
-
-        @field:SerializedName("name")
-        var name: String? = null
     }
 
 }

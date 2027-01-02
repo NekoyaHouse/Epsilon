@@ -1,17 +1,11 @@
 package com.github.epsilon.gui.screen.accounts
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.github.epsilon.accounts.Account
 import com.github.epsilon.accounts.AccountType
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
 import com.github.epsilon.assets.i18n.TranslateComponent
-import com.github.epsilon.graphics.text.IconMapping
-import com.github.epsilon.gui.lib.compose.*
-import com.github.epsilon.gui.theme.MD3Theme
 import net.minecraft.core.UUIDUtil
 
 internal enum class UuidFormat(private val label: TranslateComponent) {
@@ -23,7 +17,7 @@ internal enum class UuidFormat(private val label: TranslateComponent) {
     fun getLabel(): String = label.getTranslatedName()
 
     fun format(raw: String): String {
-        val hex = raw.replace("-", "").lowercase()
+        val hex = Account.normalizeUuid(raw)
         if (hex.length != 32 || hex.any { it !in '0'..'9' && it !in 'a'..'f' }) return raw
         return when (this) {
             HYPHENATED -> buildString(36) {
@@ -36,23 +30,21 @@ internal enum class UuidFormat(private val label: TranslateComponent) {
 
             HEXADECIMAL -> hex
 
-            INT_ARRAY -> "[I;" + buildList {
-                for (i in 0 until 4) {
-                    add(hex.substring(i * 8, i * 8 + 8).toLong(16).toInt().toString())
-                }
-            }.joinToString(",") + "]"
+            INT_ARRAY -> "[I;" + (0 until 4).joinToString(",") { i ->
+                hex.substring(i * 8, i * 8 + 8).toLong(16).toInt().toString()
+            } + "]"
         }
     }
 }
 
-internal fun Account<*>.rawUuid(): String {
+internal fun Account.rawUuid(): String {
     val cached = cache.uuid
     if (cached.isNotBlank()) return cached
     if (type == AccountType.Cracked) return UUIDUtil.createOfflinePlayerUUID(username).toString()
     return ""
 }
 
-internal fun Account<*>.uuidDisplay(format: UuidFormat): String {
+internal fun Account.uuidDisplay(format: UuidFormat): String {
     val raw = rawUuid()
     return if (raw.isEmpty()) "" else format.format(raw)
 }

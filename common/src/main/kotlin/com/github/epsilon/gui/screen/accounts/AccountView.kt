@@ -232,7 +232,7 @@ internal class AccountView(val layout: AccountLayout, val interactive: Boolean) 
     @Composable
     fun Identity(
         modifier: Modifier = Modifier,
-        account: Account<*>,
+        account: Account,
         head: Int,
         trailing: Int,
         selected: Boolean = false,

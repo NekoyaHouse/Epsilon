@@ -6,7 +6,7 @@ import net.minecraft.client.User
 import net.minecraft.core.UUIDUtil
 import java.util.*
 
-class CrackedAccount(name: String) : Account<CrackedAccount>(AccountType.Cracked, name) {
+class CrackedAccount(name: String) : Account(AccountType.Cracked, name) {
 
     override fun fetchInfo(): Boolean {
         cache.username = name
@@ -14,14 +14,17 @@ class CrackedAccount(name: String) : Account<CrackedAccount>(AccountType.Cracked
     }
 
     override fun login(): Boolean {
-        super.login()
-
-        setSession(User(name, UUIDUtil.createOfflinePlayerUUID(name), "", Optional.empty(), Optional.empty()))
+        applySession(User(name, UUIDUtil.createOfflinePlayerUUID(name), "", Optional.empty(), Optional.empty()))
         return true
     }
 
-    override fun equals(other: Any?): Boolean {
-        return other is CrackedAccount && other.username == this.username
+    override fun loadHead() {
+        cache.loadDefaultHead(UUIDUtil.createOfflinePlayerUUID(username))
     }
+
+    override fun equals(other: Any?): Boolean =
+        other is CrackedAccount && other.username == username
+
+    override fun hashCode(): Int = username.hashCode()
 
 }

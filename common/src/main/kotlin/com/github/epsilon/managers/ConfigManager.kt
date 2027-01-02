@@ -463,7 +463,7 @@ object ConfigManager {
 
     @Synchronized
     fun loadAccounts() {
-        val loaded = ArrayList<Account<*>>()
+        val loaded = ArrayList<Account>()
         if (Files.exists(accountsFile)) {
             try {
                 val json = Files.readString(accountsFile, StandardCharsets.UTF_8)
@@ -483,6 +483,7 @@ object ConfigManager {
             }
         }
         AccountManager.replaceAll(loaded)
+        loaded.forEach { it.loadHead() }
     }
 
     private fun serializeSetting(setting: Setting<*>): JsonElement? {

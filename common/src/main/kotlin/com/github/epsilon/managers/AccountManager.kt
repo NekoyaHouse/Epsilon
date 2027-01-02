@@ -5,46 +5,36 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 object AccountManager {
 
-    private val accounts = CopyOnWriteArrayList<Account<*>>()
+    private val accounts = CopyOnWriteArrayList<Account>()
 
-    fun add(account: Account<*>) {
+    fun add(account: Account): Boolean {
+        if (exists(account)) return false
         accounts.add(account)
         ConfigManager.saveNow()
+        return true
     }
 
-    fun exists(account: Account<*>): Boolean {
-        return accounts.contains(account)
+    fun exists(account: Account): Boolean = accounts.contains(account)
+
+    fun remove(account: Account): Boolean {
+        val index = accounts.indexOfFirst { it === account }.takeIf { it >= 0 }
+            ?: accounts.indexOf(account)
+        if (index < 0) return false
+        val removed = accounts.removeAt(index)
+        removed.cache.release()
+        ConfigManager.saveNow()
+        return true
     }
 
-    fun remove(account: Account<*>) {
-        if (accounts.remove(account)) {
-            ConfigManager.saveNow()
+    fun replaceAll(next: List<Account>?) {
+        val previous = accounts.toList()
+        accounts.clear()
+        if (next != null) accounts.addAll(next)
+        for (old in previous) {
+            if (accounts.none { it === old }) old.cache.release()
         }
     }
 
-    fun size(): Int {
-        return accounts.size
-    }
-
-    fun isEmpty(): Boolean {
-        return accounts.isEmpty()
-    }
-
-    fun get(index: Int): Account<*> {
-        return accounts[index]
-    }
-
-    fun getAll(): List<Account<*>> {
-        return accounts.toList()
-    }
-
-    fun replaceAll(accounts: List<Account<*>>?) {
-        this.accounts.clear()
-        if (accounts != null) this.accounts.addAll(accounts)
-    }
-
-    fun getAccounts(): List<Account<*>> {
-        return accounts
-    }
+    fun getAccounts(): List<Account> = accounts
 
 }
