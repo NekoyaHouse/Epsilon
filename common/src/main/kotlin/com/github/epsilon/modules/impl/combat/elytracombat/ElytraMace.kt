@@ -468,7 +468,9 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             val diveHeight = intercept?.diveHeight(
                 height, control, useFireworkControl, horizontalDistanceTo(entity), climbTicks
             ) ?: if (useFireworkControl) minOf(height, 7.5) else height
-            if (above > diveHeight || targets.hasOverheadCollision()) stage = Stage.DIVE
+            // 目标尚在受击无敌帧内时多爬升数刻攒高落差，避免俯冲白打无敌帧。
+            val hurtBlocked = (useFakeFly || useNoSwap) && entity.hurtTime > 4
+            if (!hurtBlocked && (above > diveHeight || targets.hasOverheadCollision())) stage = Stage.DIVE
         }
         val attached = !control && (hasAttachedRocket() || (useFireworkControl && ElytraFly.hasFirework))
         val sinceBoost = now - lastBoost
@@ -534,6 +536,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     }
 
     private fun NonNullContext.climb(entity: LivingEntity, keepLift: Boolean, canBoost: Boolean) {
+        val climbTicks = if (climbStartTick == 0) 0 else (player.tickCount - climbStartTick).coerceAtLeast(0)
         val air = intercept?.climb(
             if (useFakeFly) standingEye() else player.eyePosition,
             player.deltaMovement,
@@ -541,6 +544,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             angle.toFloat(),
             flightControl(),
             useFireworkControl,
+            climbTicks,
         )
         val aim = air?.rotation ?: climbAim(entity, keepLift)
         if (air != null) movement = air.controlVelocity
@@ -782,6 +786,8 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             useNoSwap -> smashFallReady && (player.isFallFlying || MaceItem.canSmashAttack(player))
             else -> MaceItem.canSmashAttack(player) && smashFallReady
         }
+        // 甲飞/不切甲空战中，目标仍处于受击无敌帧时暂不出手，避免白白清空下落距离且无伤害。
+        if (!swapMode && ready && entity.hurtTime > 1 && ElytraEquipment.isMace(stack)) return
         val range = if (ready) player.getAttackRangeWith(stack) else null
         val snapAim = if (viaPosRot) instantStrikeAim(entity) else null
         val hitRotation = snapAim ?: RotationManager.getLastRotation()

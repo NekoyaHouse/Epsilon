@@ -59,6 +59,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private var recovery = 0
     private var exitDirection: Vec3? = null
     private var guardTicks = 0
+    private var lastHitDisengageTick = Int.MIN_VALUE / 2
 
     init {
         onDisable {
@@ -168,6 +169,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         recovery = 0
         guardTicks = 0
         exitDirection = null
+        lastHitDisengageTick = Int.MIN_VALUE / 2
     }
 
     private fun resetApproach() {
@@ -193,8 +195,12 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             return
         }
         // 原版仅在服务端判定蓄力刺击。反馈属于攻击者，即使受击者已移除也能拉起。
-        if (charge.holding(player) && player.getTicksSinceLastKineticHitFeedback(1f) in 1f..(player.ticksUsingItem + 1f)) {
-            disengage()
+        if (charge.holding(player) &&
+            player.tickCount - lastHitDisengageTick > 4 &&
+            player.getTicksSinceLastKineticHitFeedback(1f) in 1f..2f
+        ) {
+            lastHitDisengageTick = player.tickCount
+            disengage(keepCharge = useFireworkControl && !useFakeFly)
             return
         }
         if (unreachable.isNotEmpty()) unreachable.values.removeIf { it <= player.tickCount }
@@ -235,7 +241,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
                 disengage()
             }
 
-            SpearApproach.BreakOff -> disengage()
+            SpearApproach.BreakOff -> disengage(keepCharge = useFireworkControl && !useFakeFly)
             is SpearApproach.Fly -> fly(plan, spear, boosted)
         }
     }
@@ -274,8 +280,11 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         RotationManager.setRotations(heading, 360.0, RotationPriority.Highest)
     }
 
-    private fun NonNullContext.disengage() {
-        charge.release()
+    private fun NonNullContext.disengage(keepCharge: Boolean = false) {
+        val canKeep = keepCharge && charge.holding(player) &&
+                (boost.active() || (useFireworkControl && ElytraFly.hasFirework)) &&
+                player.ticksUsingItem < 160
+        if (!canKeep) charge.release()
         resetApproach()
         exitDirection = null
         recovery = pullUp
@@ -317,5 +326,6 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         steer(aim)
         ignite = !boosted && (player.deltaMovement.y < -0.25 || player.deltaMovement.length() < 0.8 ||
                 !pilot.clearAhead(Vec3.directionFromRotation(aim.pitch, aim.yaw), 5))
+        if (ignite) charge.release()
     }
 }

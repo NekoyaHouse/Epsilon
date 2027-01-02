@@ -49,13 +49,15 @@ internal class SpearIntercept(private val target: LivingEntity) {
         var center = box.center
         if (target.onGround() && velocity.lengthSqr() < 1e-8) return Prediction(center, center, Vec3.ZERO)
 
-        val lead = 1 + (ping / 50.0).roundToInt().coerceIn(0, 4) + (tick - updated).coerceAtMost(3)
         val look = if (target.isFallFlying) {
             sync?.let { Vec3.directionFromRotation(it.xRot(), it.yRot()) } ?: target.lookAngle
         } else null
         // 甲飞目标大部分刻 fallFlying 为假，按匀速外推而非自由落体预测。
         val fakeOrGliding = target.isFallFlying ||
                 (!target.onGround() && !target.isInLiquid && !target.onClimbable() && tick - lastGlide <= 24)
+        // 对高速变向的空中目标收紧过期外推量，避免对方突然急转俯冲时预测点大幅飞过头。
+        val stale = if (fakeOrGliding) ((tick - updated).coerceAtMost(2) + 1) / 2 else (tick - updated).coerceAtMost(3)
+        val lead = 1 + (ping / 50.0).roundToInt().coerceIn(0, 4) + stale
         val carried = target.isInLiquid || target.isPassenger
         val risingGravity = target.gravity
         val fallingGravity = FlightPhysics.gravity(target, 0.0)

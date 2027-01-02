@@ -63,12 +63,17 @@ internal class SpearApproach(target: LivingEntity) {
         val used = if (player.isUsingItem) player.ticksUsingItem else 0
         val wait = (delay + 1 - used).coerceAtLeast(0)
         if (!committed && waypoint == goal) {
-            val turnAt = if (fireworkControl) {
-                minOf(far + speed * (wait + 1), far + 14.0)
-            } else {
-                far + speed * (wait + 1)
+            val toTarget = prediction.meet.subtract(eye)
+            val distNow = toTarget.length()
+            val oppClosing = if (distNow > 0.1) maxOf(0.0, -prediction.motion.dot(toTarget) / distNow) else 0.0
+            val closingSpeed = speed + oppClosing
+            val startBelow = if (fireworkControl && wait == 0) near + 2.0 else near + closingSpeed * maxOf(0, wait - 1)
+            val turnAt = when {
+                fireworkControl && wait == 0 -> far + 6.0
+                fireworkControl -> (far + closingSpeed * (wait + 1)).coerceIn(far + 8.0, far + 22.0)
+                else -> far + speed * (wait + 1)
             }
-            updateRunUp(from, goal, distance, near + speed * (wait - 1), turnAt)
+            updateRunUp(from, goal, distance, startBelow, turnAt)
         }
         val pilot = space.pilot(boosted || !player.isFallFlying, fireworkControl)
         val away = outbound
@@ -80,19 +85,19 @@ internal class SpearApproach(target: LivingEntity) {
         }
         if (!player.isFallFlying) return Fly(cruise)
 
-        // 拉开助跑期间不再提前起蓄，等掉头接敌并在有效距离内才开始蓄力，减少无效空蓄。
-        val chargeRange = if (fireworkControl) {
-            far + speed * (delay + minOf(chargeLead, 3))
+        // 烟花控制下只要已有烟花助推，在助跑阶段即可提前起蓄（钻石矛蓄满后可保持 200 刻），
+        // 确保接敌时 wait == 0，杜绝 used=7..9 未蓄满就掠过目标。
+        val charge = if (fireworkControl) {
+            boosted || (away == null && distance <= far + speed * (delay + minOf(chargeLead, 3)))
         } else {
-            far + speed * (delay + chargeLead)
+            away == null && distance <= far + speed * (delay + chargeLead)
         }
-        val charge = away == null && distance <= chargeRange
         if (away != null || distance > far + speed * 4 || wait > 2) {
             // 上一轮的烟花随时可能耗尽。等能滑行接敌或补过烟花再切矛，避免刚蓄力就被续火打断。
             val canCoast = away == null && player.deltaMovement.lengthSqr() > 1.0 &&
                     distance < far + speed * (delay + 2)
             val refuel = !boosted && (used == 0 || !canCoast)
-            return Fly(cruise, canBoost = refuel, charge = charge && (!inheritedBoost || canCoast))
+            return Fly(cruise, canBoost = refuel, charge = charge && (fireworkControl || !inheritedBoost || canCoast))
         }
 
         // 只在最后几刻改瞄刺击点，先验算这一刻的位移和下一刻的拉起空间。
@@ -164,8 +169,15 @@ internal class SpearApproach(target: LivingEntity) {
         instantControl: Boolean = false,
     ): Rotation {
         if (instantControl) {
-            // 烟花控制下位移与视线共线，从当前服务端视点直指交会点即可精准穿透。
-            return RotationUtils.calculate(eye, prediction.aim)
+            // 烟花控制下位移与视线共线；但服务端 ProjectileUtil.getHitEntitiesAlong 使用 getHeadLookAngle()
+            // （上一刻 yHeadRot + 本刻 xRot），因此 pitch 瞄准下一刻交会点，yaw 仍需提前一刻预瞄未来位置。
+            val aim = RotationUtils.calculate(eye, prediction.aim)
+            val futureEye = eye.add(pilot.next(aim))
+            val future = prediction.aim.add(prediction.motion)
+            if (future.subtract(futureEye).horizontalDistance() >= near * 0.5) {
+                aim.yaw = RotationUtils.calculate(futureEye, future).yaw
+            }
+            return aim
         }
         val aim = RotationUtils.calculate(eye.add(pilot.next(cruise)), prediction.aim)
         // ProjectileUtil 使用上一刻的头部 yaw 和本刻的 pitch。垂直俯冲时不反向助推。

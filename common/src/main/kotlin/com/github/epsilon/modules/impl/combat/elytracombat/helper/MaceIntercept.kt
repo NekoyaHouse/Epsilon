@@ -79,7 +79,8 @@ internal class MaceIntercept(private val target: Player) {
     ) = when {
         control -> minOf(height, 3.5)
         fireworkControl -> when {
-            climbTicks > 12 && horizontal < 14.0 -> minOf(height, 2.8)
+            climbTicks > 16 && horizontal < 12.0 -> minOf(height, 2.2)
+            climbTicks > 10 && horizontal < 14.0 -> minOf(height, 2.8)
             counterTicks in 1..12 || horizontal < 10.0 -> minOf(height, 3.8)
             else -> minOf(height, 5.5)
         }
@@ -96,6 +97,7 @@ internal class MaceIntercept(private val target: Player) {
         angle: Float,
         control: MaceStrikePlanner.Control?,
         fireworkControl: Boolean = false,
+        climbTicks: Int = 0,
     ): Climb {
         val delta = box.center.subtract(eye)
         val horizontal = delta.horizontalDistance()
@@ -110,9 +112,16 @@ internal class MaceIntercept(private val target: Player) {
                 evadeYaw = aim.yaw + if (horizontal > 6.0 && delta.y < 10.0) 155f else 105f
             }
         }
+        val rising = (target.isFallFlying && pitch < -20f) || velocity.y > 0.25
+        // 双锤镜像爬升僵局：烟花控制下若长期贴身同升且处于略低位，主动侧向拉出打破对称。
+        if (fireworkControl && rising && evadeTicks == 0 && climbTicks > 18 &&
+            horizontal < 8.0 && delta.y in 0.2..4.5
+        ) {
+            evadeTicks = 6
+            evadeYaw = aim.yaw + 95f
+        }
         val evade = evadeTicks > 0 && delta.y > -2.0
         // 对方陡升时先水平接近。烟花控制下贴近目标时优先陡升抢占高度差，避免双锤持续互相爬升。
-        val rising = (target.isFallFlying && pitch < -20f) || velocity.y > 0.25
         val closing = counterTicks == 0 && !diving && rising && delta.y > -2.0 &&
                 !(fireworkControl && horizontal < 14.0 && delta.y < 4.0)
         if (counterTicks > 0) counterTicks--
