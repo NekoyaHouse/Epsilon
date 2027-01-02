@@ -27,6 +27,7 @@ object Http {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Safari/537.36"
 
     private val CLIENT: HttpClient = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(10L))
         .executor(Executors.newVirtualThreadPerTaskExecutor())
         .build()
 
@@ -267,6 +268,7 @@ object Http {
             if (!hasBody) {
                 builder.method("GET", HttpRequest.BodyPublishers.noBody())
             }
+            builder.timeout(Duration.ofSeconds(REQUEST_TIMEOUT_SECONDS))
             val res = CLIENT.send(builder.build(), bodyHandler)
             return if (res.statusCode() == 200) res else null
         }
