@@ -18,6 +18,7 @@ import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.ElytraEquipment
+import com.github.epsilon.modules.impl.combat.elytracombat.helper.MaceIntercept
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.MaceStrikePlanner
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.MaceTargets
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.hasAttachedRocket
@@ -25,6 +26,7 @@ import com.github.epsilon.settings.group
 import net.minecraft.SharedConstants
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.protocol.game.ServerboundAttackPacket
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 import net.minecraft.tags.ItemTags
 import net.minecraft.util.Mth
 import net.minecraft.util.Util
@@ -52,6 +54,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private val breakShield by boolSetting("Break Shield", true)
     private val height by doubleSetting("Height", 15.0, 5.0..30.0, 0.5)
     private val angle by doubleSetting("Angle", 75.0, 45.0..90.0, 1.0)
+    private val rotationSpeed by intSetting("Rotation Speed", 180, 10..180, 10)
     private val stopSprinting by boolSetting("Stop Sprinting", true)
     private val cancelInput by boolSetting("Cancel Input", true)
 
@@ -62,6 +65,9 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private val glide by doubleSetting("Glide", 0.0, 0.0..5.0, 0.01, { control }).group(flight)
     private val earlySwap by boolSetting("Early Swap", false).group(flight)
 
+    // 手动输入和配置导入可以超出滑块范围，转向和轨迹推演都需要正的角速度。
+    private val turnRate get() = rotationSpeed.coerceAtLeast(1).toDouble()
+
     private enum class Stage {
         CLIMB,
         DIVE,
@@ -69,6 +75,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     }
 
     private const val RECOVERY_TICKS = 3
+    private const val BOOST_INTERVAL_MS = 400L
     // 换装后的轨迹只推演六刻，最后一刻留给破盾后的重锤。
     private const val MAX_SWAP_LEAD_TICKS = 5
 
@@ -80,14 +87,31 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private var stage = Stage.CLIMB
     internal val striking get() = stage != Stage.CLIMB
     private var retrySwapLeadTicks = 0
+    private var intercept: MaceIntercept? = null
+    private var lastSentY = Double.NaN
+    private var sentFallDistance = 0.0
     private var movement: Vec3? = null
     private var jumpOverride: Boolean? = null
     private var pendingGlideTicks = 0
+    private var waitingForImpact = false
+    private var waitingForGlideEnd = false
     private var retryUntil = 0L
     private var lastBoost = -1000L
     private var lastFlight = -1000L
     private var postBoostSlot: Int? = null
     private var multiActionRequestedThisTick = false
+
+    override fun getInfo(): String? {
+        val entity = target as? Player ?: return null
+        return runSafe {
+            String.format(
+                Locale.ROOT,
+                "%s, %.1f",
+                entity.name.string,
+                RotationUtils.getEyeDistanceToEntity(entity)
+            )
+        }
+    }
 
     init {
         onEnable {
@@ -154,11 +178,11 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         safeEventHandler<PlayerTickEvent.Post>(alwaysListening = true) {
             val slot = postBoostSlot
             postBoostSlot = null
-            if (!player.isFallFlying || (!isEnabled && slot == null)) return@safeEventHandler
+            if (!player.isFallFlying || player.onGround() || (!isEnabled && slot == null)) return@safeEventHandler
             val now = Util.getMillis()
             lastFlight = now
-            if (slot == null) return@safeEventHandler
-            if (slot != Inventory.SLOT_OFFHAND && slot != player.inventory.selectedSlot) return@safeEventHandler
+            if (slot == null || ElytraEquipment.handActionThisTick) return@safeEventHandler
+            if (Inventory.isHotbarSlot(slot) && slot != player.inventory.selectedSlot) return@safeEventHandler
             if (equipment.useRocket(slot)) {
                 lastBoost = now
                 emitDebugEvent("rocket_boost") {
@@ -177,24 +201,25 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         }
 
         safeEventHandler<PacketEvent.Send>(Int.MIN_VALUE) { event ->
+            if (event.isCancelled) return@safeEventHandler
+            val move = event.packet as? ServerboundMovePlayerPacket
+            if (move != null) {
+                // 服务端收到任何上移都会清零下落距离。烟花短暂抬升时客户端仍可能保留旧值。
+                val y = move.getY(lastSentY)
+                val drop = lastSentY - y
+                sentFallDistance = if (!move.isOnGround && drop >= 0.0) sentFallDistance + drop else 0.0
+                lastSentY = y
+                return@safeEventHandler
+            }
             val attack = event.packet as? ServerboundAttackPacket ?: return@safeEventHandler
-            if (event.isCancelled || attacking?.id != attack.entityId) return@safeEventHandler
+            if (attacking?.id != attack.entityId) return@safeEventHandler
             when {
-                ElytraEquipment.isMace(player.mainHandItem) -> finishStrike(reason = "mace_hit")
+                ElytraEquipment.isMace(player.mainHandItem) -> {
+                    sentFallDistance = 0.0
+                    finishStrike(smash = true, reason = "mace_hit")
+                }
                 player.mainHandItem.`is`(ItemTags.AXES) -> setStage(Stage.FOLLOW_UP, "axe_hit")
             }
-        }
-    }
-
-    override fun getInfo(): String? {
-        val entity = target as? Player ?: return null
-        return runSafe {
-            String.format(
-                Locale.ROOT,
-                "%s, %.1f",
-                entity.name.string,
-                RotationUtils.getEyeDistanceToEntity(entity)
-            )
         }
     }
 
@@ -205,11 +230,17 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             .put("hasSwap", equipment.hasSwap)
             .put("pendingGlideTicks", pendingGlideTicks)
             .put("retrySwapLeadTicks", retrySwapLeadTicks)
+            .put("waitingForImpact", waitingForImpact)
+            .put("waitingForGlideEnd", waitingForGlideEnd)
+            .put("airIntercept", intercept != null)
+            .put("sentFallDistance", sentFallDistance)
             .put("jumpOverride", jumpOverride)
             .put("smart", smart)
             .put("control", control)
             .put("climbHeight", height)
             .put("climbAngle", angle)
+            .put("rotationSpeed", rotationSpeed)
+            .put("turnRate", turnRate)
             .vec3("controlMovement", movement)
             .rotation("lastRotation", RotationManager.getLastRotation())
 
@@ -232,7 +263,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
                     put("name", t.scoreboardName)
                     put("distance", player.distanceTo(t).toDouble())
                     put("horizontalDistance", t.position().subtract(player.position()).horizontalDistance())
-                    put("above", player.y - t.boundingBox.maxY)
+                    put("above", player.y - t.trackedBox().maxY)
                     vec3("pos", t.position())
                 }
             }
@@ -251,11 +282,11 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
                 put("y", player.y)
                 put("vy", player.deltaMovement.y)
                 put("fallDistance", player.fallDistance)
-                target?.let { put("above", player.y - it.boundingBox.maxY) }
+                put("sentFallDistance", sentFallDistance)
+                target?.let { put("above", player.y - it.trackedBox().maxY) }
             }
         }
     }
-
     private fun clearWorld() {
         resetFlight()
         clearDebugData()
@@ -296,11 +327,16 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
     private fun resetFlight() {
         target = null
+        intercept = null
+        lastSentY = Double.NaN
+        sentFallDistance = 0.0
         stage = Stage.CLIMB
         retrySwapLeadTicks = 0
         movement = null
         jumpOverride = null
         pendingGlideTicks = 0
+        waitingForImpact = false
+        waitingForGlideEnd = false
         retryUntil = 0L
         lastBoost = -1000L
         lastFlight = -1000L
@@ -308,19 +344,24 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         planner.reset()
     }
 
-    private fun finishStrike(retryLeadTicks: Int = 0, reason: String = "finish") {
+    private fun finishStrike(retryLeadTicks: Int = 0, smash: Boolean = false, reason: String = "finish") {
         val previousStage = stage
         stage = Stage.CLIMB
+        intercept?.finishStrike()
         retrySwapLeadTicks = retryLeadTicks
+        waitingForImpact = smash && !control
+        waitingForGlideEnd = false
         retryUntil = Util.getMillis() + 500L
         lastBoost = -1000L
         planner.reset()
         emitDebugEvent("finish_strike") {
             put("reason", reason)
+            put("smash", smash)
             put("previousStage", previousStage.name)
             put("retryLeadTicks", retryLeadTicks)
             runSafe {
                 put("fallDistance", player.fallDistance)
+                put("sentFallDistance", sentFallDistance)
                 put("vy", player.deltaMovement.y)
                 put("onGround", player.onGround())
                 put("fallFlying", player.isFallFlying)
@@ -333,6 +374,19 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         val gliding = equipment.wearingElytra()
         equipment.restoreOriginal()
         if (!gliding && equipment.wearingElytra()) pendingGlideTicks = RECOVERY_TICKS
+    }
+
+    private fun NonNullContext.waitingForLanding(): Boolean {
+        // 两刻内就要落地时，提前开翼会被残留烟花抬起，提前起跳又会被重击回传的速度打断。
+        // 重击同步后竖直速度转正。下方已有足够空间时直接开翼，不等落地。
+        if (waitingForImpact) {
+            val dy = player.deltaMovement.y
+            waitingForImpact = dy <= 0.0 && (player.onGround() ||
+                    !level.noBlockCollision(player, player.boundingBox.expandTowards(0.0, dy * 2.0, 0.0)))
+        }
+        // 触地后旧滑翔标记可能晚几刻才清除，即使被烟花短暂抬起也要等它结束。
+        waitingForGlideEnd = player.isFallFlying && (player.onGround() || waitingForGlideEnd)
+        return waitingForImpact || waitingForGlideEnd
     }
 
     private fun NonNullContext.requestGlide(allowNearGround: Boolean = false): Boolean {
@@ -367,6 +421,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private fun NonNullContext.prepareTick() {
         movement = null
         if (!player.isAlive || player.isSpectator || player.isPassenger || player.abilities.flying || !equipment.canSwap()) {
+            intercept = null
             stage = Stage.CLIMB
             planner.reset()
             return
@@ -375,6 +430,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         val entity = targets.select(target)
         val weapon = entity?.let { weaponSlot(it) }
         if (entity !== target || weapon == null) {
+            intercept = null
             if (striking && player.isFallFlying) pendingGlideTicks = RECOVERY_TICKS
             target = entity
             stage = Stage.CLIMB
@@ -386,9 +442,13 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             return
         }
 
+        intercept = trackFlight(entity)
         val now = Util.getMillis()
-        if (striking && (player.onGround() || player.y < entity.y - entity.bbHeight)) {
-            finishStrike(reason = if (player.onGround()) "touched_ground" else "below_target")
+        if (striking) {
+            val passed = intercept?.passed(standingEye()) ?: (player.y < entity.y - entity.bbHeight)
+            if (player.onGround() || passed) {
+                finishStrike(reason = if (player.onGround()) "touched_ground" else "passed_target")
+            }
         }
         if (striking && !ElytraEquipment.handActionThisTick) strike(entity, weapon)
         var startingGlide = false
@@ -396,6 +456,11 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             equipment.restoreElytra()
             if (!equipment.equipElytra()) return
             pendingGlideTicks = 0
+            if (now < retryUntil && waitingForLanding()) {
+                jumpOverride = false
+                steer(Rotation(RotationManager.getLastRotation().yaw, -angle.toFloat()))
+                return
+            }
             if (player.onGround()) {
                 if (now < retryUntil || control || equipment.rocketSlot() != null) {
                     jumpOverride = !player.input.keyPresses.jump()
@@ -409,6 +474,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         if (equipment.chestSwapped) {
             jumpOverride = false
             holdMultiActions()
+            if (control && intercept != null && player.isFallFlying) movement = controlledApproach(entity)
             steer(strikeAim(entity, player.inventory.getItem(weapon)))
             return
         }
@@ -418,49 +484,66 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             return
         }
 
-        val above = player.y - entity.boundingBox.maxY
-        if (!striking && (above > height || targets.hasOverheadCollision())) {
-            setStage(Stage.DIVE, if (above > height) "height_reached" else "overhead_collision")
+        val above = player.y - entity.trackedBox().maxY
+        val diveHeight = intercept?.diveHeight(height, control) ?: height
+        if (!striking && (above > diveHeight || targets.hasOverheadCollision())) {
+            setStage(Stage.DIVE, if (above > diveHeight) "height_reached" else "overhead_collision")
         }
         val attached = hasAttachedRocket()
-        val canBoost = !ElytraEquipment.handActionThisTick && !attached && now - lastBoost >= 400L
-        val rocket = if (canBoost && player.isFallFlying) equipment.rocketSlot() else null
+        val canBoost = !ElytraEquipment.handActionThisTick && !attached && now - lastBoost >= BOOST_INTERVAL_MS
         if (striking) {
+            val rocket = if (canBoost && player.isFallFlying) equipment.rocketSlot() else null
             val rocketActive = attached || now - lastBoost < 500L || rocket != null
             if (prepareDive(entity, weapon, above, rocketActive)) return
-        } else {
-            if (canBoost && startingGlide) queueLaunchRocket()
-            climb(entity)
-        }
-        if (rocket != null && equipment.useRocket(rocket)) {
-            lastBoost = now
-            emitDebugEvent("rocket_boost") {
-                put("slot", rocket)
-                put("stage", stage.name)
-                put("launch", false)
-                put("above", above)
-                put("y", player.y)
-                put("vy", player.deltaMovement.y)
+            if (rocket != null && equipment.useRocket(rocket)) {
+                lastBoost = now
+                emitDebugEvent("rocket_boost") {
+                    put("slot", rocket)
+                    put("stage", stage.name)
+                    put("launch", false)
+                    put("above", above)
+                    put("y", player.y)
+                    put("vy", player.deltaMovement.y)
+                }
             }
+        } else {
+            if (canBoost && (startingGlide || player.isFallFlying)) queueLaunchRocket()
+            climb(entity, keepLift = !attached && now < retryUntil + BOOST_INTERVAL_MS)
         }
     }
 
-    // 起飞的第一刻先切槽，等原版确认进入滑翔后再使用烟花。
+    // 爬升时先切槽，移动后仍在空中滑翔才使用烟花，避免在触地当刻消耗助推。
     private fun NonNullContext.queueLaunchRocket() {
         val slot = equipment.rocketSlot() ?: return
-        if (slot == Inventory.SLOT_OFFHAND || equipment.selectHotbarSlot(slot)) postBoostSlot = slot
+        if (!Inventory.isHotbarSlot(slot) || equipment.selectHotbarSlot(slot)) postBoostSlot = slot
     }
 
-    private fun NonNullContext.climb(entity: LivingEntity) {
+    private fun NonNullContext.trackFlight(entity: LivingEntity): MaceIntercept? {
+        if (!smart || entity !is Player || entity.onGround()) return null
+        val flight = intercept ?: if (entity.isFallFlying) MaceIntercept(entity) else return null
+        return flight.takeIf { it.update(player.tickCount) }
+    }
+
+    private fun NonNullContext.climb(entity: LivingEntity, keepLift: Boolean) {
+        intercept?.let {
+            val plan = it.climb(player.eyePosition, RotationManager.getLastRotation().yaw, angle.toFloat(), flightControl())
+            steer(plan.rotation)
+            movement = plan.controlVelocity
+            return
+        }
         val top = entity.position().add(0.0, entity.bbHeight.toDouble(), 0.0)
         val aim = RotationUtils.calculate(player.eyePosition, top)
         val horizontal = top.subtract(player.position()).horizontalDistance()
         if (horizontal < 12.0) aim.yaw = Mth.wrapDegrees(aim.yaw + 180f)
-        aim.pitch = -angle.toFloat()
+        // 贴地起飞时烟花可能撞上目标提前消失。尚无助推时保留升力，避免补发前再次落地。
+        val lowLaunch = keepLift && !control &&
+                !level.noBlockCollision(player, player.boundingBox.expandTowards(0.0, -2.0, 0.0))
+        aim.pitch = if (lowLaunch) -30f else -angle.toFloat()
         updateDebugData {
             put("phase", "climb")
             put("climbHorizontalDistance", horizontal)
             put("turnAway", horizontal < 12.0)
+            put("lowLaunch", lowLaunch)
         }
         steer(aim)
         if (control) movement = controlMovement(aim, horizontal)
@@ -476,13 +559,22 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         val range = player.getAttackRangeWith(stack)
         val reach = attackReach(range)
         val needsAxe = stack.`is`(ItemTags.AXES)
-        // 服务端下一刻检查胸甲，再把滑翔标记同步回来。为往返延迟和上次错过的窗口预留时间。
+        // 服务端下一刻检查胸甲，再把滑翔标记同步回来。空战至少预留一次对方的位置更新。
+        val air = intercept
         val latencyTicks = Math.ceilDiv(PlayerUtils.getPing(player), SharedConstants.MILLIS_PER_TICK)
-        val lead = (if (earlySwap) 3 else 2) + latencyTicks
+        val lead = (if (earlySwap) 3 else 2) + maxOf(latencyTicks, air?.updateInterval ?: 0)
         val swapLeadTicks = maxOf(lead, retrySwapLeadTicks).coerceIn(2, MAX_SWAP_LEAD_TICKS)
-        val plan = if (smart) planStrike(entity, reach, rocketActive, needsAxe, swapLeadTicks) else null
+        val plan = when {
+            air != null && !needsAxe && RaycastUtils.canSeePointFrom(player.eyePosition, air.box.center) ->
+                air.dive(
+                    player.eyePosition, standingEye(), player.deltaMovement,
+                    RotationManager.getLastRotation().yaw, reach, swapLeadTicks
+                )
+            smart -> planStrike(entity, reach, rocketActive, needsAxe, swapLeadTicks)
+            else -> null
+        }
         val aim = plan?.rotation ?: aimAt(entity.position().add(0.0, entity.bbHeight.toDouble(), 0.0))
-        val inRangeNow = range.isInRange(player, entity.boundingBox, 0.0)
+        val inRangeNow = range.isInRange(player, entity.trackedBox(), 0.0)
         val imminent = if (plan != null) plan.hitTicks <= swapLeadTicks else {
             val descent = maxOf(0.0, -player.deltaMovement.y) * swapLeadTicks
             val horizontal = entity.position().subtract(player.position()).horizontalDistance()
@@ -495,6 +587,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
                 put("above", above)
                 put("reach", reach)
                 put("needsAxe", needsAxe)
+                put("airIntercept", air != null)
                 put("latencyTicks", latencyTicks)
                 put("swapLeadTicks", swapLeadTicks)
                 put("rocketActive", rocketActive)
@@ -512,6 +605,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             if ((imminent || inRangeNow) && equipment.prepareStrike()) {
                 jumpOverride = false
                 holdMultiActions()
+                if (control && air != null) movement = controlledApproach(entity)
                 val swapAim = if (needsAxe) strikeAim(entity, stack) else aim
                 steer(swapAim)
                 emitDebugEvent("prepare_strike") {
@@ -519,10 +613,12 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
                     put("above", above)
                     put("reach", reach)
                     put("needsAxe", needsAxe)
+                    put("airIntercept", air != null)
                     put("latencyTicks", latencyTicks)
                     put("swapLeadTicks", swapLeadTicks)
                     if (plan != null) put("planHitTicks", plan.hitTicks)
                     put("fallDistance", player.fallDistance)
+                    put("sentFallDistance", sentFallDistance)
                     put("vy", player.deltaMovement.y)
                     rotation("swapAim", swapAim)
                 }
@@ -547,7 +643,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             put("steerDeltaPitch", dPitch)
             put("steerAngularError", hypot(dYaw, dPitch))
         }
-        RotationManager.setRotations(aim, 360.0, RotationPriority.Highest)
+        RotationManager.setRotations(aim, turnRate, RotationPriority.Highest)
     }
 
     private fun NonNullContext.aimAt(target: Vec3) = MaceStrikePlanner.aim(
@@ -557,12 +653,22 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private fun NonNullContext.standingEye() =
         player.position().add(0.0, player.getEyeHeight(Pose.STANDING).toDouble(), 0.0)
 
-    private fun LivingEntity.nextBox() = boundingBox.move(position().subtract(oldPosition()))
+    private fun LivingEntity.trackedBox() = intercept?.box ?: boundingBox
+
+    private fun LivingEntity.nextBox() = intercept?.nextBox() ?: boundingBox.move(position().subtract(oldPosition()))
+
+    private fun flightControl() = if (control) MaceStrikePlanner.Control(speed, verticalSpeed, glide) else null
+
+    // 换装后到退出滑翔之间仍可能受到烟花加速，Control 模式继续按设定速度下降。
+    private fun NonNullContext.controlledApproach(entity: LivingEntity): Vec3 {
+        val delta = entity.nextBox().center.subtract(player.position()).horizontal()
+        return delta.normalize().scale(minOf(speed, 1.0, delta.length())).add(0.0, -verticalSpeed, 0.0)
+    }
 
     // 转向在本刻移动后同步，按下一刻的视点和目标位置瞄准。
     private fun NonNullContext.strikeAim(entity: LivingEntity, stack: ItemStack): Rotation {
         val eye = standingEye()
-        val nextEye = eye.add(player.deltaMovement)
+        val nextEye = eye.add(movement ?: player.deltaMovement)
         val box = entity.nextBox()
         val yaw = RotationManager.getLastRotation().yaw
         if (stage == Stage.DIVE && stack.`is`(ItemTags.AXES)) {
@@ -570,11 +676,14 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             // 斧击前放缓俯冲，但保留向下的角度，避免烟花把下降速度降到原版的 0.5 阈值以下。
             if (box.distanceToSqr(nextEye) > reach * reach) {
                 val approach = MaceStrikePlanner.aim(box.center.add(0.0, reach, 0.0).subtract(eye), yaw)
-                approach.pitch = maxOf(approach.pitch, 20f)
+                // 转速较低时，拉平后还要能在下一刻转回斧击角度。
+                val center = box.center.add(entity.position().subtract(entity.oldPosition()))
+                val strike = MaceStrikePlanner.aim(center.subtract(nextEye.add(player.deltaMovement)), yaw)
+                approach.pitch = maxOf(approach.pitch, 20f, strike.pitch - turnRate.toFloat())
                 return approach
             }
         }
-        return MaceStrikePlanner.aim(box.center.subtract(nextEye), yaw, downOnly = false)
+        return MaceStrikePlanner.aim(box.center.subtract(nextEye), yaw, downOnly = intercept != null && player.isFallFlying)
     }
 
     private fun NonNullContext.planStrike(
@@ -590,6 +699,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             velocity = player.deltaMovement,
             fallDistance = player.fallDistance,
             lastRotation = RotationManager.getLastRotation(),
+            rotationSpeed = turnRate,
             body = dimensions.makeBoundingBox(Vec3.ZERO).inflate(0.1),
             eyeHeight = dimensions.eyeHeight().toDouble(),
             strikeEyeHeight = player.getDimensions(Pose.STANDING).eyeHeight().toDouble(),
@@ -600,7 +710,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             targetVelocity = entity.position().subtract(entity.oldPosition()),
             range = reach,
             needsAxe = needsAxe,
-            control = if (control) MaceStrikePlanner.Control(speed, verticalSpeed, glide) else null,
+            control = flightControl(),
             rocket = !control && rocketActive,
         )
         val collision = CollisionContext.of(player)
@@ -628,7 +738,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         val stack = player.inventory.getItem(slot)
         val range = player.getAttackRangeWith(stack)
         // 换装后要等滑翔标记同步。破盾也等到能接上重锤，避免浪费最后一刻的恢复机会。
-        val ready = MaceItem.canSmashAttack(player)
+        val ready = MaceItem.canSmashAttack(player) && sentFallDistance > MaceItem.SMASH_ATTACK_FALL_THRESHOLD
         val hitReady = ready && canHit(entity, range)
         updateDebugData {
             obj("strikeCheck") {
@@ -636,6 +746,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
                 put("canSmashAttack", ready)
                 put("canHit", hitReady)
                 put("fallDistance", player.fallDistance)
+                put("sentFallDistance", sentFallDistance)
                 put("vy", player.deltaMovement.y)
             }
         }
@@ -706,7 +817,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         // 攻击在本刻的移动和转向同步前发出，只能用上一次同步的朝向。
         val rotation = RotationManager.getLastRotation()
         val ray = Entity.calculateViewVector(rotation.pitch, rotation.yaw).normalize().scale(reach)
-        val box = entity.boundingBox
+        val box = entity.trackedBox()
         fun hits(eye: Vec3): Boolean {
             if (box.contains(eye)) return minimum == 0f
             val hit = box.clip(eye, eye.add(ray)).orElse(null) ?: return false
