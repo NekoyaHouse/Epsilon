@@ -4,7 +4,6 @@ import com.github.epsilon.kernel.gameplay.entity.movement.FlightPhysics
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.Vec3
 
-/** 跟踪一次空战。接近时预判交会点，出手时只用对方最近同步的碰撞箱。 */
 internal class MaceIntercept(private val target: Player) {
     private companion object {
         const val SWAP_GRACE_TICKS = 6
