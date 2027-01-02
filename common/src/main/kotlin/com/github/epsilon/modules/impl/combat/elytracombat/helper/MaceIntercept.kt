@@ -33,7 +33,8 @@ internal class MaceIntercept(private val target: Player) {
 
         val sync = target.interpolation.target()
         pitch = sync?.xRot() ?: target.xRot
-        val pos = sync?.position() ?: target.position()
+        val local = target.position()
+        val pos = sync?.position() ?: local
         val previous = lastPosition
         val elapsed = tick - lastUpdate
         if (pos != previous) {
@@ -41,7 +42,7 @@ internal class MaceIntercept(private val target: Player) {
             val delta = if (previous != null && elapsed in 1..5) {
                 pos.subtract(previous).scale(1.0 / elapsed)
             } else {
-                target.position().subtract(target.oldPosition())
+                local.subtract(target.xOld, target.yOld, target.zOld)
             }
             velocity = if (delta.lengthSqr() > 16.0) Vec3.ZERO else delta
             lastPosition = pos
@@ -50,7 +51,7 @@ internal class MaceIntercept(private val target: Player) {
             velocity = Vec3.ZERO
         }
         age = tick - lastUpdate
-        box = target.boundingBox.move(pos.subtract(target.position()))
+        box = if (pos == local) target.boundingBox else target.boundingBox.move(pos.subtract(local))
         return true
     }
 
@@ -102,7 +103,7 @@ internal class MaceIntercept(private val target: Player) {
     }
 
     // 玩家默认每两刻同步位置。刚收到新位置时，下一刻大概率还在用这个碰撞箱。
-    fun nextBox() = if (age + 1 < updateInterval) {
+    fun nextBox() = if (age + 1 < updateInterval || velocity == Vec3.ZERO) {
         box
     } else {
         box.move(velocity.scale((age + 1).coerceAtMost(3).toDouble()))

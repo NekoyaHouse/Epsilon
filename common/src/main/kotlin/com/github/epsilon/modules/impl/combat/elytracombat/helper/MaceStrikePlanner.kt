@@ -58,13 +58,15 @@ internal class MaceStrikePlanner {
     fun update(flight: Flight, boxesAt: (BlockPos) -> List<AABB>): Plan? {
         val simulation = Simulation(flight, boxesAt)
         val prior = previous
-        val current = prior?.let { simulation.simulate(it.waypoint) }
+        // 旧路线的中转点可能已经飞过。此时它就是直飞路线，只推演一次。
+        val waypoint = prior?.waypoint?.takeIf { simulation.needsWaypoint(it) }
+        val current = prior?.let { simulation.simulate(waypoint) }
         if (current?.acceptable == true) {
             previous = current
             return current.plan
         }
 
-        val direct = if (prior != null && prior.waypoint == null) current else simulation.simulate(null)
+        val direct = if (prior != null && waypoint == null) current else simulation.simulate(null)
         if (direct?.acceptable == true) {
             reset()
             previous = direct
@@ -97,7 +99,7 @@ internal class MaceStrikePlanner {
                 break
             }
             val offset = simulation.offset(index)
-            if (!simulation.clearWaypoint(offset)) continue
+            if (offset == waypoint || !simulation.clearWaypoint(offset)) continue
             val trial = simulation.simulate(offset) ?: continue
             if (trial.score > score) {
                 best = trial
@@ -112,7 +114,7 @@ internal class MaceStrikePlanner {
     private class Simulation(private val flight: Flight, private val boxesAt: (BlockPos) -> List<AABB>) {
         private val cache = Long2ObjectOpenHashMap<List<AABB>>()
         private val bearing = Mth.atan2(flight.position.z - flight.target.z, flight.position.x - flight.target.x)
-        private val motion = flight.targetVelocity.let {
+        private val motion = flight.targetVelocity.takeIf { it.horizontalDistanceSqr() > 0.0 }?.let {
             it.horizontal().scale(1.0 / maxOf(1.0, it.horizontalDistance()))
         }
         private val alreadyInRange = inRange(flight.position, 0)
@@ -155,10 +157,9 @@ internal class MaceStrikePlanner {
         }
 
         private fun lineClear(from: Vec3, to: Vec3): Boolean {
-            val delta = to.subtract(from)
-            val count = maxOf(1, Mth.ceil(delta.length() / 0.25))
+            val count = maxOf(1, Mth.ceil(from.distanceTo(to) / 0.25))
             for (i in 0 until count) {
-                val point = from.add(delta.scale(i.toDouble() / count))
+                val point = if (i == 0) from else from.lerp(to, i.toDouble() / count)
                 val x = Mth.floor(point.x)
                 val y = Mth.floor(point.y)
                 val z = Mth.floor(point.z)
@@ -169,7 +170,12 @@ internal class MaceStrikePlanner {
             return true
         }
 
+        // 一开始就会被舍弃的中转点与直飞完全相同，不占用搜索预算。
+        fun needsWaypoint(offset: Vec3, position: Vec3 = flight.position, target: Vec3 = flight.target): Boolean =
+            !alreadyInRange && position.y >= target.y + offset.y && position.distanceToSqr(target.add(offset)) > 9.0
+
         fun clearWaypoint(offset: Vec3): Boolean {
+            if (!needsWaypoint(offset)) return false
             val waypoint = flight.target.add(offset)
             return bodyClear(waypoint) && lineClear(waypoint.add(0.0, flight.eyeHeight, 0.0), flight.targetBox.center)
         }
@@ -184,7 +190,8 @@ internal class MaceStrikePlanner {
 
         private fun inRange(position: Vec3, tick: Int, eyeHeight: Double = flight.eyeHeight): Boolean {
             val eye = position.add(0.0, eyeHeight, 0.0)
-            val box = flight.targetBox.move(motion.scale(tick.toDouble()))
+            val box = if (motion == null || tick == 0) flight.targetBox
+            else flight.targetBox.move(motion.x * tick, 0.0, motion.z * tick)
             return box.distanceToSqr(eye) <= flight.range * flight.range && lineClear(eye, box.nearest(eye))
         }
 
@@ -195,7 +202,7 @@ internal class MaceStrikePlanner {
             var position = positions[index]
             var velocity = velocities[index]
             var previousInRange = false
-            repeat(6) {
+            repeat(FINISH_TICKS) {
                 if (!movementClear(position, velocity)) return false
                 position = position.add(velocity)
                 val reachable =
@@ -217,13 +224,11 @@ internal class MaceStrikePlanner {
             var waypoint = offset
             var limited = false
             var descending = flight.control?.let { velocity.y < -it.glide - 0.01 } ?: false
-            var firstWaypoint: Vec3? = null
             lateinit var first: Plan
             for (tick in 0 until 80) {
-                val target = flight.target.add(motion.scale(tick.toDouble()))
-                if (waypoint != null && (alreadyInRange || position.y < flight.target.y + waypoint.y ||
-                            position.distanceToSqr(target.add(waypoint)) <= 9.0)
-                ) waypoint = null
+                val target = if (motion == null || tick == 0) flight.target
+                else flight.target.add(motion.x * tick, 0.0, motion.z * tick)
+                if (tick > 0 && waypoint != null && !needsWaypoint(waypoint, position, target)) waypoint = null
                 val delta = target.add(waypoint ?: aimOffset).subtract(position)
                 val control = flight.control
                 val rotation: Rotation
@@ -241,7 +246,6 @@ internal class MaceStrikePlanner {
                     rotation = correctedAim(delta, velocity, facing)
                 }
                 if (tick == 0) {
-                    firstWaypoint = waypoint
                     first = Plan(rotation, if (alreadyInRange) 0 else Int.MAX_VALUE, controlled)
                     if (alreadyInRange) return Trial(null, first, fallDistance, true)
                 }
@@ -269,10 +273,10 @@ internal class MaceStrikePlanner {
                 if (inRange(position, tick + 1)) {
                     val clear = canFinish(tick + 1)
                     val score = fallDistance - 0.15 * (tick + 1) - if (clear) 0.0 else 10.0
-                    return Trial(firstWaypoint, first.copy(hitTicks = tick + 1), score, !limited && clear)
+                    return Trial(offset, first.copy(hitTicks = tick + 1), score, !limited && clear)
                 }
             }
-            return Trial(firstWaypoint, first, fallDistance - 100.0, false)
+            return Trial(offset, first, fallDistance - 100.0, false)
         }
 
         private fun turn(from: Rotation, to: Rotation): Rotation {
@@ -286,12 +290,16 @@ internal class MaceStrikePlanner {
         private fun correctedAim(delta: Vec3, velocity: Vec3, previous: Rotation): Rotation {
             val desired = if (delta.lengthSqr() < 1.0e-8) Vec3(0.0, -1.0, 0.0) else delta.normalize()
             val fallbackYaw = previous.yaw
-            val direct = aim(desired, fallbackYaw)
+            val direct = aim(desired, fallbackYaw, downOnly = false)
             // 还在从爬升转向俯冲时，按瞬时转向抵消惯性会让烟花把玩家带离目标。
-            if (!flight.rocket || abs(direct.pitch - previous.pitch) > flight.rotationSpeed) return direct
+            val divePitch = maxOf(0f, direct.pitch)
+            if (!flight.rocket || abs(divePitch - previous.pitch) > flight.rotationSpeed) {
+                direct.pitch = divePitch
+                return direct
+            }
             var adjusted = desired
             repeat(2) {
-                val rotation = aim(adjusted, fallbackYaw, false)
+                val rotation = if (it == 0) direct else aim(adjusted, fallbackYaw, downOnly = false)
                 val lift = FlightPhysics.lift(rotation.pitch)
                 val projected = FlightPhysics.glide(velocity, rotation.look(), flight.gravity, lift)
                     .scale(FlightPhysics.ROCKET_INERTIA)
@@ -305,6 +313,9 @@ internal class MaceStrikePlanner {
     }
 
     companion object {
+        private const val FINISH_TICKS = 6
+        // 换装后只推演这些刻，最后一刻留给破盾后的重锤。
+        const val MAX_SWAP_LEAD_TICKS = FINISH_TICKS - 1
         private const val STEP_BUDGET = 3000
         private const val NEAR_VERTICAL_COS = 0.005
         private val RADII = doubleArrayOf(2.5, 4.5, 7.0, 10.0)
