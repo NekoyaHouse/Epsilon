@@ -88,36 +88,35 @@ private fun TabStrip(modifier: Modifier = Modifier, selected: Int, select: (Int)
 @Composable
 private fun Friends(modifier: Modifier = Modifier) {
     var input by remember { mutableStateOf("") }
-    var names by remember { mutableStateOf(FriendManager.getFriends().sorted()) }
+    val names = observe { FriendManager.getFriends().sorted() }
     val add = {
         if (input.isNotBlank()) FriendManager.addFriend(input.trim())
-        names = FriendManager.getFriends().sorted()
         input = ""
+    }
+    val rows = Rows(itemHeight = 30f)
+    if (names.isEmpty()) rows.item("empty") { box ->
+        Text(
+            modifier = box,
+            text = observe { Tr.Gui.FRIEND_EMPTY.getTranslatedName() },
+            size = 7f,
+            color = T.TEXT_MUTED
+        )
+    }
+    for (name in names) rows.item(name to "friend") { row ->
+        ClientRow(
+            modifier = row,
+            name = name,
+            active = false,
+            leading = { PlayerHead(name, Modifier.size(16.dp)) }
+        ) {
+            FriendManager.removeFriend(name)
+        }
     }
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        LazyColumn(modifier = Modifier.weight(1f)) {
-            if (names.isEmpty()) item("empty", 30f) { box ->
-                Text(
-                    modifier = box,
-                    text = observe { Tr.Gui.FRIEND_EMPTY.getTranslatedName() },
-                    size = 7f,
-                    color = T.TEXT_MUTED
-                )
-            }
-            for (name in names) item(name to "friend", 30f) { row ->
-                ClientRow(
-                    modifier = row,
-                    name = name,
-                    active = false
-                ) {
-                    FriendManager.removeFriend(name)
-                    names = FriendManager.getFriends().sorted()
-                }
-            }
-        }
+        PlaceRows(modifier = Modifier.weight(1f), rows = rows)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -147,6 +146,7 @@ private fun ClientRow(
     modifier: Modifier = Modifier,
     name: String,
     active: Boolean,
+    leading: (@Composable () -> Unit)? = null,
     click: () -> Unit = {},
     remove: () -> Unit
 ) {
@@ -158,16 +158,23 @@ private fun ClientRow(
             .clickable(click)
             .background(if (active) T.SECONDARY_CONTAINER else T.rowSurface(hover), T.CARD_RADIUS.dp)
     ) {
-        Text(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(8.dp, 0.dp, 36.dp, 0.dp),
-            text = name,
-            size = 7.2f,
-            color = T.TEXT_PRIMARY,
-            alignment = Alignment.CenterStart,
-            ellipsis = true
-        )
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            leading?.invoke()
+            Text(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                text = name,
+                size = 7.2f,
+                color = T.TEXT_PRIMARY,
+                alignment = Alignment.CenterStart,
+                ellipsis = true
+            )
+        }
         if (!active) PanelIcon(
             modifier = Modifier
                 .size(22.dp)

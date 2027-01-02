@@ -37,7 +37,7 @@ private fun ActionRow(
 @NonRestartableComposable
 internal fun Rows.DropdownFriends() {
     var input by remember { mutableStateOf("") }
-    var names by remember { mutableStateOf(FriendManager.getFriends().sorted()) }
+    val names = observe { FriendManager.getFriends().sorted() }
     item("friend-input") { area ->
         ActionRow(
             modifier = area,
@@ -56,7 +56,6 @@ internal fun Rows.DropdownFriends() {
                 size = 8f
             ) {
                 if (input.isNotBlank()) FriendManager.addFriend(input.trim())
-                names = FriendManager.getFriends().sorted()
                 input = ""
             }
         }
@@ -76,22 +75,27 @@ internal fun Rows.DropdownFriends() {
             modifier = area,
             scale = scale
         ) { label, remove ->
-            Text(
-                modifier = label,
-                text = name,
-                size = 7f * scale,
-                color = MD3Theme.TEXT_PRIMARY,
-                alignment = Alignment.CenterStart,
-                ellipsis = true,
-                horizontalInset = (4f * scale).dp
-            )
+            Row(
+                modifier = label.padding(horizontal = (4f * scale).dp),
+                horizontalArrangement = Arrangement.spacedBy((4f * scale).dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PlayerHead(name, Modifier.size((12f * scale).dp))
+                Text(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    text = name,
+                    size = 7f * scale,
+                    color = MD3Theme.TEXT_PRIMARY,
+                    alignment = Alignment.CenterStart,
+                    ellipsis = true
+                )
+            }
             DropdownButton(
                 modifier = remove,
                 title = "×",
                 scale = scale
             ) {
                 FriendManager.removeFriend(name)
-                names = FriendManager.getFriends().sorted()
             }
         }
     }
