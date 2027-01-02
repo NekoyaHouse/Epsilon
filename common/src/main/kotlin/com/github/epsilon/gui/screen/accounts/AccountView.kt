@@ -172,6 +172,133 @@ internal class AccountView(val layout: AccountLayout, val interactive: Boolean) 
     }
 
     @Composable
+    fun DropdownButton(
+        modifier: Modifier = Modifier,
+        label: String,
+        expanded: Boolean,
+        leadingGlyph: String? = null,
+        textSize: Int = 14,
+        centered: Boolean = false,
+        onClick: () -> Unit,
+    ) {
+        val hover = rememberHoverState()
+        val color = MD3Theme.rowSurface(if (expanded || interactive && hover.hovered) 1f else 0f)
+        Box(
+            modifier = modifier
+                .hoverable(hover)
+                .background(color, 10.dp),
+            events = click(onClick)
+        ) {
+            if (leadingGlyph != null) {
+                Icon(
+                    modifier = Modifier
+                        .width(46.dp)
+                        .fillMaxHeight(),
+                    glyph = leadingGlyph,
+                    size = 18,
+                    color = MD3Theme.TEXT_SECONDARY
+                )
+            }
+            Label(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        if (leadingGlyph != null) 39.dp else 14.dp,
+                        0.dp,
+                        if (leadingGlyph != null) 36.dp else 38.dp,
+                        0.dp
+                    ),
+                value = label,
+                size = textSize,
+                centered = centered
+            )
+            val arrow = if (expanded) IconMapping.KEYBOARD_ARROW_UP else IconMapping.KEYBOARD_ARROW_DOWN
+            Icon(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(if (leadingGlyph != null) 44.dp else 42.dp)
+                    .fillMaxHeight(),
+                glyph = arrow,
+                size = 16,
+                color = MD3Theme.TEXT_SECONDARY
+            )
+        }
+    }
+
+    @Composable
+    fun <T> DropdownMenu(
+        anchor: LayoutCoordinates,
+        items: List<T>,
+        selected: T,
+        highlighted: T = selected,
+        labelOf: (T) -> String,
+        onSelect: (T) -> Unit,
+    ) {
+        BelowAnchor(
+            anchor = anchor,
+            gap = 6.dp
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height((12 + 40 * items.size).dp)
+            ) {
+                OutlinedCard(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MD3Theme.SURFACE_CONTAINER_HIGH,
+                    radius = 12,
+                    shadowBlur = MD3Theme.POPUP_SHADOW_BLUR / layout.scale,
+                    shadowColor = MD3Theme.shadow(MD3Theme.POPUP_SHADOW_ALPHA)
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(6.dp)
+                ) {
+                    for (item in items) {
+                        val isSelected = item == selected
+                        val hover = rememberHoverState()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(40.dp)
+                                .hoverable(hover),
+                            events = click { onSelect(item) }
+                        ) {
+                            if (item == highlighted) Fill(
+                                modifier = Modifier.fillMaxSize(),
+                                color = MD3Theme.withAlpha(MD3Theme.PRIMARY, 28),
+                                radius = 8
+                            )
+                            if (hover.hovered) Fill(
+                                modifier = Modifier.fillMaxSize(),
+                                color = MD3Theme.withAlpha(MD3Theme.PRIMARY, 18),
+                                radius = 8
+                            )
+                            if (isSelected) Icon(
+                                modifier = Modifier
+                                    .width(36.dp)
+                                    .fillMaxHeight(),
+                                glyph = IconMapping.CHECK,
+                                size = 16,
+                                color = MD3Theme.PRIMARY
+                            )
+                            Label(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(34.dp, 0.dp, 6.dp, 0.dp),
+                                value = labelOf(item),
+                                size = 15,
+                                color = if (isSelected) MD3Theme.PRIMARY else MD3Theme.TEXT_PRIMARY
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
     fun Input(modifier: Modifier = Modifier, control: UiTextField, placeholder: String, search: Boolean) {
         val events = if (!interactive) null else Events(
             focusId = control,

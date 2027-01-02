@@ -54,100 +54,24 @@ internal fun AccountView.DrawUuidFormatButton(
     modifier: Modifier = Modifier,
     format: UuidFormat,
     expanded: Boolean,
-    open: () -> Unit
+    open: () -> Unit,
 ) {
-    val hover = rememberHoverState()
-    val color = MD3Theme.rowSurface(if (expanded || interactive && hover.hovered) 1f else 0f)
-    Box(
-        modifier = modifier
-            .hoverable(hover)
-            .background(color, 10.dp),
-        events = click(open)
-    ) {
-        Label(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(14.dp, 0.dp, 38.dp, 0.dp),
-            value = format.getLabel(),
-            size = 14
-        )
-        val arrow = if (expanded) IconMapping.KEYBOARD_ARROW_UP else IconMapping.KEYBOARD_ARROW_DOWN
-        Icon(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .width(42.dp)
-                .fillMaxHeight(),
-            glyph = arrow,
-            size = 16,
-            color = MD3Theme.TEXT_SECONDARY
-        )
-    }
+    DropdownButton(
+        modifier = modifier,
+        label = format.getLabel(),
+        expanded = expanded,
+        textSize = 14,
+        onClick = open,
+    )
 }
 
 @Composable
 internal fun AccountView.UuidMenu(controller: AccountController) {
-    val formats = UuidFormat.entries
-    BelowAnchor(
+    DropdownMenu(
         anchor = layout.uuidFormatAnchor,
-        gap = 6.dp
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height((12 + 40 * formats.size).dp)
-        ) {
-            OutlinedCard(
-                modifier = Modifier.fillMaxSize(),
-                color = MD3Theme.SURFACE_CONTAINER_HIGH,
-                radius = 12,
-                shadowBlur = MD3Theme.POPUP_SHADOW_BLUR / layout.scale,
-                shadowColor = MD3Theme.shadow(MD3Theme.POPUP_SHADOW_ALPHA)
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(6.dp),
-                verticalArrangement = Arrangement.Top
-            ) {
-                for (format in formats) {
-                    val selected = format == controller.uuidFormat
-                    val hover = rememberHoverState()
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.dp)
-                            .hoverable(hover),
-                        events = click { controller.selectUuidFormat(format) }
-                    ) {
-                        if (selected) Fill(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MD3Theme.withAlpha(MD3Theme.PRIMARY, 28),
-                            radius = 8
-                        )
-                        if (hover.hovered) Fill(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MD3Theme.withAlpha(MD3Theme.PRIMARY, 18),
-                            radius = 8
-                        )
-                        if (selected) Icon(
-                            modifier = Modifier
-                                .width(36.dp)
-                                .fillMaxHeight(),
-                            glyph = IconMapping.CHECK,
-                            size = 16,
-                            color = MD3Theme.PRIMARY
-                        )
-                        Label(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(34.dp, 0.dp, 6.dp, 0.dp),
-                            value = format.getLabel(),
-                            size = 15,
-                            color = if (selected) MD3Theme.PRIMARY else MD3Theme.TEXT_PRIMARY
-                        )
-                    }
-                }
-            }
-        }
-    }
+        items = UuidFormat.entries,
+        selected = controller.uuidFormat,
+        labelOf = UuidFormat::getLabel,
+        onSelect = controller::selectUuidFormat,
+    )
 }
