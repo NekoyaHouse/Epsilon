@@ -19,25 +19,29 @@ public class MixinWindow {
 
     @Redirect(method = "setIcon", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/IconSet;getStandardIcons(Lnet/minecraft/server/packs/PackMetadataResources;)Ljava/util/List;"))
     private List<IoSupplier<InputStream>> onSetIcon(IconSet instance, PackMetadataResources resources) throws IOException {
-        final InputStream epsilon_16x16 = EpsilonCommon.class.getResourceAsStream("/assets/epsilon/textures/icons/icon_16x16.png");
-        final InputStream epsilon_32x32 = EpsilonCommon.class.getResourceAsStream("/assets/epsilon/textures/icons/icon_32x32.png");
-        final InputStream table_16x16 = EpsilonCommon.class.getResourceAsStream("/assets/epsilon/textures/icons/table_16x16.png");
-        final InputStream table_32x32 = EpsilonCommon.class.getResourceAsStream("/assets/epsilon/textures/icons/table_32x32.png");
-        final InputStream endfield_16x16 = EpsilonCommon.class.getResourceAsStream("/assets/epsilon/textures/icons/endfield_16x16.png");
-        final InputStream endfield_32x32 = EpsilonCommon.class.getResourceAsStream("/assets/epsilon/textures/icons/endfield_32x32.png");
+        ClientSetting.IconMode mode = ClientSetting.INSTANCE.getCustomIcon();
+        List<String> paths = switch (mode) {
+            case Epsilon -> List.of(
+                    "/assets/epsilon/textures/icons/icon_256x256.png",
+                    "/assets/epsilon/textures/icons/icon_32x32.png",
+                    "/assets/epsilon/textures/icons/icon_16x16.png"
+            );
+            case Minecraft_1_8_9 -> List.of(
+                    "/assets/epsilon/textures/icons/table_32x32.png",
+                    "/assets/epsilon/textures/icons/table_16x16.png"
+            );
+            case Endfield -> List.of(
+                    "/assets/epsilon/textures/icons/endfield_32x32.png",
+                    "/assets/epsilon/textures/icons/endfield_16x16.png"
+            );
+            default -> List.of();
+        };
 
-        if (ClientSetting.INSTANCE.getCustomIcon() == ClientSetting.IconMode.Epsilon) {
-            if (epsilon_16x16 != null && epsilon_32x32 != null) {
-                return List.of(() -> epsilon_16x16, () -> epsilon_32x32);
-            }
-        } else if (ClientSetting.INSTANCE.getCustomIcon() == ClientSetting.IconMode.Minecraft_1_8_9) {
-            if (table_16x16 != null && table_32x32 != null) {
-                return List.of(() -> table_16x16, () -> table_32x32);
-            }
-        } else if (ClientSetting.INSTANCE.getCustomIcon() == ClientSetting.IconMode.Endfield) {
-            if (endfield_16x16 != null && endfield_32x32 != null) {
-                return List.of(() -> endfield_16x16, () -> endfield_32x32);
-            }
+        // 与 IconSet.getStandardIcons 保持从大到小排列，使 SDL_SetWindowIcon 以最大尺寸作为主表面
+        if (!paths.isEmpty() && paths.stream().allMatch(path -> EpsilonCommon.class.getResource(path) != null)) {
+            return paths.stream()
+                    .<IoSupplier<InputStream>>map(path -> () -> EpsilonCommon.class.getResourceAsStream(path))
+                    .toList();
         }
 
         return instance.getStandardIcons(resources);
