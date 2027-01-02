@@ -1555,6 +1555,7 @@
         "break shield": "自动破盾",
         "height": "爬升高度（米）",
         "angle": "爬升角度（°）",
+        "rotation speed": "旋转速度",
         "stop sprinting": "停止疾跑",
         "cancel input": "取消输入",
         "control": "直接控制飞行",

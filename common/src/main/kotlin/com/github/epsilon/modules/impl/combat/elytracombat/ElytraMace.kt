@@ -50,6 +50,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private val breakShield by boolSetting("Break Shield", true)
     private val height by doubleSetting("Height", 15.0, 5.0..30.0, 0.5)
     private val angle by doubleSetting("Angle", 75.0, 45.0..90.0, 1.0)
+    private val rotationSpeed by intSetting("Rotation Speed", 180, 10..180, 10)
     private val stopSprinting by boolSetting("Stop Sprinting", true)
     private val cancelInput by boolSetting("Cancel Input", true)
 
@@ -59,6 +60,9 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     private val verticalSpeed by doubleSetting("VSpeed", 0.6, 0.0..15.0, 0.1, { control }).group(flight)
     private val glide by doubleSetting("Glide", 0.0, 0.0..5.0, 0.01, { control }).group(flight)
     private val earlySwap by boolSetting("Early Swap", false).group(flight)
+
+    // 手动输入和配置导入可以超出滑块范围，转向和轨迹推演都需要正的角速度。
+    private val turnRate get() = rotationSpeed.coerceAtLeast(1).toDouble()
 
     private enum class Stage {
         CLIMB,
@@ -403,7 +407,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     }
 
     private fun NonNullContext.steer(aim: Rotation) {
-        RotationManager.setRotations(aim, 360.0, RotationPriority.Highest)
+        RotationManager.setRotations(aim, turnRate, RotationPriority.Highest)
     }
 
     private fun NonNullContext.aimAt(target: Vec3) = MaceStrikePlanner.aim(
@@ -426,7 +430,10 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             // 斧击前放缓俯冲，但保留向下的角度，避免烟花把下降速度降到原版的 0.5 阈值以下。
             if (box.distanceToSqr(nextEye) > reach * reach) {
                 val approach = MaceStrikePlanner.aim(box.center.add(0.0, reach, 0.0).subtract(eye), yaw)
-                approach.pitch = maxOf(approach.pitch, 20f)
+                // 转速较低时，拉平后还要能在下一刻转回斧击角度。
+                val center = box.center.add(entity.position().subtract(entity.oldPosition()))
+                val strike = MaceStrikePlanner.aim(center.subtract(nextEye.add(player.deltaMovement)), yaw)
+                approach.pitch = maxOf(approach.pitch, 20f, strike.pitch - turnRate.toFloat())
                 return approach
             }
         }
@@ -446,6 +453,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             velocity = player.deltaMovement,
             fallDistance = player.fallDistance,
             lastRotation = RotationManager.getLastRotation(),
+            rotationSpeed = turnRate,
             body = dimensions.makeBoundingBox(Vec3.ZERO).inflate(0.1),
             eyeHeight = dimensions.eyeHeight().toDouble(),
             strikeEyeHeight = player.getDimensions(Pose.STANDING).eyeHeight().toDouble(),
