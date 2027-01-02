@@ -3,9 +3,22 @@ package com.github.epsilon.modules.impl.movement.elytrafly
 import com.github.epsilon.kernel.gameplay.entity.movement.FlightPhysics
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 internal object GrimFireworkBox {
     private const val RESCALE = 1.65
+
+    /**
+     * 计算 GrimFireworkBox 下对应偏航角的峰值垂直爬升俯仰角（约 -57° ~ -59°）。
+     * 该角度使水平分量顶满盒边界并保留气动抬升，稳态爬升可达 ~2.88~3.07 格/刻，
+     * 远高于 -75°~-90° 的 ~1.55~1.61 格/刻。
+     */
+    fun optimalClimbPitch(yaw: Float): Float {
+        val rad = Math.toRadians(yaw.toDouble())
+        val axisMax = maxOf(abs(sin(rad)), abs(cos(rad)))
+        return (-59.0 + (1.0 - axisMax) * 6.8).toFloat()
+    }
 
     fun velocity(
         previous: Vec3,

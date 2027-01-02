@@ -20,6 +20,7 @@ import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.*
 import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
+import com.github.epsilon.modules.impl.movement.elytrafly.GrimFireworkBox
 import com.github.epsilon.settings.ViaVersionComparison
 import com.github.epsilon.settings.group
 import com.github.epsilon.settings.viaOnly
@@ -563,7 +564,11 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
         if (horizontal < 12.0) aim.yaw = Mth.wrapDegrees(aim.yaw + 180f)
         // 贴地起飞时烟花可能撞上目标提前消失。尚无助推时保留升力，避免补发前再次落地。
         val lowLaunch = keepLift && !control && hasGroundBelow(2.0)
-        aim.pitch = if (lowLaunch) -30f else -angle.toFloat()
+        aim.pitch = when {
+            lowLaunch -> -30f
+            useFireworkControl -> GrimFireworkBox.optimalClimbPitch(aim.yaw)
+            else -> -angle.toFloat()
+        }
         if (control) movement = controlMovement(aim, horizontal)
         return aim
     }
@@ -714,12 +719,16 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
                 return approach
             }
         }
-        val alreadyHasFall = sentFallDistance > MaceItem.SMASH_ATTACK_FALL_THRESHOLD
-        return MaceStrikePlanner.aim(
+        // 滑翔俯冲阶段必须保持俯仰角 >= 0（烟花控制下至少保持轻微向下），否则任一刻 vy > 0 都会在服务端瞬间清零 fallDistance。
+        val aim = MaceStrikePlanner.aim(
             box.center.subtract(nextEye),
             yaw,
-            downOnly = !alreadyHasFall && intercept != null && player.isFallFlying
+            downOnly = intercept != null && player.isFallFlying
         )
+        if (useFireworkControl && player.isFallFlying && aim.pitch < 6f) {
+            aim.pitch = 6f
+        }
+        return aim
     }
 
     private fun NonNullContext.planStrike(
@@ -820,6 +829,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             ) {
                 return@withItem false
             }
+            val fallBeforeHit = sentFallDistance
             val needsPacketToggle = useNoSwap && player.isFallFlying && ElytraEquipment.isMace(weapon)
             val performAttack = {
                 if (needsPacketToggle) {
@@ -852,7 +862,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             if (stage == before) return@withItem false
             emitDebugEvent("strike_attack") {
                 put("weapon", if (ElytraEquipment.isMace(weapon)) "mace" else "axe")
-                put("sentFallDistance", sentFallDistance)
+                put("sentFallDistance", fallBeforeHit)
                 put("fakeFly", useFakeFly)
                 put("noSwap", useNoSwap)
                 put("viaPosRot", viaPosRot)
