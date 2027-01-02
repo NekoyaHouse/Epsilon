@@ -331,7 +331,19 @@ private fun ItemPreview(modifier: Modifier = Modifier, previews: PickerPreviews,
     Canvas(modifier = modifier.track(position)) {
         previews.images[preview.command]?.forEach { image ->
             if (image is Render2DCommand.Texture) with(image) {
-                addTexture(texture, bounds.x, bounds.y, bounds.width, bounds.height, u0, v0, u1, v1, color, image)
+                addTexture(
+                    texture,
+                    bounds.x,
+                    bounds.y,
+                    bounds.width,
+                    bounds.height,
+                    u0 = u0,
+                    v0 = v0,
+                    u1 = u1,
+                    v1 = v1,
+                    color = color,
+                    image = image
+                )
             }
         }
     }

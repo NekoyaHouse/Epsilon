@@ -142,7 +142,7 @@ internal fun Image(
 ) {
     Canvas(modifier = modifier.fillMaxSize()) { area ->
         val image = texture() ?: return@Canvas
-        addTexture(image, area.x, area.y, area.width, area.height, 0f, 0f, 1f, 1f, tint)
+        addTexture(image, area.x, area.y, area.width, area.height, u0 = 0f, v0 = 0f, u1 = 1f, v1 = 1f, color = tint)
     }
 }
 

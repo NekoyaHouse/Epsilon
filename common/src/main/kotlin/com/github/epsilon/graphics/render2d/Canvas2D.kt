@@ -204,7 +204,8 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
 
     fun addTexture(
         texture: Render2DTexture, x: Float, y: Float, width: Float, height: Float,
-        u0: Float, v0: Float, u1: Float, v1: Float, color: Color, image: Render2DCommand.Texture? = null,
+        radius: Float = 0f, u0: Float, v0: Float, u1: Float, v1: Float, color: Color,
+        image: Render2DCommand.Texture? = null,
     ) {
         val view: GpuTextureView
         val sampler: GpuSampler
@@ -225,8 +226,8 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         emit(
             IMAGE, x, y, x + width, y + height, u0, v0, u1, v1, color,
             style = if (image?.premultipliedAlpha == true) 1f else 0f, view = view, sampler = sampler,
-            e = image?.radiusTopLeft ?: 0f, f = image?.radiusTopRight ?: 0f,
-            g = image?.radiusBottomRight ?: 0f, h = image?.radiusBottomLeft ?: 0f
+            e = image?.radiusTopLeft ?: radius, f = image?.radiusTopRight ?: radius,
+            g = image?.radiusBottomRight ?: radius, h = image?.radiusBottomLeft ?: radius
         )
     }
 
@@ -289,7 +290,19 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
 
             is Render2DCommand.Texture -> with(command) {
                 rotate(m, originX, originY, rotationDegrees)
-                addTexture(texture, x0, y0, box.width, box.height, u0, v0, u1, v1, color, command)
+                addTexture(
+                    texture,
+                    x0,
+                    y0,
+                    box.width,
+                    box.height,
+                    u0 = u0,
+                    v0 = v0,
+                    u1 = u1,
+                    v1 = v1,
+                    color = color,
+                    image = command
+                )
             }
 
             is Render2DCommand.Text -> with(command) {

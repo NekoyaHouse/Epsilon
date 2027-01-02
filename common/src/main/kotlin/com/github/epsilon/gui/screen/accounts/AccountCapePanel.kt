@@ -255,9 +255,9 @@ private fun AccountView.DrawCapeRow(state: CapePanelState, cape: MicrosoftProfil
                         addTexture(
                             Render2DTexture.LuminRef(texture),
                             area.x, area.y, area.width, area.height,
-                            1f / texture.width, 1f / texture.height,
-                            11f / texture.width, 17f / texture.height,
-                            Color.WHITE
+                            u0 = 1f / texture.width, v0 = 1f / texture.height,
+                            u1 = 11f / texture.width, v1 = 17f / texture.height,
+                            color = Color.WHITE
                         )
                     }
                 }
