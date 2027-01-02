@@ -31,6 +31,7 @@ import net.minecraft.world.item.equipment.EquipmentAssets
 import net.minecraft.world.item.equipment.Equippable
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import kotlin.math.PI
 import kotlin.math.cos
@@ -56,7 +57,10 @@ internal class AccountPreview(private val startNanos: Long = System.nanoTime()) 
     }
 
     private var profileId: String? = null
-    private var lookup: CompletableFuture<PlayerSkin>? = null
+    private var lookup: CompletableFuture<PlayerSkin?>? = null
+    private var lookupStartedAt = 0L
+    private var lookupRetryAt = 0L
+    private var lookupAttempts = 0
     private var lastSkin: PlayerSkin = DefaultPlayerSkin.getDefaultSkin()
     private var rotationX = -6f
     private var rotationY = 24f
@@ -94,8 +98,15 @@ internal class AccountPreview(private val startNanos: Long = System.nanoTime()) 
     fun invalidate() {
         profileId = null
         lookup = null
+        lookupStartedAt = 0L
+        lookupRetryAt = 0L
+        lookupAttempts = 0
         lastSkin = DefaultPlayerSkin.getDefaultSkin()
         clearUploadedSkin()
+        clearLookupCaches()
+    }
+
+    private fun clearLookupCaches() {
         LocalProfileTextures.invalidateCaches(mc.playerSkinRenderCache(), "renderInfoCache", "defaultSkinCache")
         LocalProfileTextures.invalidateCaches(mc.services().profileResolver(), "profileCacheByName", "profileCacheById")
         LocalProfileTextures.invalidateCaches(mc.getSkinManager(), "skinCache")
@@ -178,23 +189,48 @@ internal class AccountPreview(private val startNanos: Long = System.nanoTime()) 
         Constants.LOGGER.warn("Failed to build cape preview texture", it)
     }.getOrNull()
 
+    private fun refreshSkinLookup(uuid: UUID) {
+        val now = System.currentTimeMillis()
+        val current = lookup
+        if (current == null) {
+            startLookup(uuid, now)
+            return
+        }
+        val ready = runCatching { current.getNow(null) }.getOrNull()
+        if (ready != null) {
+            lastSkin = ready
+            lookupAttempts = 0
+            return
+        }
+        if (!current.isDone && now - lookupStartedAt < LOOKUP_TIMEOUT_MS) return
+        if (now < lookupRetryAt) return
+        clearLookupCaches()
+        lookupAttempts++
+        startLookup(uuid, now)
+    }
+
+    private fun startLookup(uuid: UUID, now: Long) {
+        lookupStartedAt = now
+        lookupRetryAt = now + (LOOKUP_RETRY_DELAY_MS shl lookupAttempts.coerceAtMost(3))
+        lookup = mc.playerSkinRenderCache().lookup(ResolvableProfile.createUnresolved(uuid))
+            .handle { result, _ -> result?.orElse(null)?.playerSkin() }
+    }
+
     private fun baseSkinFor(account: Account): PlayerSkin {
         val rawUuid = account.cache.uuid
         val id = rawUuid.ifBlank { "offline:${account.username}" }
+        val uuid =
+            if (rawUuid.isBlank()) null else runCatching { UndashedUuid.fromStringLenient(rawUuid) }.getOrNull()
         if (profileId != id) {
             profileId = id
-            val uuid =
-                if (rawUuid.isBlank()) null else runCatching { UndashedUuid.fromStringLenient(rawUuid) }.getOrNull()
             lastSkin = if (uuid != null) DefaultPlayerSkin.get(uuid)
             else DefaultPlayerSkin.get(UUIDUtil.createOfflinePlayerUUID(account.username))
-            lookup = uuid?.let {
-                val fallback = DefaultPlayerSkin.get(it)
-                mc.playerSkinRenderCache().lookup(ResolvableProfile.createUnresolved(it))
-                    .handle { result, _ -> result?.orElse(null)?.playerSkin() ?: fallback }
-            }
+            lookup = null
+            lookupStartedAt = 0L
+            lookupRetryAt = 0L
+            lookupAttempts = 0
         }
-        val ready = lookup?.getNow(null)
-        if (ready != null) lastSkin = ready
+        if (uuid != null) refreshSkinLookup(uuid)
         val png = account.cache.uploadedSkinPng
         if (png != null) {
             val revision = account.cache.uploadedSkinRevision
@@ -320,5 +356,7 @@ internal class AccountPreview(private val startNanos: Long = System.nanoTime()) 
         private const val WALK_CYCLE_PERIOD = TAU / 0.6662f
         private const val CAPE_FLAP_FREQUENCY = 2.6
         private const val CAPE_FLAP_AMPLITUDE = 4.0
+        private const val LOOKUP_RETRY_DELAY_MS = 2000L
+        private const val LOOKUP_TIMEOUT_MS = 10000L
     }
 }

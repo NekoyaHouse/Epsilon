@@ -21,6 +21,9 @@ class AccountCache {
     @Volatile
     private var loadingHead: Boolean = false
 
+    private var headRetryCount = 0
+    private var headRetryScheduled = false
+
     var uploadedSkinPng: ByteArray? = null
         private set
     var uploadedSkinRevision: Int = 0
@@ -80,9 +83,24 @@ class AccountCache {
                 loadingHead = false
                 if (head != null && revision == headRevision) {
                     defaultSkinId = null
+                    headRetryCount = 0
                     replaceHeadTexture(PlayerHeadTexture(head))
+                } else if (head == null && revision == headRevision) {
+                    scheduleHeadRetry()
                 }
                 callback?.run()
+            }
+        }
+    }
+
+    private fun scheduleHeadRetry() {
+        if (headRetryScheduled || headTexture != null || headRetryCount >= MAX_HEAD_RETRIES) return
+        headRetryScheduled = true
+        headRetryCount++
+        AsyncManager.schedule(HEAD_RETRY_DELAY_MS * headRetryCount) {
+            mc.execute {
+                headRetryScheduled = false
+                if (headTexture == null) loadHead()
             }
         }
     }
@@ -102,6 +120,7 @@ class AccountCache {
     private fun replaceHeadTexture(next: PlayerHeadTexture) {
         val previous = headTexture
         headRevision++
+        headRetryCount = 0
         headTexture = next
         closeHeadTexture(previous)
     }
@@ -122,6 +141,11 @@ class AccountCache {
     fun read(obj: JsonObject) {
         username = obj.get("username")?.takeIf { !it.isJsonNull }?.asString ?: ""
         uuid = obj.get("uuid")?.takeIf { !it.isJsonNull }?.asString ?: ""
+    }
+
+    private companion object {
+        private const val MAX_HEAD_RETRIES = 3
+        private const val HEAD_RETRY_DELAY_MS = 3000L
     }
 
 }

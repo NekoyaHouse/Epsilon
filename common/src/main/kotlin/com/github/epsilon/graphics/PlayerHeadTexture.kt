@@ -58,7 +58,8 @@ open class PlayerHeadTexture private constructor(uploaded: Uploaded) :
         }
 
         fun downloadHead(url: String): ByteArray {
-            val skin: BufferedImage? = Http.get(url).sendInputStream().use { input ->
+            val stream = Http.get(url).sendInputStream() ?: throw IOException("Failed to download skin image.")
+            val skin: BufferedImage? = stream.use { input ->
                 ImageIO.read(input)
             }
 
