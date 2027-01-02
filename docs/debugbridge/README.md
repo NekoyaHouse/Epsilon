@@ -14,6 +14,7 @@
 | [README.md](README.md) | 架构概览、快速开始、端口配置、客户端接入方式与客户端命令 |
 | [mcp-tools.md](mcp-tools.md) | 全部 29 个 MCP 工具、4 个 MCP Resource、坐标系与输入规范、Agent 调用示例 |
 | [game-recorder.md](game-recorder.md) | 本地 GameRecorder 参数、目录结构、JSONL 数据 Schema、Palette+RLE 区块解码与 Python 加载示例 |
+| [scripts/debugbridge/README.md](../../scripts/debugbridge/README.md) | 零依赖 Python DebugBridge SDK 与 GameTest 编写框架（直接 `import scripts.debugbridge`） |
 
 ---
 
