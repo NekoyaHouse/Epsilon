@@ -31,7 +31,7 @@ import net.minecraft.world.item.equipment.EquipmentAssets
 import net.minecraft.world.item.equipment.Equippable
 import org.joml.Quaternionf
 import org.joml.Vector3f
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.CompletableFuture
 import kotlin.math.PI
 import kotlin.math.cos
