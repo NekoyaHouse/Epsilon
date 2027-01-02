@@ -3,6 +3,7 @@ package com.github.epsilon.managers
 import com.github.epsilon.events.api.AlwaysListening
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.impl.ClientTickEvent
+import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
@@ -269,11 +270,7 @@ object TargetManager : AlwaysListening {
         val eye = nn.player.eyePosition
         val box = entity.boundingBox
         if (box.contains(eye)) return true
-        val closest = Vec3(
-            eye.x.coerceIn(box.minX, box.maxX),
-            eye.y.coerceIn(box.minY, box.maxY),
-            eye.z.coerceIn(box.minZ, box.maxZ),
-        )
+        val closest = RaycastUtils.nearestPoint(eye, box)
         return canSeePoint(eye, closest) || canSeePoint(eye, box.center)
     }
 

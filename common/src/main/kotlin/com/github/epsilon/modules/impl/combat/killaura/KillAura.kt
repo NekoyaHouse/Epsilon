@@ -9,7 +9,6 @@ import com.github.epsilon.events.impl.Render3DEvent
 import com.github.epsilon.kernel.gameplay.player.PlayerUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
 import com.github.epsilon.kernel.gameplay.rotation.RaycastUtils
-import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
@@ -47,7 +46,7 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.Projectile
 import net.minecraft.world.entity.projectile.ShulkerBullet
 import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.WindCharge
-import net.minecraft.world.phys.EntityHitResult
+import net.minecraft.world.phys.Vec3
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.abs
 import kotlin.random.Random
@@ -327,38 +326,55 @@ object KillAura : Module("Kill Aura", Category.COMBAT) {
     }
 
     private fun NonNullContext.aimAt(primary: Entity) {
-        val range = maxOf(searchRange, attackRange)
-        val rotation = if (primary is Projectile) {
-            RotationUtils.calculate(primary.boundingBox.center)
+        val eye = player.eyePosition
+        val box = primary.boundingBox
+        val range = if (box.distanceToSqr(eye) <= attackRange * attackRange) attackRange else searchRange
+        val preferred = if (primary is Projectile) {
+            RotationUtils.calculate(box.center)
         } else {
             RotationUtils.calculate(primary, !throughWalls, range) { it === primary }
+        }
+
+        val direction = Entity.calculateViewVector(preferred.pitch, preferred.yaw)
+        val rotation = if (RaycastUtils.clipBox(eye, direction, pickBox(primary), range) != null) {
+            preferred
+        } else {
+            val nearest = RaycastUtils.nearestPoint(eye, box)
+            if (throughWalls || RaycastUtils.canSeePointFrom(eye, nearest)) {
+                RotationUtils.calculate(nearest)
+            } else {
+                preferred
+            }
         }
 
         val speed = rotationSpeed.toDouble()
         if (rotationMode == RotationMode.Instant) RotationManager.updateSmoothed(false)
         if (rotationMode == RotationMode.Normal && !throughWalls) {
-            RotationManager.setRotations(rotation, speed, { rayHits(primary, it, range) }, rotationPriority)
+            RotationManager.setRotations(rotation, speed, {
+                rayHits(primary, eye, Entity.calculateViewVector(it.pitch, it.yaw), range)
+            }, rotationPriority)
         } else {
             RotationManager.setRotations(rotation, speed, rotationPriority)
         }
     }
 
-    private fun NonNullContext.rayHits(entity: Entity, rotation: Rotation, range: Double): Boolean {
-        val hit = RaycastUtils.raycast(rotation, range) { it === entity } as? EntityHitResult
-        return hit?.entity === entity
+    private fun pickBox(entity: Entity) = entity.boundingBox.inflate(entity.pickRadius.toDouble())
+
+    private fun NonNullContext.rayHits(entity: Entity, eye: Vec3, direction: Vec3, range: Double): Boolean {
+        val hit = RaycastUtils.clipBox(eye, direction, pickBox(entity), range) ?: return false
+        if (throughWalls) return true
+        if (!entity.isPickable || entity.isSpectator || entity.rootVehicle === player.rootVehicle) return false
+        return RaycastUtils.canSeePointFrom(eye, hit)
     }
 
     private fun NonNullContext.tryAttack(primary: Entity) {
         if (Velocity.attackQueue > 0) return
         val rotation = RotationManager.getRotation()
-        if (!throughWalls) {
-            if (wasBlocking) return
-            if (RotationManager.isActive() && !rayHits(primary, rotation, attackRange)) return
-        }
+        if (!throughWalls && wasBlocking) return
 
         val eye = player.eyePosition
         val direction = Entity.calculateViewVector(rotation.pitch, rotation.yaw)
-        fun inRange(entity: Entity) = RaycastUtils.hitsBox(eye, direction, entity.boundingBox, attackRange)
+        fun inRange(entity: Entity) = rayHits(entity, eye, direction, attackRange)
 
         if (targetMode != TargetMode.Multi) {
             if (inRange(primary) && tryStartAttack(primary)) attack(primary)
