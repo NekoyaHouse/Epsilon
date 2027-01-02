@@ -1,6 +1,5 @@
 package com.github.epsilon.modules.impl.combat.elytracombat
 
-import com.github.epsilon.debugbridge.ModuleDebugBuilder
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
@@ -39,7 +38,6 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.CollisionContext
 import java.util.*
 import kotlin.math.acos
-import kotlin.math.hypot
 
 object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
@@ -122,7 +120,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
         onDisable {
             resetFlight()
-            clearDebugData()
             val waitingForRestore = runSafe {
                 if (equipment.hasSwap) restoreEquipment()
                 equipment.hasSwap
@@ -201,7 +198,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             when {
                 ElytraEquipment.isMace(weapon) -> {
                     sentFallDistance = 0.0
-                    finishStrike(smash = true, reason = "mace_hit")
+                    finishStrike(smash = true)
                 }
 
                 weapon.`is`(ItemTags.AXES) -> stage = Stage.FOLLOW_UP
@@ -219,7 +216,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
     private fun clearWorld() {
         resetFlight()
-        clearDebugData()
         equipment.clear()
         multiActionRequestedThisTick = false
         MultiActionsManager.cancel(this)
@@ -514,15 +510,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
     }
 
     private fun NonNullContext.steer(aim: Rotation) {
-        updateDebugData {
-            val prev = RotationManager.getLastRotation()
-            val dYaw = Mth.wrapDegrees(aim.yaw - prev.yaw).toDouble()
-            val dPitch = (aim.pitch - prev.pitch).toDouble()
-            rotation("desiredRotation", aim)
-            put("steerDeltaYaw", dYaw)
-            put("steerDeltaPitch", dPitch)
-            put("steerAngularError", hypot(dYaw, dPitch))
-        }
         RotationManager.setRotations(aim, turnRate, RotationPriority.Highest)
     }
 
@@ -654,20 +641,7 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             // 已经退出滑翔且下一刻能直接命中时，保留落地前最后一次机会。出手前仍会重新验算射线。
             if (range != null && ElytraEquipment.isMace(stack) && canReachNextTick(entity, range)) return
             val syncing = player.isFallFlying || player.pose == Pose.FALL_FLYING
-            val retryLead = if (syncing) elapsed + 1 else 0
-            emitDebugEvent("strike_abort") {
-                put("targetId", entity.id)
-                put("elapsedTicks", elapsed)
-                put("canSmashAttack", ready)
-                put("canHit", hitReady)
-                put("syncing", syncing)
-                put("retryLeadTicks", retryLead)
-                put("fallDistance", player.fallDistance)
-                put("vy", player.deltaMovement.y)
-                put("pose", player.pose.name)
-                put("fallFlying", player.isFallFlying)
-            }
-            finishStrike(retryLead, reason = if (syncing) "abort_syncing_near_ground" else "abort_near_ground")
+            finishStrike(if (syncing) elapsed + 1 else 0)
             return
         }
         val before = stage
@@ -685,15 +659,6 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
                 attacking = null
             }
             if (stage == before) return@withItem false
-            emitDebugEvent("strike_attack") {
-                put("targetId", entity.id)
-                put("weapon", if (ElytraEquipment.isMace(weapon)) "mace" else "axe")
-                put("elapsedTicks", elapsed)
-                put("fallDistance", player.fallDistance)
-                put("vy", player.deltaMovement.y)
-                put("stageBefore", before.name)
-                put("stageAfter", stage.name)
-            }
             SwingMode.Both.attackSwing(hand)
             true
         }
