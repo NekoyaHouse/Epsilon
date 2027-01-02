@@ -2,8 +2,10 @@ package com.github.epsilon.graphics.text.minecraft
 
 import com.github.epsilon.graphics.LuminRenderPipelines
 import com.github.epsilon.graphics.text.GlyphDescriptor
+import com.github.epsilon.graphics.text.GlyphEntry
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.graphics.text.ttf.TtfGlyphAtlas
+import com.github.epsilon.graphics.text.ttf.hasNoInk
 import com.mojang.blaze3d.font.GlyphInfo
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.renderpearl.api.textures.GpuSampler
@@ -18,38 +20,45 @@ import net.minecraft.network.chat.Style
 import org.joml.Matrix4fc
 import java.util.*
 
-// 原 Java 版本的 private static final 常量；放在文件级私有时，
-// 嵌套 data class 也能直接访问，不需要经过 companion 作用域。
-private const val SHADOW_OFFSET = 0.45f
-private const val BOLD_OFFSET = 0.45f
+private fun extraThickness(bold: Boolean): Float = if (bold) 0.06f else 0.0f
 
-private fun extraThickness(bold: Boolean): Float {
-    return if (bold) 0.06f else 0.0f
-}
-
-private fun italicShearTop(glyphTopRelativeToTextY: Float): Float {
-    return 1.0f - 0.25f * glyphTopRelativeToTextY
-}
-
-private fun italicShearBottom(glyphBottomRelativeToTextY: Float): Float {
-    return 1.0f - 0.25f * glyphBottomRelativeToTextY
-}
+private fun italicShear(relativeY: Float): Float = 1.0f - 0.25f * relativeY
 
 class EpsilonFontGlyph private constructor(
-    private val codepoint: Int,
-    private val font: TtfFontLoader
+    private val descriptor: GlyphDescriptor?,
+    advance: Float,
+    scale: Float
 ) : BakedGlyph {
 
-    private val descriptor: GlyphDescriptor?
-        get() = if (Character.isWhitespace(codepoint)) null else
-            font.getGlyph(codepoint) ?: font.getFallbackGlyph(codepoint)
-
     // 构造属性名 info 与 BakedGlyph.info() 冲突，改名为 glyphInfo，方法名保持 info()。
-    private val glyphInfo: GlyphInfo = EpsilonGlyphInfo(EpsilonFontMetrics.advance(codepoint, Style.EMPTY, font))
+    private val glyphInfo: GlyphInfo = EpsilonGlyphInfo(advance)
 
-    override fun info(): GlyphInfo {
-        return this.glyphInfo
+    private val leftOffset: Float
+    private val rightOffset: Float
+    private val topOffset: Float
+    private val bottomOffset: Float
+    private val shearTop: Float
+    private val shearBottom: Float
+
+    init {
+        if (descriptor != null) {
+            leftOffset = descriptor.xOffset * scale
+            rightOffset = leftOffset + descriptor.width * scale
+            topOffset = EpsilonFontMetrics.MINECRAFT_BASELINE + descriptor.yOffset * scale
+            bottomOffset = topOffset + descriptor.height * scale
+            shearTop = italicShear(topOffset)
+            shearBottom = italicShear(bottomOffset)
+        } else {
+            leftOffset = 0.0f
+            rightOffset = 0.0f
+            topOffset = 0.0f
+            bottomOffset = 0.0f
+            shearTop = 0.0f
+            shearBottom = 0.0f
+        }
     }
+
+    override fun info(): GlyphInfo = glyphInfo
 
     override fun createGlyph(
         x: Float,
@@ -60,105 +69,54 @@ class EpsilonFontGlyph private constructor(
         boldOffset: Float,
         shadowOffset: Float
     ): TextRenderable.Styled? {
-        if (this.descriptor == null) {
-            return null
-        }
-        return GlyphInstance(this, x, y, color, shadowColor, style, boldOffset, shadowOffset)
+        val desc = descriptor ?: return null
+        return GlyphInstance(this, desc, x, y, color, shadowColor, style, boldOffset, shadowOffset)
     }
 
-    private fun renderType(): RenderType {
-        val descriptor = this.descriptor
-            ?: throw IllegalStateException("Whitespace glyphs do not have render types")
-        return RENDER_TYPES.getOrPut(descriptor.atlas) {
-            RenderType.create(
-                "epsilon_ttf_text",
-                RenderSetup.nonOitBuilder(LuminRenderPipelines.TTF_FONT)
-                    .withTexture("Sampler0", descriptor.atlas.getTextureId()) {
-                        descriptor.atlas.getTexture().sampler
-                    }
-                    .createRenderSetup()
-            )
-        }
-    }
+    private fun left(x: Float, bold: Boolean, italic: Boolean): Float =
+        x + leftOffset + (if (italic) minOf(shearTop, shearBottom) else 0.0f) - extraThickness(bold)
 
-    private fun baselineY(y: Float): Float {
-        return y + EpsilonFontMetrics.MINECRAFT_BASELINE
-    }
+    private fun top(y: Float, bold: Boolean): Float =
+        y + topOffset - extraThickness(bold)
 
-    private fun scale(): Float {
-        return EpsilonFontMetrics.minecraftScale(this.font)
-    }
+    private fun right(x: Float, hasShadow: Boolean, shadowOffset: Float, bold: Boolean, italic: Boolean): Float =
+        x + rightOffset +
+                (if (hasShadow) shadowOffset else 0.0f) +
+                (if (italic) maxOf(shearTop, shearBottom) else 0.0f) +
+                extraThickness(bold)
 
-    private fun left(x: Float, bold: Boolean, italic: Boolean): Float {
-        val descriptor = this.descriptor ?: return x
-        var left = x + descriptor.xOffset * scale()
-        if (italic) left += minOf(italicShearTop(yTop(0.0f)), italicShearBottom(yBottom(0.0f)))
-        if (bold) left -= extraThickness(true)
-        return left
-    }
+    private fun bottom(y: Float, hasShadow: Boolean, shadowOffset: Float, bold: Boolean): Float =
+        y + bottomOffset + (if (hasShadow) shadowOffset else 0.0f) + extraThickness(bold)
 
-    private fun top(y: Float): Float {
-        if (this.descriptor == null) {
-            return y
-        }
-        return yTop(y)
-    }
-
-    private fun right(x: Float, hasShadow: Boolean, shadowOffset: Float, bold: Boolean, italic: Boolean): Float {
-        val descriptor = this.descriptor ?: return x + this.glyphInfo.getAdvance(bold)
-        var right = x + descriptor.xOffset * scale() + descriptor.width * scale()
-        if (hasShadow) right += shadowOffset
-        if (bold) right += extraThickness(true)
-        if (italic) right += maxOf(italicShearTop(yTop(0.0f)), italicShearBottom(yBottom(0.0f)))
-        return right
-    }
-
-    private fun bottom(y: Float, hasShadow: Boolean, shadowOffset: Float, bold: Boolean): Float {
-        var bottom = yBottom(y)
-        if (hasShadow) bottom += shadowOffset
-        if (bold) bottom += extraThickness(true)
-        return bottom
-    }
-
-    private fun yTop(y: Float): Float {
-        return baselineY(y) + this.descriptor!!.yOffset * scale()
-    }
-
-    private fun yBottom(y: Float): Float {
-        return yTop(y) + this.descriptor!!.height * scale()
-    }
-
-    private fun renderGlyph(
+    private fun renderQuad(
         pose: Matrix4fc,
         buffer: VertexConsumer,
-        instance: GlyphInstance,
-        offsetX: Float,
-        offsetY: Float,
+        uv: TtfGlyphAtlas.GlyphUV,
+        x: Float,
+        y: Float,
         z: Float,
         color: Int,
-        bold: Boolean
+        bold: Boolean,
+        italic: Boolean
     ) {
-        val descriptor = this.descriptor ?: return
-        val x0 = instance.x + descriptor.xOffset * scale() + offsetX
-        val x1 = x0 + descriptor.width * scale()
-        val y0 = top(instance.y) + offsetY
-        val y1 = y0 + descriptor.height * scale()
+        val x0 = x + leftOffset
+        val x1 = x + rightOffset
+        val y0 = y + topOffset
+        val y1 = y + bottomOffset
+        val sTop = if (italic) shearTop else 0.0f
+        val sBottom = if (italic) shearBottom else 0.0f
         val thickness = extraThickness(bold)
 
-        val shearTop = if (instance.glyphStyle.isItalic) italicShearTop(y0 - instance.y) else 0.0f
-        val shearBottom = if (instance.glyphStyle.isItalic) italicShearBottom(y1 - instance.y) else 0.0f
-
-        val uv = descriptor.uv
-        buffer.addVertex(pose, x0 + shearTop - thickness, y0 - thickness, z).setUv(uv.u0, uv.v0).setColor(color)
-        buffer.addVertex(pose, x0 + shearBottom - thickness, y1 + thickness, z).setUv(uv.u0, uv.v1).setColor(color)
-        buffer.addVertex(pose, x1 + shearBottom + thickness, y1 + thickness, z).setUv(uv.u1, uv.v1).setColor(color)
-        buffer.addVertex(pose, x1 + shearTop + thickness, y0 - thickness, z).setUv(uv.u1, uv.v0).setColor(color)
+        buffer.addVertex(pose, x0 + sTop - thickness, y0 - thickness, z).setUv(uv.u0, uv.v0).setColor(color)
+        buffer.addVertex(pose, x0 + sBottom - thickness, y1 + thickness, z).setUv(uv.u0, uv.v1).setColor(color)
+        buffer.addVertex(pose, x1 + sBottom + thickness, y1 + thickness, z).setUv(uv.u1, uv.v1).setColor(color)
+        buffer.addVertex(pose, x1 + sTop + thickness, y0 - thickness, z).setUv(uv.u1, uv.v0).setColor(color)
     }
 
-    // 构造属性名 style 与 TextRenderable.Styled.style() 冲突，
-    // 因此属性改名为 glyphStyle，并用 style() 显式实现接口方法。
+    // 构造属性名 style 与 TextRenderable.Styled.style() 冲突，改名为 glyphStyle 并显式实现 style()。
     private data class GlyphInstance(
         val glyph: EpsilonFontGlyph,
+        val descriptor: GlyphDescriptor,
         val x: Float,
         val y: Float,
         val color: Int,
@@ -168,127 +126,136 @@ class EpsilonFontGlyph private constructor(
         val shadowOffset: Float
     ) : TextRenderable.Styled, EpsilonTextRenderable {
 
-        private fun hasShadow(): Boolean {
-            return this.shadowColor != 0
-        }
+        private fun hasShadow(): Boolean = shadowColor != 0
 
         override fun render(pose: Matrix4fc, buffer: VertexConsumer, packedLightCoords: Int, flat: Boolean) {
+            val bold = glyphStyle.isBold
+            val italic = glyphStyle.isItalic
+            val uv = descriptor.uv
+            val zFighter = if (flat) 0.0f else 0.001f
             val depth: Float
-            if (this.hasShadow()) {
-                this.glyph.renderGlyph(
-                    pose,
-                    buffer,
-                    this,
-                    this.shadowOffset,
-                    this.shadowOffset,
-                    0.0f,
-                    this.shadowColor,
-                    this.glyphStyle.isBold
-                )
+            if (hasShadow()) {
+                val sx = x + shadowOffset
+                val sy = y + shadowOffset
+                glyph.renderQuad(pose, buffer, uv, sx, sy, 0.0f, shadowColor, bold, italic)
+                if (bold) {
+                    glyph.renderQuad(pose, buffer, uv, sx + boldOffset, sy, zFighter, shadowColor, true, italic)
+                }
                 depth = if (flat) 0.0f else Font.SHADOW_DEPTH
             } else {
                 depth = 0.0f
             }
 
-            this.glyph.renderGlyph(pose, buffer, this, 0.0f, 0.0f, depth, this.color, this.glyphStyle.isBold)
-            if (this.glyphStyle.isBold) {
-                this.glyph.renderGlyph(
-                    pose,
-                    buffer,
-                    this,
-                    this.boldOffset,
-                    0.0f,
-                    depth + (if (flat) 0.0f else 0.001f),
-                    this.color,
-                    true
-                )
+            glyph.renderQuad(pose, buffer, uv, x, y, depth, color, bold, italic)
+            if (bold) {
+                glyph.renderQuad(pose, buffer, uv, x + boldOffset, y, depth + zFighter, color, true, italic)
             }
         }
 
-        override fun renderType(displayMode: Font.DisplayMode): RenderType {
-            return this.glyph.renderType()
-        }
+        override fun renderType(displayMode: Font.DisplayMode): RenderType = renderTypeFor(descriptor.atlas)
 
-        override fun textureView(): GpuTextureView {
-            val descriptor = this.glyph.descriptor
-                ?: throw IllegalStateException("Whitespace glyphs do not have textures")
-            return descriptor.atlas.getTexture().textureView
-        }
+        override fun textureView(): GpuTextureView = descriptor.atlas.texture.textureView
 
-        override fun `epsilon$sampler`(): GpuSampler {
-            val descriptor = this.glyph.descriptor
-                ?: throw IllegalStateException("Whitespace glyphs do not have samplers")
-            return descriptor.atlas.getTexture().sampler
-        }
+        override fun `epsilon$sampler`(): GpuSampler = descriptor.atlas.texture.sampler
 
-        override fun guiPipeline(): GuiPipeline {
-            return LuminRenderPipelines.TTF_FONT_GUI
-        }
+        override fun guiPipeline(): GuiPipeline = LuminRenderPipelines.TTF_FONT_GUI
 
-        override fun style(): Style {
-            return this.glyphStyle
-        }
+        override fun style(): Style = glyphStyle
 
-        override fun left(): Float {
-            return this.glyph.left(this.x, this.glyphStyle.isBold, this.glyphStyle.isItalic)
-        }
+        override fun left(): Float = glyph.left(x, glyphStyle.isBold, glyphStyle.isItalic)
 
-        override fun top(): Float {
-            return this.glyph.top(this.y)
-        }
+        override fun top(): Float = glyph.top(y, glyphStyle.isBold)
 
-        override fun right(): Float {
-            return this.glyph.right(
-                this.x,
-                this.hasShadow(),
-                this.shadowOffset,
-                this.glyphStyle.isBold,
-                this.glyphStyle.isItalic
-            )
-        }
+        override fun right(): Float = glyph.right(x, hasShadow(), shadowOffset, glyphStyle.isBold, glyphStyle.isItalic)
 
-        override fun activeRight(): Float {
-            return this.x + this.glyph.glyphInfo.getAdvance(this.glyphStyle.isBold)
-        }
+        override fun activeRight(): Float = x + glyph.glyphInfo.getAdvance(glyphStyle.isBold)
 
-        override fun bottom(): Float {
-            return this.glyph.bottom(this.y, this.hasShadow(), this.shadowOffset, this.glyphStyle.isBold)
-        }
+        override fun bottom(): Float = glyph.bottom(y, hasShadow(), shadowOffset, glyphStyle.isBold)
     }
 
-    // Kotlin 属性不能实现 Java getter（getAdvance 与 getAdvance() 会 JVM 签名冲突），
-    // 因此 data class 组件改名为 advanceValue，getAdvance() 仍按接口显式实现。
+    // Kotlin 属性不能实现 Java getter（getAdvance 与 getAdvance() JVM 签名冲突），显式实现接口方法。
     private data class EpsilonGlyphInfo(val advanceValue: Float) : GlyphInfo {
-
-        override fun getAdvance(): Float {
-            return this.advanceValue
-        }
-
-        override fun getBoldOffset(): Float {
-            return BOLD_OFFSET
-        }
-
-        override fun getShadowOffset(): Float {
-            return SHADOW_OFFSET
-        }
+        override fun getAdvance(): Float = advanceValue
+        override fun getBoldOffset(): Float = EpsilonFontMetrics.BOLD_OFFSET
+        override fun getShadowOffset(): Float = EpsilonFontMetrics.SHADOW_OFFSET
     }
 
     companion object {
+        private const val ASCII_LIMIT = 128
 
-        private val RENDER_TYPES: MutableMap<TtfGlyphAtlas, RenderType> = IdentityHashMap()
+        private val renderTypes: MutableMap<TtfGlyphAtlas, RenderType> = IdentityHashMap()
+        private val asciiCache = arrayOfNulls<EpsilonFontGlyph>(ASCII_LIMIT)
+        private val glyphCache = HashMap<Int, EpsilonFontGlyph>()
+        private var cachedFont: TtfFontLoader? = null
+        private var cachedAtlasRevision: Long = Long.MIN_VALUE
+
+        private fun renderTypeFor(atlas: TtfGlyphAtlas): RenderType = renderTypes.getOrPut(atlas) {
+            RenderType.create(
+                "epsilon_ttf_text",
+                RenderSetup.nonOitBuilder(LuminRenderPipelines.TTF_FONT)
+                    .withTexture("Sampler0", atlas.textureId) { atlas.texture.sampler }
+                    .createRenderSetup()
+            )
+        }
+
+        internal fun clearCaches() {
+            renderTypes.clear()
+            asciiCache.fill(null)
+            glyphCache.clear()
+            cachedFont = null
+            cachedAtlasRevision = Long.MIN_VALUE
+        }
+
+        private fun ensureCacheCurrent(font: TtfFontLoader) {
+            if (cachedFont === font && cachedAtlasRevision == font.atlasRevision) return
+            renderTypes.clear()
+            asciiCache.fill(null)
+            glyphCache.clear()
+            cachedFont = font
+            cachedAtlasRevision = font.atlasRevision
+        }
+
+        private fun getCached(codepoint: Int): EpsilonFontGlyph? {
+            return if (codepoint in 0 until ASCII_LIMIT) asciiCache[codepoint] else glyphCache[codepoint]
+        }
+
+        private fun putCached(codepoint: Int, glyph: EpsilonFontGlyph): EpsilonFontGlyph {
+            if (codepoint in 0 until ASCII_LIMIT) {
+                asciiCache[codepoint] = glyph
+            } else {
+                glyphCache[codepoint] = glyph
+            }
+            return glyph
+        }
 
         fun create(codepoint: Int): EpsilonFontGlyph? {
+            if (!Character.isValidCodePoint(codepoint)) return null
             val font = EpsilonFontMetrics.font() ?: return null
+            ensureCacheCurrent(font)
+            getCached(codepoint)?.let { return it }
 
-            if (Character.isWhitespace(codepoint)) {
-                return EpsilonFontGlyph(codepoint, font)
-            }
-            if (codepoint < Character.MIN_CODE_POINT || codepoint > Character.MAX_CODE_POINT) {
-                return null
+            val advance = EpsilonFontMetrics.advance(codepoint, Style.EMPTY, font)
+            val scale = EpsilonFontMetrics.minecraftScale(font)
+
+            if (hasNoInk(codepoint)) {
+                return putCached(codepoint, EpsilonFontGlyph(null, advance, scale))
             }
 
-            font.requestChars(String(Character.toChars(codepoint)))
-            return EpsilonFontGlyph(codepoint, font)
+            return when (val entry = font.getGlyphEntry(codepoint)) {
+                is GlyphDescriptor -> putCached(codepoint, EpsilonFontGlyph(entry, advance, scale))
+                GlyphEntry.Empty -> putCached(codepoint, EpsilonFontGlyph(null, advance, scale))
+                GlyphEntry.Missing -> {
+                    val fallback = font.getFallbackGlyph(codepoint)
+                    val glyph = EpsilonFontGlyph(fallback, advance, scale)
+                    if (fallback != null) putCached(codepoint, glyph) else glyph
+                }
+
+                null -> {
+                    // 仅登记异步光栅化，不在逐字路径上反复 drain 或构造临时字符串。
+                    font.requestCodepoint(codepoint)
+                    EpsilonFontGlyph(font.getFallbackGlyph(codepoint), advance, scale)
+                }
+            }
         }
     }
 }

@@ -167,11 +167,11 @@ internal class Canvas2D(private val layouts: TextLayoutCache) {
         font.prepareChars(text)
         val layout = layouts.layoutFor(text, font)
         val gradient = color.rgb != end.rgb
-        val width = if (!gradient || layout.complete) layout.width else layouts.baseWidth(text, font)
+        val width = layout.width
         val kind = if (glitch != null) GLITCH else if (blur > 0f) BLUR else GLYPH
         val pad = glitch?.effect?.requiredPadding() ?: if (blur > 0f) blur + 2f else 0f
         for (run in layout.runs) {
-            val atlas = if (kind == GLYPH) run.atlas.getTexture() else run.atlas.getAlphaTexture()
+            val atlas = if (kind == GLYPH) run.atlas.texture else run.atlas.alphaTexture
             val data = run.data
             for (i in 0 until run.glyphCount) {
                 val p = i * LAYOUT_FLOATS_PER_GLYPH

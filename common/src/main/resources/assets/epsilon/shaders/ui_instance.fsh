@@ -99,11 +99,11 @@ float rand(vec2 co) {
     return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
-vec2 screenPixelOffset(vec2 pixels) {
-    return dFdx(uv) * pixels.x + dFdy(uv) * pixels.y;
+vec2 screenPixelOffset(vec2 pixels, vec2 uvDx, vec2 uvDy) {
+    return uvDx * pixels.x + uvDy * pixels.y;
 }
 
-vec4 glitchColor() {
+vec4 glitchColor(vec2 uvDx, vec2 uvDy) {
     float chromX = Params0.x;
     float chromY = Params0.y;
     float glowRadius = max(Params0.z, 0.0);
@@ -124,33 +124,33 @@ vec4 glitchColor() {
     float seed2 = rand(vec2(band + 17.0, frame + 11.0));
     float shiftPx = (seed1 - 0.5) * 2.0 * sliceAmount * glitch;
     float jumpPx = (seed2 - 0.5) * 2.0 * sliceAmount * 0.18 * glitch;
-    vec2 shifted = uv + screenPixelOffset(vec2(shiftPx, jumpPx));
+    vec2 shifted = uv + screenPixelOffset(vec2(shiftPx, jumpPx), uvDx, uvDy);
 
-    vec2 chromaticOffset = screenPixelOffset(vec2(chromX, chromY) * (0.75 + 0.25 * glitch));
-    float centerAlpha = glyphAlpha(shifted, dFdx(uv), dFdy(uv));
-    float redAlpha = glyphAlpha(shifted + chromaticOffset, dFdx(uv), dFdy(uv));
+    vec2 chromaticOffset = screenPixelOffset(vec2(chromX, chromY) * (0.75 + 0.25 * glitch), uvDx, uvDy);
+    float centerAlpha = glyphAlpha(shifted, uvDx, uvDy);
+    float redAlpha = glyphAlpha(shifted + chromaticOffset, uvDx, uvDy);
     float greenAlpha = centerAlpha;
-    float blueAlpha = glyphAlpha(shifted - chromaticOffset, dFdx(uv), dFdy(uv));
+    float blueAlpha = glyphAlpha(shifted - chromaticOffset, uvDx, uvDy);
     vec3 core = neonColor * vec3(redAlpha, greenAlpha, blueAlpha);
 
-    vec2 radiusX = screenPixelOffset(vec2(glowRadius, 0.0));
-    vec2 radiusY = screenPixelOffset(vec2(0.0, glowRadius));
-    vec2 radiusDiagonal = screenPixelOffset(vec2(glowRadius * 0.7071));
-    vec2 radiusCross = screenPixelOffset(vec2(glowRadius * 0.7071, -glowRadius * 0.7071));
+    vec2 radiusX = screenPixelOffset(vec2(glowRadius, 0.0), uvDx, uvDy);
+    vec2 radiusY = screenPixelOffset(vec2(0.0, glowRadius), uvDx, uvDy);
+    vec2 radiusDiagonal = screenPixelOffset(vec2(glowRadius * 0.7071), uvDx, uvDy);
+    vec2 radiusCross = screenPixelOffset(vec2(glowRadius * 0.7071, -glowRadius * 0.7071), uvDx, uvDy);
     float glowAlpha = 0.0;
-    glowAlpha += glyphAlpha(shifted + radiusX, dFdx(uv), dFdy(uv));
-    glowAlpha += glyphAlpha(shifted - radiusX, dFdx(uv), dFdy(uv));
-    glowAlpha += glyphAlpha(shifted + radiusY, dFdx(uv), dFdy(uv));
-    glowAlpha += glyphAlpha(shifted - radiusY, dFdx(uv), dFdy(uv));
-    glowAlpha += glyphAlpha(shifted + radiusDiagonal, dFdx(uv), dFdy(uv));
-    glowAlpha += glyphAlpha(shifted - radiusDiagonal, dFdx(uv), dFdy(uv));
-    glowAlpha += glyphAlpha(shifted + radiusCross, dFdx(uv), dFdy(uv));
-    glowAlpha += glyphAlpha(shifted - radiusCross, dFdx(uv), dFdy(uv));
+    glowAlpha += glyphAlpha(shifted + radiusX, uvDx, uvDy);
+    glowAlpha += glyphAlpha(shifted - radiusX, uvDx, uvDy);
+    glowAlpha += glyphAlpha(shifted + radiusY, uvDx, uvDy);
+    glowAlpha += glyphAlpha(shifted - radiusY, uvDx, uvDy);
+    glowAlpha += glyphAlpha(shifted + radiusDiagonal, uvDx, uvDy);
+    glowAlpha += glyphAlpha(shifted - radiusDiagonal, uvDx, uvDy);
+    glowAlpha += glyphAlpha(shifted + radiusCross, uvDx, uvDy);
+    glowAlpha += glyphAlpha(shifted - radiusCross, uvDx, uvDy);
     glowAlpha = pow(clamp(glowAlpha * 0.125, 0.0, 1.0), 1.15) * glowIntensity;
 
-    float glowRed = glyphAlpha(shifted + chromaticOffset * 1.5, dFdx(uv), dFdy(uv));
+    float glowRed = glyphAlpha(shifted + chromaticOffset * 1.5, uvDx, uvDy);
     float glowGreen = centerAlpha;
-    float glowBlue = glyphAlpha(shifted - chromaticOffset * 1.5, dFdx(uv), dFdy(uv));
+    float glowBlue = glyphAlpha(shifted - chromaticOffset * 1.5, uvDx, uvDy);
     vec3 glow = neonColor * vec3(glowRed, glowGreen, glowBlue) * glowAlpha;
 
     float scanline = 1.0 - scanlineStrength * 0.10 * (0.5 + 0.5 * sin(gl_FragCoord.y * 2.4 + time * 24.0));
@@ -343,7 +343,7 @@ void main() {
 #ifdef UI_SEGMENTS
     result = segmentedShadow();
 #elif defined(UI_GLITCH)
-    result = glitchColor();
+    result = glitchColor(uvDx, uvDy);
 #else
     if (kind == 6) {
         result = arcColor();
@@ -367,7 +367,7 @@ void main() {
     }
 #ifdef UI_TEXTURES
     else if (kind == 7) {
-        float blurred = blurredAlpha(uv, dFdx(uv), dFdy(uv), max(style, 0.001));
+        float blurred = blurredAlpha(uv, uvDx, uvDy, max(style, 0.001));
         result.a *= pow(clamp(blurred, 0.0, 1.0), GLOW_ALPHA_POWER) * GLOW_ALPHA_SCALE;
         if (result.a < 0.001) discard;
     } else if (kind == 4 || kind == 5) {
