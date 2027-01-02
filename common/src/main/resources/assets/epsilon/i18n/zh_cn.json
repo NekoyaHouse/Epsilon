@@ -3073,7 +3073,9 @@
           "_value": "着色器",
           "cine": "Cine",
           "euabe": "Euabe",
-          "local": "本地"
+          "local": "本地",
+          "aurora": "极光星河",
+          "pillars": "创生之柱"
         },
         "speed": "速度",
         "color": "颜色",

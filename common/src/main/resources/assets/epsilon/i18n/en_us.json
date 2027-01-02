@@ -3073,7 +3073,9 @@
           "_value": "Shader",
           "cine": "Cine",
           "euabe": "Euabe",
-          "local": "Local"
+          "local": "Local",
+          "aurora": "Aurora Galaxy",
+          "pillars": "Pillars of Creation"
         },
         "speed": "Speed",
         "color": "Color",

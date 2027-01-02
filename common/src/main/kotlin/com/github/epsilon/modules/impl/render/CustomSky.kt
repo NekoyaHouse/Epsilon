@@ -13,10 +13,13 @@ object CustomSky : Module("Custom Sky", Category.RENDER) {
         "Background Color (Local)",
         Color(0, 0, 0, 255), visible = { shader == ShaderMode.Local })
 
-    enum class ShaderMode {
+    // 世界空间模式在原版天空通道中按相机朝向绘制，其他模式处理屏幕纹理。
+    enum class ShaderMode(val isWorldSpace: Boolean = false) {
         Cine,
         Euabe,
-        Local
+        Local,
+        Aurora(true),
+        Pillars(true)
     }
 
 }

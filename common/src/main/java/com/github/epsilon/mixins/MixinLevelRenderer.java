@@ -95,7 +95,8 @@ public class MixinLevelRenderer {
 
     @Inject(method = "addSkyPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;)V", at = @At("RETURN"))
     private void addCustomSkyPass(FrameGraphBuilder frame, GpuBufferSlice skyFog, CallbackInfo ci) {
-        if (CustomSky.INSTANCE.isEnabled()) {
+        // 世界空间模式已由 SkyRenderer 绘制，避免再次覆盖天空纹理。
+        if (CustomSky.INSTANCE.isEnabled() && !CustomSky.INSTANCE.getShader().isWorldSpace()) {
             FramePass pass = frame.addPass("epsilon_custom_sky");
             ResourceHandle<RenderTarget> target = pass.readsAndWrites(this.targets.sky);
             this.targets.sky = target;
