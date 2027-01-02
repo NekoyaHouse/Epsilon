@@ -22,6 +22,7 @@ object EpsilonCommon {
         TargetManager.hashCode()
         HealthManager.hashCode()
         CombatManager.hashCode()
+        EntityPredictionManager.hashCode()
         MultiActionsManager.hashCode()
         SkinManager.hashCode()
 

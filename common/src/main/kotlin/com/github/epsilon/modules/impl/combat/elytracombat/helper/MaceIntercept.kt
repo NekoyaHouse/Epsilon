@@ -2,6 +2,7 @@ package com.github.epsilon.modules.impl.combat.elytracombat.helper
 
 import com.github.epsilon.kernel.gameplay.entity.movement.FlightPhysics
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
+import com.github.epsilon.managers.EntityPredictionManager
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
@@ -10,22 +11,18 @@ internal class MaceIntercept(private val target: Player) {
     data class Climb(val rotation: Rotation, val controlVelocity: Vec3?, val keepMomentum: Boolean)
 
     private companion object {
-        // 甲飞对方每 fakeFlyInterval(最高 20) 刻才闪烁一次 fallFlying，必须留足宽限避免丢失空战追踪。
-        const val SWAP_GRACE_TICKS = 24
         const val COUNTER_TICKS = 26
         const val MAX_PREDICTION = 6.0
         const val BOOST_SPEED = FlightPhysics.ROCKET_GAIN / (1.0 - FlightPhysics.ROCKET_INERTIA)
         const val FIREWORK_CONTROL_SPEED = 2.15
+        const val DISTANT_Y_WEIGHT = 0.75
     }
 
     val updateInterval = target.type.updateInterval()
     var box = target.boundingBox
         private set
 
-    private var lastPosition: Vec3? = null
-    private var lastUpdate = 0
     private var age = 0
-    private var lastGlide = 0
     private var counterTicks = 0
     private var evadeTicks = 0
     private var evadeYaw = 0f
@@ -33,33 +30,15 @@ internal class MaceIntercept(private val target: Player) {
     private var velocity = Vec3.ZERO
 
     fun update(tick: Int): Boolean {
+        val track = EntityPredictionManager.track(target, tick)
+        if (!track.isAirborneFlying(target, tick)) return false
+
         val sync = target.interpolation.target()
         pitch = sync?.xRot() ?: target.xRot
         val local = target.position()
-        val pos = sync?.position() ?: local
-        val previous = lastPosition
-        val elapsed = tick - lastUpdate
-        if (pos != previous) {
-            // 一次同步可能覆盖多刻。瞬移和过期样本不能作为下一次交会的速度。
-            val delta = if (previous != null && elapsed in 1..5) {
-                pos.subtract(previous).scale(1.0 / elapsed)
-            } else {
-                local.subtract(target.xOld, target.yOld, target.zOld)
-            }
-            velocity = if (delta.lengthSqr() > 16.0) Vec3.ZERO else delta
-            lastPosition = pos
-            lastUpdate = tick
-        } else if (elapsed > 4) {
-            velocity = Vec3.ZERO
-        }
-        // 对方脱鞘翅换装或处于甲飞期间，fallFlying 仅短暂为真；只要空中仍保持飞行速度就继续追踪。
-        val airborneFlight = target.isFallFlying ||
-                (!target.onGround() && !target.isInLiquid && !target.onClimbable() &&
-                        (velocity.lengthSqr() > 0.25 || velocity.y > 0.25))
-        if (airborneFlight) lastGlide = tick
-        if (tick - lastGlide > SWAP_GRACE_TICKS) return false
-
-        age = tick - lastUpdate
+        val pos = track.syncedPosition(local)
+        velocity = track.emaVelocity(tick, windowTicks = 8)
+        age = track.blankTicks(tick)
         box = if (pos == local) target.boundingBox else target.boundingBox.move(pos.subtract(local))
         return true
     }
@@ -98,6 +77,8 @@ internal class MaceIntercept(private val target: Player) {
         control: MaceStrikePlanner.Control?,
         fireworkControl: Boolean = false,
         climbTicks: Int = 0,
+        observerBox: AABB? = null,
+        tick: Int = 0,
     ): Climb {
         val delta = box.center.subtract(eye)
         val horizontal = delta.horizontalDistance()
@@ -111,6 +92,13 @@ internal class MaceIntercept(private val target: Player) {
                 // 低空来袭时尚有水平间距，向斜后方飞可避免在起飞阶段主动迎上去。
                 evadeYaw = aim.yaw + if (horizontal > 6.0 && delta.y < 10.0) 155f else 105f
             }
+        }
+        // 反长矛规避：对方正在蓄矛且预测射线指向己方碰撞箱时，爬升阶段侧向错开来向。
+        if (observerBox != null && evadeTicks == 0 && horizontal < 16.0 &&
+            EntityPredictionManager.isThreateningWithSpear(target, observerBox, tick, rayLength = 12.0)
+        ) {
+            evadeTicks = 4
+            evadeYaw = aim.yaw + 95f
         }
         val rising = (target.isFallFlying && pitch < -20f) || velocity.y > 0.25
         // 双锤镜像爬升僵局：烟花控制下若长期贴身同升且处于略低位，主动侧向拉出打破对称。
@@ -181,7 +169,14 @@ internal class MaceIntercept(private val target: Player) {
         val closingSpeed = (speed - velocity.dot(delta) / maxOf(distance, 0.01)).coerceAtLeast(1.0)
         val minLead = if (fireworkControl || distance <= reach + speed * 1.5) 0.0 else 1.0
         val meet = (distance / closingSpeed).coerceIn(minLead, MAX_PREDICTION)
-        val aim = MaceStrikePlanner.aim(delta.add(velocity.scale(meet)), yaw)
+        val leadOffset = velocity.scale(meet)
+        // 远距俯冲时适度阻尼垂直预判（参考 ElytraBot y-weight），避免对方临近变向时垂直过冲。
+        val dampedOffset = if (distance > reach + speed * 2.0) {
+            Vec3(leadOffset.x, leadOffset.y * DISTANT_Y_WEIGHT, leadOffset.z)
+        } else {
+            leadOffset
+        }
+        val aim = MaceStrikePlanner.aim(delta.add(dampedOffset), yaw)
         // 相向飞行可能一刻就穿过可攻击区间。逐刻判断换装/命中时机，出手前仍需重新验算射线。
         if (fireworkControl && boosted) {
             val step = Vec3.directionFromRotation(aim.pitch, aim.yaw).scale(speed)

@@ -1,12 +1,14 @@
 package com.github.epsilon.modules.impl.combat.elytracombat.helper
 
+import com.github.epsilon.kernel.gameplay.entity.prediction.TargetMotionState
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.managers.EntityPredictionManager
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 
-internal class SpearApproach(target: LivingEntity) {
+internal class SpearApproach(private val target: LivingEntity) {
     sealed interface Plan
     object Waiting : Plan
     object Blocked : Plan
@@ -69,7 +71,10 @@ internal class SpearApproach(target: LivingEntity) {
             val closingSpeed = speed + oppClosing
             val startBelow = if (fireworkControl && wait == 0) near + 2.0 else near + closingSpeed * maxOf(0, wait - 1)
             val turnAt = when {
+                fireworkControl && wait == 0 && prediction.action == TargetMotionState.ESCAPING -> far + 4.5
                 fireworkControl && wait == 0 -> far + 6.0
+                fireworkControl && prediction.action == TargetMotionState.ESCAPING ->
+                    (far + speed * (wait + 1)).coerceIn(far + 6.0, far + 16.0)
                 fireworkControl -> (far + closingSpeed * (wait + 1)).coerceIn(far + 8.0, far + 22.0)
                 else -> far + speed * (wait + 1)
             }
@@ -77,7 +82,15 @@ internal class SpearApproach(target: LivingEntity) {
         }
         val pilot = space.pilot(boosted || !player.isFallFlying, fireworkControl)
         val away = outbound
+        // 己方尚未蓄满且对手持矛射线指向己方时，优先侧向闪避（参考 ElytraBot 反长矛机制）。
+        val spearEvade = fireworkControl && wait > 0 && distance < 14.0 &&
+                EntityPredictionManager.isThreateningWithSpear(target, player.boundingBox, player.tickCount, 12.0)
         val cruise = when {
+            spearEvade -> {
+                val lateral = prediction.aim.subtract(eye).horizontal()
+                val side = if (lateral.lengthSqr() > 1e-4) Vec3(-lateral.z, 0.25, lateral.x).normalize() else Vec3.X_AXIS
+                pilot.escape(side)
+            }
             away != null -> pilot.escape(away)
             waypoint == from -> pilot.escape(player.deltaMovement)
             waypoint == goal -> pilot.follow(goal)

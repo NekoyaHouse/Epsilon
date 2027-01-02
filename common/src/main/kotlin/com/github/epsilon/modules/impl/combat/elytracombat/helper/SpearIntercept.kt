@@ -1,67 +1,49 @@
 package com.github.epsilon.modules.impl.combat.elytracombat.helper
 
 import com.github.epsilon.kernel.gameplay.entity.movement.FlightPhysics
+import com.github.epsilon.kernel.gameplay.entity.prediction.TargetMotionState
+import com.github.epsilon.managers.EntityPredictionManager
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** 以服务器最近同步的位置为基准。飞向预计交会点，但瞄准下一次服务器判定时的目标。 */
+/** 以服务器最近同步的位置和 NV_EMA 平滑速度为基准。飞向预计交会点，同时输出行为分类。 */
 internal class SpearIntercept(private val target: LivingEntity) {
-    data class Prediction(val aim: Vec3, val meet: Vec3, val motion: Vec3)
-
-    private var last: Vec3? = null
-    private var updated = 0
-    private var lastGlide = Int.MIN_VALUE / 2
-    private var velocity = Vec3.ZERO
-
-    private fun track(pos: Vec3, tick: Int) {
-        val previous = last
-        if (previous != pos) {
-            val dt = tick - updated
-            val delta = previous?.let(pos::subtract)
-            velocity = when {
-                delta == null || dt !in 1..5 -> target.position().subtract(target.oldPosition())
-                delta.lengthSqr() > 16.0 * dt * dt -> Vec3.ZERO
-                else -> {
-                    val average = delta.scale(1.0 / dt)
-                    if (target.onGround() || target.isFallFlying || target.isInLiquid) average
-                    else Vec3(average.x, FlightPhysics.lastVerticalStep(delta.y, dt, target.gravity), average.z)
-                }
-            }
-            if (velocity.lengthSqr() > 16.0) velocity = Vec3.ZERO
-            last = pos
-            updated = tick
-        }
-        if (tick - updated > 4) velocity = Vec3.ZERO
-        val airborneFlight = target.isFallFlying ||
-                (!target.onGround() && !target.isInLiquid && !target.onClimbable() &&
-                        (velocity.lengthSqr() > 0.25 || velocity.y > 0.25))
-        if (airborneFlight) lastGlide = tick
-    }
+    data class Prediction(
+        val aim: Vec3,
+        val meet: Vec3,
+        val motion: Vec3,
+        val action: TargetMotionState,
+    )
 
     fun predict(eye: Vec3, speed: Double, reach: Double, ping: Int, tick: Int): Prediction {
+        val track = EntityPredictionManager.track(target, tick)
         val sync = target.interpolation.target()
-        val pos = sync?.position() ?: target.position()
-        track(pos, tick)
+        val pos = track.syncedPosition(target.position())
+        val action = track.classifyAction(eye, tick, target.onGround())
+        val fakeOrGliding = track.isAirborneFlying(target, tick)
+        val ema = track.emaVelocity(tick, windowTicks = 8)
         var box = target.boundingBox.move(pos.subtract(target.position()))
         var center = box.center
-        if (target.onGround() && velocity.lengthSqr() < 1e-8) return Prediction(center, center, Vec3.ZERO)
+        if (target.onGround() && ema.lengthSqr() < 1e-8) return Prediction(center, center, Vec3.ZERO, action)
 
         val look = if (target.isFallFlying) {
             sync?.let { Vec3.directionFromRotation(it.xRot(), it.yRot()) } ?: target.lookAngle
         } else null
-        // 甲飞目标大部分刻 fallFlying 为假，按匀速外推而非自由落体预测。
-        val fakeOrGliding = target.isFallFlying ||
-                (!target.onGround() && !target.isInLiquid && !target.onClimbable() && tick - lastGlide <= 24)
-        // 对高速变向的空中目标收紧过期外推量，避免对方突然急转俯冲时预测点大幅飞过头。
-        val stale = if (fakeOrGliding) ((tick - updated).coerceAtMost(2) + 1) / 2 else (tick - updated).coerceAtMost(3)
+        val blank = track.blankTicks(tick)
+        // 对高速变向/盘旋的空中目标收紧过期外推量，避免对方突然急转俯冲时预测点大幅飞过头。
+        val stale = when {
+            fakeOrGliding && action == TargetMotionState.CIRCLING -> (blank.coerceAtMost(2)) / 2
+            fakeOrGliding -> (blank.coerceAtMost(2) + 1) / 2
+            else -> blank.coerceAtMost(3)
+        }
         val lead = 1 + (ping / 50.0).roundToInt().coerceIn(0, 4) + stale
         val carried = target.isInLiquid || target.isPassenger
         val risingGravity = target.gravity
         val fallingGravity = FlightPhysics.gravity(target, 0.0)
-        var motion = velocity
+        var motion = ema
         var aim = center
         var nextMotion = motion
         // 对空中高速目标过度外推(12刻)会让交会点越过己方，导致双方持续同向爬升追尾。
@@ -91,6 +73,6 @@ internal class SpearIntercept(private val target: LivingEntity) {
             val offset = maxOf(nextMotion.y * 0.5, -target.bbHeight * 0.4)
             aim = aim.add(0.0, offset, 0.0)
         }
-        return Prediction(aim, center, nextMotion)
+        return Prediction(aim, center, nextMotion, action)
     }
 }

@@ -13,6 +13,7 @@ import com.github.epsilon.kernel.gameplay.rotation.RotationPriority
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
+import com.github.epsilon.managers.EntityPredictionManager
 import com.github.epsilon.managers.MultiActionsManager
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
@@ -528,10 +529,9 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
 
     private fun NonNullContext.trackFlight(entity: LivingEntity): MaceIntercept? {
         if (!smart || entity !is Player || entity.onGround()) return null
-        val airborneFlight = entity.isFallFlying ||
-                (!entity.isInLiquid && !entity.onClimbable() &&
-                        (entity.lastStep().lengthSqr() > 0.25 || entity.deltaMovement.y > 0.3))
-        val flight = intercept ?: if (airborneFlight) MaceIntercept(entity) else return null
+        val flight = intercept ?: if (EntityPredictionManager.isAirborneFlying(entity, player.tickCount)) {
+            MaceIntercept(entity)
+        } else return null
         return flight.takeIf { it.update(player.tickCount) }
     }
 
@@ -545,6 +545,8 @@ object ElytraMace : Module("Elytra Mace", Category.COMBAT) {
             flightControl(),
             useFireworkControl,
             climbTicks,
+            player.boundingBox,
+            player.tickCount,
         )
         val aim = air?.rotation ?: climbAim(entity, keepLift)
         if (air != null) movement = air.controlVelocity
