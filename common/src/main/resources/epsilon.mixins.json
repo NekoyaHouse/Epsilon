@@ -88,6 +88,7 @@
     "MixinScreen",
     "MixinScreenEffectRenderer",
     "MixinSectionCompiler",
+    "MixinSkyRenderer",
     "MixinSodiumBlockRenderContext",
     "MixinSodiumBlockRenderer",
     "MixinSodiumChunkBuilderMeshingTask",

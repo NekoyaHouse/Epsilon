@@ -9,18 +9,14 @@ import com.github.epsilon.modules.impl.render.CustomSky
 import com.mojang.blaze3d.buffers.Std140Builder
 import com.mojang.blaze3d.buffers.Std140SizeCalculator
 import com.mojang.blaze3d.pipeline.RenderPipeline
-import com.mojang.blaze3d.pipeline.RenderTarget
-import com.mojang.blaze3d.pipeline.TextureTarget
 import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.renderpearl.api.GpuFormat
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice
-import com.mojang.renderpearl.api.commands.CommandEncoder
 import com.mojang.renderpearl.api.commands.RenderPass
+import com.mojang.renderpearl.api.pipeline.BlendFactor
+import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
-import com.mojang.renderpearl.api.textures.FilterMode
 import net.minecraft.client.renderer.BindGroupLayouts
 import net.minecraft.client.renderer.DynamicGpuDataStorage
-import net.minecraft.client.renderer.RenderPassLayouts
 import net.minecraft.resources.Identifier
 import net.minecraft.util.Util
 import java.awt.Color
@@ -30,10 +26,19 @@ import kotlin.math.PI
 
 object CustomSkyShader {
 
+    private const val MAX_DELTA_MS = 1_000L
+
     // 世界空间天空共用循环相位，默认速度 4 时每两分钟完成一个周期。
-    private const val RADIANS_PER_MS = 2.0 * PI / (120_000.0 * 4.0)
-    private val VERTEX_SHADER: Identifier = Identifier.withDefaultNamespace("core/screentriangle")
-    private val WORLD_VERTEX_SHADER = ResourceLocationUtils.getIdentifier("custom_sky_world")
+    private const val WORLD_RADIANS_PER_MS = 2.0 * PI / (120_000.0 * 4.0)
+    private const val SCREEN_UNITS_PER_MS = 0.0008
+    private const val SCREEN_TIME_WRAP = 65_536.0
+
+    private val SCREEN_VERTEX_SHADER: Identifier = Identifier.withDefaultNamespace("core/screentriangle")
+    private val WORLD_VERTEX_SHADER: Identifier = ResourceLocationUtils.getIdentifier("sky/world")
+    private val LOCAL_BLEND = BlendFunction(
+        BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA,
+        BlendFactor.ZERO, BlendFactor.ONE
+    )
     private val UNIFORMS_SIZE: Int = Std140SizeCalculator()
         .putVec4()
         .putVec4()
@@ -41,108 +46,66 @@ object CustomSkyShader {
         .get()
 
     private val pipelines: EnumMap<CustomSky.ShaderMode, RenderPipeline> = EnumMap(CustomSky.ShaderMode::class.java)
-    private var input: TextureTarget? = null
-    private var lastSkyMillis = Util.getMillis()
-    private var skyPhase = 0.0
+    private var lastMillis = Util.getMillis()
+    private var worldPhase = 0.0
+    private var screenTime = 0.0
 
-    fun renderWorldSky(pass: RenderPass) {
-        // 累积相位，避免调整速度或暂停时天空跳变。
+    fun render(pass: RenderPass) {
+        val target = mc.gameRenderer.mainRenderTarget()
+        if (target.width <= 0 || target.height <= 0) return
+
         val now = Util.getMillis()
-        val delta = (now - lastSkyMillis) * CustomSky.speed * RADIANS_PER_MS
-        skyPhase = (skyPhase + delta) % (2.0 * PI)
-        lastSkyMillis = now
+        val deltaMs = (now - lastMillis).coerceIn(0L, MAX_DELTA_MS)
+        lastMillis = now
 
-        val uniforms = writeUniforms(mc.gameRenderer.mainRenderTarget(), CustomSky, skyPhase.toFloat())
-        draw(pass, CustomSky.shader, uniforms)
-    }
-
-    fun render(target: RenderTarget?, module: CustomSky?) {
-        if (target == null || module == null || target.width <= 0 || target.height <= 0 || target.colorTexture == null || target.colorTextureView == null) {
-            return
+        val mode = CustomSky.shader
+        val time = if (mode.isWorldSpace) {
+            worldPhase = (worldPhase + deltaMs * CustomSky.speed * WORLD_RADIANS_PER_MS) % (2.0 * PI)
+            worldPhase.toFloat()
+        } else {
+            screenTime = (screenTime + deltaMs * CustomSky.speed * SCREEN_UNITS_PER_MS) % SCREEN_TIME_WRAP
+            screenTime.toFloat()
         }
 
-        val mode: CustomSky.ShaderMode = module.shader
-        val encoder: CommandEncoder = RenderSystem.getDevice().createCommandEncoder()
-        if (mode == CustomSky.ShaderMode.Local) {
-            ensureInput(target)
-            val inputTarget = input
-            if (inputTarget?.colorTexture == null || inputTarget.colorTextureView == null) {
-                return
-            }
-
-            encoder.copyTextureToTexture(
-                target.colorTexture!!, inputTarget.colorTexture!!,
-                0, 0, 0, 0, 0,
-                target.width, target.height
-            )
-        }
-
-        val time = (Util.getMillis() % 100_000L) * module.speed.toFloat() * 0.0008f
-        val uniforms = writeUniforms(target, module, time)
-
-        encoder.createRenderPass(
-            { "Epsilon Custom Sky" },
-            RenderPassLayouts.COLOR_ONLY,
-            target.colorTextureView!!,
-            Optional.empty()
-        ).use { pass -> draw(pass, mode, uniforms) }
-    }
-
-    private fun draw(pass: RenderPass, mode: CustomSky.ShaderMode, uniforms: GpuBufferSlice) {
+        val uniforms = writeUniforms(target.width, target.height, time)
         pass.setPipeline(RenderSystem.getCompiledPipeline(getPipeline(mode), pass.activeSubpass()))
         RenderSystem.bindDefaultUniforms(pass)
         pass.setUniform("CustomSky", uniforms)
         if (mode.isWorldSpace) {
             val view = RenderSystem.getModelViewMatrixCopy()
             pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(view))
-        } else if (mode == CustomSky.ShaderMode.Local) {
-            pass.setUniform(
-                "InputSampler",
-                input!!.colorTextureView,
-                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
-            )
         }
         pass.draw(3, 1, 0, 0)
     }
 
-    private fun writeUniforms(target: RenderTarget, module: CustomSky, time: Float): GpuBufferSlice =
+    private fun writeUniforms(width: Int, height: Int, time: Float): GpuBufferSlice =
         LuminRenderSystem.writeDynamicUniform(
             "custom_sky",
             "Epsilon Custom Sky UBO",
             UNIFORMS_SIZE,
-            16,
-            SkyUniforms(module.color, module.backgroundColor, target.width, target.height, time)
+            4,
+            SkyUniforms(CustomSky.color, CustomSky.backgroundColor, width, height, time)
         )
 
     private fun getPipeline(mode: CustomSky.ShaderMode): RenderPipeline {
         return pipelines.computeIfAbsent(mode) { shaderMode ->
-            val name = "custom_sky_" + shaderMode.name.lowercase()
-            val shader = ResourceLocationUtils.getIdentifier(name)
-            val builder: RenderPipeline.Builder = RenderPipeline.builder(LuminRenderPipelines.POST_PROCESSING_SNIPPET)
-                .withLocation(ResourceLocationUtils.getIdentifier("pipeline/$name"))
-                .withColorTargetState(ColorTargetState.DEFAULT)
-                .withVertexShader(if (shaderMode.isWorldSpace) WORLD_VERTEX_SHADER else VERTEX_SHADER)
-                .withFragmentShader(shader)
+            val name = shaderMode.name.lowercase()
+            val colorTarget = if (shaderMode == CustomSky.ShaderMode.Local) {
+                ColorTargetState(LOCAL_BLEND)
+            } else {
+                ColorTargetState.DEFAULT
+            }
+            val builder = RenderPipeline.builder(LuminRenderPipelines.POST_PROCESSING_SNIPPET)
+                .withLocation(ResourceLocationUtils.getIdentifier("pipeline/sky/$name"))
+                .withColorTargetState(colorTarget)
+                .withVertexShader(if (shaderMode.isWorldSpace) WORLD_VERTEX_SHADER else SCREEN_VERTEX_SHADER)
+                .withFragmentShader(ResourceLocationUtils.getIdentifier("sky/$name"))
                 .withBindGroupLayout(LuminBindGroupLayouts.CUSTOM_SKY)
-                .withCull(false)
             if (shaderMode.isWorldSpace) {
                 builder.withBindGroupLayout(BindGroupLayouts.PROJECTION)
                     .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
-            } else if (shaderMode == CustomSky.ShaderMode.Local) {
-                builder.withBindGroupLayout(LuminBindGroupLayouts.INPUT_SAMPLER)
             }
             builder.build()
-        }
-    }
-
-    private fun ensureInput(target: RenderTarget) {
-        var inputTarget = input
-        if (inputTarget == null) {
-            inputTarget =
-                TextureTarget("Epsilon Custom Sky Input", target.width, target.height, GpuFormat.RGBA8_UNORM, null)
-            input = inputTarget
-        } else if (inputTarget.width != target.width || inputTarget.height != target.height) {
-            inputTarget.resize(target.width, target.height)
         }
     }
 
@@ -165,4 +128,5 @@ object CustomSkyShader {
                 .putVec4(width, height, time, 0.0f)
         }
     }
+
 }

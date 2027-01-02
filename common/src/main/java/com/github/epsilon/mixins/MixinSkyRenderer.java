@@ -14,12 +14,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SkyRenderer.class)
 public class MixinSkyRenderer {
 
-    // 开关改进雾效时，原版分别在独立天空通道和主通道调用此方法。
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void renderWorldSky(SkyRenderState state, RenderPass pass, Vector4f fogColor, CallbackInfo ci) {
-        if (CustomSky.INSTANCE.isEnabled() && CustomSky.INSTANCE.getShader().isWorldSpace()) {
-            CustomSkyShader.INSTANCE.renderWorldSky(pass);
+    private void renderReplacementSky(SkyRenderState state, RenderPass pass, Vector4f fogColor, CallbackInfo ci) {
+        if (CustomSky.INSTANCE.isEnabled() && !CustomSky.INSTANCE.shouldOverlayVanillaSky()) {
+            CustomSkyShader.INSTANCE.render(pass);
             ci.cancel();
         }
     }
+
+    @Inject(method = "render", at = @At("RETURN"))
+    private void renderOverlaySky(SkyRenderState state, RenderPass pass, Vector4f fogColor, CallbackInfo ci) {
+        if (CustomSky.INSTANCE.isEnabled() && CustomSky.INSTANCE.shouldOverlayVanillaSky()) {
+            CustomSkyShader.INSTANCE.render(pass);
+        }
+    }
+
 }

@@ -16,15 +16,16 @@ vec3 starField(vec3 ray, vec2 p, mat2 pixelStep, float phase) {
     float dust = exp2(-square((lane + 0.21) * 6.4));
     float copper = exp2(-square((ray.y + 0.30 * ray.x + 0.51 * ray.z + warp.y + 0.36 * (gas - 0.5)) * 4.0));
     float cluster = smoothstep(0.36, 0.75, gas);
+    float cluster2 = square(cluster);
     vec3 sky = vec3(0.011, 0.027, 0.084);
     sky += vec3(0.055, 0.19, 0.47) * square(gas) * (1.3 + 3.1 * band);
-    sky += vec3(0.18, 0.69, 0.80) * band * square(cluster);
+    sky += vec3(0.18, 0.69, 0.80) * band * cluster2;
     sky += vec3(0.29, 0.073, 0.13) * (1.1 - band) * square(folds);
-    sky += vec3(0.60, 0.20, 0.07) * dust * square(cluster);
-    sky += vec3(0.36, 0.089, 0.035) * copper * (0.13 + square(cluster));
+    sky += vec3(0.60, 0.20, 0.07) * dust * cluster2;
+    sky += vec3(0.36, 0.089, 0.035) * copper * (0.13 + cluster2);
 
     mat2 toPixels = inverse(pixelStep);
-    float pixel = max(length(pixelStep[0]), length(pixelStep[1]));
+    float pixel = pixelSize(pixelStep);
     sky += stars(p + 4.7, toPixels, pixel, 21.0, phase, 0.25);
     sky += stars(p, toPixels, pixel, 52.0, phase, 0.34) * vec3(1.25, 1.1, 1.0);
     sky += stars(p + 1.7, toPixels, pixel, 113.0, phase, 0.44 + cluster * 0.22) * 2.2;
@@ -76,19 +77,20 @@ vec4 pillarLayer(vec2 p, mat2 pixelStep, float phase) {
     // Compare the warped outline with a sample toward the light to pick out
     // exposed shoulders while keeping the gaps and folded undersides in shadow.
     float edge = d + 0.026 * (detail - 0.5) + 0.017 * (soot - 0.5);
+    float absEdge = abs(edge);
     float sun = smoothstep(-0.022, 0.061, pillars(shape + vec2(0.028, 0.06)) - d);
     float wisps = cloud(vec2(shape.x - 0.43 * shape.y, shape.y * 0.55) * 32.0 + curl);
     float textureLight = 0.38 * wisps + 0.28 * detail + 0.20 * soot + 0.14 * (curl.x + 0.5);
-    float ridges = smoothstep(0.24, 0.79, textureLight + warp.y * 0.44);
-    float rim = exp2(-abs(edge) * 95.0);
-    float scatter = exp2(-abs(edge) * 18.0);
+    float ridges2 = square(smoothstep(0.24, 0.79, textureLight + warp.y * 0.44));
+    float rim = exp2(-absEdge * 95.0);
+    float scatter = exp2(-absEdge * 18.0);
     float mask = 1.0 - smoothstep(-0.012, 0.016, edge);
-    float exposed = (0.25 + 0.75 * sun) * (0.24 + 2.65 * square(ridges));
+    float exposed = (0.25 + 0.75 * sun) * (0.24 + 2.65 * ridges2);
     float opacity = smoothstep(-1.15, -0.21, p.y + warp.y + 0.6 * curl.x);
     float hotGas = smoothstep(0.21, 0.76, wisps + curl.y * 0.46);
 
     vec3 shadow = mix(vec3(0.025, 0.038, 0.108), vec3(0.084, 0.022, 0.048), hotGas);
-    vec3 dust = shadow + mix(vec3(0.25, 0.22, 0.31), vec3(0.72, 0.29, 0.096), hotGas) * square(ridges);
+    vec3 dust = shadow + mix(vec3(0.25, 0.22, 0.31), vec3(0.72, 0.29, 0.096), hotGas) * ridges2;
     dust += vec3(0.62, 0.27, 0.055) * exposed * scatter;
     float coverage = mask * (0.17 + 0.79 * opacity);
     vec3 light = dust * coverage;
@@ -97,7 +99,7 @@ vec4 pillarLayer(vec2 p, mat2 pixelStep, float phase) {
     light += vec3(0.64, 0.038, 0.008) * scatter * square(hotGas) * (0.43 + sun);
 
     // Young stars shine through the thinner pockets of the dust.
-    float pixel = max(length(pixelStep[0]), length(pixelStep[1]));
+    float pixel = pixelSize(pixelStep);
     mat2 toPixels = inverse(pixelStep);
     light += stars(p, toPixels, pixel, 42.0, phase, 0.51) * vec3(1.96, 1.05, 0.47) * mask;
 
@@ -121,5 +123,5 @@ void main() {
         vec4 layer = pillarLayer(p, pixelStep, phase) * smoothstep(0.28, 0.53, facing);
         sky = sky * (1.0 - layer.a) + layer.rgb;
     }
-    fragColor = vec4((1.0 - exp2(-sky * 1.9 * SkyColor.a)) * SkyColor.rgb, 1.0);
+    fragColor = toneMapSky(sky);
 }

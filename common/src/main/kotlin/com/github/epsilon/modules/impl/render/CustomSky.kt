@@ -13,7 +13,7 @@ object CustomSky : Module("Custom Sky", Category.RENDER) {
         "Background Color (Local)",
         Color(0, 0, 0, 255), visible = { shader == ShaderMode.Local })
 
-    // 世界空间模式在原版天空通道中按相机朝向绘制，其他模式处理屏幕纹理。
+    // 世界空间模式按相机朝向绘制，其余模式使用全屏三角在屏幕空间绘制。
     enum class ShaderMode(val isWorldSpace: Boolean = false) {
         Cine,
         Euabe,
@@ -21,5 +21,9 @@ object CustomSky : Module("Custom Sky", Category.RENDER) {
         Aurora(true),
         Pillars(true)
     }
+
+    // Local 背景半透明时保留原版天空并通过硬件混合叠加，其余模式直接替换原版天空。
+    fun shouldOverlayVanillaSky(): Boolean =
+        shader == ShaderMode.Local && backgroundColor.alpha < 255
 
 }
