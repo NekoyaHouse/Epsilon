@@ -314,6 +314,7 @@ internal class MaceStrikePlanner {
 
     companion object {
         private const val FINISH_TICKS = 6
+
         // 换装后只推演这些刻，最后一刻留给破盾后的重锤。
         const val MAX_SWAP_LEAD_TICKS = FINISH_TICKS - 1
         private const val STEP_BUDGET = 3000

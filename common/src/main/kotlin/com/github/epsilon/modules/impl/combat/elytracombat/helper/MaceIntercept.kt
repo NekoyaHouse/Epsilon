@@ -1,10 +1,14 @@
 package com.github.epsilon.modules.impl.combat.elytracombat.helper
 
 import com.github.epsilon.kernel.gameplay.entity.movement.FlightPhysics
+import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 
 internal class MaceIntercept(private val target: Player) {
+    data class Climb(val rotation: Rotation, val controlVelocity: Vec3?, val keepMomentum: Boolean)
+
     private companion object {
         const val SWAP_GRACE_TICKS = 6
         const val COUNTER_TICKS = 26
@@ -60,15 +64,16 @@ internal class MaceIntercept(private val target: Player) {
         evadeTicks = 0
     }
 
-    // 以设置高度为上限。对方已经转回爬升时，等到完整高度差容易再次同速上升。
-    fun diveHeight(height: Double, control: Boolean) = when {
+    // 近身交错后抢在对方再次拉升前回转。远处仍需留出足够的下降距离。
+    fun diveHeight(height: Double, control: Boolean, horizontal: Double) = when {
         control -> minOf(height, 3.5)
         counterTicks in 1..12 -> minOf(height, 7.5)
+        horizontal < 12.0 && (counterTicks > 0 || pitch > -20f) -> minOf(height, 10.0)
         counterTicks > 0 || pitch < -20f -> minOf(height, 13.0)
         else -> height
     }
 
-    fun climb(eye: Vec3, yaw: Float, angle: Float, control: MaceStrikePlanner.Control?): MaceStrikePlanner.Plan {
+    fun climb(eye: Vec3, movement: Vec3, yaw: Float, angle: Float, control: MaceStrikePlanner.Control?): Climb {
         val delta = box.center.subtract(eye)
         val horizontal = delta.horizontalDistance()
         val aim = MaceStrikePlanner.aim(delta, yaw)
@@ -84,8 +89,8 @@ internal class MaceIntercept(private val target: Player) {
         }
         val evade = evadeTicks > 0 && delta.y > -2.0
         // 对方陡升时先水平接近。双方都在缓升时由较高的一方拉开高度差，避免持续绕飞。
-        val rising = pitch < -20f || (velocity.y > 0.25 && delta.y > -2.0)
-        val closing = counterTicks == 0 && !diving && rising
+        val rising = pitch < -20f || velocity.y > 0.25
+        val closing = counterTicks == 0 && !diving && rising && delta.y > -2.0
         if (counterTicks > 0) counterTicks--
         if (evade) evadeTicks-- else evadeTicks = 0
         if (evade) aim.yaw = evadeYaw
@@ -99,14 +104,20 @@ internal class MaceIntercept(private val target: Player) {
             Vec3.directionFromRotation(0f, aim.yaw).scale(step)
                 .add(0.0, if (closing) 0.0 else it.verticalSpeed, 0.0)
         }
-        return MaceStrikePlanner.Plan(aim, Int.MAX_VALUE, motion)
+        // 交错时水平朝向会突然反转。接近时保留横向速度，拉升时保留升力，规避时优先转向。
+        val keepMomentum = when {
+            evade -> false
+            closing -> movement.horizontalDistanceSqr() > 1.0
+            else -> movement.y > 0.7
+        }
+        return Climb(aim, motion, keepMomentum)
     }
 
-    // 玩家默认每两刻同步位置。刚收到新位置时，下一刻大概率还在用这个碰撞箱。
-    fun nextBox() = if (age + 1 < updateInterval || velocity == Vec3.ZERO) {
-        box
-    } else {
-        box.move(velocity.scale((age + 1).coerceAtMost(3).toDouble()))
+    // 交会预测与出手瞄准按同一位置更新间隔采样，避免在两次同步之间多预测一段位移。
+    fun nextBox(ticks: Int = 1): AABB {
+        val elapsed = ticks + minOf(age, updateInterval)
+        if (elapsed < updateInterval || velocity == Vec3.ZERO) return box
+        return box.move(velocity.scale((elapsed - elapsed % updateInterval).toDouble()))
     }
 
     // 已经从上升目标下方穿过时，继续朝旧位置出手很可能在到达服务器前就超距。
@@ -121,20 +132,26 @@ internal class MaceIntercept(private val target: Player) {
         movement: Vec3,
         yaw: Float,
         reach: Double,
-        lead: Int
+        lead: Int,
+        boosted: Boolean
     ): MaceStrikePlanner.Plan {
         val delta = box.center.subtract(eye)
-        val closingSpeed = (BOOST_SPEED + velocity.y).coerceAtLeast(1.0)
-        val meet = (delta.length() / closingSpeed).coerceIn(1.0, MAX_PREDICTION)
+        val distance = delta.length()
+        val closingSpeed = (BOOST_SPEED - velocity.dot(delta) / maxOf(distance, 0.01)).coerceAtLeast(1.0)
+        val meet = (distance / closingSpeed).coerceIn(1.0, MAX_PREDICTION)
         val aim = MaceStrikePlanner.aim(delta.add(velocity.scale(meet)), yaw)
         // 相向飞行可能一刻就穿过可攻击区间。逐刻判断换装时机，出手前仍需重新验算射线。
         if (movement.y < -0.3) {
+            val look = if (boosted) Vec3.directionFromRotation(aim.pitch, aim.yaw) else null
+            var nextEye = standingEye
+            var step = movement
             for (tick in 1..lead) {
-                val nextEye = standingEye.add(movement.scale(tick.toDouble()))
-                val future = box.move(velocity.scale(tick + 1.0))
-                if (future.distanceToSqr(nextEye) <= reach * reach) {
+                nextEye = nextEye.add(step)
+                if (nextBox(tick).distanceToSqr(nextEye) <= reach * reach) {
                     return MaceStrikePlanner.Plan(aim, tick, null)
                 }
+                // 换装到滑翔结束之间，残余烟花还会修正飞行方向。
+                if (look != null && tick < lead) step = FlightPhysics.boost(step, look)
             }
         }
         return MaceStrikePlanner.Plan(aim, Int.MAX_VALUE, null)
