@@ -9,7 +9,7 @@ import com.github.epsilon.gui.lib.*
 import com.github.epsilon.kernel.jvm.runSafeOrElse
 import com.github.epsilon.kernel.render.animation.Easing
 import com.github.epsilon.managers.HealthManager
-import com.github.epsilon.modules.impl.combat.KillAura
+import com.github.epsilon.modules.impl.combat.killaura.KillAura
 import com.google.common.base.Suppliers
 import net.minecraft.client.DeltaTracker
 import net.minecraft.client.player.AbstractClientPlayer

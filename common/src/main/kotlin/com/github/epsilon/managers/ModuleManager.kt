@@ -14,6 +14,7 @@ import com.github.epsilon.modules.impl.ClientSetting
 import com.github.epsilon.modules.impl.combat.*
 import com.github.epsilon.modules.impl.combat.elytracombat.ElytraMace
 import com.github.epsilon.modules.impl.combat.elytracombat.ElytraSpear
+import com.github.epsilon.modules.impl.combat.killaura.KillAura
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlCatch
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlChase
 import com.github.epsilon.modules.impl.combat.pearlcombat.PearlIntercept
