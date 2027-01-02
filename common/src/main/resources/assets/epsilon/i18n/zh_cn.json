@@ -1319,7 +1319,8 @@
         "notification": "通知",
         "utility": {
           "_value": "实用工具",
-          "kits": "套装"
+          "kits": "套装",
+          "debug bridge": "调试桥"
         },
         "open hud editor": "打开 HUD 编辑器",
         "gui keybind": "GUI 按键绑定",
@@ -1466,7 +1467,9 @@
         "chat prefix color start": "聊天前缀起始颜色",
         "chat prefix color end": "聊天前缀结束颜色",
         "chat prefix gradient speed": "聊天前缀渐变速度",
-        "get common kit": "领取常用套装"
+        "get common kit": "领取常用套装",
+        "enable debug bridge": "启用调试桥 (MCP)",
+        "debug bridge port": "调试桥端口"
       },
       "aim bot": {
         "_value": "瞄准辅助",
@@ -4330,7 +4333,9 @@
         "hclip": "沿当前朝向水平传送指定距离",
         "vclip": "沿垂直方向传送指定距离",
         "calc": "计算数学表达式（支持 x、y、z、pi、e、stack、shulker、dub）",
-        "notebot": "演奏、试听和控制音符盒曲库中的曲谱"
+        "notebot": "演奏、试听和控制音符盒曲库中的曲谱",
+        "debugbridge": "控制 DebugBridge MCP 服务器及其监听端口",
+        "record": "控制本地 GameRecorder 游戏数据录制器（用于 AI 数据建模）"
       },
       "prefix": {
         "current": "当前命令前缀：%s",
@@ -4393,6 +4398,24 @@
       "calc": {
         "invalid_expression": "无效的表达式。",
         "not_finite": "计算结果不是有限数字。"
+      },
+      "debugbridge": {
+        "status_running": "DebugBridge MCP 服务器正在运行：http://%s:%d/mcp",
+        "status_stopped": "DebugBridge MCP 服务器已停止（当前配置端口：%d）。",
+        "started": "DebugBridge MCP 服务器已启动：http://%s:%d/mcp",
+        "stopped": "DebugBridge MCP 服务器已停止。",
+        "port_updated": "DebugBridge MCP 端口已更新为 %d。",
+        "failed": "DebugBridge 操作失败：%s"
+      },
+      "record": {
+        "status_active": "正在录制 '%s'：帧=%d，事件=%d，区块=%d",
+        "status_idle": "GameRecorder 当前空闲，保存目录：%s",
+        "started": "已开始本地录制 '%s' -> %s",
+        "stopped": "已结束录制 '%s'（帧=%d，事件=%d，区块=%d）。",
+        "not_running": "当前没有正在进行的录制会话。",
+        "chunks_captured": "已捕获 %d 个区块快照。",
+        "list_empty": "本地暂无录制会话。",
+        "list_header": "本地录制会话（%d）：%s"
       }
     }
   }

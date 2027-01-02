@@ -1319,7 +1319,8 @@
         "notification": "Notification",
         "utility": {
           "_value": "Utility",
-          "kits": "Kits"
+          "kits": "Kits",
+          "debug bridge": "Debug Bridge"
         },
         "open hud editor": "Open HUD Editor",
         "gui keybind": "Gui Keybind",
@@ -1466,7 +1467,9 @@
         "chat prefix color start": "Chat Prefix Color Start",
         "chat prefix color end": "Chat Prefix Color End",
         "chat prefix gradient speed": "Chat Prefix Gradient Speed",
-        "get common kit": "Get Common Kit"
+        "get common kit": "Get Common Kit",
+        "enable debug bridge": "Enable Debug Bridge",
+        "debug bridge port": "Debug Bridge Port"
       },
       "aim bot": {
         "_value": "Aim Bot",
@@ -4330,7 +4333,9 @@
         "hclip": "Teleports the player horizontally forward by a specified distance",
         "vclip": "Teleports the player vertically by a specified distance",
         "calc": "Evaluates a math expression (supports x, y, z, pi, e, stack, shulker, dub)",
-        "notebot": "Play, preview and control songs from the Notebot folder"
+        "notebot": "Play, preview and control songs from the Notebot folder",
+        "debugbridge": "Controls the DebugBridge MCP server and its listening port",
+        "record": "Controls the local GameRecorder for AI modeling datasets"
       },
       "prefix": {
         "current": "Current command prefix: %s",
@@ -4393,6 +4398,24 @@
       "calc": {
         "invalid_expression": "Invalid expression.",
         "not_finite": "The result is not a finite number."
+      },
+      "debugbridge": {
+        "status_running": "DebugBridge MCP server is running on http://%s:%d/mcp",
+        "status_stopped": "DebugBridge MCP server is stopped (configured port: %d).",
+        "started": "DebugBridge MCP server started on http://%s:%d/mcp",
+        "stopped": "DebugBridge MCP server stopped.",
+        "port_updated": "DebugBridge MCP port updated to %d.",
+        "failed": "DebugBridge operation failed: %s"
+      },
+      "record": {
+        "status_active": "Recording '%s': ticks=%d, events=%d, chunks=%d",
+        "status_idle": "GameRecorder is idle. Output dir: %s",
+        "started": "Started GameRecorder session '%s' -> %s",
+        "stopped": "Stopped session '%s' (ticks=%d, events=%d, chunks=%d).",
+        "not_running": "No active GameRecorder session.",
+        "chunks_captured": "Captured %d chunk snapshot(s).",
+        "list_empty": "No local recording sessions found.",
+        "list_header": "Local recordings (%d): %s"
       }
     }
   }
