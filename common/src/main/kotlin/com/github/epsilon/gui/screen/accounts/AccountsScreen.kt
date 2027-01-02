@@ -184,13 +184,10 @@ object AccountsScreen : ComposeScreen("") {
     }
 
     override fun removed() {
-        controller.dismiss()
-        controller.closeUuidFormatMenu()
-        controller.closeCapePanel()
-        window = window?.let {
-            if (lastCapeOpen) it.copy(width = it.width / AccountLayout.width(true) * AccountLayout.width(false)) else it
-        }
+        controller.reset()
+        window = window?.let { AccountLayout.rescaleWidth(it, lastCapeOpen, false) }
         lastCapeOpen = false
+        preview.close()
         preview = AccountPreview()
         super.removed()
     }
