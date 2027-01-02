@@ -14,7 +14,6 @@ object RaycastUtils {
         if (range <= 0.0 || box.distanceToSqr(eye) > range * range) return null
         if (box.contains(eye)) return eye
         val end = eye.add(direction.normalize().scale(range))
-        // AABB.clip 只接受 0 < t < 1。两侧边界都要包含，不能用半开区间的 contains。
         return box.clip(eye, end).orElse(null) ?: end.takeIf { box.distanceToSqr(it) == 0.0 }
     }
 
