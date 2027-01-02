@@ -686,6 +686,8 @@ object EpsilonTranslations {
         val DESC_VCLIP = entry("desc.vclip")
         val DESC_CALC = entry("desc.calc")
         val DESC_NOTEBOT = entry("desc.notebot")
+        val DESC_DEBUGBRIDGE = entry("desc.debugbridge")
+        val DESC_RECORD = entry("desc.record")
 
         val PREFIX_CURRENT = entry("prefix.current")
         val PREFIX_CHANGED = entry("prefix.changed")
@@ -739,6 +741,22 @@ object EpsilonTranslations {
         val CLIP_TELEPORTED = entry("clip.teleported")
         val CALC_INVALID_EXPRESSION = entry("calc.invalid_expression")
         val CALC_NOT_FINITE = entry("calc.not_finite")
+
+        val DEBUGBRIDGE_STATUS_RUNNING = entry("debugbridge.status_running")
+        val DEBUGBRIDGE_STATUS_STOPPED = entry("debugbridge.status_stopped")
+        val DEBUGBRIDGE_STARTED = entry("debugbridge.started")
+        val DEBUGBRIDGE_STOPPED = entry("debugbridge.stopped")
+        val DEBUGBRIDGE_PORT_UPDATED = entry("debugbridge.port_updated")
+        val DEBUGBRIDGE_FAILED = entry("debugbridge.failed")
+
+        val RECORD_STATUS_ACTIVE = entry("record.status_active")
+        val RECORD_STATUS_IDLE = entry("record.status_idle")
+        val RECORD_STARTED = entry("record.started")
+        val RECORD_STOPPED = entry("record.stopped")
+        val RECORD_NOT_RUNNING = entry("record.not_running")
+        val RECORD_CHUNKS_CAPTURED = entry("record.chunks_captured")
+        val RECORD_LIST_EMPTY = entry("record.list_empty")
+        val RECORD_LIST_HEADER = entry("record.list_header")
     }
 
     fun component(translation: TranslateComponent, vararg args: Any?): MutableComponent {

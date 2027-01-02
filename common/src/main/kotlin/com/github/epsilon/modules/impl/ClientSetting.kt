@@ -3,6 +3,8 @@ package com.github.epsilon.modules.impl
 import com.github.epsilon.assets.i18n.EpsilonLanguage
 import com.github.epsilon.assets.i18n.EpsilonLanguageManager
 import com.github.epsilon.command.CommandHandler
+import com.github.epsilon.debugbridge.DebugBridgeConfig
+import com.github.epsilon.debugbridge.DebugBridgeManager
 import com.github.epsilon.graphics.text.ttf.TtfFontLoader
 import com.github.epsilon.gui.dropdown.DropdownScreen
 import com.github.epsilon.gui.hudeditor.HudEditorScreen
@@ -137,6 +139,7 @@ object ClientSetting : Module("Client Setting", null) {
     private val sgNotification: SettingGroup = settingGroup("Notification")
     private val sgUtility: SettingGroup = settingGroup("Utility")
     private val sgKits: SettingGroup = sgUtility.child("Kits")
+    private val sgDebugBridge: SettingGroup = sgUtility.child("Debug Bridge")
 
     @Suppress("unused")
     private val openHUDEditor by buttonSetting(
@@ -440,6 +443,25 @@ object ClientSetting : Module("Client Setting", null) {
         CommonKit::give,
         CommonKit::isAvailable
     ).group(sgKits)
+
+    internal val debugBridgeEnabledSetting = boolSetting(
+        "Enable Debug Bridge",
+        true,
+        onChanged = { DebugBridgeManager.onSettingChanged() }
+    ).group(sgDebugBridge)
+
+    val debugBridgeEnabled by debugBridgeEnabledSetting
+
+    internal val debugBridgePortSetting = intSetting(
+        "Debug Bridge Port",
+        DebugBridgeConfig.DEFAULT_PORT,
+        DebugBridgeConfig.MIN_PORT..DebugBridgeConfig.MAX_PORT,
+        1,
+        { debugBridgeEnabled },
+        onChanged = { DebugBridgeManager.onSettingChanged() }
+    ).group(sgDebugBridge).applyWhenRelease()
+
+    val debugBridgePort by debugBridgePortSetting
 
     fun cycleModuleSort(): ModuleSort {
         val modes = ModuleSort.entries

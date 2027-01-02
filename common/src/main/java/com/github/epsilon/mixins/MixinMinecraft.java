@@ -2,6 +2,7 @@ package com.github.epsilon.mixins;
 
 import com.github.epsilon.Constants;
 import com.github.epsilon.command.CommandHandler;
+import com.github.epsilon.debugbridge.DebugBridgeManager;
 import com.github.epsilon.events.impl.*;
 import com.github.epsilon.graphics.LuminRenderSystem;
 import com.github.epsilon.kernel.jvm.NonNullContext;
@@ -168,6 +169,7 @@ public abstract class MixinMinecraft {
 
     @Inject(method = "close", at = @At("HEAD"))
     private void onClose(CallbackInfo ci) {
+        DebugBridgeManager.INSTANCE.shutdown();
         LuminRenderSystem.INSTANCE.destroyAll();
     }
 
