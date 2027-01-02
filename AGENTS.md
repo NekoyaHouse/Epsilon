@@ -60,6 +60,10 @@ rg -n "methodName" reference/vanilla-26.4/net/minecraft -g "*.java"
 - i18n JSON 叶节点只能是字符串，不允许数组、数字、布尔或 null。
 - 新增或删除可翻译对象后必须生成模板、运行 `scripts/complete_i18n.py`，并人工填写 `en_us.json` 与 `zh_cn.json`，不得把空模板视为完成翻译。
 
+## 调试与数据分析
+
+- 进行客户端调试、自动化测试（GameTest）与数据分析（涵盖 Module、UI、渲染、交互与网络包等场景）时，可使用 `scripts/debugbridge` 提供的 Python 库调用 Epsilon DebugBridge（含模块自定义 Debug 数据、GameRecorder 与 PacketRecorder），也可直接将其作为 MCP 服务器接入调试（详见 `docs/debugbridge/README.md`）。
+
 ## 提交前检查
 
 - 运行与改动范围匹配的任务。共享行为至少检查 Fabric 和 NeoForge 编译；Mixin、资源、启动或 Gradle 变更运行完整 `buildRelease`。
