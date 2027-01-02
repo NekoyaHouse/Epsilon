@@ -7,7 +7,7 @@ import com.github.epsilon.graphics.render3d.Render3DPipelines
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.render.animation.Easing
-import com.github.epsilon.modules.impl.combat.KillAura
+import com.github.epsilon.modules.impl.combat.killaura.KillAura
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.minecraft.resources.Identifier

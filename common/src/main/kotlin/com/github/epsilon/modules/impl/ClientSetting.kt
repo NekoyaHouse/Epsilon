@@ -210,6 +210,8 @@ object ClientSetting : Module("Client Setting", null) {
 
     val replaceMinecraftFont by boolSetting("Replace Minecraft Font", true).group(sgGeneral)
 
+    val guiFpsLimit by intSetting("GUI FPS Limit", 240, 10..240, 10).group(sgGeneral)
+
     val closeOnOutside by boolSetting(
         "Close Gui On Outside",
         false,
@@ -403,9 +405,7 @@ object ClientSetting : Module("Client Setting", null) {
         { useMainMenu && !randomMainMenuBackground }
     ).group(sgAppearance)
 
-    val mainMenuFpsLimit by intSetting(
-        "MainMenu FPS Limit", 60, 10..240, 10, { useMainMenu }
-    ).group(sgAppearance)
+    val mainMenuFpsLimit by intSetting("MainMenu FPS Limit", 240, 10..240, 10, { useMainMenu }).group(sgAppearance)
 
     // Notification
     val soundNotify by boolSetting("Sound Notify", true).group(sgNotification)

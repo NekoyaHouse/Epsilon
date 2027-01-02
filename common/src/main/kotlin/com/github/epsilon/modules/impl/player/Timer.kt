@@ -7,7 +7,7 @@ import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.TimerManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.combat.KillAura
+import com.github.epsilon.modules.impl.combat.killaura.KillAura
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.common.ClientboundPingPacket

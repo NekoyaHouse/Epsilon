@@ -37,7 +37,7 @@ import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.MultiActionsManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.combat.KillAura
+import com.github.epsilon.modules.impl.combat.killaura.KillAura
 import com.github.epsilon.modules.impl.movement.NoSlowdown
 import com.github.epsilon.modules.impl.movement.Scaffold
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen

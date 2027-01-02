@@ -13,7 +13,7 @@ import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.combat.KillAura
+import com.github.epsilon.modules.impl.combat.killaura.KillAura
 import com.github.epsilon.modules.impl.movement.Scaffold
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction

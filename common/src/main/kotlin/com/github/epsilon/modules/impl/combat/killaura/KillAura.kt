@@ -1,4 +1,4 @@
-package com.github.epsilon.modules.impl.combat
+package com.github.epsilon.modules.impl.combat.killaura
 
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
@@ -20,7 +20,9 @@ import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.managers.TargetManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
-import com.github.epsilon.modules.impl.combat.killaura.KillAuraOverlay
+import com.github.epsilon.modules.impl.combat.AutoPot
+import com.github.epsilon.modules.impl.combat.Criticals
+import com.github.epsilon.modules.impl.combat.QuickShield
 import com.github.epsilon.modules.impl.movement.NoSlowdown
 import com.github.epsilon.modules.impl.movement.Scaffold
 import com.github.epsilon.modules.impl.movement.Velocity

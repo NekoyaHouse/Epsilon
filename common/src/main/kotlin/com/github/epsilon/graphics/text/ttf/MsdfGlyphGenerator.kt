@@ -14,7 +14,10 @@ import kotlin.math.roundToInt
 
 internal object MsdfGlyphGenerator {
     // 与 ui_instance.fsh 的 msdfCoverage 保持一致，轮廓两侧各覆盖四个图集像素。
-    private const val PIXEL_RANGE = 8.0
+    const val PIXEL_RANGE = 8.0
+
+    // 半距 4px + 2px 线性采样/粗体安全边；模糊与 glitch 在着色器侧外扩顶点并裁剪 UV，无需更大留白。
+    const val MSDF_PADDING = 6
 
     // 仅统计与 STB 覆盖率偏差超过 0.25 个图集像素的明确误判，避免把边缘抗锯齿差异当成绕向错误。
     private const val OPAQUE_MIN_MEDIAN = 136
@@ -27,8 +30,10 @@ internal object MsdfGlyphGenerator {
     fun createPath(fontInfo: STBTTFontinfo, glyphIndex: Int): Path2D.Double? {
         val vertices = STBTruetype.stbtt_GetGlyphShape(fontInfo, glyphIndex) ?: return null
         try {
-            val path = Path2D.Double(Path2D.WIND_NON_ZERO, vertices.remaining())
-            for (index in 0 until vertices.remaining()) {
+            val count = vertices.remaining()
+            if (count == 0) return null
+            val path = Path2D.Double(Path2D.WIND_NON_ZERO, count)
+            for (index in 0 until count) {
                 val vertex = vertices[index]
                 val x = vertex.x().toDouble()
                 val y = vertex.y().toDouble()
@@ -87,14 +92,7 @@ internal object MsdfGlyphGenerator {
                 PathIterator.SEG_LINETO, PathIterator.SEG_CLOSE -> contour.line(x, y, nextX, nextY)
                 PathIterator.SEG_QUADTO -> contour.quadratic(x, y, coords[0], coords[1], nextX, nextY)
                 PathIterator.SEG_CUBICTO -> contour.cubic(
-                    x,
-                    y,
-                    coords[0],
-                    coords[1],
-                    coords[2],
-                    coords[3],
-                    nextX,
-                    nextY
+                    x, y, coords[0], coords[1], coords[2], coords[3], nextX, nextY
                 )
             }
             x = nextX
@@ -104,12 +102,16 @@ internal object MsdfGlyphGenerator {
     }
 
     fun generate(
-        path: Path2D.Double, scale: Float, width: Int, height: Int,
-        xOffset: Int, yOffset: Int, alphaReference: ByteBuffer
-    ): ByteBuffer? {
-        if (width <= 0 || height <= 0) return null
+        path: Path2D.Double,
+        scale: Float,
+        width: Int,
+        height: Int,
+        xOffset: Int,
+        yOffset: Int,
+        alphaReference: ByteBuffer
+    ): ByteBuffer {
         val shape = path.toMsdfShape()
-        var best = render(shape, width, height, scale.toDouble(), xOffset, yOffset, true)
+        var best = render(shape, width, height, scale.toDouble(), xOffset, yOffset, preserveOverlaps = true)
         try {
             var errors = coverageMismatch(best, alphaReference, width * height)
             if (errors == 0) return best
@@ -145,12 +147,17 @@ internal object MsdfGlyphGenerator {
         )
         return render(
             shape, boxWidth + padding * 2, boxHeight + padding * 2,
-            1.0, -padding, -boxHeight - padding, false
+            1.0, -padding, -boxHeight - padding, preserveOverlaps = false
         )
     }
 
     private fun render(
-        shape: Shape, width: Int, height: Int, scale: Double, xOffset: Int, yOffset: Int,
+        shape: Shape,
+        width: Int,
+        height: Int,
+        scale: Double,
+        xOffset: Int,
+        yOffset: Int,
         preserveOverlaps: Boolean
     ): ByteBuffer {
         val halfRange = PIXEL_RANGE * 0.5 / scale
@@ -164,16 +171,15 @@ internal object MsdfGlyphGenerator {
         val output = MemoryUtil.memAlloc(width * height * 4)
         try {
             for (row in 0 until height) {
+                val srcRow = (height - row - 1) * width
+                val dstRow = row * width
                 for (column in 0 until width) {
-                    val sourceIndex = ((height - row - 1) * width + column) * 3
-                    val targetIndex = (row * width + column) * 4
-                    for (channel in 0..2) {
-                        output.put(
-                            targetIndex + channel,
-                            (source[sourceIndex + channel].coerceIn(0f, 1f) * 255f).roundToInt().toByte()
-                        )
-                    }
-                    output.put(targetIndex + 3, 0xFF.toByte())
+                    val src = (srcRow + column) * 3
+                    val dst = (dstRow + column) * 4
+                    output.put(dst, (source[src].coerceIn(0f, 1f) * 255f).roundToInt().toByte())
+                    output.put(dst + 1, (source[src + 1].coerceIn(0f, 1f) * 255f).roundToInt().toByte())
+                    output.put(dst + 2, (source[src + 2].coerceIn(0f, 1f) * 255f).roundToInt().toByte())
+                    output.put(dst + 3, 0xFF.toByte())
                 }
             }
             return output

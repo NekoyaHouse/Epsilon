@@ -1309,6 +1309,7 @@
         "auto check update": "自动检查更新",
         "font glyphs per frame": "每帧写入字形数",
         "replace minecraft font": "替换 Minecraft 字体",
+        "gui fps limit": "GUI 帧率上限",
         "close gui on outside": "点击空白关闭 GUI",
         "dropdown hints": "瀑布式提示词",
         "dropdown snap": "瀑布式吸附",

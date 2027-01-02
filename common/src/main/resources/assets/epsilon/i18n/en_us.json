@@ -1309,6 +1309,7 @@
         "auto check update": "Auto Check Update",
         "font glyphs per frame": "Font Glyphs Per Frame",
         "replace minecraft font": "Replace Minecraft Font",
+        "gui fps limit": "GUI FPS Limit",
         "close gui on outside": "Close Gui On Outside",
         "dropdown hints": "Dropdown Hints",
         "dropdown snap": "Dropdown Snap",
