@@ -152,7 +152,7 @@ class LandRenderer(
         watermarkGroups = listOf(
             WatermarkGroup(
                 icon = IconMapping.EPSILON,
-                iconScale = BRAND_ICON_SCALE,
+                iconScale = BRAND_ICON_SIZE,
                 iconColor = IslandPalette.ACCENT,
                 runs = listOf(
                     TextRun(Constants.NAME, IslandPalette.ACCENT, bold = true, glitch = true)
@@ -160,7 +160,7 @@ class LandRenderer(
             ),
             WatermarkGroup(
                 icon = IconMapping.PERSON,
-                iconScale = ICON_SCALE,
+                iconScale = ICON_SIZE,
                 iconColor = IslandPalette.TEXT_PRIMARY,
                 runs = listOf(
                     TextRun(playerName, IslandPalette.TEXT_PRIMARY)
@@ -168,7 +168,7 @@ class LandRenderer(
             ),
             WatermarkGroup(
                 icon = IconMapping.LINK,
-                iconScale = ICON_SCALE,
+                iconScale = ICON_SIZE,
                 iconColor = latencyColor,
                 runs = listOf(
                     TextRun(latencyText, latencyColor),
@@ -177,7 +177,7 @@ class LandRenderer(
             ),
             WatermarkGroup(
                 icon = IconMapping.AUTORENEW,
-                iconScale = ICON_SCALE,
+                iconScale = ICON_SIZE,
                 iconColor = IslandPalette.TEXT_PRIMARY,
                 runs = listOf(
                     TextRun("${mc.fps} fps", IslandPalette.TEXT_PRIMARY)
@@ -191,7 +191,7 @@ class LandRenderer(
             contentWidth += textRenderer.getWidth(group.icon, group.iconScale, StaticFontLoader.ICONS)
             contentWidth += ICON_TEXT_GAP
             for (run in group.runs) {
-                contentWidth += textRenderer.getWidth(run.text, TEXT_SCALE, resolveTextFont(run.bold))
+                contentWidth += textRenderer.getWidth(run.text, FONT_SIZE, resolveTextFont(run.bold))
             }
             if (i + 1 < watermarkGroups.size) {
                 contentWidth += DOT_GAP * 2f + DOT_SIZE
@@ -243,14 +243,14 @@ class LandRenderer(
 
             for (run in group.runs) {
                 val font = resolveTextFont(run.bold)
-                val textY = centerY - textRenderer.getHeight(TEXT_SCALE, font) * 0.5f
+                val textY = centerY - textRenderer.getHeight(FONT_SIZE, font) * 0.5f
                 val textColor = IslandPalette.withAlphaMul(run.color, alpha)
                 if (run.glitch && island.textGlitch) {
                     scope.GlitchText(
                         run.text,
                         cursorX,
                         textY,
-                        TEXT_SCALE,
+                        FONT_SIZE,
                         textColor,
                         TextGlitchEffect(
                             island.chromaticX.toFloat(),
@@ -267,9 +267,9 @@ class LandRenderer(
                         font
                     )
                 } else {
-                    scope.Text(run.text, cursorX, textY, TEXT_SCALE, textColor, font)
+                    scope.Text(run.text, cursorX, textY, FONT_SIZE, textColor, font)
                 }
-                cursorX += textRenderer.getWidth(run.text, TEXT_SCALE, font)
+                cursorX += textRenderer.getWidth(run.text, FONT_SIZE, font)
             }
 
             if (i + 1 < watermarkGroups.size) {
@@ -329,9 +329,9 @@ class LandRenderer(
         private const val ICON_TEXT_GAP = 3.5f
         private const val DOT_SIZE = 2.0f
         private const val DOT_GAP = 6.0f
-        private const val BRAND_ICON_SCALE = 11.5f
-        private const val ICON_SCALE = 11.0f
-        private const val TEXT_SCALE = 9.2f
+        private const val BRAND_ICON_SIZE = 11.5f
+        private const val ICON_SIZE = 11.0f
+        private const val FONT_SIZE = 9.2f
 
     }
 
