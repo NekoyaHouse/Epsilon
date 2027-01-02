@@ -33,6 +33,8 @@ import com.github.epsilon.gui.theme.MD3Theme as T
 
 object MainMenuScreen : ComposeScreen("MainMenuScreen") {
 
+    enum class Style { MATERIAL_3, STELLARIS }
+
     enum class Title { EPSILON, MINECRAFT }
 
     enum class Background(shader: Identifier? = null) {
@@ -65,6 +67,7 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
     private var username by mutableStateOf("")
     private var allowsMultiplayer by mutableStateOf(true)
 
+    private var blurStyle: Style = Style.MATERIAL_3
     private var blurDockCoords: LayoutCoordinates? = null
     private var blurExitCoords: LayoutCoordinates? = null
     private var blurTopRightCoords: LayoutCoordinates? = null
@@ -134,6 +137,7 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
     }
 
     private fun collectBlurSurfaces(): Int {
+        if (blurStyle != Style.MATERIAL_3) return 0
         var count = 0
         fun add(rect: Bounds, radius: Float) {
             if (count >= MAX_BLUR_SURFACES || rect.width <= 0.5f || rect.height <= 0.5f) return
@@ -252,6 +256,14 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
         DisposableEffect(host) {
             host.shortcuts = ::handleShortcut
             onDispose { host.shortcuts = null }
+        }
+
+        val style = observe { ClientSetting.mainMenuStyle }
+        SideEffect { blurStyle = style }
+
+        if (style == Style.STELLARIS) {
+            StellarisContent(bounds)
+            return
         }
 
         val entranceProgress = motion(1f, 400L, easing = Easing.EASE_OUT_CUBIC)
@@ -442,9 +454,9 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
         Row(
             modifier = modifier
                 .height(28.dp)
+                .pillShadow(10f, T.shadow(68))
                 .track(capsuleCoords)
                 .drawBehind { area ->
-                    addShadow(area.x, area.y, area.width, area.height, area.height * 0.5f, 10f, T.shadow(68))
                     fill(area, capsuleSurface, area.height * 0.5f)
                     innerOutline(area, area.height * 0.5f, 0.85f, capsuleOutline)
                 }
@@ -535,56 +547,59 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
             horizontalArrangement = Arrangement.spacedBy(gap.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 左侧分离式主 FAB：Singleplayer（Material 3 Expressive Extended FAB）
-            PlayExtendedFab(
-                height = dockHeight,
-                label = singleplayerLabel,
-                compact = compact,
-                alpha = alpha,
-                onClick = ::openSingleplayer
-            )
-
-            // 中央毛玻璃 Floating Toolbar 胶囊
+            // 统一毛玻璃 Floating Toolbar：左侧合并「单人游戏 + 多人游戏」主入口组，右侧为功能入口
             Row(
                 modifier = Modifier
                     .height(dockHeight.dp)
+                    .pillShadow(T.PANEL_SHADOW_BLUR, T.shadow(T.PANEL_SHADOW_ALPHA, alpha))
                     .track(dockCoords)
                     .drawBehind { area ->
                         val radius = area.height * 0.5f
-                        addShadow(
-                            area.x,
-                            area.y,
-                            area.width,
-                            area.height,
-                            radius,
-                            T.PANEL_SHADOW_BLUR,
-                            T.shadow(T.PANEL_SHADOW_ALPHA, alpha)
-                        )
                         fill(area, dockSurface, radius)
                         innerOutline(area, radius, 1f, dockOutline)
                     }
-                    .padding(horizontal = if (compact) 4.dp else 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp),
+                    .padding(horizontal = if (compact) 4.dp else 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val mpModifier = if (allowsMultiplayer) Modifier
-                else Modifier.descriptionTooltip(
-                    owner = "mainmenu.multiplayer.disabled",
-                    description = multiplayerDisabledTip
-                )
-                DockToolbarItem(
-                    modifier = mpModifier,
-                    height = innerItemHeight,
-                    label = multiplayerLabel,
-                    icon = IconMapping.PUBLIC,
-                    shortcut = "M",
-                    tonal = true,
-                    enabled = allowsMultiplayer,
-                    compact = compact,
-                    onClick = ::openMultiplayer
-                )
+                // 单人 + 多人合并组（MD3 Connected Play Pill Group）
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DockToolbarItem(
+                        height = innerItemHeight,
+                        label = singleplayerLabel,
+                        icon = IconMapping.PLAY_ARROW,
+                        shortcut = "S",
+                        primary = true,
+                        compact = compact,
+                        onClick = ::openSingleplayer
+                    )
 
-                Canvas(modifier = Modifier.size(1.dp, (innerItemHeight * 0.52f).dp)) { line ->
+                    val mpModifier = if (allowsMultiplayer) Modifier
+                    else Modifier.descriptionTooltip(
+                        owner = "mainmenu.multiplayer.disabled",
+                        description = multiplayerDisabledTip
+                    )
+                    DockToolbarItem(
+                        modifier = mpModifier,
+                        height = innerItemHeight,
+                        label = multiplayerLabel,
+                        icon = IconMapping.PUBLIC,
+                        shortcut = "M",
+                        tonal = true,
+                        enabled = allowsMultiplayer,
+                        compact = compact,
+                        onClick = ::openMultiplayer
+                    )
+                }
+
+                Canvas(
+                    modifier = Modifier
+                        .padding(horizontal = if (compact) 1.dp else 2.dp)
+                        .size(1.dp, (innerItemHeight * 0.52f).dp)
+                ) { line ->
                     fill(line, T.withAlpha(T.OUTLINE_VARIANT, 130), 0.5f)
                 }
 
@@ -626,82 +641,13 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
     }
 
     @Composable
-    private fun PlayExtendedFab(
-        height: Float,
-        label: String,
-        compact: Boolean,
-        alpha: Float,
-        onClick: () -> Unit,
-    ) {
-        val hoverState = rememberHoverState()
-        var pressed by remember { mutableStateOf(false) }
-        val hover = motion(if (hoverState.hovered) 1f else 0f, 140L)
-        val press = motion(if (pressed) 1f else 0f, 90L)
-        val mix = (hover * T.HOVER_OPACITY + press * T.PRESSED_OPACITY).coerceIn(0f, 0.22f)
-        val bg = T.lerp(T.PRIMARY, T.ON_PRIMARY, mix)
-        val fg = T.ON_PRIMARY
-
-        Row(
-            modifier = Modifier
-                .height(height.dp)
-                .hoverable(hoverState)
-                .events(
-                    Events(
-                        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT },
-                        press = { _, _ -> pressed = true },
-                        release = { pressed = false },
-                        click = onClick
-                    )
-                )
-                .drawBehind { area ->
-                    val radius = area.height * 0.5f
-                    addShadow(
-                        area.x,
-                        area.y,
-                        area.width,
-                        area.height,
-                        radius,
-                        14f + 4f * hover,
-                        T.withAlpha(T.PRIMARY, ((80 + 48 * hover) * alpha).toInt())
-                    )
-                    fill(area, bg, radius)
-                }
-                .padding(horizontal = if (compact) 11.dp else 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 7.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(glyph = IconMapping.PLAY_ARROW, size = if (compact) 11f else 12.5f, color = fg)
-            Text(
-                text = label,
-                size = if (compact) 7.4f else 8.4f,
-                color = fg,
-                fontLoader = StaticFontLoader.DEFAULT_BOLD
-            )
-            if (!compact) {
-                Box(
-                    modifier = Modifier
-                        .size(16.dp)
-                        .background(T.withAlpha(fg, (34 + 18 * hover).toInt()), T.CHIP_RADIUS.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "S",
-                        size = 5.8f,
-                        color = T.withAlpha(fg, 230),
-                        fontLoader = StaticFontLoader.DEFAULT_BOLD
-                    )
-                }
-            }
-        }
-    }
-
-    @Composable
     private fun DockToolbarItem(
         modifier: Modifier = Modifier,
         height: Float,
         label: String,
         icon: String,
         shortcut: String,
+        primary: Boolean = false,
         tonal: Boolean = false,
         enabled: Boolean = true,
         compact: Boolean = false,
@@ -713,23 +659,23 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
         val press = motion(if (enabled && pressed) 1f else 0f, 90L)
         val active = maxOf(hover, press)
 
+        val stateMix = (hover * T.HOVER_OPACITY + press * T.PRESSED_OPACITY).coerceIn(0f, 0.22f)
         val bg = when {
             !enabled -> T.withAlpha(T.ON_SURFACE, 26)
-            tonal -> T.lerp(
-                T.SECONDARY_CONTAINER,
-                T.ON_SECONDARY_CONTAINER,
-                (hover * T.HOVER_OPACITY + press * T.PRESSED_OPACITY).coerceIn(0f, 0.2f)
-            )
+            primary -> T.lerp(T.PRIMARY, T.ON_PRIMARY, stateMix)
+            tonal -> T.lerp(T.SECONDARY_CONTAINER, T.ON_SECONDARY_CONTAINER, stateMix)
             active > 0.01f -> T.withAlpha(T.SURFACE_CONTAINER_HIGHEST, (220 * active).toInt())
             else -> T.withAlpha(T.SURFACE, 0)
         }
         val iconColor = when {
             !enabled -> T.withAlpha(T.ON_SURFACE, 95)
+            primary -> T.ON_PRIMARY
             tonal -> T.ON_SECONDARY_CONTAINER
             else -> T.lerp(T.ON_SURFACE_VARIANT, T.PRIMARY, active)
         }
         val textColor = when {
             !enabled -> T.withAlpha(T.ON_SURFACE, 95)
+            primary -> T.ON_PRIMARY
             tonal -> T.ON_SECONDARY_CONTAINER
             else -> T.lerp(T.ON_SURFACE_VARIANT, T.ON_SURFACE, 0.5f + 0.5f * active)
         }
@@ -754,11 +700,12 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
                 .height(height.dp)
                 .then(interaction)
                 .drawBehind { area ->
-                    if (tonal || !enabled || active > 0.01f) {
-                        fill(area, bg, area.height * 0.5f)
+                    val radius = area.height * 0.5f
+                    if (primary || tonal || !enabled || active > 0.01f) {
+                        fill(area, bg, radius)
                     }
                 }
-                .padding(horizontal = if (compact) 7.dp else 11.dp),
+                .padding(horizontal = if (compact) 7.dp else if (primary || tonal) 12.dp else 10.dp),
             horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -767,13 +714,13 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
                 text = label,
                 size = if (compact) 6.8f else 7.8f,
                 color = textColor,
-                fontLoader = if (tonal) StaticFontLoader.DEFAULT_BOLD else StaticFontLoader.DEFAULT_REGULAR
+                fontLoader = if (primary || tonal) StaticFontLoader.DEFAULT_BOLD else StaticFontLoader.DEFAULT_REGULAR
             )
             if (!compact) {
                 Text(
                     text = shortcut,
                     size = 5.6f,
-                    color = T.withAlpha(textColor, if (enabled) (95 + 80 * active).toInt() else 80),
+                    color = T.withAlpha(textColor, if (enabled) (if (primary) 190 else (95 + 80 * active).toInt()) else 80),
                     fontLoader = StaticFontLoader.DEFAULT_BOLD
                 )
             }
@@ -803,6 +750,7 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
         Box(
             modifier = Modifier
                 .size(size.dp)
+                .pillShadow(T.PANEL_SHADOW_BLUR, T.shadow(T.PANEL_SHADOW_ALPHA, alpha))
                 .track(coords)
                 .descriptionTooltip(owner = "mainmenu.exit", description = "$exitLabel (E)")
                 .hoverable(hoverState)
@@ -816,15 +764,6 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
                 )
                 .drawBehind { area ->
                     val radius = area.height * 0.5f
-                    addShadow(
-                        area.x,
-                        area.y,
-                        area.width,
-                        area.height,
-                        radius,
-                        T.PANEL_SHADOW_BLUR,
-                        T.shadow(T.PANEL_SHADOW_ALPHA, alpha)
-                    )
                     fill(area, bg, radius)
                     innerOutline(area, radius, 1f, outline)
                 },
@@ -939,18 +878,10 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
                 Box(
                     modifier = Modifier
                         .size(modalWidth.dp, modalHeight.dp)
+                        .pillShadow(T.PANEL_SHADOW_BLUR, T.shadow(T.POPUP_SHADOW_ALPHA, progress), radius = 20f)
                         .track(cardCoords)
                         .events(Events(press = { _, _ -> }, scroll = {}))
                         .drawBehind { area ->
-                            addShadow(
-                                area.x,
-                                area.y,
-                                area.width,
-                                area.height,
-                                20f,
-                                T.PANEL_SHADOW_BLUR,
-                                T.shadow(T.POPUP_SHADOW_ALPHA, progress)
-                            )
                             fill(area, T.SURFACE_CONTAINER_LOW, 20f)
                             innerOutline(area, 20f, 1f, T.OUTLINE_VARIANT)
                         }
@@ -960,6 +891,16 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
             }
         }
     }
+
+    /** 仅向外扩展阴影层的绘制与裁剪边界，再还原控件原有布局与命中区域。 */
+    private fun Modifier.pillShadow(blur: Float, color: Color, radius: Float = Float.MAX_VALUE): Modifier =
+        outset(blur.dp)
+            .drawBehind { area ->
+                val rect = area.inset(blur)
+                val r = minOf(radius, rect.height * 0.5f, rect.width * 0.5f)
+                addShadow(rect.x, rect.y, rect.width, rect.height, r, blur, color)
+            }
+            .outset((-blur).dp)
 
     private fun frostedSurface(
         colors: com.github.epsilon.gui.theme.MD3ColorScheme,
@@ -978,7 +919,192 @@ object MainMenuScreen : ComposeScreen("MainMenuScreen") {
             false
         }
 
+    @Composable
+    private fun StellarisContent(bounds: Bounds) {
+        val titleText = observe { ClientSetting.mainMenuTitle.translatedValue.uppercase() }
+        val singleplayerLabel = observe { Gui.MENU_SINGLEPLAYER.getTranslatedName() }
+        val multiplayerLabel = observe { Gui.MENU_MULTIPLAYER.getTranslatedName() }
+        val altManagerLabel = observe { Gui.MENU_ALT_MANAGER.getTranslatedName() }
+        val guiLabel = observe { Gui.MENU_GUI.getTranslatedName() }
+        val optionsLabel = observe { Gui.MENU_OPTIONS.getTranslatedName() }
+        val exitLabel = observe { Gui.MENU_EXIT.getTranslatedName() }
+        val multiplayerDisabledTip = remember { Component.translatable("title.multiplayer.disabled").string }
+
+        val w = bounds.width
+        val h = bounds.height
+        val guiScale = LuminRenderSystem.getGuiScale().toFloat().coerceAtLeast(1f)
+        val pxW = w * guiScale
+        val pxH = h * guiScale
+        val buttonScale = minOf((2f * pxW + pxH) / 5000f + 1.25f, 3f) / guiScale
+        val rows = if (pxW < 600f) 2 else 1
+        val columns = (6 + rows - 1) / rows
+        val buttonWidth = minOf(w * 0.75f / columns, 300f / guiScale)
+        val labelSize = 9f * buttonScale
+        val buttonHeight = maxOf(30f / guiScale, 8f / guiScale + textMetrics.getHeight(labelSize))
+        val gap = 10f / guiScale
+        val bottomOffset = ((pxW + 2f * pxH) / 25f).coerceIn(buttonHeight * guiScale + 3f, 150f) / guiScale
+        val totalBarWidth = columns * buttonWidth + (columns - 1) * gap
+
+        val items = listOf(
+            StellarisAction(singleplayerLabel, true, null, ::openSingleplayer),
+            StellarisAction(multiplayerLabel, allowsMultiplayer, multiplayerDisabledTip, ::openMultiplayer),
+            StellarisAction(altManagerLabel, true, null, ::openAccounts),
+            StellarisAction(guiLabel, true, null, ::openGui),
+            StellarisAction(optionsLabel, true, null, ::openOptions),
+            StellarisAction(exitLabel, true, null, ::exitGame),
+        )
+
+        DescriptionTooltipHost(bounds) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                // 底部渐暗遮罩与左上角群星风格大标题
+                Canvas(modifier = Modifier.fillMaxSize()) { area ->
+                    val clear = Color(0, 0, 0, 0)
+                    val bottomShade = Color(0, 0, 0, 185)
+                    addRectGradient(
+                        area.x,
+                        area.y + area.height * 0.65f,
+                        area.width,
+                        area.height * 0.35f,
+                        clear,
+                        bottomShade,
+                        bottomShade,
+                        clear
+                    )
+                    val face = StaticFontLoader.JURA_LIGHT
+                    val left = area.width / 15f
+                    val top = minOf(left / 2f, area.height / 10f)
+                    val baseSize = 128f / guiScale
+                    val letterGap = 16f / guiScale
+                    val naturalWidth = textMetrics.getWidth(titleText, baseSize, face) +
+                        letterGap * (titleText.length - 1).coerceAtLeast(0)
+                    val scale = minOf(
+                        ((pxW * 2f + pxH) / 6000f + 0.1f).coerceIn(0.5f, 1f),
+                        (area.width - 2f * left) / naturalWidth.coerceAtLeast(1f),
+                        area.height * 0.45f / textMetrics.getHeight(baseSize, face).coerceAtLeast(1f)
+                    )
+                    val size = baseSize * scale
+                    val stepGap = letterGap * scale
+                    val shadowOffset = (4f / guiScale) * scale
+                    val textShadow = Color(0, 0, 0, 150)
+                    var x = area.x + left
+                    val y = area.y + top
+                    for (ch in titleText) {
+                        val glyph = ch.toString()
+                        addText(glyph, x + shadowOffset, y + shadowOffset, size, textShadow, face)
+                        addText(glyph, x, y, size, Color.WHITE, face)
+                        x += textMetrics.getWidth(glyph, size, face) + stepGap
+                    }
+                }
+
+                // 底部按钮行
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(0.dp, 0.dp, 0.dp, (bottomOffset - buttonHeight).coerceAtLeast(4f).dp)
+                        .width(totalBarWidth.dp),
+                    verticalArrangement = Arrangement.spacedBy(gap.dp)
+                ) {
+                    for (rowIndex in 0 until rows) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(gap.dp)
+                        ) {
+                            val start = rowIndex * columns
+                            val end = minOf(start + columns, items.size)
+                            for (i in start until end) {
+                                val item = items[i]
+                                StellarisMenuButton(
+                                    modifier = Modifier.size(buttonWidth.dp, buttonHeight.dp),
+                                    label = item.label,
+                                    enabled = item.enabled,
+                                    disabledTip = item.disabledTip,
+                                    buttonScale = buttonScale,
+                                    guiScale = guiScale,
+                                    onClick = item.onClick
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private data class StellarisAction(
+        val label: String,
+        val enabled: Boolean,
+        val disabledTip: String?,
+        val onClick: () -> Unit,
+    )
+
+    @Composable
+    private fun StellarisMenuButton(
+        modifier: Modifier,
+        label: String,
+        enabled: Boolean,
+        disabledTip: String?,
+        buttonScale: Float,
+        guiScale: Float,
+        onClick: () -> Unit,
+    ) {
+        val hoverState = rememberHoverState()
+        var pressed by remember { mutableStateOf(false) }
+        val hover = motion(if (enabled && hoverState.hovered) 1f else 0f, 300L, easing = Easing.EASE_OUT_EXPO)
+        val press = motion(if (enabled && pressed) 1f else 0f, 160L, easing = Easing.EASE_OUT_EXPO)
+
+        val idleColor = Color(183, 183, 183)
+        val hoverColor = Color(215, 121, 39)
+        val pressedColor = Color(172, 97, 32)
+        val initialColor = Color(230, 158, 42)
+        val lineShadow = Color(64, 64, 64, 160)
+        val textShadow = Color(0, 0, 0, 150)
+
+        val lineColor = when {
+            !enabled -> Color.GRAY
+            else -> T.lerp(T.lerp(idleColor, hoverColor, hover), pressedColor, press)
+        }
+
+        val interaction = if (enabled) {
+            Modifier
+                .hoverable(hoverState)
+                .events(
+                    Events(
+                        acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || it == InputConstants.MOUSE_BUTTON_RIGHT },
+                        press = { _, _ -> pressed = true },
+                        release = { pressed = false },
+                        click = onClick
+                    )
+                )
+        } else if (disabledTip != null) {
+            Modifier.descriptionTooltip(owner = "stellaris.disabled.$label", description = disabledTip)
+        } else {
+            Modifier
+        }
+
+        Canvas(modifier = modifier.then(interaction)) { area ->
+            val px = 1f / guiScale
+            val thickness = 2f * buttonScale
+            addRect(area.x + px, area.y + px, area.width + px, thickness + px, lineShadow)
+            addRect(area.x, area.y, area.width, thickness, lineColor)
+
+            if (label.isEmpty()) return@Canvas
+            val size = minOf(9f * buttonScale, area.width / textMetrics.getWidth(label, 1f).coerceAtLeast(1f))
+            val first = label.substring(0, label.offsetByCodePoints(0, 1))
+            val y = area.y + maxOf(5f / guiScale, thickness)
+            addText(label, area.x + px, y + px, size, textShadow)
+            addText(first, area.x, y, size, if (enabled) initialColor else Color.GRAY)
+            addText(
+                label.substring(first.length),
+                area.x + textMetrics.getWidth(first, size),
+                y,
+                size,
+                if (enabled) Color.WHITE else idleColor
+            )
+        }
+    }
+
     override fun removed() {
+        blurStyle = Style.MATERIAL_3
         blurDockCoords = null
         blurExitCoords = null
         blurTopRightCoords = null

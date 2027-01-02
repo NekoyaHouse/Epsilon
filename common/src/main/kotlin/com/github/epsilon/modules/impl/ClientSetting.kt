@@ -394,6 +394,12 @@ object ClientSetting : Module("Client Setting", null) {
 
     val useMainMenu by boolSetting("Use MainMenu", true).group(sgAppearance)
 
+    internal val mainMenuStyleSetting = enumSetting(
+        "MainMenu Style", MainMenuScreen.Style.MATERIAL_3, { useMainMenu }
+    ).group(sgAppearance)
+
+    val mainMenuStyle by mainMenuStyleSetting
+
     val mainMenuTitle = enumSetting(
         "MainMenu Title", MainMenuScreen.Title.EPSILON, { useMainMenu }
     ).group(sgAppearance)

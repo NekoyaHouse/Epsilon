@@ -105,9 +105,6 @@
           "error": "上传失败，请检查文件后重试。"
         },
         "cape": {
-          "select_error": "设置披风失败，请重试。",
-          "search": "搜索披风...",
-          "search_empty": "没有匹配的披风",
           "button": "披风",
           "title": "披风",
           "none": "无披风",
@@ -115,7 +112,10 @@
           "selected": "使用中",
           "loading": "正在获取披风…",
           "error": "获取披风失败，请重试。",
-          "empty": "该账号没有可用的披风"
+          "empty": "该账号没有可用的披风",
+          "search": "搜索披风...",
+          "select_error": "设置披风失败，请重试。",
+          "search_empty": "没有匹配的披风"
         },
         "network": {
           "rate_limit": "操作过于频繁，请稍后再试。",
@@ -1435,6 +1435,11 @@
           "endfield": "终末地"
         },
         "use mainmenu": "自定义主菜单",
+        "mainmenu style": {
+          "_value": "主菜单风格",
+          "material_3": "Material 3",
+          "stellaris": "群星"
+        },
         "mainmenu title": {
           "_value": "主菜单标题",
           "epsilon": "Epsilon",

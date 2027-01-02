@@ -105,9 +105,6 @@
           "error": "Upload failed. Check the file and try again."
         },
         "cape": {
-          "select_error": "Failed to update cape. Try again.",
-          "search": "Search capes...",
-          "search_empty": "No matching capes",
           "button": "Cape",
           "title": "Cape",
           "none": "No cape",
@@ -115,7 +112,10 @@
           "selected": "In use",
           "loading": "Loading capes…",
           "error": "Failed to load capes. Try again.",
-          "empty": "This account has no capes"
+          "empty": "This account has no capes",
+          "search": "Search capes...",
+          "select_error": "Failed to update cape. Try again.",
+          "search_empty": "No matching capes"
         },
         "network": {
           "rate_limit": "Too many requests. Please try again later.",
@@ -1435,6 +1435,11 @@
           "endfield": "Endfield"
         },
         "use mainmenu": "Use Main Menu",
+        "mainmenu style": {
+          "_value": "Main Menu Style",
+          "material_3": "Material 3",
+          "stellaris": "Stellaris"
+        },
         "mainmenu title": {
           "_value": "Main Menu Title",
           "epsilon": "Epsilon",
