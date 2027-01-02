@@ -56,6 +56,7 @@
           "hint": "Add an account to get started"
         },
         "current": "In use",
+        "current_account": "Current account: ",
         "login": "Switch account",
         "delete": {
           "confirm": "Remove",
@@ -92,6 +93,43 @@
           "added": "Added",
           "name": "Name",
           "type": "Type"
+        },
+        "skin": {
+          "button": "Change skin",
+          "title": "Change skin",
+          "hint": "Choose a 64×64 PNG skin file. It will be applied to this Microsoft account after confirmation.",
+          "choose": "Choose file",
+          "none": "No file selected",
+          "confirm": "Upload",
+          "busy": "Uploading…",
+          "error": "Upload failed. Check the file and try again."
+        },
+        "cape": {
+          "select_error": "Failed to update cape. Try again.",
+          "search": "Search capes...",
+          "search_empty": "No matching capes",
+          "button": "Cape",
+          "title": "Cape",
+          "none": "No cape",
+          "select": "Select",
+          "selected": "In use",
+          "loading": "Loading capes…",
+          "error": "Failed to load capes. Try again.",
+          "empty": "This account has no capes"
+        },
+        "network": {
+          "rate_limit": "Too many requests. Please try again later.",
+          "unauthorized": "Session expired. Please sign in to this account again."
+        },
+        "uuid": {
+          "format": "UUID format:",
+          "hyphenated": "Hyphenated",
+          "hexadecimal": "Hexadecimal",
+          "int_array": "Int array",
+          "none": "No UUID"
+        },
+        "preview": {
+          "elytra": "Elytra"
         }
       },
       "tab": {

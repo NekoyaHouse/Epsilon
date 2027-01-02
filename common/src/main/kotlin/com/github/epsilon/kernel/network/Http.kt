@@ -32,6 +32,23 @@ object Http {
 
     private val GSON = Gson()
 
+    private const val REQUEST_TIMEOUT_SECONDS = 15L
+
+    class RawResponse internal constructor(
+        val status: Int,
+        val body: String,
+        private val headers: Map<String, List<String>>,
+    ) {
+        val successful: Boolean get() = status in 200..299
+
+        val rateLimited: Boolean get() = status == 429
+
+        val retryAfterSeconds: Long? get() = header("Retry-After")?.trim()?.toLongOrNull()
+
+        fun header(name: String): String? =
+            headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
+    }
+
     /**
      * 流式下载进度回调。
      */
@@ -155,6 +172,26 @@ object Http {
             return body(GSON.toJson(objectValue))
         }
 
+        fun putJson(objectValue: Any): Request {
+            builder.header("Content-Type", "application/json")
+            builder.method("PUT", HttpRequest.BodyPublishers.ofString(GSON.toJson(objectValue)))
+            hasBody = true
+            return this
+        }
+
+        fun bodyBytes(contentType: String, bytes: ByteArray): Request {
+            builder.header("Content-Type", contentType)
+            builder.method("POST", HttpRequest.BodyPublishers.ofByteArray(bytes))
+            hasBody = true
+            return this
+        }
+
+        fun delete(): Request {
+            builder.method("DELETE", HttpRequest.BodyPublishers.noBody())
+            hasBody = true
+            return this
+        }
+
         private fun body(string: String): Request {
             builder.method("POST", HttpRequest.BodyPublishers.ofString(string))
             hasBody = true
@@ -192,6 +229,39 @@ object Http {
             }
         }
 
+        fun sendStatus(): Int {
+            try {
+                if (!hasBody) {
+                    builder.method("GET", HttpRequest.BodyPublishers.noBody())
+                }
+                return CLIENT.send(builder.build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+            } catch (e: IOException) {
+                exceptionHandler.accept(e)
+                return -1
+            } catch (e: InterruptedException) {
+                exceptionHandler.accept(e)
+                return -1
+            }
+        }
+
+        fun sendRaw(accept: String = "application/json"): RawResponse? {
+            try {
+                builder.header("Accept", accept)
+                if (!hasBody) {
+                    builder.method("GET", HttpRequest.BodyPublishers.noBody())
+                }
+                builder.timeout(Duration.ofSeconds(REQUEST_TIMEOUT_SECONDS))
+                val res = CLIENT.send(builder.build(), HttpResponse.BodyHandlers.ofString())
+                return RawResponse(res.statusCode(), res.body() ?: "", res.headers().map())
+            } catch (e: IOException) {
+                exceptionHandler.accept(e)
+                return null
+            } catch (e: InterruptedException) {
+                exceptionHandler.accept(e)
+                return null
+            }
+        }
+
         private fun <T> send(bodyHandler: HttpResponse.BodyHandler<T>, accept: String): HttpResponse<T>? {
             builder.header("Accept", accept)
             if (!hasBody) {
@@ -209,6 +279,14 @@ object Http {
 
     fun post(url: String): Request {
         return Request(url)
+    }
+
+    fun put(url: String): Request {
+        return Request(url)
+    }
+
+    fun delete(url: String): Request {
+        return Request(url).delete()
     }
 
 }

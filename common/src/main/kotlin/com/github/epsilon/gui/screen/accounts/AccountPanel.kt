@@ -10,9 +10,11 @@ import com.github.epsilon.graphics.render2d.Render2DTexture
 import com.github.epsilon.graphics.text.IconMapping
 import com.github.epsilon.gui.lib.compose.*
 import com.github.epsilon.gui.theme.MD3Theme
+import com.github.epsilon.kernel.MinecraftWrapper.mc
+import com.mojang.blaze3d.platform.InputConstants
 
 @Composable
-internal fun AccountView.Panel(controller: AccountController, close: () -> Unit) {
+internal fun AccountView.Panel(controller: AccountController, close: () -> Unit, rotate: (Float, Float) -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         DrawHeader(
             modifier = Modifier
@@ -26,8 +28,9 @@ internal fun AccountView.Panel(controller: AccountController, close: () -> Unit)
                 .fillMaxWidth()
                 .weight(1f),
             list = { DrawList(controller) },
-            preview = { DrawPreview(controller) },
-            actions = { DrawActions(controller) }
+            preview = { DrawPreview(controller, rotate) },
+            actions = { DrawActions(controller) },
+            cape = if (controller.capePanelOpen) ({ DrawCapePanel(controller) }) else null,
         )
     }
 }
@@ -64,6 +67,13 @@ private fun AccountView.DrawHeader(
                 size = 14,
                 color = MD3Theme.TEXT_SECONDARY,
                 centered = true
+            )
+            Spacer(modifier = Modifier.width(22.dp))
+            Label(
+                modifier = Modifier.size(220.dp, 32.dp),
+                value = Gui.ACCOUNTS_CURRENT_ACCOUNT.getTranslatedName() + mc.user.name,
+                size = 15,
+                color = MD3Theme.TEXT_SECONDARY
             )
             Spacer(modifier = Modifier.weight(1f))
             ActionButton(
@@ -116,9 +126,26 @@ private fun AccountView.DrawList(controller: AccountController) {
             placeholder = Gui.ACCOUNTS_SEARCH_PLACEHOLDER.getTranslatedName(),
             search = true
         )
+        Label(
+            modifier = Modifier
+                .width(70.dp)
+                .fillMaxHeight(),
+            value = Gui.ACCOUNTS_UUID_FORMAT.getTranslatedName(),
+            size = 13,
+            color = MD3Theme.TEXT_SECONDARY
+        )
+        DrawUuidFormatButton(
+            modifier = Modifier
+                .width(126.dp)
+                .fillMaxHeight()
+                .track(layout.uuidFormatAnchor),
+            format = controller.uuidFormat,
+            expanded = controller.uuidFormatMenu,
+            open = controller::openUuidFormatMenu
+        )
         DrawSortButton(
             modifier = Modifier
-                .width(148.dp)
+                .width(128.dp)
                 .fillMaxHeight()
                 .track(layout.sortAnchor),
             mode = list.sortMode,
@@ -170,7 +197,8 @@ private fun AccountView.DrawList(controller: AccountController) {
                     account = account,
                     current = controller.isCurrent(account),
                     selected = selected,
-                    busy = controller.busyAccount === account
+                    busy = controller.busyAccount === account,
+                    controller = controller
                 ) { list.select(account) }
                 if (i < rows.lastIndex && !selected && rows[i + 1] !== list.selected) {
                     Fill(
@@ -190,18 +218,23 @@ private fun AccountView.DrawList(controller: AccountController) {
 }
 
 @Composable
-private fun AccountView.DrawPreview(controller: AccountController) {
+private fun AccountView.DrawPreview(controller: AccountController, rotate: (Float, Float) -> Unit) {
     OutlinedCard(
         modifier = Modifier.fillMaxSize(),
         color = MD3Theme.SURFACE_CONTAINER_LOW,
         radius = 16
     )
-    Spacer(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(342.dp)
             .padding(2.dp, 4.dp, 2.dp, 0.dp)
-            .track(layout.modelSlot)
+            .track(layout.modelSlot),
+        events = if (interactive) Events(
+            acceptsPress = { it == InputConstants.MOUSE_BUTTON_LEFT || it == InputConstants.MOUSE_BUTTON_RIGHT },
+            press = { _, _ -> },
+            drag = { _, delta -> rotate(delta.x, delta.y) }
+        ) else null
     )
     val account = controller.list.selected ?: return
     Column(
@@ -228,6 +261,36 @@ private fun AccountView.DrawPreview(controller: AccountController) {
             color = MD3Theme.TEXT_SECONDARY,
             centered = true
         )
+    }
+    if (controller.canManageAppearance(account)) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(10.dp, 10.dp, 10.dp, 0.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            ActionButton(
+                modifier = Modifier.size(92.dp, 28.dp),
+                style = if (controller.capePanelOpen) AccountButton.TONAL else AccountButton.NEUTRAL,
+                title = Gui.ACCOUNTS_CAPE_BUTTON.getTranslatedName(),
+                size = 13,
+                action = controller::toggleCapePanel
+            )
+            ActionButton(
+                modifier = Modifier.size(92.dp, 28.dp),
+                style = AccountButton.TONAL,
+                title = Gui.ACCOUNTS_SKIN_BUTTON.getTranslatedName(),
+                size = 13
+            ) { controller.openSkinDialog(account) }
+            ActionButton(
+                modifier = Modifier.size(92.dp, 28.dp),
+                style = if (controller.elytraPreview) AccountButton.TONAL else AccountButton.NEUTRAL,
+                title = Gui.ACCOUNTS_PREVIEW_ELYTRA.getTranslatedName(),
+                size = 13,
+                action = controller::toggleElytraPreview
+            )
+        }
     }
 }
 

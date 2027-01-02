@@ -47,6 +47,7 @@ object EpsilonTranslations {
         Gui.ACCOUNTS_TITLE,
         Gui.ACCOUNTS_EMPTY,
         Gui.ACCOUNTS_CURRENT,
+        Gui.ACCOUNTS_CURRENT_ACCOUNT,
         Gui.ACCOUNTS_LOGIN,
         Gui.ACCOUNTS_DELETE_CONFIRM,
         Gui.ACCOUNTS_DELETE_TITLE,
@@ -69,6 +70,33 @@ object EpsilonTranslations {
         Gui.ACCOUNTS_SORT_NAME,
         Gui.ACCOUNTS_SORT_TYPE,
         Gui.ACCOUNTS_EMPTY_HINT,
+        Gui.ACCOUNTS_SKIN_BUTTON,
+        Gui.ACCOUNTS_SKIN_TITLE,
+        Gui.ACCOUNTS_SKIN_HINT,
+        Gui.ACCOUNTS_SKIN_CHOOSE,
+        Gui.ACCOUNTS_SKIN_NONE,
+        Gui.ACCOUNTS_SKIN_CONFIRM,
+        Gui.ACCOUNTS_SKIN_BUSY,
+        Gui.ACCOUNTS_SKIN_ERROR,
+        Gui.ACCOUNTS_CAPE_BUTTON,
+        Gui.ACCOUNTS_CAPE_TITLE,
+        Gui.ACCOUNTS_CAPE_NONE,
+        Gui.ACCOUNTS_CAPE_SELECT,
+        Gui.ACCOUNTS_CAPE_SELECTED,
+        Gui.ACCOUNTS_CAPE_LOADING,
+        Gui.ACCOUNTS_CAPE_ERROR,
+        Gui.ACCOUNTS_CAPE_EMPTY,
+        Gui.ACCOUNTS_CAPE_SEARCH,
+        Gui.ACCOUNTS_CAPE_SELECT_ERROR,
+        Gui.ACCOUNTS_CAPE_SEARCH_EMPTY,
+        Gui.ACCOUNTS_NETWORK_RATE_LIMIT,
+        Gui.ACCOUNTS_NETWORK_UNAUTHORIZED,
+        Gui.ACCOUNTS_UUID_FORMAT,
+        Gui.ACCOUNTS_UUID_HYPHENATED,
+        Gui.ACCOUNTS_UUID_HEXADECIMAL,
+        Gui.ACCOUNTS_UUID_INT_ARRAY,
+        Gui.ACCOUNTS_UUID_NONE,
+        Gui.ACCOUNTS_PREVIEW_ELYTRA,
         Gui.TAB_GENERAL,
         Gui.TAB_FRIEND,
         Gui.TAB_CONFIG,
@@ -309,6 +337,7 @@ object EpsilonTranslations {
         val ACCOUNTS_TITLE: TranslateComponent = create("gui", "accounts.title")
         val ACCOUNTS_EMPTY: TranslateComponent = create("gui", "accounts.empty")
         val ACCOUNTS_CURRENT: TranslateComponent = create("gui", "accounts.current")
+        val ACCOUNTS_CURRENT_ACCOUNT: TranslateComponent = create("gui", "accounts.current_account")
         val ACCOUNTS_LOGIN: TranslateComponent = create("gui", "accounts.login")
         val ACCOUNTS_DELETE_CONFIRM: TranslateComponent = create("gui", "accounts.delete.confirm")
         val ACCOUNTS_DELETE_TITLE: TranslateComponent = create("gui", "accounts.delete.title")
@@ -331,6 +360,33 @@ object EpsilonTranslations {
         val ACCOUNTS_SORT_NAME: TranslateComponent = create("gui", "accounts.sort.name")
         val ACCOUNTS_SORT_TYPE: TranslateComponent = create("gui", "accounts.sort.type")
         val ACCOUNTS_EMPTY_HINT: TranslateComponent = create("gui", "accounts.empty.hint")
+        val ACCOUNTS_SKIN_BUTTON: TranslateComponent = create("gui", "accounts.skin.button")
+        val ACCOUNTS_SKIN_TITLE: TranslateComponent = create("gui", "accounts.skin.title")
+        val ACCOUNTS_SKIN_HINT: TranslateComponent = create("gui", "accounts.skin.hint")
+        val ACCOUNTS_SKIN_CHOOSE: TranslateComponent = create("gui", "accounts.skin.choose")
+        val ACCOUNTS_SKIN_NONE: TranslateComponent = create("gui", "accounts.skin.none")
+        val ACCOUNTS_SKIN_CONFIRM: TranslateComponent = create("gui", "accounts.skin.confirm")
+        val ACCOUNTS_SKIN_BUSY: TranslateComponent = create("gui", "accounts.skin.busy")
+        val ACCOUNTS_SKIN_ERROR: TranslateComponent = create("gui", "accounts.skin.error")
+        val ACCOUNTS_CAPE_BUTTON: TranslateComponent = create("gui", "accounts.cape.button")
+        val ACCOUNTS_CAPE_TITLE: TranslateComponent = create("gui", "accounts.cape.title")
+        val ACCOUNTS_CAPE_NONE: TranslateComponent = create("gui", "accounts.cape.none")
+        val ACCOUNTS_CAPE_SELECT: TranslateComponent = create("gui", "accounts.cape.select")
+        val ACCOUNTS_CAPE_SELECTED: TranslateComponent = create("gui", "accounts.cape.selected")
+        val ACCOUNTS_CAPE_LOADING: TranslateComponent = create("gui", "accounts.cape.loading")
+        val ACCOUNTS_CAPE_ERROR: TranslateComponent = create("gui", "accounts.cape.error")
+        val ACCOUNTS_CAPE_EMPTY: TranslateComponent = create("gui", "accounts.cape.empty")
+        val ACCOUNTS_CAPE_SEARCH: TranslateComponent = create("gui", "accounts.cape.search")
+        val ACCOUNTS_CAPE_SELECT_ERROR: TranslateComponent = create("gui", "accounts.cape.select_error")
+        val ACCOUNTS_CAPE_SEARCH_EMPTY: TranslateComponent = create("gui", "accounts.cape.search_empty")
+        val ACCOUNTS_NETWORK_RATE_LIMIT: TranslateComponent = create("gui", "accounts.network.rate_limit")
+        val ACCOUNTS_NETWORK_UNAUTHORIZED: TranslateComponent = create("gui", "accounts.network.unauthorized")
+        val ACCOUNTS_UUID_FORMAT: TranslateComponent = create("gui", "accounts.uuid.format")
+        val ACCOUNTS_UUID_HYPHENATED: TranslateComponent = create("gui", "accounts.uuid.hyphenated")
+        val ACCOUNTS_UUID_HEXADECIMAL: TranslateComponent = create("gui", "accounts.uuid.hexadecimal")
+        val ACCOUNTS_UUID_INT_ARRAY: TranslateComponent = create("gui", "accounts.uuid.int_array")
+        val ACCOUNTS_UUID_NONE: TranslateComponent = create("gui", "accounts.uuid.none")
+        val ACCOUNTS_PREVIEW_ELYTRA: TranslateComponent = create("gui", "accounts.preview.elytra")
         val TAB_GENERAL: TranslateComponent = create("gui", "tab.general")
         val TAB_FRIEND: TranslateComponent = create("gui", "tab.friend")
         val TAB_CONFIG: TranslateComponent = create("gui", "tab.config")
