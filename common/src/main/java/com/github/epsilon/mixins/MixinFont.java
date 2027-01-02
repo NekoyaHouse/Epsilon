@@ -21,7 +21,7 @@ public class MixinFont {
 
     @Inject(method = "getGlyph", at = @At("HEAD"), cancellable = true)
     private void onGetGlyph(int codepoint, Style style, CallbackInfoReturnable<BakedGlyph> cir) {
-        if (ClientSetting.INSTANCE.getReplaceMinecraftFont()) {
+        if (ClientSetting.INSTANCE.getReplaceMinecraftFont() && !EpsilonFontMetrics.isUsingVanillaFont()) {
             EpsilonFontGlyph glyph = EpsilonFontGlyph.Companion.create(codepoint);
             if (glyph != null) {
                 cir.setReturnValue(glyph);
@@ -31,7 +31,7 @@ public class MixinFont {
 
     @Inject(method = "width(Ljava/lang/String;)I", at = @At("HEAD"), cancellable = true)
     private void onWidthString(String text, CallbackInfoReturnable<Integer> cir) {
-        if (ClientSetting.INSTANCE.getReplaceMinecraftFont()) {
+        if (ClientSetting.INSTANCE.getReplaceMinecraftFont() && !EpsilonFontMetrics.isUsingVanillaFont()) {
             Float width = EpsilonFontMetrics.INSTANCE.width(text);
             if (width != null) {
                 cir.setReturnValue(Mth.ceil(width));
@@ -41,7 +41,7 @@ public class MixinFont {
 
     @Inject(method = "width(Lnet/minecraft/util/FormattedCharSequence;)I", at = @At("HEAD"), cancellable = true)
     private void onWidthFormattedCharSequence(FormattedCharSequence text, CallbackInfoReturnable<Integer> cir) {
-        if (ClientSetting.INSTANCE.getReplaceMinecraftFont()) {
+        if (ClientSetting.INSTANCE.getReplaceMinecraftFont() && !EpsilonFontMetrics.isUsingVanillaFont()) {
             Float width = EpsilonFontMetrics.INSTANCE.width(text);
             if (width != null) {
                 cir.setReturnValue(Mth.ceil(width));
@@ -51,7 +51,7 @@ public class MixinFont {
 
     @Inject(method = "width(Lnet/minecraft/network/chat/FormattedText;)I", at = @At("HEAD"), cancellable = true)
     private void onWidthFormattedText(FormattedText text, CallbackInfoReturnable<Integer> cir) {
-        if (ClientSetting.INSTANCE.getReplaceMinecraftFont()) {
+        if (ClientSetting.INSTANCE.getReplaceMinecraftFont() && !EpsilonFontMetrics.isUsingVanillaFont()) {
             Float width = EpsilonFontMetrics.INSTANCE.width(text);
             if (width != null) {
                 cir.setReturnValue(Mth.ceil(width));

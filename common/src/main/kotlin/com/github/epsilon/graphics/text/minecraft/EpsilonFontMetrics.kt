@@ -15,6 +15,39 @@ object EpsilonFontMetrics {
     internal const val BOLD_OFFSET = 0.45f
     const val SPACE_WIDTH = 3.0f
 
+    enum class FontPass {
+        GUI,
+        WORLD_EXTRACT,
+        WORLD_RENDER,
+    }
+
+    /** 由加载器在检测到 Iris 后提供，只在客户端主线程查询。 */
+    var shaderPackInUse: () -> Boolean = { false }
+
+    private var pass: FontPass = FontPass.GUI
+    private var shadersActiveInPass: Boolean = false
+
+    @JvmStatic
+    fun isUsingVanillaFont(): Boolean = pass != FontPass.GUI && shadersActiveInPass
+
+    @JvmStatic
+    fun enterPass(newPass: FontPass): FontPass {
+        val previous = pass
+        if (previous == FontPass.GUI && newPass != FontPass.GUI) {
+            shadersActiveInPass = shaderPackInUse()
+        }
+        pass = newPass
+        return previous
+    }
+
+    @JvmStatic
+    fun exitPass(previous: FontPass) {
+        pass = previous
+        if (previous == FontPass.GUI) {
+            shadersActiveInPass = false
+        }
+    }
+
     /** 复用 StaticFontLoader.DEFAULT_REGULAR，避免重复加载同一 TTF 并确保退出时统一销毁。 */
     fun font(): TtfFontLoader? = try {
         StaticFontLoader.DEFAULT_REGULAR

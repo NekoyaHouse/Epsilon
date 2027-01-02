@@ -1,6 +1,9 @@
 package com.github.epsilon.mixins;
 
+import com.github.epsilon.graphics.text.minecraft.EpsilonFontMetrics;
 import com.github.epsilon.modules.impl.render.NoRender;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -13,6 +16,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelExtractor.class)
 public abstract class MixinLevelExtractor {
+
+    @WrapMethod(method = "extract")
+    private void epsilon$scopeWorldExtractFont(DeltaTracker deltaTracker, Camera camera, float partialTicks, Operation<Void> original) {
+        EpsilonFontMetrics.FontPass previous = EpsilonFontMetrics.enterPass(EpsilonFontMetrics.FontPass.WORLD_EXTRACT);
+        try {
+            original.call(deltaTracker, camera, partialTicks);
+        } finally {
+            EpsilonFontMetrics.exitPass(previous);
+        }
+    }
 
     @Inject(method = "extract", at = @At("RETURN"))
     private void epsilon$hideWorldEffects(DeltaTracker deltaTracker, Camera camera, float partialTicks, CallbackInfo ci) {

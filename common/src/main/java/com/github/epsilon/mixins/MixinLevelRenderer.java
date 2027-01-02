@@ -2,11 +2,13 @@ package com.github.epsilon.mixins;
 
 import com.github.epsilon.events.impl.AfterRender3DEvent;
 import com.github.epsilon.graphics.render3d.Render3DContext;
+import com.github.epsilon.graphics.text.minecraft.EpsilonFontMetrics;
 import com.github.epsilon.managers.ShaderManager;
 import com.github.epsilon.modules.impl.render.Chams;
 import com.github.epsilon.modules.impl.render.MotionBlur;
 import com.github.epsilon.modules.impl.render.Shaders;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
@@ -30,6 +32,16 @@ public class MixinLevelRenderer {
 
     @Shadow
     private boolean currentFrameRendersEntityOutline;
+
+    @WrapMethod(method = "render")
+    private void epsilon$scopeWorldRenderFont(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState, GpuBufferSlice fogBuffer, boolean consistentDepthRequired, Operation<Void> original) {
+        EpsilonFontMetrics.FontPass previous = EpsilonFontMetrics.enterPass(EpsilonFontMetrics.FontPass.WORLD_RENDER);
+        try {
+            original.call(resourceAllocator, renderOutline, cameraState, fogBuffer, consistentDepthRequired);
+        } finally {
+            EpsilonFontMetrics.exitPass(previous);
+        }
+    }
 
     @Inject(method = "render", at = @At("RETURN"))
     private void onPostRenderLevel(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState, GpuBufferSlice fogBuffer, boolean consistentDepthRequired, CallbackInfo ci) {
