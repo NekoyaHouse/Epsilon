@@ -85,6 +85,10 @@ def decode_section_numpy(section: dict[str, Any]) -> tuple[list[str], Any]:
     return palette, flat.reshape((16, 16, 16))
 
 
+def _normalize_module_key(raw: str) -> str:
+    return raw.strip().replace(" ", "").replace("_", "").replace("-", "").lower()
+
+
 def _section_block_at(section: dict[str, Any], local_x: int, local_y: int, local_z: int) -> str:
     """Look up a single block in a Palette+RLE section without allocating all 4096 entries."""
     target_idx = (local_y << 8) | (local_z << 4) | local_x
@@ -213,6 +217,57 @@ class RecordingSession:
 
     def find_events(self, predicate: Callable[[dict[str, Any]], bool]) -> list[dict[str, Any]]:
         return [ev for ev in self.iter_events() if predicate(ev)]
+
+    def iter_module_debug(self, module_name: str) -> Iterator[dict[str, Any]]:
+        """Yield per-tick custom debug snapshots for *module_name* aligned with tick timestamps."""
+        target = _normalize_module_key(module_name)
+        for frame in self.iter_ticks():
+            mod_map = frame.get("moduleDebug")
+            if not isinstance(mod_map, dict):
+                continue
+            matched_data: dict[str, Any] | None = None
+            for key, value in mod_map.items():
+                if _normalize_module_key(str(key)) == target and isinstance(value, dict):
+                    matched_data = value
+                    break
+            if matched_data is None:
+                continue
+            yield {
+                "seq": frame.get("seq"),
+                "epochMs": frame.get("epochMs"),
+                "relMs": frame.get("relMs"),
+                "relNano": frame.get("relNano"),
+                "gameTime": frame.get("gameTime"),
+                "self": frame.get("self"),
+                "players": frame.get("players", []),
+                "debug": matched_data,
+            }
+
+    def load_module_debug(self, module_name: str) -> list[dict[str, Any]]:
+        return list(self.iter_module_debug(module_name))
+
+    def iter_module_debug_events(
+        self,
+        module_name: str | None = None,
+        *,
+        event_name: str | None = None,
+    ) -> Iterator[dict[str, Any]]:
+        """Yield ``module_debug`` events emitted via ``Module.emitDebugEvent``."""
+        target_mod = _normalize_module_key(module_name) if module_name is not None else None
+        for ev in self.iter_events(event_type="module_debug"):
+            if target_mod is not None and _normalize_module_key(str(ev.get("module", ""))) != target_mod:
+                continue
+            if event_name is not None and ev.get("event") != event_name:
+                continue
+            yield ev
+
+    def load_module_debug_events(
+        self,
+        module_name: str | None = None,
+        *,
+        event_name: str | None = None,
+    ) -> list[dict[str, Any]]:
+        return list(self.iter_module_debug_events(module_name, event_name=event_name))
 
     def extract_player_trajectory(self, player_name: str | None = None) -> list[dict[str, Any]]:
         """Extract a compact time-aligned trajectory for local (``None``) or a named remote player."""

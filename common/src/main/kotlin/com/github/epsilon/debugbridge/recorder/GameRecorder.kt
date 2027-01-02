@@ -2,6 +2,7 @@ package com.github.epsilon.debugbridge.recorder
 
 import com.github.epsilon.Constants
 import com.github.epsilon.debugbridge.DebugBridgeConfig
+import com.github.epsilon.debugbridge.ModuleDebugRegistry
 import com.github.epsilon.debugbridge.control.MainThreadBridge
 import com.github.epsilon.debugbridge.mcp.McpJson
 import com.github.epsilon.events.api.AlwaysListening
@@ -100,6 +101,7 @@ object GameRecorder : AlwaysListening {
         val eventCount = AtomicLong(0)
         val chunkSnapshotCount = AtomicLong(0)
         val blockChangeCount = AtomicLong(0)
+        val moduleDebugEventCount = AtomicLong(0)
         val droppedWrites = AtomicLong(0)
         val trackedPlayers = ConcurrentHashMap<String, String>() // uuid -> last known name
         val savedChunks = ConcurrentHashMap.newKeySet<Long>()
@@ -156,6 +158,10 @@ object GameRecorder : AlwaysListening {
             if (currentSession != null) {
                 stop("world_disconnected")
             }
+        }
+        ModuleDebugRegistry.registerActiveSource { isRecording }
+        ModuleDebugRegistry.addEventListener { moduleName, eventType, data ->
+            onModuleDebugEvent(moduleName, eventType, data)
         }
     }
 
@@ -549,6 +555,13 @@ object GameRecorder : AlwaysListening {
                 }
                 add("activeModules", mods)
             }
+
+            if (opts.recordModuleDebugData) {
+                val moduleDebug = ModuleDebugRegistry.collectAllSnapshots(enabledOnly = true)
+                if (!moduleDebug.isEmpty) {
+                    add("moduleDebug", moduleDebug)
+                }
+            }
         }
 
         session.enqueue(StreamKind.TICKS, frame)
@@ -886,6 +899,20 @@ object GameRecorder : AlwaysListening {
         }
     }
 
+    private fun onModuleDebugEvent(moduleName: String, eventType: String, data: JsonObject) {
+        val session = currentSession ?: return
+        if (!session.active.get() || !session.options.recordModuleDebugData) return
+        session.moduleDebugEventCount.incrementAndGet()
+        val nowMs = System.currentTimeMillis()
+        recordEvent(session, "module_debug", "module", nowMs, session.endGameTime.get()) {
+            addProperty("module", moduleName)
+            addProperty("event", eventType)
+            if (!data.isEmpty) {
+                add("data", data.deepCopy())
+            }
+        }
+    }
+
     private fun captureNearbyChunksOnMainThread(
         session: ActiveSession,
         reason: String,
@@ -1084,6 +1111,7 @@ object GameRecorder : AlwaysListening {
                 addProperty("eventCount", session.eventCount.get())
                 addProperty("chunkSnapshotCount", session.chunkSnapshotCount.get())
                 addProperty("blockChangeCount", session.blockChangeCount.get())
+                addProperty("moduleDebugEventCount", session.moduleDebugEventCount.get())
                 addProperty("trackedPlayerCount", session.trackedPlayers.size)
                 addProperty("droppedWrites", session.droppedWrites.get())
             })

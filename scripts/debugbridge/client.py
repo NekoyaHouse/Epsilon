@@ -57,6 +57,7 @@ class RecorderNamespace:
         chunk_include_block_properties: bool | None = None,
         record_block_changes: bool | None = None,
         record_active_modules: bool | None = None,
+        record_module_debug_data: bool | None = None,
         compress: bool | None = None,
         output_dir: str | Path | None = None,
     ) -> dict[str, Any]:
@@ -81,6 +82,7 @@ class RecorderNamespace:
             chunk_include_block_properties=chunk_include_block_properties,
             record_block_changes=record_block_changes,
             record_active_modules=record_active_modules,
+            record_module_debug_data=record_module_debug_data,
             compress=compress,
             output_dir=output_dir,
         )
@@ -612,6 +614,24 @@ class DebugBridge:
 
     def get_module(self, name: str) -> ModuleDetail:
         return ModuleDetail.from_dict(self.transport.call_tool_json("get_module", {"name": name}))
+
+    def get_module_debug_data(
+        self,
+        module: str | None = None,
+        *,
+        include_disabled: bool = False,
+        include_events: bool = True,
+        event_limit: int = 50,
+    ) -> dict[str, Any]:
+        """Read custom live debug telemetry and recent debug events published by modules."""
+        args: dict[str, Any] = {
+            "includeDisabled": bool(include_disabled),
+            "includeEvents": bool(include_events),
+            "eventLimit": int(event_limit),
+        }
+        if module is not None:
+            args["module"] = module
+        return self.transport.call_tool_json("get_module_debug_data", args)
 
     def set_module_state(
         self,

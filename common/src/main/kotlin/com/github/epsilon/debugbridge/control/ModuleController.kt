@@ -1,5 +1,6 @@
 package com.github.epsilon.debugbridge.control
 
+import com.github.epsilon.debugbridge.ModuleDebugRegistry
 import com.github.epsilon.elements.HudModule
 import com.github.epsilon.kernel.client.KeybindUtils
 import com.github.epsilon.managers.ConfigManager
@@ -72,7 +73,46 @@ object ModuleController {
                 settingsArr.add(serializeSettingDescriptor(setting))
             }
             add("settings", settingsArr)
+            ModuleDebugRegistry.collectForModule(module)?.let { debugData ->
+                add("debugData", debugData)
+            }
         }
+    }
+
+    fun getModuleDebugData(
+        moduleName: String? = null,
+        includeDisabled: Boolean = false,
+        includeEvents: Boolean = true,
+        eventLimit: Int = 50,
+    ): JsonObject = MainThreadBridge.call {
+        val result = JsonObject().apply {
+            addProperty("timestampMs", System.currentTimeMillis())
+            addProperty("active", ModuleDebugRegistry.isActive())
+        }
+
+        val modulesObj = JsonObject()
+        val filterModule: String?
+        if (!moduleName.isNullOrBlank()) {
+            val (canonicalName, data) = ModuleDebugRegistry.collectByQuery(moduleName)
+            filterModule = canonicalName
+            result.addProperty("module", canonicalName)
+            if (data != null && !data.isEmpty) {
+                modulesObj.add(canonicalName, data)
+            }
+        } else {
+            filterModule = null
+            val snapshots = ModuleDebugRegistry.collectAllSnapshots(enabledOnly = !includeDisabled)
+            for ((k, v) in snapshots.entrySet()) {
+                modulesObj.add(k, v)
+            }
+        }
+
+        result.addProperty("moduleCount", modulesObj.size())
+        result.add("modules", modulesObj)
+        if (includeEvents) {
+            result.add("recentEvents", ModuleDebugRegistry.getRecentEvents(filterModule, eventLimit))
+        }
+        result
     }
 
     fun setModuleState(

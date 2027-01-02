@@ -43,6 +43,8 @@ object DebugBridgeManager {
         initialized = true
 
         InputController.init()
+        ModuleDebugRegistry.init()
+        ModuleDebugRegistry.registerActiveSource { isRunning }
         GameRecorder.init()
         registry.clear()
         DebugBridgeTools.registerAll(registry)
@@ -90,6 +92,8 @@ object DebugBridgeManager {
         if (!initialized) {
             initialized = true
             InputController.init()
+            ModuleDebugRegistry.init()
+            ModuleDebugRegistry.registerActiveSource { isRunning }
             GameRecorder.init()
             registry.clear()
             DebugBridgeTools.registerAll(registry)

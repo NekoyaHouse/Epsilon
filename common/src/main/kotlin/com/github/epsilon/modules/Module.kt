@@ -1,6 +1,8 @@
 package com.github.epsilon.modules
 
 import com.github.epsilon.assets.i18n.TranslateComponent
+import com.github.epsilon.debugbridge.ModuleDebugBuilder
+import com.github.epsilon.debugbridge.ModuleDebugRegistry
 import com.github.epsilon.events.api.ListenerOwner
 import com.github.epsilon.kernel.MinecraftWrapper
 import com.github.epsilon.kernel.jvm.runSafe
@@ -134,6 +136,52 @@ open class Module(
         get() = descriptionComponent?.getTranslatedOrNull()
 
     open fun getInfo(): String? = null
+
+    /**
+     * 向 DebugBridge / GameRecorder 暴露当前模块的实时调试字段（拉取模式）。
+     * 仅在 DebugBridge 查询或 GameRecorder 录制时按需调用。
+     */
+    open fun collectDebugData(out: ModuleDebugBuilder) {
+    }
+
+    /**
+     * 当前是否有 DebugBridge 或 GameRecorder 正在采集模块调试数据。
+     */
+    protected val isDebugDataActive: Boolean
+        get() = ModuleDebugRegistry.isActive()
+
+    /**
+     * 推送当前刻或粘性调试字段（自动与 [collectDebugData] 合并）。
+     * 当 DebugBridge 与 GameRecorder 均未活跃时直接跳过，避免无谓分配。
+     */
+    protected fun updateDebugData(clearPrevious: Boolean = false, block: ModuleDebugBuilder.() -> Unit) {
+        if (!ModuleDebugRegistry.isActive()) return
+        val builder = ModuleDebugBuilder()
+        builder.block()
+        val data = builder.build()
+        if (clearPrevious) {
+            ModuleDebugRegistry.replaceState(name, data)
+        } else {
+            ModuleDebugRegistry.mergeState(name, data)
+        }
+    }
+
+    /**
+     * 清除该模块推送的粘性调试数据。
+     */
+    protected fun clearDebugData() {
+        ModuleDebugRegistry.clearModule(name)
+    }
+
+    /**
+     * 上报一条离散模块调试事件（写入 GameRecorder `events.jsonl` 并进入近期事件缓冲）。
+     */
+    protected fun emitDebugEvent(eventType: String, block: ModuleDebugBuilder.() -> Unit = {}) {
+        if (!ModuleDebugRegistry.isActive()) return
+        val builder = ModuleDebugBuilder()
+        builder.block()
+        ModuleDebugRegistry.emitEvent(name, eventType, builder.build())
+    }
 
     open fun resetCustomState() {
     }

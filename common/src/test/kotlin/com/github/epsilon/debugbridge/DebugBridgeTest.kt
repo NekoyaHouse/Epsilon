@@ -3,8 +3,10 @@ package com.github.epsilon.debugbridge
 import com.github.epsilon.debugbridge.mcp.*
 import com.github.epsilon.debugbridge.recorder.ChunkSerializer
 import com.github.epsilon.debugbridge.recorder.RecordingOptions
+import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import net.minecraft.world.phys.Vec3
 import org.junit.Test
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -237,6 +239,68 @@ class DebugBridgeTest {
         assertEquals(1, opts.sampleIntervalTicks)
         assertEquals(12, opts.chunkRadius)
         assertEquals(setOf("playerone", "player_two"), opts.targetPlayers)
+        assertTrue(opts.recordModuleDebugData)
+        assertTrue(opts.toJson().get("recordModuleDebugData").asBoolean)
+    }
+
+    @Test
+    fun `module debug builder and registry merge pushed state provider snapshots and events`() {
+        val prevForce = ModuleDebugRegistry.forceActive
+        try {
+            ModuleDebugRegistry.clearAll()
+            ModuleDebugRegistry.forceActive = true
+
+            val builder = ModuleDebugBuilder()
+                .put("stage", "DIVE")
+                .put("fallDistance", 12.5)
+                .put("badDouble", Double.NaN)
+                .put("badInf", Double.POSITIVE_INFINITY)
+                .vec3("vel", Vec3(0.5, -1.2, -0.3))
+                .rotation("aim", Rotation(45f, 70f))
+                .obj("dive") {
+                    put("planHitTicks", 4)
+                    put("imminent", true)
+                }
+            val built = builder.build()
+            assertEquals("DIVE", built.get("stage").asString)
+            assertEquals(12.5, built.get("fallDistance").asDouble)
+            assertFalse(built.has("badDouble"))
+            assertFalse(built.has("badInf"))
+            assertEquals(-1.2, built.getAsJsonObject("vel").get("y").asDouble)
+            assertEquals(70f, built.getAsJsonObject("aim").get("pitch").asFloat)
+            assertEquals(4, built.getAsJsonObject("dive").get("planHitTicks").asInt)
+
+            ModuleDebugRegistry.mergeState("TestModule", built)
+            ModuleDebugRegistry.registerProvider("TestModule") { out ->
+                out.put("fromProvider", true)
+            }
+
+            val received = ArrayList<Triple<String, String, JsonObject>>()
+            ModuleDebugRegistry.addEventListener { mod, ev, data ->
+                if (mod == "TestModule") received.add(Triple(mod, ev, data))
+            }
+            ModuleDebugRegistry.emitEvent(
+                "TestModule",
+                "prepare_strike",
+                ModuleDebugBuilder().put("swapLeadTicks", 3).build(),
+            )
+
+            val (canonical, snapshot) = ModuleDebugRegistry.collectByQuery("testmodule")
+            assertEquals("TestModule", canonical)
+            assertNotNull(snapshot)
+            assertEquals("DIVE", snapshot.get("stage").asString)
+            assertTrue(snapshot.get("fromProvider").asBoolean)
+
+            val recent = ModuleDebugRegistry.getRecentEvents("TestModule", limit = 10)
+            assertEquals(1, recent.size())
+            assertEquals("prepare_strike", recent[0].asJsonObject.get("event").asString)
+            assertEquals(1, received.size)
+            assertEquals(3, received[0].third.get("swapLeadTicks").asInt)
+        } finally {
+            ModuleDebugRegistry.unregisterProvider("TestModule")
+            ModuleDebugRegistry.clearAll()
+            ModuleDebugRegistry.forceActive = prevForce
+        }
     }
 
 }

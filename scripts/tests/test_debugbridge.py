@@ -339,6 +339,17 @@ class _FakeBridgeState:
                 return _err(f"Module '{args['name']}' not found.")
             return _ok_json(mod)
 
+        if name == "get_module_debug_data":
+            return _ok_json(
+                {
+                    "timestampMs": 1700000000000,
+                    "active": True,
+                    "moduleCount": 1,
+                    "modules": {"Elytra Mace": {"stage": "DIVE", "fallDistance": 9.5}},
+                    "recentEvents": [{"epochMs": 1700000000000, "module": "Elytra Mace", "event": "stage_change", "data": {"from": "CLIMB", "to": "DIVE"}}],
+                }
+            )
+
         if name == "set_module_state":
             mod = self._find_mod(str(args["name"]))
             if mod is None:
@@ -819,6 +830,108 @@ class DebugBridgeSdkTests(unittest.TestCase):
         self.assertTrue(payload["health"]["running"])
         self.assertTrue(payload["gameState"]["inWorld"])
         self.assertFalse(payload["recorder"]["recording"])
+
+    def test_module_debug_data_and_elytra_mace_motion_analysis(self) -> None:
+        from scripts.examples.analyze_elytra_mace import analyze_elytra_mace_session
+
+        # 1. Verify live MCP tool wrapper get_module_debug_data
+        with connect("127.0.0.1", self.port) as bridge:
+            live_dbg = bridge.get_module_debug_data("Elytra Mace")
+            self.assertTrue(live_dbg["active"])
+            self.assertEqual(live_dbg["modules"]["Elytra Mace"]["stage"], "DIVE")
+            self.assertEqual(live_dbg["recentEvents"][0]["event"], "stage_change")
+
+        # 2. Create synthetic multi-cycle Elytra Mace recording on disk and verify analysis
+        sdir = self.tmp / "elytra_mace_session"
+        sdir.mkdir()
+        ticks = [
+            # Cycle 1: CLIMB -> DIVE -> fast descent -> mace_hit
+            {
+                "seq": 1, "relMs": 0, "gameTime": 100,
+                "self": {"x": 0.0, "y": 80.0, "z": 0.0, "yaw": 0.0, "pitch": -75.0, "vy": 0.9, "fallDistance": 0.0, "fallFlying": True},
+                "moduleDebug": {
+                    "Elytra Mace": {
+                        "stage": "CLIMB", "fallDistance": 0.0, "vy": 0.9, "horizontalSpeed": 1.1, "fallFlying": True,
+                        "lastRotation": {"yaw": 0.0, "pitch": -75.0}, "steerAngularError": 5.0,
+                        "target": {"entityId": 2, "name": "Rival", "above": 16.0},
+                    }
+                },
+            },
+            {
+                "seq": 2, "relMs": 50, "gameTime": 101,
+                "self": {"x": 1.0, "y": 78.5, "z": 0.0, "yaw": 30.0, "pitch": 60.0, "vy": -1.5, "fallDistance": 4.5, "fallFlying": True},
+                "moduleDebug": {
+                    "Elytra Mace": {
+                        "stage": "DIVE", "fallDistance": 4.5, "vy": -1.5, "horizontalSpeed": 1.2, "fallFlying": True,
+                        "lastRotation": {"yaw": 30.0, "pitch": 60.0}, "steerAngularError": 12.0,
+                        "target": {"entityId": 2, "name": "Rival", "above": 12.5},
+                    }
+                },
+            },
+            {
+                "seq": 3, "relMs": 100, "gameTime": 102,
+                "self": {"x": 2.0, "y": 74.0, "z": 0.0, "yaw": 35.0, "pitch": 72.0, "vy": -2.1, "fallDistance": 11.2, "fallFlying": False},
+                "moduleDebug": {
+                    "Elytra Mace": {
+                        "stage": "DIVE", "fallDistance": 11.2, "vy": -2.1, "horizontalSpeed": 1.0, "fallFlying": False,
+                        "lastRotation": {"yaw": 35.0, "pitch": 72.0}, "steerAngularError": 4.0,
+                        "target": {"entityId": 2, "name": "Rival", "above": 4.0},
+                    }
+                },
+            },
+            # Cycle 2: DIVE with slow descent (vy > -0.5) & high steer lag -> syncing abort
+            {
+                "seq": 4, "relMs": 200, "gameTime": 104,
+                "self": {"x": 3.0, "y": 75.0, "z": 0.0, "yaw": 40.0, "pitch": 15.0, "vy": -0.25, "fallDistance": 5.0, "fallFlying": True},
+                "moduleDebug": {
+                    "Elytra Mace": {
+                        "stage": "DIVE", "fallDistance": 5.0, "vy": -0.25, "horizontalSpeed": 1.5, "fallFlying": True,
+                        "lastRotation": {"yaw": 40.0, "pitch": 15.0}, "steerAngularError": 42.0,
+                        "target": {"entityId": 2, "name": "Rival", "above": 11.0},
+                    }
+                },
+            },
+        ]
+        events = [
+            {"seq": 1, "relMs": 40, "gameTime": 101, "type": "module_debug", "actor": "module", "module": "Elytra Mace", "event": "stage_change", "data": {"from": "CLIMB", "to": "DIVE", "above": 16.0}},
+            {"seq": 2, "relMs": 45, "gameTime": 101, "type": "module_debug", "actor": "module", "module": "Elytra Mace", "event": "rocket_boost", "data": {"slot": 8, "stage": "DIVE"}},
+            {"seq": 3, "relMs": 80, "gameTime": 101, "type": "module_debug", "actor": "module", "module": "Elytra Mace", "event": "prepare_strike", "data": {"targetId": 2, "swapLeadTicks": 3, "planHitTicks": 2, "latencyTicks": 1, "needsAxe": False}},
+            {"seq": 4, "relMs": 120, "gameTime": 102, "type": "module_debug", "actor": "module", "module": "Elytra Mace", "event": "strike_attack", "data": {"targetId": 2, "weapon": "mace", "elapsedTicks": 2, "fallDistance": 11.2, "vy": -2.1}},
+            {"seq": 5, "relMs": 180, "gameTime": 104, "type": "module_debug", "actor": "module", "module": "Elytra Mace", "event": "stage_change", "data": {"from": "CLIMB", "to": "DIVE", "above": 11.0}},
+            {"seq": 6, "relMs": 210, "gameTime": 104, "type": "module_debug", "actor": "module", "module": "Elytra Mace", "event": "prepare_strike", "data": {"targetId": 2, "swapLeadTicks": 3, "planHitTicks": 3, "latencyTicks": 1, "needsAxe": False}},
+            {"seq": 7, "relMs": 240, "gameTime": 105, "type": "module_debug", "actor": "module", "module": "Elytra Mace", "event": "strike_abort", "data": {"targetId": 2, "elapsedTicks": 3, "syncing": True, "fallDistance": 5.0}},
+        ]
+        (sdir / "ticks.jsonl").write_text("\n".join(json.dumps(t) for t in ticks) + "\n", encoding="utf-8")
+        (sdir / "events.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
+        (sdir / "manifest.json").write_text(
+            json.dumps({"sessionId": "elytra_mace_session", "completed": True, "files": {"ticks": "ticks.jsonl", "events": "events.jsonl"}}),
+            encoding="utf-8",
+        )
+
+        session = RecordingSession(sdir)
+        self.assertEqual(len(session.load_module_debug("elytramace")), 4)
+        self.assertEqual(len(session.load_module_debug_events("Elytra Mace", event_name="prepare_strike")), 2)
+
+        with connect("127.0.0.1", self.port) as bridge:
+            with GameTestContext(bridge, "verify_module_debug") as ctx:
+                matched = ctx.assert_module_debug_event(session, "Elytra Mace", "strike_attack", min_count=1)
+                self.assertEqual(len(matched), 1)
+
+        report = analyze_elytra_mace_session(session)
+        self.assertEqual(report.debug_ticks, 4)
+        self.assertEqual(report.mace_hit_count, 1)
+        self.assertEqual(report.syncing_abort_count, 1)
+        self.assertEqual(report.slow_descent_risk_ticks, 1)
+        self.assertEqual(report.high_lag_ticks, 1)
+        self.assertAlmostEqual(report.max_fall_distance, 11.2, places=2)
+        self.assertEqual(len(report.cycles), 2)
+        self.assertEqual(report.cycles[0].outcome, "mace_hit")
+        self.assertEqual(report.cycles[0].swap_to_outcome_ticks, 2)
+        self.assertEqual(report.cycles[1].outcome, "abort_syncing_near_ground")
+        self.assertTrue(report.cycles[1].syncing_abort)
+        # Expect actionable findings for syncing abort, slow descent, and high steer lag
+        self.assertGreaterEqual(len(report.findings), 3)
+        self.assertIn("Elytra Mace Motion Analysis", report.format_text())
 
 
 if __name__ == "__main__":

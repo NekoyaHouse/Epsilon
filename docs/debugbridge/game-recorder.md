@@ -71,6 +71,7 @@
 | `chunkIncludeBlockProperties` | boolean | `true` | 区块与方块变更是否保留完整 BlockState 属性（`false` 时仅保存方块 ID） |
 | `recordBlockChanges` | boolean | `true` | 是否将实时方块变更包写入 `events.jsonl` |
 | `recordActiveModules` | boolean | `true` | 是否在每帧记录当前启用的 Epsilon 模块列表 |
+| `recordModuleDebugData` | boolean | `true` | 是否采集模块自定义调试快照（写入每帧 `moduleDebug`）与离散事件（写入 `events.jsonl` 的 `module_debug`） |
 | `compress` | boolean | `false` | 是否输出 Gzip 压缩格式（`.jsonl.gz`） |
 | `outputDir` | string | `~/.epsilon/recordings` | 自定义输出根目录 |
 
@@ -227,6 +228,7 @@
 | `remote_mainhand_change` | `remote` | 对方玩家主手切换物品（含前后物品与耐久附魔） |
 | `remote_elytra_start` / `stop` | `remote` | 对方玩家开始/停止鞘翅滑翔 |
 | `block_update` / `section_blocks_update` | `world` | 实时方块变化坐标与新 BlockState，用于与 `chunks.jsonl` 叠加还原任意时刻世界 |
+| `module_debug` | `module` | 模块调用 `emitDebugEvent` 上报的自定义决策事件：`module`、`event`、`data`（例如 `Elytra Mace` 的 `stage_change` / `prepare_strike` / `strike_attack` / `strike_abort` / `rocket_boost`） |
 | `raw_key` / `raw_mouse` | `input` | （仅当 `recordRawInputs=true`）原始按键/鼠标事件 |
 
 ### 4. 区块体素数据格式（`chunks.jsonl`）

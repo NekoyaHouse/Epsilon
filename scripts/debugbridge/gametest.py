@@ -513,6 +513,30 @@ class GameTestContext:
             )
         return matches
 
+    def assert_module_debug_event(
+        self,
+        session: RecordingSession,
+        module_name: str,
+        event_name: str | None = None,
+        *,
+        min_count: int = 1,
+        predicate: Callable[[dict[str, Any]], bool] | None = None,
+        message: str = "",
+    ) -> list[dict[str, Any]]:
+        matches = [
+            ev
+            for ev in session.iter_module_debug_events(module_name, event_name=event_name)
+            if predicate is None or predicate(ev)
+        ]
+        if len(matches) < min_count:
+            prefix = f"{message}: " if message else ""
+            ev_label = f"{module_name}:{event_name}" if event_name else module_name
+            raise GameTestAssertionError(
+                f"{prefix}expected at least {min_count} module debug event(s) '{ev_label}' "
+                f"in {session.session_id}, found {len(matches)}"
+            )
+        return matches
+
 
 @dataclass
 class _RegisteredTest:

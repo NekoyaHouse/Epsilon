@@ -25,6 +25,7 @@ data class RecordingOptions(
     val chunkIncludeBlockProperties: Boolean = true,
     val recordBlockChanges: Boolean = true,
     val recordActiveModules: Boolean = true,
+    val recordModuleDebugData: Boolean = true,
     val compress: Boolean = false,
     val outputDir: String? = null,
 ) {
@@ -60,6 +61,7 @@ data class RecordingOptions(
         addProperty("chunkIncludeBlockProperties", chunkIncludeBlockProperties)
         addProperty("recordBlockChanges", recordBlockChanges)
         addProperty("recordActiveModules", recordActiveModules)
+        addProperty("recordModuleDebugData", recordModuleDebugData)
         addProperty("compress", compress)
         if (!outputDir.isNullOrBlank()) addProperty("outputDir", outputDir)
     }

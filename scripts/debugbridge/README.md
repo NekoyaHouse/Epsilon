@@ -121,7 +121,13 @@ with connect(wait_ready=True) as bridge:
 | **连接与协议** | `connect(host, port, wait_ready=True)`、`bridge.health()`、`bridge.wait_until_ready()`、`bridge.list_tools()`、`bridge.call_tool(name, **args)`、`bridge.read_resource_json(uri)` |
 | **状态与视觉** | `get_game_state()`、`get_screen_info()`、`take_screenshot(max_width=1280)`、`get_inventory()`、`get_items()`、`find_item(id)`、`count_item(id)`、`get_players()`、`get_entities()`、`query_blocks()`、`get_block(x, y, z)` |
 | **输入与视角** | `mouse_click(...)`、`mouse_move(...)`、`mouse_drag(...)`、`mouse_scroll(...)`、`click_widget(text)`、`key_input(...)`、`tap_key` / `hold_key` / `press_key` / `release_key`、`holding_keys(*keys)`、`type_text(...)`、`release_all_inputs()`、`set_look(yaw, pitch)`、`look_at(x, y, z)`、`select_hotbar_slot(slot)`、`open_screen(target)`、`close_screen()`、`send_chat` / `run_server_command` / `run_client_command` |
-| **模块与配置** | `list_modules(...)`、`get_module(name)`、`enable_module` / `disable_module` / `toggle_module` / `set_module_state`、`set_setting(mod, setting, val)`、`get_setting(mod, setting)`、`temporary_module(name, enabled=..., settings=...)`、`manage_config(...)` |
-| **录制与分析** | `bridge.recorder.record(...)`、`start` / `stop` / `status` / `snapshot_chunks` / `list_sessions` / `inspect_session` / `open_session`、`RecordingSession`（`load_ticks`、`load_events`、`load_chunks`、`extract_player_trajectory`、`get_block_at`、`decode_section`、`decode_section_3d`、`decode_section_numpy`） |
+| **模块与配置** | `list_modules(...)`、`get_module(name)`、`get_module_debug_data(module=...)`、`enable_module` / `disable_module` / `toggle_module` / `set_module_state`、`set_setting(mod, setting, val)`、`get_setting(mod, setting)`、`temporary_module(name, enabled=..., settings=...)`、`manage_config(...)` |
+| **录制与分析** | `bridge.recorder.record(...)`、`start` / `stop` / `status` / `snapshot_chunks` / `list_sessions` / `inspect_session` / `open_session`、`RecordingSession`（`load_ticks`、`load_events`、`load_chunks`、`load_module_debug`、`load_module_debug_events`、`extract_player_trajectory`、`get_block_at`、`decode_section`、`decode_section_3d`、`decode_section_numpy`） |
 | **同步等待** | `wait_until(pred, timeout=10)`、`wait_ticks(n)`、`wait_for_world()`、`wait_for_screen(...)`、`wait_for_player_moved(...)` |
-| **GameTest 断言** | `ctx.assert_in_world()`、`assert_screen(...)`、`assert_module_enabled(...)`、`assert_player_moved(...)`、`assert_block(...)`、`assert_has_item(...)`、`assert_event_recorded(...)`、`assert_true` / `assert_false` / `assert_equal` |
+| **GameTest 断言** | `ctx.assert_in_world()`、`assert_screen(...)`、`assert_module_enabled(...)`、`assert_player_moved(...)`、`assert_block(...)`、`assert_has_item(...)`、`assert_event_recorded(...)`、`assert_module_debug_event(...)`、`assert_true` / `assert_false` / `assert_equal` |
+
+---
+
+## 示例脚本
+
+- [scripts/examples/analyze_elytra_mace.py](../examples/analyze_elytra_mace.py)：结合 `Elytra Mace` 模块自定义 Debug 数据与 `GameRecorder`，支持在线录制、离线分析或 `--gametest` 模式分析爬升/俯冲周期、转向角速度与跟踪误差、换装与攻击时序。

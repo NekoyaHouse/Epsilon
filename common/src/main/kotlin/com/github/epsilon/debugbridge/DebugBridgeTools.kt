@@ -468,6 +468,26 @@ object DebugBridgeTools {
         }
 
         registry.registerTool(
+            name = "get_module_debug_data",
+            description = "Read custom live debug telemetry and recent debug events published by modules via Module.collectDebugData / updateDebugData / emitDebugEvent.",
+            inputSchema = mcpSchema {
+                string("module", "Optional module or debug provider name (omit to return all modules exposing debug data).")
+                boolean("includeDisabled", "Include disabled modules when querying all modules. Default false.", default = false)
+                boolean("includeEvents", "Include recent discrete module debug events. Default true.", default = true)
+                integer("eventLimit", "Maximum recent events to return (0..256). Default 50.", minimum = 0, maximum = 256, default = 50)
+            },
+        ) { args ->
+            McpToolResult.json(
+                ModuleController.getModuleDebugData(
+                    moduleName = args.optString("module"),
+                    includeDisabled = args.optBoolean("includeDisabled", false),
+                    includeEvents = args.optBoolean("includeEvents", true),
+                    eventLimit = args.optInt("eventLimit", 50),
+                )
+            )
+        }
+
+        registry.registerTool(
             name = "manage_config",
             description = "List, save, save_as, switch, reload, or create Epsilon configuration profiles.",
             inputSchema = mcpSchema {
@@ -512,6 +532,7 @@ object DebugBridgeTools {
                 boolean("chunkIncludeBlockProperties", "Include full blockstate properties in chunk/block data (false = block IDs only). Default true.", default = true)
                 boolean("recordBlockChanges", "Record real-time block change packets into events.jsonl. Default true.", default = true)
                 boolean("recordActiveModules", "Record active Epsilon modules list per tick. Default true.", default = true)
+                boolean("recordModuleDebugData", "Record custom per-module debug snapshots (ticks.jsonl moduleDebug) and debug events (events.jsonl module_debug). Default true.", default = true)
                 boolean("compress", "Write gzip-compressed .jsonl.gz files. Default false.", default = false)
                 string("outputDir", "Optional custom output directory (defaults to ~/.epsilon/recordings).")
             },
@@ -535,6 +556,7 @@ object DebugBridgeTools {
                 chunkIncludeBlockProperties = args.optBoolean("chunkIncludeBlockProperties", true),
                 recordBlockChanges = args.optBoolean("recordBlockChanges", true),
                 recordActiveModules = args.optBoolean("recordActiveModules", true),
+                recordModuleDebugData = args.optBoolean("recordModuleDebugData", true),
                 compress = args.optBoolean("compress", false),
                 outputDir = args.optString("outputDir"),
             )
@@ -641,6 +663,14 @@ object DebugBridgeTools {
             description = "Manifest summaries of saved local recordings.",
         ) {
             McpJson.pretty.toJson(GameRecorder.listSessions())
+        }
+
+        registry.registerResource(
+            uri = "epsilon://debug/modules",
+            name = "Module Custom Debug Telemetry",
+            description = "Live custom debug snapshots and recent events published by active Epsilon modules.",
+        ) {
+            McpJson.pretty.toJson(ModuleController.getModuleDebugData(includeDisabled = false, includeEvents = true))
         }
     }
 

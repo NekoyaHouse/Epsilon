@@ -1,6 +1,6 @@
 # MCP 工具与资源参考手册
 
-DebugBridge 通过标准 MCP 协议暴露 **29 个工具（Tools）** 和 **4 个只读资源（Resources）**，涵盖画面截图、状态查询、自由键鼠控制、Epsilon 模块/设置操作与本地 GameRecorder 控制。
+DebugBridge 通过标准 MCP 协议暴露 **30 个工具（Tools）** 和 **5 个只读资源（Resources）**，涵盖画面截图、状态查询、自由键鼠控制、Epsilon 模块/设置与自定义 Debug 数据操作、以及本地 GameRecorder 控制。
 
 ---
 
@@ -207,7 +207,7 @@ DebugBridge 通过标准 MCP 协议暴露 **29 个工具（Tools）** 和 **4 �
 
 ---
 
-## 三、Epsilon 模块、设置与配置控制工具（5 个）
+## 三、Epsilon 模块、设置、自定义 Debug 与配置控制工具（6 个）
 
 ### 19. `list_modules`
 
@@ -258,7 +258,18 @@ DebugBridge 通过标准 MCP 协议暴露 **29 个工具（Tools）** 和 **4 �
 | `setting` | string | 是 | 设置名或显示名 |
 | `value` | any | 否 | 目标值（按钮类可省略） |
 
-### 23. `manage_config`
+### 23. `get_module_debug_data`
+
+读取模块通过 `Module.collectDebugData` / `updateDebugData` / `emitDebugEvent` 上报的实时自定义调试字段与近期离散调试事件。
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `module` | string | 否 | - | 指定模块或调试提供器名称（省略时返回所有暴露了调试数据的模块） |
+| `includeDisabled` | boolean | 否 | `false` | 查询全部模块时是否包含已关闭模块 |
+| `includeEvents` | boolean | 否 | `true` | 是否附带近期离散调试事件列表 |
+| `eventLimit` | integer | 否 | `50` | 最多返回的近期事件条数（`0..256`） |
+
+### 24. `manage_config`
 
 管理 Epsilon 配置方案。
 
@@ -284,7 +295,7 @@ DebugBridge 通过标准 MCP 协议暴露 **29 个工具（Tools）** 和 **4 �
 
 ---
 
-## 五、只读 MCP Resources（4 个）
+## 五、只读 MCP Resources（5 个）
 
 支持 `resources/list` 与 `resources/read`：
 
@@ -292,6 +303,7 @@ DebugBridge 通过标准 MCP 协议暴露 **29 个工具（Tools）** 和 **4 �
 | --- | --- |
 | `epsilon://status` | 实时游戏与客户端状态 JSON |
 | `epsilon://modules` | 所有模块与 HUD 元素的状态列表 JSON |
+| `epsilon://debug/modules` | 已启用模块的实时自定义调试数据与近期事件 JSON |
 | `epsilon://recorder/status` | GameRecorder 实时状态 JSON |
 | `epsilon://recorder/sessions` | 本地录制会话列表 JSON |
 

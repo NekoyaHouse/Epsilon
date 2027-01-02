@@ -531,11 +531,13 @@ class ModuleDetail(ModuleSummary):
     """Full inspection result for a single module including all settings."""
 
     settings: tuple[SettingInfo, ...] = ()
+    debug_data: dict[str, Any] | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ModuleDetail:
         base = ModuleSummary.from_dict(data)
         settings = tuple(SettingInfo.from_dict(s) for s in data.get("settings", ()))
+        raw_debug = data.get("debugData")
         return cls(
             name=base.name,
             translated_name=base.translated_name,
@@ -552,6 +554,7 @@ class ModuleDetail(ModuleSummary):
             description=base.description,
             raw=base.raw,
             settings=settings,
+            debug_data=raw_debug if isinstance(raw_debug, dict) else None,
         )
 
     def get_setting(self, query: str) -> SettingInfo | None:
@@ -589,6 +592,7 @@ class RecordingOptions:
     chunk_include_block_properties: bool = True
     record_block_changes: bool = True
     record_active_modules: bool = True
+    record_module_debug_data: bool = True
     compress: bool = False
     output_dir: str | Path | None = None
 
@@ -611,6 +615,7 @@ class RecordingOptions:
             "chunkIncludeBlockProperties": bool(self.chunk_include_block_properties),
             "recordBlockChanges": bool(self.record_block_changes),
             "recordActiveModules": bool(self.record_active_modules),
+            "recordModuleDebugData": bool(self.record_module_debug_data),
             "compress": bool(self.compress),
         }
         if self.session_name:
