@@ -5,25 +5,34 @@ import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import net.minecraft.world.phys.Vec3
 
-/** 只推演候选视角，实际滑翔和助推完全由原版执行。 */
+/** 推演候选视角。普通模式按原版滑翔与烟花惯性推演，烟花控制模式按瞬时转向速度推演。 */
 internal class SpearPilot(
     private val space: FlightSpace,
     private val from: Vec3,
     private val motion: Vec3,
     private val gravity: Double,
     private val boosted: Boolean,
+    private val fireworkControl: Boolean = false,
 ) {
-    // LivingEntity.travelFallFlying 先移动，随后 FireworkRocketEntity.tick 沿视线加速。
-    private fun afterRocket(glide: Vec3, look: Vec3) =
-        if (boosted) FlightPhysics.boost(glide, look) else glide
+    private val instantControl get() = fireworkControl && boosted
+    private val controlSpeed get() = maxOf(1.9, motion.length())
 
-    fun next(aim: Rotation): Vec3 = FlightPhysics.glide(motion, aim.look(), gravity, FlightPhysics.lift(aim.pitch))
+    // LivingEntity.travelFallFlying 先移动，随后 FireworkRocketEntity.tick 沿视线加速。
+    private fun afterRocket(glide: Vec3, look: Vec3) = when {
+        instantControl -> look.scale(controlSpeed)
+        boosted -> FlightPhysics.boost(glide, look)
+        else -> glide
+    }
+
+    fun next(aim: Rotation): Vec3 =
+        if (instantControl) aim.look().scale(controlSpeed)
+        else FlightPhysics.glide(motion, aim.look(), gravity, FlightPhysics.lift(aim.pitch))
 
     fun clearAhead(look: Vec3, ticks: Int): Boolean {
         var pos = from
         var velocity = motion
         repeat(ticks) {
-            val step = FlightPhysics.glide(velocity, look, gravity)
+            val step = if (instantControl) look.scale(controlSpeed) else FlightPhysics.glide(velocity, look, gravity)
             val next = pos.add(step)
             if (!space.sweep(pos, next)) return false
             pos = next
@@ -44,7 +53,8 @@ internal class SpearPilot(
         val velocity = afterRocket(step, aim.look())
         for (pitch in PULL_OUT_PITCHES) {
             val look = Vec3.directionFromRotation(pitch, aim.yaw)
-            val escape = FlightPhysics.glide(velocity, look, gravity, FlightPhysics.lift(pitch))
+            val escape = if (instantControl) look.scale(controlSpeed)
+            else FlightPhysics.glide(velocity, look, gravity, FlightPhysics.lift(pitch))
             if (space.sweep(pos, pos.add(escape))) return true
         }
         return false
@@ -62,10 +72,12 @@ internal class SpearPilot(
         fun along(d: Double) = if (d <= distance) from.add(direction.scale(d))
         else waypoint.add(forward.scale(d - distance))
 
-        val expected = Array(4) { along((it + 1) * 1.55) }
-        val target = along(5.8)
-        val correction = if (boosted) motion.scale(1.65) else Vec3.ZERO
-        val base = RotationUtils.calculate(from.add(correction), target.add(0.0, 0.14, 0.0))
+        val stepScale = if (instantControl) controlSpeed else 1.55
+        val expected = Array(4) { along((it + 1) * stepScale) }
+        val target = along(if (instantControl) minOf(distance, 6.0) else 5.8)
+        // 烟花控制无原版惯性滞后，不能叠加 motion*1.65 过冲补偿，否则近身会大幅偏航。
+        val correction = if (boosted && !fireworkControl) motion.scale(1.65) else Vec3.ZERO
+        val base = RotationUtils.calculate(from.add(correction), target.add(0.0, if (instantControl) 0.0 else 0.14, 0.0))
         var best = base
         var bestScore = Double.MAX_VALUE
 
@@ -77,7 +89,7 @@ internal class SpearPilot(
             var pos = from
             var cost = 0.0
             for (tick in expected.indices) {
-                val step = FlightPhysics.glide(velocity, look, gravity, lift)
+                val step = if (instantControl) look.scale(controlSpeed) else FlightPhysics.glide(velocity, look, gravity, lift)
                 val next = pos.add(step)
                 cost += next.distanceToSqr(expected[tick])
                 if (cost >= bestScore) return

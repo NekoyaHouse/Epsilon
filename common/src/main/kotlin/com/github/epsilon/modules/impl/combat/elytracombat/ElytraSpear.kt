@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.combat.elytracombat
 
+import com.github.epsilon.debugbridge.ModuleDebugBuilder
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
@@ -13,6 +14,9 @@ import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.*
+import com.github.epsilon.modules.impl.movement.elytrafly.ElytraFly
+import com.github.epsilon.settings.ViaVersionComparison
+import com.github.epsilon.settings.viaOnly
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.LivingEntity
@@ -25,8 +29,21 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     private const val RECOVERY_GUARD_TICKS = 50
 
     private val targets = AerialTargets(this)
+    private val fakeFly by boolSetting("Fake Fly", false)
+    private val fireworkControl by boolSetting("Firework Control", false)
+    private val viaPosRot by boolSetting("Via PosRot", true).viaOnly(
+        ViaVersionComparison.LESS_OR_EQUAL, "1.20.6"
+    )
     private val chargeLead by intSetting("Charge Lead", 4, 1..10, 1)
     private val pullUp by intSetting("Pull Up", 6, 3..12, 1)
+
+    private val useFakeFly get() = fakeFly || (ElytraFly.isEnabled && ElytraFly.isFakeFlySettingEnabled())
+    private val useFireworkControl get() = fireworkControl || (ElytraFly.isEnabled && ElytraFly.usesGrimBoost())
+
+    fun wantsFakeFly() = isEnabled && fakeFly
+    fun wantsFireworkControl() = isEnabled && fireworkControl
+    fun wantsViaPosRot() = isEnabled && viaPosRot
+    fun isPiloting() = isEnabled && (approach != null || recovery > 0)
 
     private val equipment = ElytraEquipment()
     private val boost = SpearBoost(equipment)
@@ -50,6 +67,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
                 restoreOnLanding()
             }
             resetFlight()
+            ElytraFly.onCombatDisable()
         }
 
         handler<GameLeftEvent>(alwaysListening = true) {
@@ -81,9 +99,13 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
                 return@safeEventHandler
             }
             tickFlight()
-            val canGlide = player.isFallFlying || (jump == true && !player.onClimbable())
+            val canGlide = player.isFallFlying || (jump == true && !player.onClimbable()) || (useFakeFly && !player.onGround())
             if (ignite && canGlide && !ElytraEquipment.handActionThisTick) {
-                postBoostSlot = boost.prepare()
+                if (useFakeFly) {
+                    boost.fireInFakeFly(useViaPosRot = viaPosRot)
+                } else {
+                    postBoostSlot = boost.prepare()
+                }
             }
         }
 
@@ -100,7 +122,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         safeEventHandler<PlayerTickEvent.Post>(alwaysListening = true) {
             val slot = postBoostSlot
             if (slot != null) {
-                boost.fire(slot)
+                boost.fire(slot, useViaPosRot = viaPosRot)
                 return@safeEventHandler
             }
             // 连续使用烟花和矛时直接切槽。空闲刻在原版发送刻结束包前同步还槽。
@@ -111,6 +133,21 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
 
     override fun getInfo() = target?.takeIf { it.isAlive }?.name?.string
 
+    override fun collectDebugData(out: ModuleDebugBuilder) {
+        out.put("fakeFly", useFakeFly)
+        out.put("fireworkControl", useFireworkControl)
+        out.put("viaPosRot", viaPosRot)
+        out.put("hasTarget", target != null)
+        out.put("hasApproach", approach != null)
+        out.put("recovery", recovery)
+        out.put("guardTicks", guardTicks)
+        target?.let { out.put("targetName", it.name.string) }
+        runSafe {
+            out.put("holdingSpear", charge.holding(player))
+            out.put("boostActive", boost.active())
+        }
+    }
+
     fun holdingSpear(player: LocalPlayer) = isEnabled && charge.holding(player)
 
     private fun clearWorld() {
@@ -118,6 +155,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         boost.reset()
         charge.clear()
         resetFlight()
+        ElytraFly.onCombatDisable()
     }
 
     private fun resetFlight() {
@@ -166,11 +204,13 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             if (approach != null) return disengage()
         }
         val spear = if (entity != null && equipment.canSwap()) charge.find() else null
-        val boosted = spear != null && boost.active()
+        val boosted = spear != null && (boost.active() || (useFireworkControl && ElytraFly.hasFirework))
         val grounded = player.onGround() || player.isInWater
+        if (useFakeFly && equipment.hasSwap) equipment.restoreOriginal()
+        val elytraReady = if (useFakeFly) ElytraFly.hasFakeFlyElytra() else equipment.equipElytra()
         if (entity == null || spear == null ||
             (!boosted && (grounded || approach == null) && !boost.hasRocket()) ||
-            (!player.isFallFlying && player.abilities.mayfly) || !equipment.equipElytra()
+            (!player.isFallFlying && player.abilities.mayfly) || !elytraReady
         ) {
             when {
                 approach != null -> disengage()
@@ -187,7 +227,7 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             steer(RotationUtils.calculate(player.position(), entity.position()).apply { pitch = -35f })
             return
         }
-        when (val plan = current.plan(spear, boosted, chargeLead)) {
+        when (val plan = current.plan(spear, boosted, chargeLead, useFakeFly, useFireworkControl)) {
             SpearApproach.Waiting -> return
             SpearApproach.Blocked -> {
                 unreachable[entity.id] = player.tickCount + RETRY_TARGET_TICKS
@@ -205,11 +245,11 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
             launch(plan.heading, boosted)
             return
         }
-        ignite = plan.canBoost && boost.hasRocket()
+        ignite = (plan.canBoost || (useFireworkControl && !boosted && !charge.holding(player))) && boost.hasRocket()
         if (ignite) charge.release()
         // 使用物品会锁住本刻的视角，先完成转向。
         steer(plan.heading)
-        if (!ignite && plan.charge) charge.start(spear)
+        if (!ignite && plan.charge) charge.start(spear, useViaPosRot = viaPosRot)
     }
 
     private fun NonNullContext.launch(cruise: Rotation, boosted: Boolean) {
@@ -217,7 +257,15 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
         val standing = player.getDimensions(Pose.STANDING).makeBoundingBox(player.position().add(0.0, 0.45, 0.0))
         crouch = !level.noBlockCollision(player, standing)
         crouchTicks = if (crouch && player.pose == Pose.CROUCHING) crouchTicks + 1 else 0
-        jump = if (player.onGround()) !crouch || crouchTicks >= 3 else !player.input.keyPresses.jump()
+        if (useFakeFly) {
+            if (player.onGround()) {
+                jump = !crouch || crouchTicks >= 3
+            } else {
+                ElytraFly.requestFakeFlyDeploy()
+            }
+        } else {
+            jump = if (player.onGround()) !crouch || crouchTicks >= 3 else !player.input.keyPresses.jump()
+        }
         ignite = !boosted
         steer(cruise)
     }
@@ -236,15 +284,15 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
     }
 
     private fun NonNullContext.recover() {
-        if (player.onGround() || player.isInLiquid || !equipment.wearingElytra()) {
+        if (player.onGround() || player.isInLiquid || (!useFakeFly && !equipment.wearingElytra())) {
             recovery = 0
             guardTicks = 0
             restoreOnLanding()
             return
         }
-        val boosted = boost.active()
-        val space = SpearAirspace(player)
-        val pilot = space.pilot(boosted)
+        val boosted = boost.active() || (useFireworkControl && ElytraFly.hasFirework)
+        val space = SpearAirspace(player, useFakeFly)
+        val pilot = space.pilot(boosted, useFireworkControl)
         val direction = exitDirection ?: pilot.exitDirection().also { exitDirection = it }
         if (recovery == 0) {
             // 暂时无法切入时，防止剩余的助推沿玩家视角冲向地面。
@@ -261,7 +309,10 @@ object ElytraSpear : Module("Elytra Spear", Category.COMBAT) {
                 return
             }
         } else recovery--
-        if (!player.isFallFlying && !player.abilities.mayfly) jump = !player.input.keyPresses.jump()
+        if (!player.isFallFlying && !player.abilities.mayfly) {
+            if (useFakeFly) ElytraFly.requestFakeFlyDeploy()
+            else jump = !player.input.keyPresses.jump()
+        }
         val aim = pilot.escape(direction)
         steer(aim)
         ignite = !boosted && (player.deltaMovement.y < -0.25 || player.deltaMovement.length() < 0.8 ||

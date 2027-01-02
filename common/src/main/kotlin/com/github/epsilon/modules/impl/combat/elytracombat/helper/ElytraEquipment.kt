@@ -5,6 +5,7 @@ import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.impl.PacketEvent
 import com.github.epsilon.kernel.gameplay.inventory.ClickSlotUtils
 import com.github.epsilon.kernel.gameplay.player.SwingMode
+import com.github.epsilon.kernel.gameplay.rotation.Rotation
 import com.github.epsilon.kernel.jvm.NonNullContext
 import net.minecraft.ChatFormatting
 import net.minecraft.core.component.DataComponents
@@ -28,6 +29,38 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper
 internal fun NonNullContext.hasAttachedRocket() = level.getEntitiesOfClass(
     FireworkRocketEntity::class.java, player.boundingBox.inflate(6.0)
 ) { it.isAlive && it.attachedToEntity === player }.isNotEmpty()
+
+/**
+ * Via <= 1.20.6 允许同刻发送 PosRot -> interact -> PosRot 瞬时切视角并还原，
+ * 无需通过 MovementFix 强行改变移动朝向即可完成精准交互/攻击/烟花发射。
+ */
+context(nn: NonNullContext)
+internal inline fun <T> withViaPosRot(aim: Rotation, restore: Rotation, action: () -> T): T {
+    val player = nn.player
+    val yaw = aim.yaw
+    val pitch = aim.pitch.coerceIn(-90f, 90f)
+    val backYaw = restore.yaw
+    val backPitch = restore.pitch.coerceIn(-90f, 90f)
+    if (yaw == backYaw && pitch == backPitch) return action()
+    nn.connection.send(
+        ServerboundMovePlayerPacket.PosRot(
+            player.x, player.y, player.z,
+            yaw, pitch,
+            player.onGround(), player.horizontalCollision
+        )
+    )
+    return try {
+        action()
+    } finally {
+        nn.connection.send(
+            ServerboundMovePlayerPacket.PosRot(
+                player.x, player.y, player.z,
+                backYaw, backPitch,
+                player.onGround(), player.horizontalCollision
+            )
+        )
+    }
+}
 
 /** 每个模块独立持有换装记录。只在原槽位和身上装备仍匹配时执行还原。 */
 internal class ElytraEquipment(
@@ -101,6 +134,19 @@ internal class ElytraEquipment(
     fun wearingElytra(): Boolean {
         val stack = nn.player.getItemBySlot(EquipmentSlot.CHEST)
         return stack.`is`(Items.ELYTRA) && LivingEntity.canGlideUsing(stack, EquipmentSlot.CHEST)
+    }
+
+    context(nn: NonNullContext)
+    fun hasUsableElytra(temporaryWear: Boolean = false): Boolean {
+        if (!temporaryWear && wearingElytra()) return true
+        return findStorage(hotbarFirst = temporaryWear) { stack ->
+            stack.`is`(Items.ELYTRA) && LivingEntity.canGlideUsing(stack, EquipmentSlot.CHEST) &&
+                    (stack.maxDamage - stack.damageValue) * 100L >= 2L * stack.maxDamage &&
+                    (!temporaryWear || nn.player.isCreative || !EnchantmentHelper.has(
+                        stack,
+                        EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE
+                    ))
+        } != null
     }
 
     /** 临时换装时优先用快捷栏，且不能穿上无法脱下的鞘翅。战斗模块仍按原顺序查找。 */

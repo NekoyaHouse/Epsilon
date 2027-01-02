@@ -74,6 +74,10 @@ internal class GrimControlElytraFly(private val host: ElytraFly) {
 
     context(nn: NonNullContext)
     fun tick() {
+        if (host.isCombatPiloting()) {
+            reset()
+            return
+        }
         val wasStill = still
         val target = direction()
         still = target == null

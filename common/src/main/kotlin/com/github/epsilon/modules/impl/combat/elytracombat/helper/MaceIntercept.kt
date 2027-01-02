@@ -10,10 +10,12 @@ internal class MaceIntercept(private val target: Player) {
     data class Climb(val rotation: Rotation, val controlVelocity: Vec3?, val keepMomentum: Boolean)
 
     private companion object {
-        const val SWAP_GRACE_TICKS = 6
+        // 甲飞对方每 fakeFlyInterval(最高 20) 刻才闪烁一次 fallFlying，必须留足宽限避免丢失空战追踪。
+        const val SWAP_GRACE_TICKS = 24
         const val COUNTER_TICKS = 26
         const val MAX_PREDICTION = 6.0
         const val BOOST_SPEED = FlightPhysics.ROCKET_GAIN / (1.0 - FlightPhysics.ROCKET_INERTIA)
+        const val FIREWORK_CONTROL_SPEED = 2.15
     }
 
     val updateInterval = target.type.updateInterval()
@@ -31,10 +33,6 @@ internal class MaceIntercept(private val target: Player) {
     private var velocity = Vec3.ZERO
 
     fun update(tick: Int): Boolean {
-        // 对方脱鞘翅换装的几刻仍在空中，不能切回地面目标的水平预测。
-        if (target.isFallFlying) lastGlide = tick
-        if (tick - lastGlide > SWAP_GRACE_TICKS) return false
-
         val sync = target.interpolation.target()
         pitch = sync?.xRot() ?: target.xRot
         val local = target.position()
@@ -54,6 +52,13 @@ internal class MaceIntercept(private val target: Player) {
         } else if (elapsed > 4) {
             velocity = Vec3.ZERO
         }
+        // 对方脱鞘翅换装或处于甲飞期间，fallFlying 仅短暂为真；只要空中仍保持飞行速度就继续追踪。
+        val airborneFlight = target.isFallFlying ||
+                (!target.onGround() && !target.isInLiquid && !target.onClimbable() &&
+                        (velocity.lengthSqr() > 0.25 || velocity.y > 0.25))
+        if (airborneFlight) lastGlide = tick
+        if (tick - lastGlide > SWAP_GRACE_TICKS) return false
+
         age = tick - lastUpdate
         box = if (pos == local) target.boundingBox else target.boundingBox.move(pos.subtract(local))
         return true
@@ -64,39 +69,59 @@ internal class MaceIntercept(private val target: Player) {
         evadeTicks = 0
     }
 
-    // 近身交错后抢在对方再次拉升前回转。远处仍需留出足够的下降距离。
-    fun diveHeight(height: Double, control: Boolean, horizontal: Double) = when {
+    // 近身交错后抢在对方再次拉升前回转。烟花控制具备瞬时转向能力，可降低俯冲高度并打破爬升僵局。
+    fun diveHeight(
+        height: Double,
+        control: Boolean,
+        fireworkControl: Boolean = false,
+        horizontal: Double,
+        climbTicks: Int = 0,
+    ) = when {
         control -> minOf(height, 3.5)
+        fireworkControl -> when {
+            climbTicks > 12 && horizontal < 14.0 -> minOf(height, 2.8)
+            counterTicks in 1..12 || horizontal < 10.0 -> minOf(height, 3.8)
+            else -> minOf(height, 5.5)
+        }
         counterTicks in 1..12 -> minOf(height, 7.5)
         horizontal < 12.0 && (counterTicks > 0 || pitch > -20f) -> minOf(height, 10.0)
         counterTicks > 0 || pitch < -20f -> minOf(height, 13.0)
         else -> height
     }
 
-    fun climb(eye: Vec3, movement: Vec3, yaw: Float, angle: Float, control: MaceStrikePlanner.Control?): Climb {
+    fun climb(
+        eye: Vec3,
+        movement: Vec3,
+        yaw: Float,
+        angle: Float,
+        control: MaceStrikePlanner.Control?,
+        fireworkControl: Boolean = false,
+    ): Climb {
         val delta = box.center.subtract(eye)
         val horizontal = delta.horizontalDistance()
         val aim = MaceStrikePlanner.aim(delta, yaw)
-        val diving = pitch > 12f || velocity.y < -0.3
+        val diving = (target.isFallFlying && pitch > 12f) || velocity.y < -0.3
         // 近距离迎面俯冲时先横移出对方航线。锁定侧向，避免交错后反向转回攻击范围。
         if (diving && counterTicks == 0 && horizontal < 16.0) {
             counterTicks = COUNTER_TICKS
             if (delta.y > 0.0) {
-                evadeTicks = if (control == null) 6 else 5
+                evadeTicks = if (control == null && !fireworkControl) 6 else 5
                 // 低空来袭时尚有水平间距，向斜后方飞可避免在起飞阶段主动迎上去。
                 evadeYaw = aim.yaw + if (horizontal > 6.0 && delta.y < 10.0) 155f else 105f
             }
         }
         val evade = evadeTicks > 0 && delta.y > -2.0
-        // 对方陡升时先水平接近。双方都在缓升时由较高的一方拉开高度差，避免持续绕飞。
-        val rising = pitch < -20f || velocity.y > 0.25
-        val closing = counterTicks == 0 && !diving && rising && delta.y > -2.0
+        // 对方陡升时先水平接近。烟花控制下贴近目标时优先陡升抢占高度差，避免双锤持续互相爬升。
+        val rising = (target.isFallFlying && pitch < -20f) || velocity.y > 0.25
+        val closing = counterTicks == 0 && !diving && rising && delta.y > -2.0 &&
+                !(fireworkControl && horizontal < 14.0 && delta.y < 4.0)
         if (counterTicks > 0) counterTicks--
         if (evade) evadeTicks-- else evadeTicks = 0
         if (evade) aim.yaw = evadeYaw
         aim.pitch = when {
             evade -> -30f
             closing -> -10f
+            fireworkControl && horizontal < 12.0 -> -minOf(85f, maxOf(angle, 72f))
             else -> -(angle + 15f - horizontal.toFloat() * 4f).coerceIn(45f, 90f)
         }
         val motion = control?.let {
@@ -121,8 +146,12 @@ internal class MaceIntercept(private val target: Player) {
     }
 
     // 已经从上升目标下方穿过时，继续朝旧位置出手很可能在到达服务器前就超距。
-    fun passed(eye: Vec3): Boolean {
-        val margin = if (velocity.y > 0.0) 0.5 else 1.5
+    fun passed(eye: Vec3, hasSmashFall: Boolean = false): Boolean {
+        val margin = when {
+            hasSmashFall -> 2.2
+            velocity.y > 0.0 -> 0.5
+            else -> 1.5
+        }
         return eye.y < box.minY - margin
     }
 
@@ -133,15 +162,28 @@ internal class MaceIntercept(private val target: Player) {
         yaw: Float,
         reach: Double,
         lead: Int,
-        boosted: Boolean
+        boosted: Boolean,
+        fireworkControl: Boolean = false,
     ): MaceStrikePlanner.Plan {
-        val delta = box.center.subtract(eye)
+        val origin = if (fireworkControl) standingEye else eye
+        val delta = box.center.subtract(origin)
         val distance = delta.length()
-        val closingSpeed = (BOOST_SPEED - velocity.dot(delta) / maxOf(distance, 0.01)).coerceAtLeast(1.0)
-        val meet = (distance / closingSpeed).coerceIn(1.0, MAX_PREDICTION)
+        val speed = if (fireworkControl && boosted) maxOf(FIREWORK_CONTROL_SPEED, movement.length()) else BOOST_SPEED
+        val closingSpeed = (speed - velocity.dot(delta) / maxOf(distance, 0.01)).coerceAtLeast(1.0)
+        val minLead = if (fireworkControl || distance <= reach + speed * 1.5) 0.0 else 1.0
+        val meet = (distance / closingSpeed).coerceIn(minLead, MAX_PREDICTION)
         val aim = MaceStrikePlanner.aim(delta.add(velocity.scale(meet)), yaw)
-        // 相向飞行可能一刻就穿过可攻击区间。逐刻判断换装时机，出手前仍需重新验算射线。
-        if (movement.y < -0.3) {
+        // 相向飞行可能一刻就穿过可攻击区间。逐刻判断换装/命中时机，出手前仍需重新验算射线。
+        if (fireworkControl && boosted) {
+            val step = Vec3.directionFromRotation(aim.pitch, aim.yaw).scale(speed)
+            var nextEye = standingEye
+            for (tick in 1..lead) {
+                nextEye = nextEye.add(step)
+                if (nextBox(tick).distanceToSqr(nextEye) <= reach * reach) {
+                    return MaceStrikePlanner.Plan(aim, tick, null)
+                }
+            }
+        } else if (movement.y < -0.3) {
             val look = if (boosted) Vec3.directionFromRotation(aim.pitch, aim.yaw) else null
             var nextEye = standingEye
             var step = movement

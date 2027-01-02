@@ -113,6 +113,13 @@ public abstract class MixinMinecraft {
         }
     }
 
+    @WrapOperation(method = "pauseGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;cancelUsingItem()V"))
+    private void keepSpearChargedOnPause(LocalPlayer player, Operation<Void> original) {
+        if (!ElytraSpear.INSTANCE.holdingSpear(player)) {
+            original.call(player);
+        }
+    }
+
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void onStartUseItemFastCrystal(CallbackInfo ci) {
         if (CrystalOptimizer.INSTANCE.isFastCrystal() && hitResult instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof EndCrystal) {

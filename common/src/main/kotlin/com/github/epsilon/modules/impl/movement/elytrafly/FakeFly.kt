@@ -42,9 +42,28 @@ internal class FakeFly(private val host: ElytraFly, private val equipment: Elytr
     private var airTicks = 0
     private var queued: QueuedRocket? = null
     private var autoRocket = false
+    private var lastFailMs = 0L
 
     val gliding get() = deployment != null
     val equipping get() = equippedAt != null
+    val heldPongCount get() = held.size
+    val deploymentTick get() = deployment?.tick
+    val serverCleared get() = deployment?.cleared != null
+    val hasQueuedRocket get() = queued != null
+
+    fun isDeployedThisTick(now: Int) = deployment?.tick == now
+
+    fun canSmash(now: Int): Boolean {
+        val current = deployment ?: return false
+        if (equipping || current.tick == now) return false
+        return current.cleared != null || now - current.tick >= 2
+    }
+
+    fun queueRocket(slot: Int, now: Int): Boolean {
+        if (!pending && !gliding) return false
+        queued = QueuedRocket(slot, now + 20)
+        return true
+    }
 
     fun reset(flush: Boolean) {
         deployment = null
@@ -153,7 +172,7 @@ internal class FakeFly(private val host: ElytraFly, private val equipment: Elytr
     }
 
     context(nn: NonNullContext)
-    fun tick(request: Boolean) {
+    fun tick(request: Boolean, suppressRedeploy: Boolean = false) {
         restoreJump()
         val player = nn.player
         val now = player.tickCount
@@ -171,8 +190,8 @@ internal class FakeFly(private val host: ElytraFly, private val equipment: Elytr
             val clear = current.cleared
             val ready = clear != null && (held.isNotEmpty() || clear.ping == null)
             val exposed = clear?.ping != null && clear.ping == lastPong
-            val due = age >= host.fakeFlyInterval + if (ready) 0 else 24
-            val rocketDue = ready && (queued != null || autoRocket)
+            val due = !suppressRedeploy && age >= host.fakeFlyInterval + if (ready) 0 else 24
+            val rocketDue = !suppressRedeploy && ready && (queued != null || autoRocket)
             autoRocket = false
             if (age > host.fakeFlyInterval + 8 && held.isNotEmpty()) release()
             if (age < 2 || !due && !exposed && !rocketDue) return
@@ -208,11 +227,20 @@ internal class FakeFly(private val host: ElytraFly, private val equipment: Elytr
         }
         val rocket = queued ?: return
         queued = null
-        if (player.inventory.getItem(rocket.slot).`is`(Items.FIREWORK_ROCKET)) host.useRocket(rocket.slot)
+        if (player.inventory.getItem(rocket.slot).`is`(Items.FIREWORK_ROCKET)) {
+            host.useRocket(rocket.slot, useViaPosRot = host.shouldUseViaPosRotForRocket())
+        }
     }
 
     private fun fail(message: String) {
-        NotificationManager.error(host.translatedName, message)
-        host.isEnabled = false
+        val now = net.minecraft.util.Util.getMillis()
+        if (host.isEnabled) {
+            NotificationManager.error(host.translatedName, message)
+            host.isEnabled = false
+        } else if (now - lastFailMs >= 2000L) {
+            lastFailMs = now
+            NotificationManager.error(host.translatedName, message)
+        }
+        pending = false
     }
 }

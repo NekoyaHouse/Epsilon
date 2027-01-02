@@ -1,5 +1,6 @@
 package com.github.epsilon.modules.impl.movement.elytrafly
 
+import com.github.epsilon.debugbridge.ModuleDebugBuilder
 import com.github.epsilon.events.api.EventPriority
 import com.github.epsilon.events.api.handler
 import com.github.epsilon.events.api.safeEventHandler
@@ -10,8 +11,11 @@ import com.github.epsilon.kernel.jvm.runSafeOrFalse
 import com.github.epsilon.managers.RotationManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
+import com.github.epsilon.modules.impl.combat.elytracombat.ElytraMace
+import com.github.epsilon.modules.impl.combat.elytracombat.ElytraSpear
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.ElytraEquipment
 import com.github.epsilon.modules.impl.combat.elytracombat.helper.hasAttachedRocket
+import com.github.epsilon.modules.impl.combat.elytracombat.helper.withViaPosRot
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.protocol.common.ServerboundPongPacket
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket
@@ -59,6 +63,8 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
     private var lastLook: Vec3? = null
     private var includedPosition = true
     private var fireworkUntil = 0L
+    private var externalDeployRequested = false
+    private var externalSuppressRedeploy = false
     internal var hasFirework = false
         private set
 
@@ -84,19 +90,31 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
         }
 
         safeEventHandler<PlayerTickEvent.Pre>(alwaysListening = true) { event ->
+            val deployRequested = externalDeployRequested
+            val suppressRedeploy = externalSuppressRedeploy
+            externalDeployRequested = false
+            externalSuppressRedeploy = false
+
             // 停用或中断时若鼠标正持有物品，等背包可操作后再恢复胸甲。
             if (equipment.hasSwap && !fake.equipping) equipment.restoreOriginal()
-            if (!isEnabled || event.isCancelled) return@safeEventHandler
+            val fakeActive = isFakeFlyActive()
+            val fireworkControlActive = isFireworkControlActive()
+            if (!fakeActive && (fake.gliding || fake.equipping)) {
+                fake.reset(true)
+            }
+            if ((!isEnabled && !fakeActive && !fireworkControlActive) || event.isCancelled) return@safeEventHandler
             if (!player.isAlive || player.isSpectator || player.abilities.flying || player.isPassenger ||
                 player.isInLiquid || player.onClimbable() || player.hasEffect(MobEffects.LEVITATION)
             ) {
                 resetFlight(true)
                 return@safeEventHandler
             }
-            if (fakeFly) {
-                val request = !player.isFallFlying && mc.options.keyJump.isDown && !player.input.keyPresses.jump()
-                fake.tick(request)
-                if (!isEnabled) return@safeEventHandler
+            if (fakeActive) {
+                val manualRequest =
+                    isEnabled && fakeFly && !player.isFallFlying && mc.options.keyJump.isDown && !player.input.keyPresses.jump()
+                val request = !player.isFallFlying && (manualRequest || deployRequested)
+                fake.tick(request, suppressRedeploy)
+                if (!isEnabled && !isFakeFlyActive() && !isFireworkControlActive()) return@safeEventHandler
             }
             if (!player.isFallFlying) {
                 hasFirework = false
@@ -106,19 +124,21 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
 
             // 烟花实体偶尔会缺失一刻。只有见过实体后才沿用计时窗口内的助推。
             hasFirework = (hasFirework && withinFireworkTimeframe()) || hasAttachedRocket()
-            if (controlling) control.tick()
+            if (isEnabled && controlling) control.tick()
         }
 
         safeEventHandler<TravelEvent> { event ->
             if (controlling && control.paused && player.isFallFlying) event.cancel()
         }
 
-        safeEventHandler<FallFlyingEvent.Movement> { event ->
-            if (!usesGrimBoost() || !hasFirework || controlling && control.still) return@safeEventHandler
+        safeEventHandler<FallFlyingEvent.Movement>(alwaysListening = true) { event ->
+            if (!usesGrimBoost() || !hasFirework || (isEnabled && controlling && control.still)) return@safeEventHandler
             val look = RotationManager.getRotation().let { Vec3.directionFromRotation(it.pitch, it.yaw) }
+            val scale = if (isEnabled) rocketSpeed else 1.0
+            val maxBoost = if (isEnabled) maxGrimBoost else 3.0
             event.movement = GrimFireworkBox.velocity(
                 previous, look, lastLook ?: look, includedPosition,
-                FlightPhysics.gravity(player, player.deltaMovement.y), 1.7 * rocketSpeed + maxGrimBoost,
+                FlightPhysics.gravity(player, player.deltaMovement.y), 1.7 * scale + maxBoost,
             )
         }
 
@@ -135,15 +155,19 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
         }
         handler<AfterSendPositionEvent> { control.endPosition() }
 
-        handler<PacketEvent.Receive> { event ->
-            if (fakeFly && !event.isCancelled) fake.receive(event)
+        handler<PacketEvent.Receive>(alwaysListening = true) { event ->
+            if (isFakeFlyActive() && !event.isCancelled) fake.receive(event)
         }
 
-        safeEventHandler<PacketEvent.Send>(EventPriority.LOWEST - 1) { event ->
-            if (event.isCancelled || !mc.isSameThread) return@safeEventHandler
+        safeEventHandler<PacketEvent.Send>(EventPriority.LOWEST - 1, alwaysListening = true) { event ->
+            val fakeActive = isFakeFlyActive()
+            val fireworkControlActive = isFireworkControlActive()
+            if (event.isCancelled || !mc.isSameThread || (!isEnabled && !fakeActive && !fireworkControlActive)) {
+                return@safeEventHandler
+            }
             when (val packet = event.packet) {
-                is ServerboundPongPacket -> if (fakeFly && fake.pong(packet)) event.cancel()
-                is ServerboundPlayerInputPacket -> if (fakeFly) fake.keepJump(event, packet)
+                is ServerboundPongPacket -> if (fakeActive && fake.pong(packet)) event.cancel()
+                is ServerboundPlayerInputPacket -> if (fakeActive) fake.keepJump(event, packet)
                 is ServerboundAcceptTeleportationPacket -> {
                     fake.onCorrection()
                     control.reset()
@@ -161,7 +185,7 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
                 }
 
                 is ServerboundMovePlayerPacket -> {
-                    if (controlling) control.movement(event, packet)
+                    if (isEnabled && controlling) control.movement(event, packet)
                     if (!event.isCancelled) recordMovement(event.packet as ServerboundMovePlayerPacket)
                 }
             }
@@ -170,12 +194,61 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
 
     override fun getInfo() = modeSetting.translatedValue
 
+    override fun collectDebugData(out: ModuleDebugBuilder) {
+        out.put("fakeFlyActive", isFakeFlyActive())
+        out.put("fireworkControlActive", isFireworkControlActive())
+        out.put("fakeGliding", fake.gliding)
+        out.put("fakeEquipping", fake.equipping)
+        out.put("fakeServerCleared", fake.serverCleared)
+        out.put("fakeHeldPongs", fake.heldPongCount)
+        out.put("fakeHasQueuedRocket", fake.hasQueuedRocket)
+        out.put("hasFirework", hasFirework)
+        out.put("withinFireworkTimeframe", withinFireworkTimeframe())
+    }
+
     fun mutesElytra() = isEnabled && mute
-    fun keepsGliding() = isEnabled && fakeFly && fake.gliding
+    fun isFakeFlySettingEnabled() = fakeFly
+    fun isFakeFlyActive() = (isEnabled && fakeFly) || ElytraMace.wantsFakeFly() || ElytraSpear.wantsFakeFly()
+    fun isFireworkControlActive() =
+        (isEnabled && rocketMode == RocketBoost.Grim) || ElytraMace.wantsFireworkControl() || ElytraSpear.wantsFireworkControl()
+    fun isCombatPiloting() = ElytraMace.isPiloting() || ElytraSpear.isPiloting()
+    fun shouldUseViaPosRotForRocket() = ElytraMace.wantsViaPosRot() || ElytraSpear.wantsViaPosRot()
+    fun keepsGliding() = isFakeFlyActive() && fake.gliding
     fun hidesFallFlying() = keepsGliding()
-    fun usesGrimBoost() = isEnabled && rocketMode == RocketBoost.Grim
+    fun usesGrimBoost() = isFireworkControlActive()
     fun rocketScale() = if (isEnabled && rocketMode == RocketBoost.Standard) rocketSpeed else 1.0
-    fun deferRocket(hand: InteractionHand) = isEnabled && fakeFly && runSafeOrFalse { fake.defer(hand) }
+    fun deferRocket(hand: InteractionHand) = isFakeFlyActive() && runSafeOrFalse { fake.defer(hand) }
+
+    fun requestFakeFlyDeploy() {
+        externalDeployRequested = true
+    }
+
+    fun suppressFakeFlyRedeploy() {
+        externalSuppressRedeploy = true
+    }
+
+    fun isFakeFlyGliding() = isFakeFlyActive() && fake.gliding
+    fun isFakeFlyEquipping() = isFakeFlyActive() && fake.equipping
+    fun isFakeFlyDeployedThisTick(tickCount: Int) = isFakeFlyActive() && fake.isDeployedThisTick(tickCount)
+    fun canSmashInFakeFly(tickCount: Int) = isFakeFlyActive() && fake.canSmash(tickCount)
+
+    context(nn: NonNullContext)
+    fun hasFakeFlyElytra(): Boolean = equipment.hasUsableElytra(temporaryWear = true)
+
+    context(nn: NonNullContext)
+    fun fireRocketInFakeFly(slot: Int, useViaPosRot: Boolean = false): Boolean {
+        if (!isFakeFlyActive()) return false
+        if (fake.gliding && fake.readyForRocket()) {
+            return useRocket(slot, useViaPosRot)
+        }
+        return fake.queueRocket(slot, nn.player.tickCount)
+    }
+
+    fun onCombatDisable() {
+        if (!isFakeFlyActive() && (fake.gliding || fake.equipping)) {
+            fake.reset(true)
+        }
+    }
 
     internal fun withinFireworkTimeframe() = Util.getMillis() < fireworkUntil - (safetyMargin * 1000).toLong()
 
@@ -211,9 +284,15 @@ object ElytraFly : Module("Elytra Fly", Category.MOVEMENT) {
     }
 
     context(nn: NonNullContext)
-    internal fun useRocket(slot: Int) {
+    internal fun useRocket(slot: Int, useViaPosRot: Boolean = false): Boolean {
         try {
-            equipment.useRocket(slot)
+            return if (useViaPosRot && RotationManager.isActive()) {
+                val aim = RotationManager.getRotation()
+                val restore = RotationManager.getLastRotation()
+                withViaPosRot(aim, restore) { equipment.useRocket(slot) }
+            } else {
+                equipment.useRocket(slot)
+            }
         } finally {
             if (equipment.restoreHotbarSlot()) nn.gameMode.ensureHasSentCarriedItem()
         }

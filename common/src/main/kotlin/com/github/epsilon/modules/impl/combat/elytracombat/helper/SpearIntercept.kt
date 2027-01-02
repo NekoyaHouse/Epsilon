@@ -13,6 +13,7 @@ internal class SpearIntercept(private val target: LivingEntity) {
 
     private var last: Vec3? = null
     private var updated = 0
+    private var lastGlide = Int.MIN_VALUE / 2
     private var velocity = Vec3.ZERO
 
     private fun track(pos: Vec3, tick: Int) {
@@ -34,6 +35,10 @@ internal class SpearIntercept(private val target: LivingEntity) {
             updated = tick
         }
         if (tick - updated > 4) velocity = Vec3.ZERO
+        val airborneFlight = target.isFallFlying ||
+                (!target.onGround() && !target.isInLiquid && !target.onClimbable() &&
+                        (velocity.lengthSqr() > 0.25 || velocity.y > 0.25))
+        if (airborneFlight) lastGlide = tick
     }
 
     fun predict(eye: Vec3, speed: Double, reach: Double, ping: Int, tick: Int): Prediction {
@@ -48,17 +53,22 @@ internal class SpearIntercept(private val target: LivingEntity) {
         val look = if (target.isFallFlying) {
             sync?.let { Vec3.directionFromRotation(it.xRot(), it.yRot()) } ?: target.lookAngle
         } else null
+        // 甲飞目标大部分刻 fallFlying 为假，按匀速外推而非自由落体预测。
+        val fakeOrGliding = target.isFallFlying ||
+                (!target.onGround() && !target.isInLiquid && !target.onClimbable() && tick - lastGlide <= 24)
         val carried = target.isInLiquid || target.isPassenger
         val risingGravity = target.gravity
         val fallingGravity = FlightPhysics.gravity(target, 0.0)
         var motion = velocity
         var aim = center
         var nextMotion = motion
-        for (step in 1..lead + 12) {
+        // 对空中高速目标过度外推(12刻)会让交会点越过己方，导致双方持续同向爬升追尾。
+        val maxStep = if (fakeOrGliding) lead + 3 else lead + 12
+        for (step in 1..maxStep) {
             val gravity = if (motion.y > 0) risingGravity else fallingGravity
             val desired = when {
                 look != null -> FlightPhysics.glide(motion, look, gravity)
-                carried -> motion
+                fakeOrGliding || carried -> motion
                 else -> Vec3(motion.x, (motion.y - gravity) * 0.98f, motion.z)
             }
             val actual = Entity.collideBoundingBox(target, desired, box, target.level(), emptyList())
@@ -75,7 +85,7 @@ internal class SpearIntercept(private val target: LivingEntity) {
             if (step >= lead && eye.distanceTo(center) <= reach + speed * (step - lead + 1)) break
         }
         // 快速下落时瞄准相邻两刻碰撞箱的重合区域，减少服务端判定晚一刻时从头顶擦过的情况。
-        if (look == null && !carried && nextMotion.y < 0.0) {
+        if (look == null && !fakeOrGliding && !carried && nextMotion.y < 0.0) {
             val offset = maxOf(nextMotion.y * 0.5, -target.bbHeight * 0.4)
             aim = aim.add(0.0, offset, 0.0)
         }

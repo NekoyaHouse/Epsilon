@@ -1,6 +1,7 @@
 package com.github.epsilon.modules.impl.combat.elytracombat.helper
 
 import com.github.epsilon.kernel.jvm.NonNullContext
+import com.github.epsilon.managers.RotationManager
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.InteractionHand
@@ -61,7 +62,7 @@ internal class SpearCharge(private val equipment: ElytraEquipment) {
     }
 
     context(nn: NonNullContext)
-    fun start(spear: Spear) {
+    fun start(spear: Spear, useViaPosRot: Boolean = false) {
         val player = nn.player
         if (active != null || ElytraEquipment.handActionThisTick || player.isUsingItem || player.cooldowns.isOnCooldown(
                 spear.stack
@@ -71,7 +72,13 @@ internal class SpearCharge(private val equipment: ElytraEquipment) {
             // useItem 会先同步主手，副手起蓄前就还掉烟花槽。
             equipment.restoreHotbarSlot()
         } else if (!equipment.selectHotbarSlot(spear.slot)) return
-        nn.gameMode.useItem(player, spear.hand)
+        if (useViaPosRot && RotationManager.isActive()) {
+            withViaPosRot(RotationManager.getRotation(), RotationManager.getLastRotation()) {
+                nn.gameMode.useItem(player, spear.hand)
+            }
+        } else {
+            nn.gameMode.useItem(player, spear.hand)
+        }
         active = spear
         if (!holding(player)) release()
     }

@@ -10,16 +10,19 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import kotlin.math.ceil
 
-internal class SpearAirspace(private val player: LocalPlayer) : FlightSpace {
+internal class SpearAirspace(private val player: LocalPlayer, fakeFly: Boolean = false) : FlightSpace {
     private val level = player.level()
     private val dimensions = player.getDimensions(Pose.FALL_FLYING)
     private val body = dimensions.makeBoundingBox(Vec3.ZERO).deflate(1e-6)
     private val clearance = body.inflate(0.8, 0.0, 0.8)
-    val eyeHeight = dimensions.eyeHeight().toDouble()
+    // 甲飞时服务端姿态为 STANDING，长矛射线从服务端眼高出发，需对齐避免 1.22 格竖直偏差。
+    val eyeHeight = player.getDimensions(if (fakeFly) Pose.STANDING else Pose.FALL_FLYING).eyeHeight().toDouble()
 
-    fun pilot(boosted: Boolean): SpearPilot {
+    fun pilot(boosted: Boolean, fireworkControl: Boolean = false): SpearPilot {
         val motion = player.deltaMovement
-        return SpearPilot(this, player.position(), motion, FlightPhysics.gravity(player, motion.y), boosted)
+        return SpearPilot(
+            this, player.position(), motion, FlightPhysics.gravity(player, motion.y), boosted, fireworkControl
+        )
     }
 
     private fun empty(box: AABB): Boolean {

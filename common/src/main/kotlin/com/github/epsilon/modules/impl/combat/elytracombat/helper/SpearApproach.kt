@@ -23,21 +23,36 @@ internal class SpearApproach(target: LivingEntity) {
     private var contactTicks = 0
 
     context(nn: NonNullContext)
-    fun plan(spear: SpearCharge.Spear, boosted: Boolean, chargeLead: Int): Plan {
+    fun plan(
+        spear: SpearCharge.Spear,
+        boosted: Boolean,
+        chargeLead: Int,
+        fakeFly: Boolean = false,
+        fireworkControl: Boolean = false,
+    ): Plan {
         if (!boosted) inheritedBoost = false
         val player = nn.player
-        val space = SpearAirspace(player)
+        val space = SpearAirspace(player, fakeFly)
         val from = player.position()
         val eye = from.add(0.0, space.eyeHeight, 0.0)
         val range = player.getAttackRangeWith(spear.stack)
         val near = range.effectiveMinRange(player).toDouble()
         val far = range.effectiveMaxRange(player).toDouble()
         val latency = nn.connection.getPlayerInfo(player.uuid)?.latency ?: 0
-        // 巡航速度只用于估算交会时间，实际位移由原版滑翔和烟花决定。
-        val speed = maxOf(1.6, player.deltaMovement.length())
+        // 烟花控制下巡航速度更高，准确估算交会时间。
+        val baseSpeed = if (fireworkControl && boosted) 2.0 else 1.6
+        val speed = maxOf(baseSpeed, player.deltaMovement.length())
         val prediction = intercept.predict(eye, speed, far, latency, player.tickCount)
         val distance = eye.distanceTo(prediction.aim)
-        if (stalled(distance)) return Blocked
+        val directVisible = space.visible(eye, prediction.aim)
+        if (outbound == null && stalled(distance)) {
+            if (directVisible) {
+                bestDistance = distance
+                stalledTicks = 0
+            } else {
+                return Blocked
+            }
+        }
 
         val center = prediction.meet.subtract(0.0, space.eyeHeight, 0.0)
         val goal = if (space.sweep(center, center)) center else center.add(0.0, 0.5, 0.0)
@@ -48,9 +63,14 @@ internal class SpearApproach(target: LivingEntity) {
         val used = if (player.isUsingItem) player.ticksUsingItem else 0
         val wait = (delay + 1 - used).coerceAtLeast(0)
         if (!committed && waypoint == goal) {
-            updateRunUp(from, goal, distance, near + speed * (wait - 1), far + speed * (wait + 1))
+            val turnAt = if (fireworkControl) {
+                minOf(far + speed * (wait + 1), far + 14.0)
+            } else {
+                far + speed * (wait + 1)
+            }
+            updateRunUp(from, goal, distance, near + speed * (wait - 1), turnAt)
         }
-        val pilot = space.pilot(boosted || !player.isFallFlying)
+        val pilot = space.pilot(boosted || !player.isFallFlying, fireworkControl)
         val away = outbound
         val cruise = when {
             away != null -> pilot.escape(away)
@@ -60,7 +80,13 @@ internal class SpearApproach(target: LivingEntity) {
         }
         if (!player.isFallFlying) return Fly(cruise)
 
-        val charge = away != null || distance <= far + speed * (delay + chargeLead)
+        // 拉开助跑期间不再提前起蓄，等掉头接敌并在有效距离内才开始蓄力，减少无效空蓄。
+        val chargeRange = if (fireworkControl) {
+            far + speed * (delay + minOf(chargeLead, 3))
+        } else {
+            far + speed * (delay + chargeLead)
+        }
+        val charge = away == null && distance <= chargeRange
         if (away != null || distance > far + speed * 4 || wait > 2) {
             // 上一轮的烟花随时可能耗尽。等能滑行接敌或补过烟花再切矛，避免刚蓄力就被续火打断。
             val canCoast = away == null && player.deltaMovement.lengthSqr() > 1.0 &&
@@ -70,23 +96,35 @@ internal class SpearApproach(target: LivingEntity) {
         }
 
         // 只在最后几刻改瞄刺击点，先验算这一刻的位移和下一刻的拉起空间。
-        if (contactTicks >= MAX_CONTACT_TICKS) return BreakOff
-        val aim = strikeAim(prediction, eye, pilot, cruise, near)
+        val maxContact = if (fireworkControl) MAX_CONTROL_CONTACT_TICKS else MAX_CONTACT_TICKS
+        if (contactTicks >= maxContact) return BreakOff
+        val aim = strikeAim(prediction, eye, pilot, cruise, near, fireworkControl && boosted)
         val step = pilot.next(aim)
         val nextEye = eye.add(step)
         val gap = prediction.aim.distanceTo(nextEye)
         val direct = waypoint == goal
         val visible = space.visible(nextEye, prediction.aim)
         val aligned = (direct || visible) && pilot.canPullOut(aim, step)
-        if (direct && (gap < near || !aligned)) return BreakOff
+        // 空战迎面交会时（特别是烟花控制/等待蓄力完成的最后 1~2 刻），预测点与 nextEye 交错会导致 gap < near，
+        // 不能在 wait > 0 或仍面向目标穿刺时提前 BreakOff；一旦已经飞过目标身位则立刻脱离，避免原地 180° 往复折返。
+        val toCurrent = prediction.meet.subtract(eye)
+        val currentDist = toCurrent.length()
+        val passedTarget = fireworkControl && wait == 0 && contactTicks > 0 &&
+                player.deltaMovement.dot(toCurrent) < 0.0
+        if (passedTarget) return BreakOff
+        val passingThrough = fireworkControl && direct && aligned &&
+                (wait > 0 || (currentDist <= far + speed * 1.5 && player.deltaMovement.dot(toCurrent) >= 0.0))
+        if (direct && ((!passingThrough && gap < near) || !aligned)) return BreakOff
         if (aligned && visible && wait == 0) {
             val look = prediction.aim.subtract(nextEye).normalize()
             val closing = step.dot(look)
             val relative = maxOf(0.0, closing - prediction.motion.dot(look))
             // 烟花提前耗尽且已经飞过目标时，立即脱离，避免在射程外逆着惯性继续蓄力。
             if (!boosted && direct && gap > far && relative == 0.0) return BreakOff
-            if (gap <= far + maxOf(0.0, closing)) {
-                if (!spear.damage.test(used - delay, closing * 20, relative * 20, 1.0)) return BreakOff
+            if (gap <= far + maxOf(0.0, closing) || (fireworkControl && currentDist <= far + speed)) {
+                if (!spear.damage.test(used - delay, maxOf(closing, step.length()) * 20, maxOf(relative, closing) * 20, 1.0)) {
+                    if (!fireworkControl || currentDist > far) return BreakOff
+                }
                 contactTicks++
             }
         }
@@ -108,14 +146,27 @@ internal class SpearApproach(target: LivingEntity) {
             outbound = if (away.lengthSqr() < 0.01) Vec3.Z_AXIS else away
         }
         if (outbound == null || distance >= turnAt) {
+            if (outbound != null) {
+                bestDistance = distance
+                stalledTicks = 0
+            }
             outbound = null
             committed = true
         }
     }
 
     private fun strikeAim(
-        prediction: SpearIntercept.Prediction, eye: Vec3, pilot: SpearPilot, cruise: Rotation, near: Double,
+        prediction: SpearIntercept.Prediction,
+        eye: Vec3,
+        pilot: SpearPilot,
+        cruise: Rotation,
+        near: Double,
+        instantControl: Boolean = false,
     ): Rotation {
+        if (instantControl) {
+            // 烟花控制下位移与视线共线，从当前服务端视点直指交会点即可精准穿透。
+            return RotationUtils.calculate(eye, prediction.aim)
+        }
         val aim = RotationUtils.calculate(eye.add(pilot.next(cruise)), prediction.aim)
         // ProjectileUtil 使用上一刻的头部 yaw 和本刻的 pitch。垂直俯冲时不反向助推。
         val futureEye = eye.add(pilot.next(aim).scale(2.0))
@@ -129,5 +180,6 @@ internal class SpearApproach(target: LivingEntity) {
     private companion object {
         const val MAX_STALLED_TICKS = 32
         const val MAX_CONTACT_TICKS = 2
+        const val MAX_CONTROL_CONTACT_TICKS = 4
     }
 }
