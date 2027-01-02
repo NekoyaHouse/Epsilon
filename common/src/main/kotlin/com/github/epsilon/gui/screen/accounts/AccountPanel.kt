@@ -30,7 +30,7 @@ internal fun AccountView.Panel(controller: AccountController, close: () -> Unit,
             list = { DrawList(controller) },
             preview = { DrawPreview(controller, rotate) },
             actions = { DrawActions(controller) },
-            cape = if (controller.capePanelOpen) ({ DrawCapePanel(controller) }) else null,
+            cape = if (controller.cape.open) ({ DrawCapePanel(controller) }) else null,
         )
     }
 }
@@ -272,7 +272,7 @@ private fun AccountView.DrawPreview(controller: AccountController, rotate: (Floa
         ) {
             ActionButton(
                 modifier = Modifier.size(92.dp, 28.dp),
-                style = if (controller.capePanelOpen) AccountButton.TONAL else AccountButton.NEUTRAL,
+                style = if (controller.cape.open) AccountButton.TONAL else AccountButton.NEUTRAL,
                 title = Gui.ACCOUNTS_CAPE_BUTTON.getTranslatedName(),
                 size = 13,
                 action = controller::toggleCapePanel

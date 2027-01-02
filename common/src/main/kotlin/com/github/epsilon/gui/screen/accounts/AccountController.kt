@@ -1,45 +1,28 @@
 package com.github.epsilon.gui.screen.accounts
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.referentialEqualityPolicy
-import androidx.compose.runtime.setValue
-import com.github.epsilon.accounts.Account
-import com.github.epsilon.accounts.AccountType
-import com.github.epsilon.accounts.LocalProfileTextures
-import com.github.epsilon.accounts.MicrosoftLogin
-import com.github.epsilon.accounts.MicrosoftProfileApi
-import com.github.epsilon.accounts.ProfileApiResult
+import androidx.compose.runtime.*
+import com.github.epsilon.accounts.*
 import com.github.epsilon.accounts.types.CrackedAccount
 import com.github.epsilon.accounts.types.MicrosoftAccount
 import com.github.epsilon.accounts.types.SessionAccount
 import com.github.epsilon.accounts.types.TheAlteningAccount
 import com.github.epsilon.assets.i18n.EpsilonTranslations.Gui
-import com.github.epsilon.Constants
 import com.github.epsilon.gui.lib.control.UiTextField
 import com.github.epsilon.kernel.MinecraftWrapper.mc
 import com.github.epsilon.managers.AccountManager
 import com.github.epsilon.managers.AsyncManager
-import net.minecraft.core.UUIDUtil
 import java.io.File
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 internal sealed interface AccountDialog {
     data object Choose : AccountDialog
     class Form(val type: AccountType) : AccountDialog
-    class Remove(val account: Account<*>) : AccountDialog
+    class Remove(val account: Account) : AccountDialog
     class Skin(val account: MicrosoftAccount) : AccountDialog
     class Waiting : AccountDialog
     data object Failed : AccountDialog
-}
-
-internal enum class CapeNotice {
-    LOAD_ERROR,
-    SELECT_ERROR,
-    RATE_LIMITED,
-    UNAUTHORIZED,
 }
 
 internal enum class SkinNotice {
@@ -52,33 +35,14 @@ internal class AccountController {
     val list = AccountListState()
     val search = UiTextField(32)
     val field = UiTextField(TOKEN_MAX_LENGTH)
-    var dialog by mutableStateOf<AccountDialog?>(null)
-        private set
 
     var appearanceRevision by mutableIntStateOf(0)
         private set
 
-    var capePanelOpen by mutableStateOf(false)
-        private set
-    var capeLoading by mutableStateOf(false)
-        private set
-    var capeLoaded by mutableStateOf(false)
-        private set
-    var capeNotice by mutableStateOf<CapeNotice?>(null)
-        private set
-    var capes by mutableStateOf<List<MicrosoftProfileApi.Cape>>(emptyList())
-        private set
-    var capeBusyId by mutableStateOf<String?>(null)
-        private set
+    val cape = CapePanelState { appearanceRevision++ }
 
-    private var capeOwner: MicrosoftAccount? = null
-    private var capeRateLimitedUntil = 0L
-    private var autoRetryToken: Any? = null
-    val capeSearch = UiTextField(32)
-    var capeRevision by mutableIntStateOf(0)
+    var dialog by mutableStateOf<AccountDialog?>(null)
         private set
-    private var capeScroll = 0f
-    private var capeVisible: List<MicrosoftProfileApi.Cape> = emptyList()
 
     var skinFile by mutableStateOf<File?>(null)
         private set
@@ -91,20 +55,29 @@ internal class AccountController {
         private set
     var uuidFormatMenu by mutableStateOf(false)
         private set
-    var copiedUuid by mutableStateOf<Account<*>?>(null, referentialEqualityPolicy())
+    var copiedUuid by mutableStateOf<Account?>(null, referentialEqualityPolicy())
         private set
     var elytraPreview by mutableStateOf(false)
         private set
     var skinRevision by mutableIntStateOf(0)
         private set
 
-    private val authenticating = AtomicReference<Account<*>?>(null)
-    val busyAccount get() = authenticating.get()
-
-    fun refresh() = list.refresh(AccountManager.getAccounts(), search.getText())
-
     var sortCursor by mutableStateOf<AccountSortMode?>(null)
         private set
+
+    private val authenticating = AtomicReference<Account?>(null)
+    private val skinDialogOpen = AtomicBoolean(false)
+    private var copiedResetTask: ScheduledFuture<*>? = null
+
+    val busyAccount: Account? get() = authenticating.get()
+
+    fun tick() {
+        refresh()
+        val selected = list.selected
+        cape.tick(selected, canManageAppearance(selected))
+    }
+
+    fun refresh() = list.refresh(AccountManager.getAccounts(), search.getText())
 
     fun openSortMenu() {
         uuidFormatMenu = false
@@ -253,182 +226,33 @@ internal class AccountController {
         uuidFormatMenu = false
     }
 
-    fun copyUuid(account: Account<*>) {
+    fun copyUuid(account: Account) {
         val value = account.uuidDisplay(uuidFormat)
         if (value.isEmpty()) return
         mc.keyboardHandler.setClipboard(value)
         copiedUuid = account
-        AsyncManager.execute {
-            runCatching { Thread.sleep(1200) }
-            mc.execute { if (copiedUuid === account) copiedUuid = null }
+        copiedResetTask?.cancel(false)
+        var scheduled: ScheduledFuture<*>? = null
+        scheduled = AsyncManager.schedule(COPY_FEEDBACK_MS) {
+            mc.execute {
+                if (copiedResetTask === scheduled) {
+                    copiedResetTask = null
+                    if (copiedUuid === account) copiedUuid = null
+                }
+            }
         }
+        copiedResetTask = scheduled
     }
 
     fun toggleElytraPreview() {
         elytraPreview = !elytraPreview
     }
 
-    fun syncSelection() {
-        if (!capePanelOpen) return
-        val selected = list.selected
-        if (selected !== capeOwner || !canManageAppearance(selected)) closeCapePanel()
-    }
-
-    fun capeScroll(): Float = capeScroll
-
-    fun capeListed(): List<MicrosoftProfileApi.Cape> = capeVisible
-
     fun toggleCapePanel() {
-        if (capePanelOpen) {
-            closeCapePanel()
-            return
-        }
-        val account = list.selected as? MicrosoftAccount ?: return
-        if (!canManageAppearance(account)) return
-        capeSearch.clear()
-        capeSearch.blur()
-        capeScroll = 0f
-        capeVisible = emptyList()
-        capePanelOpen = true
-        capeOwner = account
-        capes = account.capes
-        capeLoaded = account.hasCapesCache
-        capeNotice = null
-        capeBusyId = null
-        autoRetryToken = null
-        refreshCapeFilter()
-        if (capeLoaded) {
-            capeLoading = false
-            return
-        }
-        capeLoading = true
-        AsyncManager.execute {
-            val result = runCatching { account.refreshCapes() }.getOrDefault(ProfileApiResult.NetworkError)
-            mc.execute {
-                if (capeOwner !== account || !capePanelOpen) return@execute
-                capeLoading = false
-                when (result) {
-                    is ProfileApiResult.Success -> {
-                        capeLoaded = true
-                        capes = account.capes
-                        refreshCapeFilter()
-                    }
-
-                    is ProfileApiResult.RateLimited -> {
-                        capeNotice = CapeNotice.RATE_LIMITED
-                        capeRateLimitedUntil = System.currentTimeMillis() + account.capeCooldownRemainingMs()
-                    }
-
-                    is ProfileApiResult.Unauthorized -> capeNotice = CapeNotice.UNAUTHORIZED
-                    else -> capeNotice = CapeNotice.LOAD_ERROR
-                }
-                appearanceRevision++
-            }
-        }
+        cape.toggle(list.selected as? MicrosoftAccount)
     }
 
-    fun closeCapePanel() {
-        capePanelOpen = false
-        capeOwner = null
-        capeLoading = false
-        capeLoaded = false
-        capeNotice = null
-        capeBusyId = null
-        autoRetryToken = null
-        capes = emptyList()
-        capeVisible = emptyList()
-        capeScroll = 0f
-        capeSearch.clear()
-        capeSearch.blur()
-    }
-
-    fun syncCapeNotice() {
-        if (capeNotice == CapeNotice.RATE_LIMITED && capeLoaded && System.currentTimeMillis() >= capeRateLimitedUntil) {
-            capeNotice = null
-        }
-    }
-
-    fun refreshCapeFilter() {
-        if (!capePanelOpen) {
-            if (capeVisible.isNotEmpty()) {
-                capeVisible = emptyList()
-                capeRevision++
-            }
-            return
-        }
-        val query = capeSearch.getText().trim()
-        val next = if (query.isEmpty()) capes
-        else capes.filter { it.name.contains(query, true) }
-        if (next == capeVisible) return
-        capeVisible = next
-        capeScroll = capeScroll.coerceIn(0f, maxCapeScroll())
-        capeRevision++
-    }
-
-    fun filteredCapes(): List<MicrosoftProfileApi.Cape> = capeVisible
-
-    fun scrollCapes(rows: Float) {
-        val next = (capeScroll + rows).coerceIn(0f, maxCapeScroll())
-        if (next == capeScroll) return
-        capeScroll = next
-        capeRevision++
-    }
-
-    fun maxCapeScroll(): Float = (filteredCapes().size + 1 - CAPE_VISIBLE).coerceAtLeast(0).toFloat()
-
-    fun activeCapeId(): String? = capes.firstOrNull { it.active }?.id
-
-    fun selectCape(capeId: String?, auto: Boolean = false) {
-        val account = capeOwner ?: return
-        if (!capePanelOpen || capeBusyId != null || capeLoading || !capeLoaded) return
-        if (capeId == activeCapeId()) return
-        if (!auto) autoRetryToken = null
-        val busyKey = capeId ?: NONE_CAPE
-        capeBusyId = busyKey
-        capeNotice = null
-        AsyncManager.execute {
-            val result = runCatching { account.selectCape(capeId) }.getOrDefault(ProfileApiResult.NetworkError)
-            mc.execute {
-                if (capeOwner !== account) return@execute
-                capeBusyId = null
-                when (result) {
-                    is ProfileApiResult.Success -> {
-                        capes = account.capes
-                        LocalProfileTextures.refresh(account)
-                        refreshCapeFilter()
-                    }
-
-                    is ProfileApiResult.RateLimited -> {
-                        capeNotice = CapeNotice.RATE_LIMITED
-                        capeRateLimitedUntil = System.currentTimeMillis() + account.capeCooldownRemainingMs()
-                        if (!auto) scheduleCapeRetry(account, capeId)
-                    }
-
-                    is ProfileApiResult.Unauthorized -> capeNotice = CapeNotice.UNAUTHORIZED
-                    else -> capeNotice = CapeNotice.SELECT_ERROR
-                }
-                appearanceRevision++
-            }
-        }
-    }
-
-    private fun scheduleCapeRetry(account: MicrosoftAccount, capeId: String?) {
-        val token = Any()
-        autoRetryToken = token
-        val delay = account.capeCooldownRemainingMs() + 250L
-        AsyncManager.execute {
-            runCatching { Thread.sleep(delay) }
-            mc.execute {
-                if (autoRetryToken !== token) return@execute
-                autoRetryToken = null
-                if (!capePanelOpen || capeOwner !== account || capeBusyId != null) return@execute
-                if (capeId == activeCapeId()) return@execute
-                selectCape(capeId, auto = true)
-            }
-        }
-    }
-
-    fun openSkinDialog(account: Account<*>) {
+    fun openSkinDialog(account: Account) {
         val microsoft = account as? MicrosoftAccount ?: return
         if (!canManageAppearance(microsoft)) return
         skinFile = null
@@ -492,12 +316,18 @@ internal class AccountController {
         }
     }
 
+    fun reset() {
+        dismiss()
+        closeUuidFormatMenu()
+        cape.close()
+        copiedResetTask?.cancel(false)
+        copiedResetTask = null
+        copiedUuid = null
+    }
+
     companion object {
         private const val CRACKED_NAME_MAX_LENGTH = 16
         private const val TOKEN_MAX_LENGTH = 4096
-        const val NONE_CAPE = ""
-        const val CAPE_VISIBLE = 5
-        const val CAPE_ITEM_HEIGHT = 78
-        const val CAPE_GAP = 8
+        private const val COPY_FEEDBACK_MS = 1200L
     }
 }

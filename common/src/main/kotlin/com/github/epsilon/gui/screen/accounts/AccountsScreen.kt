@@ -49,16 +49,10 @@ object AccountsScreen : ComposeScreen("") {
         val dialog = controller.dialog
         val cursor = controller.sortCursor
         val uuidMenuOpen = controller.uuidFormatMenu
-        val capeOpen = controller.capePanelOpen
+        val capeOpen = controller.cape.open
         val pixelScale = LuminRenderSystem.getGuiScale()
-        val requested = window?.let { current ->
-            if (lastCapeOpen == capeOpen) current
-            else Bounds(
-                current.x, current.y,
-                current.width / AccountLayout.width(lastCapeOpen) * AccountLayout.width(capeOpen),
-                current.height
-            )
-        } ?: AccountLayout.initial(bounds, capeOpen)
+        val requested = window?.let { AccountLayout.rescaleWidth(it, lastCapeOpen, capeOpen) }
+            ?: AccountLayout.initial(bounds, capeOpen)
         val panel = FloatingWindow(
             requested, bounds.inset(6f), AccountLayout.minimum(capeOpen), lockAspectRatio = true
         ) { window = it }
@@ -70,8 +64,12 @@ object AccountsScreen : ComposeScreen("") {
             }
         }
         // Account metadata and the Minecraft user can change outside Compose.
-        val view = remember(geometry, dialog, cursor != null, uuidMenuOpen, user, busy, controller.list.contentRevision) {
-            AccountView(geometry, dialog == null && cursor == null && !uuidMenuOpen)
+        val view =
+            remember(geometry, dialog, cursor != null, uuidMenuOpen, user, busy, controller.list.contentRevision) {
+                AccountView(geometry, dialog == null && cursor == null && !uuidMenuOpen)
+            }
+        val overlayView = remember(geometry, controller.list.contentRevision) {
+            AccountView(geometry, true)
         }
         DisposableEffect(host) {
             host.shortcuts = ::shortcut
@@ -99,20 +97,18 @@ object AccountsScreen : ComposeScreen("") {
             geometry.Surface { view.Panel(controller, ::onClose) { dx, dy -> preview.rotate(dx, dy) } }
         }
         if (cursor != null) {
-            val menu = remember(geometry) { AccountView(geometry, true) }
             Box(
                 modifier = Modifier.fillMaxSize(),
                 events = Events(press = { _, _ -> controller.closeSortMenu() }, scroll = {})
             ) {
-                geometry.Surface { menu.SortMenu(controller, cursor) }
+                geometry.Surface { overlayView.SortMenu(controller, cursor) }
             }
         } else if (uuidMenuOpen) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 events = Events(press = { _, _ -> controller.closeUuidFormatMenu() }, scroll = {})
             ) {
-                val menu = remember(geometry, controller.list.contentRevision) { AccountView(geometry, true) }
-                geometry.Surface { menu.UuidMenu(controller) }
+                geometry.Surface { overlayView.UuidMenu(controller) }
             }
         } else if (dialog != null) {
             Box(
@@ -121,8 +117,7 @@ object AccountsScreen : ComposeScreen("") {
                     .background(MD3Theme.scrim(155), 0.dp),
                 events = Events(press = { _, _ -> }, scroll = {})
             ) {
-                val popup = remember(geometry, controller.list.contentRevision) { AccountView(geometry, true) }
-                geometry.Surface { popup.Dialog(dialog, controller) }
+                geometry.Surface { overlayView.Dialog(dialog, controller) }
             }
         }
         DisposableEffect(dialog) {

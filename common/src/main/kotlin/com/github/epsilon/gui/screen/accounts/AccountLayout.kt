@@ -59,6 +59,10 @@ internal class AccountLayout(area: Bounds, val pixelScale: Double = 1.0, val cap
 
         fun width(capeOpen: Boolean): Float = if (capeOpen) WIDTH + CAPE_GAP + CAPE_WIDTH else WIDTH
 
+        fun rescaleWidth(bounds: Bounds, fromCapeOpen: Boolean, toCapeOpen: Boolean): Bounds =
+            if (fromCapeOpen == toCapeOpen) bounds
+            else bounds.copy(width = bounds.width / width(fromCapeOpen) * width(toCapeOpen))
+
         fun minimum(capeOpen: Boolean): Size = Size(width(capeOpen) * 0.45f, HEIGHT * 0.45f)
 
         fun initial(viewport: Bounds, capeOpen: Boolean): Bounds {
