@@ -2,11 +2,13 @@ package com.github.epsilon.modules.impl.combat.elytracombat.helper
 
 import com.github.epsilon.kernel.gameplay.entity.movement.FlightPhysics
 import com.github.epsilon.kernel.gameplay.rotation.Rotation
+import com.github.epsilon.kernel.gameplay.rotation.RotationUtils
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import net.minecraft.core.BlockPos
 import net.minecraft.util.Mth
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -19,6 +21,7 @@ internal class MaceStrikePlanner {
         val velocity: Vec3,
         val fallDistance: Double,
         val lastRotation: Rotation,
+        val rotationSpeed: Double,
         val body: AABB,
         val eyeHeight: Double,
         val gravity: Double,
@@ -210,7 +213,7 @@ internal class MaceStrikePlanner {
             var position = flight.position
             var velocity = flight.velocity
             var fallDistance = flight.fallDistance
-            var previousRotation = flight.lastRotation
+            var facing = flight.lastRotation
             var waypoint = offset
             var limited = false
             var descending = flight.control?.let { velocity.y < -it.glide - 0.01 } ?: false
@@ -226,7 +229,7 @@ internal class MaceStrikePlanner {
                 val rotation: Rotation
                 var controlled: Vec3? = null
                 if (control != null) {
-                    rotation = aim(delta, previousRotation.yaw)
+                    rotation = aim(delta, facing.yaw)
                     val horizontal = delta.horizontalDistance()
                     val speed = minOf(control.speed, target.subtract(position).horizontalDistance(), 1.0)
                     descending = delta.y < 0 && control.verticalSpeed > 0 &&
@@ -235,7 +238,7 @@ internal class MaceStrikePlanner {
                     val dy = if (descending) -control.verticalSpeed else -control.glide
                     controlled = Vec3(delta.x * scale, dy, delta.z * scale)
                 } else {
-                    rotation = correctedAim(delta, velocity, previousRotation.yaw)
+                    rotation = correctedAim(delta, velocity, facing)
                 }
                 if (tick == 0) {
                     firstWaypoint = waypoint
@@ -250,14 +253,15 @@ internal class MaceStrikePlanner {
                 val index = tick % flight.swapLeadTicks
                 positions[index] = position
                 velocities[index] = velocity
-                val look = rotation.look()
+                // 给转向管理器保留完整的目标角度，飞行和烟花只按这一刻能转到的方向推演。
+                facing = turn(facing, rotation)
+                val look = facing.look()
                 velocity = controlled ?: FlightPhysics.glide(
                     velocity,
                     look,
                     flight.gravity,
-                    FlightPhysics.lift(rotation.pitch)
+                    FlightPhysics.lift(facing.pitch)
                 )
-                previousRotation = rotation
                 if (!movementClear(position, velocity)) return null
                 position = position.add(velocity)
                 if (velocity.y < 0) fallDistance -= velocity.y
@@ -271,9 +275,20 @@ internal class MaceStrikePlanner {
             return Trial(firstWaypoint, first, fallDistance - 100.0, false)
         }
 
-        private fun correctedAim(delta: Vec3, velocity: Vec3, fallbackYaw: Float): Rotation {
+        private fun turn(from: Rotation, to: Rotation): Rotation {
+            val yaw = Mth.wrapDegrees(to.yaw - from.yaw)
+            val pitch = to.pitch - from.pitch
+            if (yaw * yaw + pitch * pitch <= flight.rotationSpeed * flight.rotationSpeed) return to
+            val step = RotationUtils.move(from, to, flight.rotationSpeed)
+            return Rotation(from.yaw + step.yaw, from.pitch + step.pitch)
+        }
+
+        private fun correctedAim(delta: Vec3, velocity: Vec3, previous: Rotation): Rotation {
             val desired = if (delta.lengthSqr() < 1.0e-8) Vec3(0.0, -1.0, 0.0) else delta.normalize()
-            if (!flight.rocket) return aim(desired, fallbackYaw)
+            val fallbackYaw = previous.yaw
+            val direct = aim(desired, fallbackYaw)
+            // 还在从爬升转向俯冲时，按瞬时转向抵消惯性会让烟花把玩家带离目标。
+            if (!flight.rocket || abs(direct.pitch - previous.pitch) > flight.rotationSpeed) return direct
             var adjusted = desired
             repeat(2) {
                 val rotation = aim(adjusted, fallbackYaw, false)

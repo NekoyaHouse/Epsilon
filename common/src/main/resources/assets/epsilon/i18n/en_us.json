@@ -1555,6 +1555,7 @@
         "break shield": "Break Shield",
         "height": "Climb height (m)",
         "angle": "Climb angle (°)",
+        "rotation speed": "Rotation Speed",
         "stop sprinting": "Stop Sprinting",
         "cancel input": "Cancel Input",
         "control": "Control",
