@@ -394,6 +394,12 @@ object ClientSetting : Module("Client Setting", null) {
 
     val useMainMenu by boolSetting("Use MainMenu", true).group(sgAppearance)
 
+    internal val mainMenuStyleSetting = enumSetting(
+        "MainMenu Style", MainMenuScreen.Style.MATERIAL_3, { useMainMenu }
+    ).group(sgAppearance)
+
+    val mainMenuStyle by mainMenuStyleSetting
+
     val mainMenuTitle = enumSetting(
         "MainMenu Title", MainMenuScreen.Title.EPSILON, { useMainMenu }
     ).group(sgAppearance)
@@ -402,11 +408,13 @@ object ClientSetting : Module("Client Setting", null) {
         "Random MainMenu Background", false, { useMainMenu }
     ).group(sgAppearance)
 
-    val mainMenuBackground by enumSetting(
+    internal val mainMenuBackgroundSetting = enumSetting(
         "MainMenu Background",
         MainMenuScreen.Background.PLANET,
         { useMainMenu && !randomMainMenuBackground }
     ).group(sgAppearance)
+
+    val mainMenuBackground by mainMenuBackgroundSetting
 
     val mainMenuFpsLimit by intSetting("MainMenu FPS Limit", 240, 10..240, 10, { useMainMenu }).group(sgAppearance)
 
