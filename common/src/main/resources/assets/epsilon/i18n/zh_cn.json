@@ -1713,6 +1713,7 @@
       "auto totem": {
         "_value": "自动图腾",
         "_description": "自动将不死图腾补充到副手。",
+        "delay": "补图腾延迟（毫秒）",
         "health": "生命值",
         "check gapple": "检查金苹果",
         "stop sprinting": "停止疾跑",

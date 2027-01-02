@@ -12,6 +12,7 @@ import com.github.epsilon.kernel.gameplay.inventory.NavenInvUtils.getItemSlot
 import com.github.epsilon.kernel.jvm.NonNullContext
 import com.github.epsilon.kernel.jvm.runSafe
 import com.github.epsilon.kernel.jvm.runSafeOrFalse
+import com.github.epsilon.kernel.time.TickTimer
 import com.github.epsilon.managers.MultiActionsManager
 import com.github.epsilon.modules.Category
 import com.github.epsilon.modules.Module
@@ -20,59 +21,66 @@ import net.minecraft.world.item.Items
 
 object AutoTotem : Module("Auto Totem", Category.COMBAT) {
 
+    private val delay by intSetting("Delay", 250, 0..1000, 10)
     private val health by doubleSetting("Health", 16.0, 0.0..36.0, 0.5)
     private val checkGapple by boolSetting("Check Gapple", true)
     private val stopSprinting by boolSetting("Stop Sprinting", true)
     private val cancelInput by boolSetting("Cancel Input", true)
 
+    private val timer = TickTimer()
+    private var waitingToEquip = false
     private var requestedThisTick = false
 
     init {
         onEnable {
-            requestedThisTick = false
+            resetState()
             releaseMultiActions()
         }
 
         onDisable {
-            requestedThisTick = false
+            resetState()
             releaseMultiActions()
         }
 
         handler<GameLeftEvent>(alwaysListening = true) {
-            requestedThisTick = false
+            resetState()
             MultiActionsManager.cancel(this)
         }
 
         handler<LevelUpdateEvent>(alwaysListening = true) {
-            requestedThisTick = false
+            resetState()
             MultiActionsManager.cancel(this)
         }
 
         handler<RespawnEvent>(alwaysListening = true) {
-            requestedThisTick = false
+            resetState()
             MultiActionsManager.cancel(this)
         }
 
         safeEventHandler<PlayerTickEvent.Pre> {
             requestedThisTick = false
             try {
-                if (!shouldHoldTotem()) {
-                    return@safeEventHandler
-                }
-
-                if (player.offhandItem.`is`(Items.TOTEM_OF_UNDYING)) {
+                if (!shouldHoldTotem() || player.offhandItem.`is`(Items.TOTEM_OF_UNDYING)) {
+                    waitingToEquip = false
                     return@safeEventHandler
                 }
 
                 val slot = getItemSlot(Items.TOTEM_OF_UNDYING)
                 if (slot == -1) {
+                    waitingToEquip = false
                     return@safeEventHandler
                 }
 
-                if (!prepareInventoryClick()) {
+                if (!waitingToEquip) {
+                    timer.reset()
+                    waitingToEquip = true
+                }
+
+                if (!timer.tick(delay) || !prepareInventoryClick()) {
                     return@safeEventHandler
                 }
 
+                waitingToEquip = false
                 moveItemToOffhand(slot)
             } finally {
                 if (!requestedThisTick) {
@@ -80,6 +88,11 @@ object AutoTotem : Module("Auto Totem", Category.COMBAT) {
                 }
             }
         }
+    }
+
+    private fun resetState() {
+        waitingToEquip = false
+        requestedThisTick = false
     }
 
     private fun NonNullContext.prepareInventoryClick(): Boolean {

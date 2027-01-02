@@ -1713,6 +1713,7 @@
       "auto totem": {
         "_value": "Auto Totem",
         "_description": "Automatically moves a totem of undying into your offhand.",
+        "delay": "Delay (ms)",
         "health": "Health",
         "check gapple": "Check Gapple",
         "stop sprinting": "Stop Sprinting",
